@@ -40,6 +40,7 @@ for key, val in {
     '/*PERF*/': js(src/'perf.js'),
     '/*WORLD*/': worldjs,
     '/*CH2*/': js(src/'charts2.js')+'\n'+js(src/'charts3.js')+'\n'+js(src/'fx2.js')+'\n'+js(src/'ozet.js')+'\n'+js(src/'rolepick.js')+'\nconst OZ_TPLS='+json.dumps(json.loads((src/'oz_tpl.json').read_text(encoding='utf-8')),ensure_ascii=False)+';\n'+js(src/'oztpl.js')+'\n'+js(src/'ozxl.js')+'\n'+js(src/'ozplus.js'),
+    '/*ARS*/': js(nm/'sql.js/dist/sql-wasm.js')+'\nconst SQLJS_WASM_B64="'+base64.b64encode((nm/'sql.js/dist/sql-wasm.wasm').read_bytes()).decode()+'";\n'+js(src/'arsiv_core.js')+'\n'+js(src/'arsiv.js'),
     '/*ASK*/': js(src/'ask.js'),
     '/*APP*/': js(src/'app.js')+'\n;try{i18nStart()}catch(e){console.error(e)}',
 }.items():
@@ -50,7 +51,7 @@ html = html.replace('\r\n', '\n').replace('\r', '\n')
 _h = []
 for m in re.finditer(r'<script>(.*?)</script>', html, re.S):
     _h.append("'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode() + "'")
-CSP = ("default-src 'none'; script-src " + ' '.join(_h) + "; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; "
+CSP = ("default-src 'none'; script-src 'wasm-unsafe-eval' " + ' '.join(_h) + "; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; "
        "connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'")
 html = html.replace('/*CSP*/', CSP, 1)
 out = root / 'dist'

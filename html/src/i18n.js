@@ -107,6 +107,7 @@ function setLang(l){
   else{i18nApply(document.body);i18nWatch()}
   try{if(typeof renderAll==='function'&&typeof STATE!=='undefined'&&STATE.N) renderAll()}catch(e){console.error(e)}
   try{if(typeof renderOzet==='function'&&typeof MODE!=='undefined'&&MODE==='ozet') renderOzet()}catch(e){console.error(e)}
+  try{if(typeof renderArsiv==='function'&&typeof MODE!=='undefined'&&MODE==='arsiv') renderArsiv().catch(e=>console.error(e))}catch(e){console.error(e)}
   document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG?'true':'false'));
 }
 function i18nStart(){

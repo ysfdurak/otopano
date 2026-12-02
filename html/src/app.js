@@ -1232,6 +1232,7 @@ fileInput.addEventListener('change',e=>{const f=[...e.target.files];e.target.val
 ['dragleave','drop'].forEach(t=>window.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
 window.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)handleFiles(f,!$('app').hidden)});
 $('sample').addEventListener('click',e=>{e.stopPropagation();MODEL.tables=[makeTable('Örnek mağaza satışları (kurgusal)',null,parseDelimited(sampleCsv()).rows)];MODEL.errors=[];assignGroups();MODEL.active=MODEL.tables[0].group;STATE.opts=null;activate()});
+$('arsDemo').addEventListener('click',e=>{e.stopPropagation();$('sample').click();setMode('arsiv')});
 $('newFile').addEventListener('click',()=>{destroyCharts();Object.keys(WS).forEach(k=>delete WS[k]);MODEL.tables=[];MODEL.books={};MODEL.errors=[];MODEL.active=null;STATE.opts=null;showStart()});
 document.addEventListener('click',e=>{document.querySelectorAll('details.dd[open]').forEach(d=>{if(location.hash==='#tumformuller')return;if(!d.contains(e.target)||e.target.closest('.ddm'))d.open=false})});
 if(location.hash==='#tumformuller'){document.documentElement.classList.add('alltest');document.querySelectorAll('details.dd').forEach(d=>d.open=true)}

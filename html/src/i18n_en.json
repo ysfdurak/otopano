@@ -1536,5 +1536,7 @@
 "Excel'e aktar (formüllü)": "Export to Excel (with formulas)",
 "Pano düzenleri": "Dashboard layouts",
 "Seçince Pano sekmesi bu düzene geçer. Yalnız verinde karşılığı olan grafikler eklenir. Beğenmezsen panonun üstünden tek tıkla geri dönersin. Sütunlar değerlerden seçilir; sütun adları yalnız eşit adaylar arasında ipucu olur. Tek sayfalık yönetici özeti için Özet sekmesindeki Şablondan kur düğmesini kullan.": "Picking one switches the Dashboard tab to this layout. Only charts your data supports are added. If you don't like it, go back with one click above the dashboard. Columns are chosen from their values; column names only break ties between equal candidates. For a one-page executive summary, use Build from template on the Summary tab.",
-"Bu rapor için ana ölçüyle birlikte ilerleyen bir plan, hedef ya da bütçe sütunu gerekir. Program bunu değerlerden arar; sütunun adı Hedef ya da Bütçe ise daha gevşek bir kontrolle de kabul eder.": "This report needs a plan, target or budget column that moves together with the main measure. The program looks for it in the values; if the column is named Target or Budget, a looser check is also accepted."
+"Bu rapor için ana ölçüyle birlikte ilerleyen bir plan, hedef ya da bütçe sütunu gerekir. Program bunu değerlerden arar; sütunun adı Hedef ya da Bütçe ise daha gevşek bir kontrolle de kabul eder.": "This report needs a plan, target or budget column that moves together with the main measure. The program looks for it in the values; if the column is named Target or Budget, a looser check is also accepted.",
+"Küp arşivi": "Cube archive",
+"Küp arşivi demosu": "Cube archive demo"
 }

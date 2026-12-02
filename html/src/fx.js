@@ -976,7 +976,7 @@ const showSpaces=s=>String(s).replace(/ /g,(m,i,a)=>(i===0||i===a.length-1)?'␠
 
 /* ---------- Sekmeler ---------- */
 /* Excel araçları: Formüller, Eşleşme kontrolü, Araçlar, Senaryolar tek sekmenin altında */
-const XL_MODES=['fx','match','tools','scen'];let XL_LAST='fx';
+const XL_MODES=['fx','match','tools','scen','arsiv'];let XL_LAST='fx';
 function setMode(m){
   if(m==='xl') m=XL_LAST;
   const prev=MODE;
@@ -997,6 +997,7 @@ function setMode(m){
   $('perfPanel').hidden=m!=='perf';
   $('repPanel').hidden=m!=='rep';
   $('ozetPanel').hidden=m!=='ozet';
+  $('arsivPanel').hidden=m!=='arsiv';
   closeDrill();
   ['ixBar','bmBar','slicers'].forEach(id=>{const e=$(id);if(e&&m!=='pano')e.hidden=true});
   if(m==='fx') renderFx();
@@ -1006,6 +1007,7 @@ function setMode(m){
   if(m==='perf') renderPerf();
   if(m==='rep') renderReports();
   if(m==='ozet') renderOzet();
+  if(m==='arsiv') renderArsiv().catch(e=>console.error(e));
   if(m==='pano'&&prev!=='pano') activate();
 }
 

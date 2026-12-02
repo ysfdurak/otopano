@@ -546,3 +546,21 @@ details.f:not([open])>.pop{display:none}
 
 /* Hazır düzenler: alana özgü olanlar açılır bölümde; gereken sütunu olmayan rapor soluk */
 .repmore{margin:.4rem 0 .2rem}.repmore>summary{cursor:pointer;color:var(--muted,#6e6c68);font-size:.9rem;margin-bottom:.3rem}.chip.off{opacity:.55}
+/* Küp arşivi */
+#arsivPanel{max-width:1100px}
+.ars-card{border:1px solid var(--hair);border-radius:10px;padding:14px 16px;margin:14px 0}
+.ars-card h3{margin:0 0 6px}
+.ars-steps{padding-left:22px;margin:8px 0}
+.ars-steps li{margin:8px 0}
+.ars-steps li.now>b{text-decoration:underline}
+.ars-steps li.done>b::after{content:" ✓"}
+.ars-out{margin:6px 0 10px}
+.ars-t{border-collapse:collapse;font-size:13px;width:100%}
+.ars-t th,.ars-t td{padding:4px 8px;border-bottom:1px solid var(--hair);text-align:left;white-space:nowrap}
+.ars-t .n{text-align:right;font-variant-numeric:tabular-nums}
+.ars-sql{white-space:pre-wrap;font-size:12px;background:var(--soft,rgba(127,127,127,.08));padding:8px;border-radius:6px;overflow:auto}
+.ars-q{margin:8px 0}
+.ars-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.ars-form label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.ars-form input[type=text]{min-width:200px;padding:6px 8px}
+.ars-bk li{margin:4px 0}
