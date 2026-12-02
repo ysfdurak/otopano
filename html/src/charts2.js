@@ -702,17 +702,27 @@ const repCharts=new Map();
 function renderReports(){
   const box=$('repPanel');box.textContent='';
   repCharts.forEach(c=>c.destroy&&c.destroy());repCharts.clear();
-  const dash=el('div',{class:'repdash'},el('h3',{text:'Pano düzenleri'}),el('p',{class:'finding',text:'Seçince Pano sekmesi bu düzene geçer. Yalnız verinde karşılığı olan grafikler eklenir. Beğenmezsen panonun üstünden tek tıkla geri dönersin. Sütunlar değerlerden seçilir; sütun adları yalnız eşit adaylar arasında ipucu olur. Tek sayfalık yönetici özeti için Özet sekmesindeki Şablondan kur düğmesini kullan.'}),
-    el('div',{class:'perfbar'},DASHBOARDS.map(d=>el('button',{class:'chip',type:'button',text:d.label,onclick:()=>{
+  /* Alana bağlı olmayan düzen ve raporlar önde; alana özgü olanlar (satış, finans, İK...) açılır bölümde.
+     Gereken sütunu veride olmayan rapor soluk gösterilir, yine seçilebilir. */
+  const NEUTRAL_D=['genel','yonetim','operasyon','bolge'],NEUTRAL_R=['yonetim','aylik','donem','enler','kirilim','ozet','hedef','kalite','genelrap'];
+  const dChip=d=>el('button',{class:'chip',type:'button',text:d.label,onclick:()=>{
       const list=recipeSpecs(d.words,d.dims,d.kinds,d.m,d.dr).map(mkSpec);
       if(!list.length){REP.note=`${d.label} için uygun sütun bulunamadı.`;renderReports();return}
       UNDO.specs=STATE.specs;UNDO.note=`${d.label} uygulandı.`;
       STATE.specs=list;markCustom();setMode('pano');renderUndo();
-    }}))));
-  box.append(el('div',{class:'fxhead'},el('h2',{text:'Hazır panolar'})),dash);
+    }});
+  const dOther=DASHBOARDS.filter(d=>!NEUTRAL_D.includes(d.id));
+  const dash=el('div',{class:'repdash'},el('h3',{text:'Pano düzenleri'}),el('p',{class:'finding',text:'Seçince Pano sekmesi bu düzene geçer. Yalnız verinde karşılığı olan grafikler eklenir. Beğenmezsen panonun üstünden tek tıkla geri dönersin. Sütunlar değerlerden seçilir; sütun adları yalnız eşit adaylar arasında ipucu olur. Tek sayfalık yönetici özeti için Özet sekmesindeki Şablondan kur düğmesini kullan.'}),
+    el('div',{class:'perfbar'},DASHBOARDS.filter(d=>NEUTRAL_D.includes(d.id)).map(dChip)),
+    dOther.length?el('details',{class:'repmore'},el('summary',{text:tt(`Alana göre düzenler (${dOther.length})`,`Layouts by field (${dOther.length})`)}),el('div',{class:'perfbar'},dOther.map(dChip))):'');
+  box.append(el('div',{class:'fxhead'},el('h2',{text:tt('Hazır düzenler','Ready layouts')}),el('div',{class:'fxtools'},el('button',{class:'btn line',type:'button',text:tt('Panoya dön','Back to dashboard'),onclick:()=>setMode('pano')}))),dash);
   if(REP.note) box.append(el('p',{class:'fxnote',text:REP.note}));
   const mask=computeMask(null),rep=REPORTS.find(r=>r.id===REP.id);
-  box.append(el('div',{class:'fxhead'},el('div',null,el('h3',{text:'Rapor'}),el('div',{class:'perfbar'},REPORTS.map(r=>el('button',{class:'chip'+(r.id===REP.id?' on':''),type:'button','aria-pressed':String(r.id===REP.id),text:r.label,onclick:()=>{REP.id=r.id;REP.note=null;renderReports()}})))),
+  const RC=rankColumns(),noGoal=!rpGoal((RC.measures||[])[0]||null),noDate=!(RC.date&&RC.date.uniq>1);
+  const rChip=r=>{const need=r.id==='hedef'?noGoal:r.id==='aylik'||r.id==='donem'?noDate:false;
+    return el('button',{class:'chip'+(r.id===REP.id?' on':'')+(need?' off':''),type:'button','aria-pressed':String(r.id===REP.id),title:need?tt('Bu veride gereken sütun yok; açarsan neyin eksik olduğunu söyler.','This data lacks a needed column; opening it says what is missing.'):'',text:r.label,onclick:()=>{REP.id=r.id;REP.note=null;renderReports()}})};
+  const rOther=REPORTS.filter(r=>!NEUTRAL_R.includes(r.id)&&r.id!==REP.id);
+  box.append(el('div',{class:'fxhead'},el('div',null,el('h3',{text:'Rapor'}),el('div',{class:'perfbar'},REPORTS.filter(r=>NEUTRAL_R.includes(r.id)||r.id===REP.id).map(rChip)),rOther.length?el('details',{class:'repmore'},el('summary',{text:tt(`Alana göre raporlar (${rOther.length})`,`Reports by field (${rOther.length})`)}),el('div',{class:'perfbar'},rOther.map(rChip))):''),
     el('div',{class:'fxtools'},el('button',{class:'btn line',type:'button',text:"Excel'e aktar",onclick:()=>repDownload(rep)}),el('button',{class:'btn main',type:'button',text:'Yazdır veya PDF kaydet',onclick:()=>{document.documentElement.classList.add('printrep');window.print();document.documentElement.classList.remove('printrep')}}))));
   const page=el('article',{class:'report',id:'repPage'},el('h1',{text:rep.label}),el('p',{class:'finding',text:`${STATE.fileName}. ${fmtDate(Date.now())} tarihinde oluşturuldu.`}));
   box.append(page);

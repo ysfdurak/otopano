@@ -3074,7 +3074,7 @@ Private Function RibbonSection(ByVal grp As String) As Long
 End Function
 
 Public Function RibbonXml() As String
-    Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, j As Long, g As Variant, p As Variant, bn As Long, mn As Long, b As String, ids As Variant
+    Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, cnt As Long, j As Long, g As Variant, p As Variant, bn As Long, mn As Long, b As String, ids As Variant
     Set mRibTr = New Collection
     gr = MergedGroups()
     items = CommandList()
@@ -3084,13 +3084,18 @@ Public Function RibbonXml() As String
     For k = 0 To UBound(sec)
         ' Şerit daralınca grup tek düğmeye iner: grubun kendi simgesi görünür (yoksa boş daire çıkar)
         b = "<group " & RibLab("otoG" & k, CStr(sec(k))) & " imageMso=""" & ico(k) & """>"
+        cnt = 0
+        For i = 0 To UBound(gr)
+            If RibbonSection(CStr(Split(gr(i), "|")(0))) = k Then cnt = cnt + 1
+        Next i
         If k = 0 Then s = s & "<group " & RibLab("otoGoz", "Özet") & " imageMso=""ChartInsert"">" & RibbonBig("otoOzet", "Otomatik tasarla", "X_YoneticiOzeti", "ChartInsert") & RibbonBig("otoSablon", "Şablondan kur", "X_SablondanKur", "TableStylesGallery") & RibbonBig("otoOzPdf", "PDF olarak kaydet", "X_OzetPdf", "FileSaveAsPdfOrXps") & RibbonBig("otoOzSatir", "Satırları göster", "X_OzetSatirlar", "Filter") & RibbonBig("otoAra", "Ne yapmak istiyorsun?", "X_KomutAra", "FindDialog") & RibbonBig("otoDil", "Türkçe / English", "X_Dil", "Translate") & "</group>"
         If k = 0 Then b = b & RibbonBig("otoPano", "Dosyalardan pano kur", "Otopano_Tara", "ChartInsert") & RibbonBig("otoListe", "Tüm grafikler", "G_Onerilen", "ChartTypeAllInsertDialog") & RibbonBig("otoYaz", "Yazarak grafik iste", "G_Yaz", "AutoSum")
         For i = 0 To UBound(gr)
             g = Split(gr(i), "|")
             If RibbonSection(CStr(g(0))) = k Then
                 mn = mn + 1
-                b = b & "<menu " & RibLab("otoM" & mn, CStr(g(0))) & " size=""large"" imageMso=""" & ico(k) & """ itemSize=""normal"">"
+                ' Üçten çok menüsü olan grupta menüler küçük boy: üçer üçer üst üste durur, şerit daralır
+                b = b & "<menu " & RibLab("otoM" & mn, CStr(g(0))) & " size=""" & IIf(cnt > 2, "normal", "large") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">"
                 ids = Split(g(1), ",")
                 For j = 0 To UBound(ids)
                     p = Split(items(CLng(ids(j))), "|")

@@ -427,7 +427,8 @@ function withUnit(s,col){
 const fmtVal=(n,col)=>n===null||n===undefined||Number.isNaN(n)?'—':withUnit(fmtNum(n),col);
 const fmtCompact=(n,col)=>{
   if(n===null||n===undefined||Number.isNaN(n)) return '—';
-  return withUnit(Math.abs(n)>=10000?nfC.format(n):fmtNum(n),col);
+  /* Türkçe kısaltmada B (bin) İngilizce okuyana milyar gibi gelir: bin ve milyar açık yazılır */
+  return withUnit(Math.abs(n)>=10000?nfC.format(n).replace(/\s?B$/,' bin').replace(/\s?Mr$/,' milyar'):fmtNum(n),col);
 };
 const MONTH_SHORT=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const MONTH_SHORT_TR=MONTH_SHORT.slice(),MONTH_SHORT_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

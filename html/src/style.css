@@ -543,3 +543,6 @@ details.f:not([open])>.pop{display:none}
   .printoz #ozPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .oz-svg text.oz-pl{font-size:10.5px;fill:var(--ink2)}
+
+/* Hazır düzenler: alana özgü olanlar açılır bölümde; gereken sütunu olmayan rapor soluk */
+.repmore{margin:.4rem 0 .2rem}.repmore>summary{cursor:pointer;color:var(--muted,#6e6c68);font-size:.9rem;margin-bottom:.3rem}.chip.off{opacity:.55}

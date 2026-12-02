@@ -413,7 +413,8 @@ function renderKpis(mask){
         }
         if(cmp&&cmp.pct!==null){
           const up=cmp.pct>=0;
-          t.d=tt(`${up?'▲':'▼'} ${pctS(nf2.format(Math.abs(cmp.pct)))} ${GRAIN_PREV[cmp.grain]} göre`,`${up?'▲':'▼'} ${nf2.format(Math.abs(cmp.pct))}% vs ${GRAIN_PREV[cmp.grain]}`);
+          /* Özet kartı ve Excel kartıyla aynı yazım: ok, işaretli tek ondalık, kıyas */
+          t.d=tt(`${up?'▲':'▼'} ${ozSignPct(cmp.pct/100)} ${GRAIN_PREV[cmp.grain]} göre`,`${up?'▲':'▼'} ${ozSignPct(cmp.pct/100)} vs ${GRAIN_PREV[cmp.grain]}`);
           if(cmp.partial&&!tiles.length) t.d+=tt(` (${cmp.partialLabel} eksik, kıyasa girmedi)`,` (${cmp.partialLabel} incomplete, left out of the comparison)`);
         }
       }
@@ -587,6 +588,8 @@ function renderPanoTools(mask){
   const d1=el('details',{class:'f',open:wasOpen==='charts'},el('summary',{text:`Grafikler (${shown}/${STATE.specs.length})`}),list);
   d1.addEventListener('toggle',()=>{box.dataset.open=d1.open?'charts':(box.dataset.open==='charts'?'':box.dataset.open);if(d1.open)closeOthers(d1)});
   box.append(d1);
+  /* Hazır düzenler ve raporlar: ayrı sekme yerine Pano'nun içinden açılır */
+  box.append(el('button',{class:'btn line',type:'button',id:'openRep',text:tt('Hazır düzenler','Ready layouts'),onclick:()=>setMode('rep')}));
   /* Yer imleri */
   const marks=bmList();
   const pop=el('div',{class:'pop bm'});
@@ -736,7 +739,7 @@ function buildLine(s,mask,id){
     const nums=vals.map((v,i)=>[v,i]).filter(a=>a[0]!==null);
     const best=nums.reduce((a,b)=>b[0]>a[0]?b:a,nums[0]||[null,0]);
     const parts=[];
-    if(cmp&&cmp.pct!==null) parts.push(tt(`${cmp.label}: ${GRAIN_PREV[cmp.grain]} göre ${cmp.pct>=0?'+':'-'}${pctS(nf2.format(Math.abs(cmp.pct)))}`,`${cmp.label}: vs ${GRAIN_PREV[cmp.grain]} ${cmp.pct>=0?'+':'-'}${nf2.format(Math.abs(cmp.pct))}%`));
+    if(cmp&&cmp.pct!==null) parts.push(tt(`${cmp.label}: ${GRAIN_PREV[cmp.grain]} göre ${ozSignPct(cmp.pct/100)}`,`${cmp.label}: vs ${GRAIN_PREV[cmp.grain]} ${ozSignPct(cmp.pct/100)}`));
     if(best[0]!==null) parts.push(tt(`en yüksek ${labels[best[1]]} (${fmtVal(best[0],m)})`,`highest ${labels[best[1]]} (${fmtVal(best[0],m)})`));
     if(cmp&&cmp.partial) parts.push(tt(`${cmp.partialLabel} eksik görünüyor`,`${cmp.partialLabel} looks incomplete`));
     finding=cap(parts.join(', '))+(parts.length?'.':'');

@@ -10,11 +10,12 @@ Public Sub RunOz(ByVal outPath As String)
     Set ws = ActiveSheet
     ws.Calculate
     Print #1, "SAYFA|" & ws.Name
+    Print #1, "FORMUL|" & ws.Range("AB5").Formula
     For c = 1 To mPN
         Print #1, "KOL|" & mPNames(c) & "|" & mPKind(c) & "|" & mPUniq(c) & "|" & oSt(c, 1) & "|" & oSt(c, 2)
     Next c
     For r = 1 To 80
-        For c = 1 To 42
+        For c = 1 To 90
             s = "" & ws.Cells(r, c).Text
             If Len(s) > 0 Then Print #1, "H|" & r & "," & c & "|" & s
         Next c

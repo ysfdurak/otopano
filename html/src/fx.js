@@ -982,7 +982,7 @@ function setMode(m){
   const prev=MODE;
   MODE=m;
   const inXl=XL_MODES.includes(m);if(inXl) XL_LAST=m;
-  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m||(inXl&&b.dataset.m==='xl'))));
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m||(inXl&&b.dataset.m==='xl')||(m==='rep'&&b.dataset.m==='pano'))));
   document.querySelectorAll('#submodes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));
   $('submodes').hidden=!inXl;
   $('kpis').hidden=$('sheet').hidden=$('askBar').hidden=m!=='pano';

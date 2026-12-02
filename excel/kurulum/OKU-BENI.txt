@@ -22,6 +22,16 @@ C) Makro tamamen yasaksa
 Not: Şirket politikası PowerShell betiklerini engelliyorsa Kur.cmd çalışmaz;
 o durumda A adımı ya da BT'nin eklentiyi dağıtması gerekir.
 
+Excel açılışta "An error occurred while loading 'Otopano'" derse
+ - Eski bir sürümün dosyası bozuk kaydedilmiştir. Hayır'a bas, Excel'i kapat.
+ - %APPDATA%\Microsoft\AddIns klasöründe Otopano.xlam'ın adını Otopano_eski.xlam yap.
+ - Bu klasördeki güncel Otopano.bas ile A adımlarını yeniden yap, Excel'i kapatıp aç.
+
+If Excel says "An error occurred while loading 'Otopano'" at startup
+ - An older version was saved damaged. Click No and close Excel.
+ - In %APPDATA%\Microsoft\AddIns rename Otopano.xlam to Otopano_eski.xlam.
+ - Repeat step A with the current Otopano.bas from this folder, then restart Excel.
+
 Özet sayfasında
  - Her kartın altındaki "Hesap" satırı sayının nasıl bulunduğunu söyler.
    Şeritte Otopano > Özet > "Satırları göster": verinin bulunduğu sayfayı

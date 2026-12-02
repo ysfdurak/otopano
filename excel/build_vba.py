@@ -46,6 +46,26 @@ def build_named(name):
     src=pathlib.Path(f'src/{name}.vba').read_text(encoding='utf-8').splitlines()
     return '\r\n'.join(conv_line(l) for l in src)+'\r\n'
 
+# Excel modül metnini 4 KB parçalar halinde sıkıştırır; sıkışmayan (rastgele görünen) bir parçayı
+# bozuk yazar ve eklenti Excel yeniden açılınca yüklenmez. Uzun veri satırları kısa eklemelere bölünür:
+# tekrarlanan "s = s & " önekleri her parçayı sıkışık tutar (denetim: test/ovba_parca.py).
+LONG=re.compile(r'^(\s*)(\w+) = \2 & (TX\()?"(.*)"(\))?$')
+def chunk_safe(text,width=80):
+    out=[]
+    for ln in text.split('\r\n'):
+        m=LONG.match(ln)
+        if m and len(ln)>200 and bool(m[3])==bool(m[5]) and '"' not in m[4].replace('""',''):
+            ind,var,tx,lit=m[1],m[2],m[3],m[4]
+            toks=re.findall(r'\\u[0-9A-Fa-f]{4}|.',lit) if tx else re.findall(r'""|.',lit)
+            cur=''
+            for t in toks:
+                cur+=t
+                if len(cur)>=width:
+                    out.append(f'{ind}{var} = {var} & '+(f'TX("{cur}")' if tx else f'"{cur}"'));cur=''
+            if cur: out.append(f'{ind}{var} = {var} & '+(f'TX("{cur}")' if tx else f'"{cur}"'))
+        else: out.append(ln)
+    return '\r\n'.join(out)
+
 PROC=re.compile(r'^(?:Public |Private )?(?:Sub|Function) (\w+)')
 def split(txt):
     """Bildirimler ve yordamlar; yordamın hemen üstündeki yorumlar yordama aittir."""
@@ -111,6 +131,7 @@ def merged():
         if PROC.match(ln): inproc=True;started=True;continue
         if re.match(r'End (Sub|Function)\s*$',ln): inproc=False;continue
         if started and not inproc and ln.strip() and not ln.startswith("'"): raise SystemExit('yordam disi satir: '+ln[:80])
+    text=chunk_safe(text)
     text=text.replace('TX("Kurulum bitti. D\\u00FC\\u011Fmeler Eklentiler sekmesinde, Otopano men\\u00FCs\\u00FCnde.")','TX("Kurulum bitti. D\\u00FC\\u011Fmeler Eklentiler sekmesinde, Otopano men\\u00FCs\\u00FCnde. H\\u0131zl\\u0131 liste: Ctrl+Shift+Q.")')
     return text
 if __name__=='__main__':

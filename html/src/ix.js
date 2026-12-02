@@ -245,7 +245,7 @@ function askCard(){
   if(!IX_ASK_OPEN&&location.hash!=='#tumformuller') return el('div',{class:'ixnote'},
     el('span',{text:'Bilgi kutusu ve detaya gitme bütün grafiklerde açık.'}),
     el('button',{class:'btn line',type:'button',text:'Nerede olsun, seçeyim',onclick:()=>{IX_ASK_OPEN=true;renderAll()}}),
-    el('button',{class:'btn',type:'button',text:'Tamam',onclick:()=>{STATE.ix.asked=true;MODEL.ixAsked=true;ixSave();renderAll()}}));
+    el('button',{class:'btn',type:'button',text:'Tamam',onclick:()=>{STATE.ix.asked=true;MODEL.ixAsked=true;try{localStorage.setItem('otopano.ixSeen','1')}catch(e){}ixSave();renderAll()}}));
   const q=(label,opts,def)=>{
     const sel=el('select',null,opts.map(([v,t])=>el('option',{value:v,text:t})));sel.value=def;
     return {sel,node:el('label',{class:'fxf'},el('span',{text:label}),sel)};
@@ -284,7 +284,9 @@ function renderIxBar(mask){
   const box=$('ixBar');if(!box) return;
   box.textContent='';
   const ix=STATE.ix;
-  const asking=!ix.asked;
+  /* Bir kez Tamam denince bu tarayıcıda başka dosyalarda da sorulmaz */
+  let seen=false;try{seen=localStorage.getItem('otopano.ixSeen')==='1'}catch(e){}
+  const asking=!ix.asked&&!seen;
   box.hidden=!(asking||ix.show);
   if(box.hidden) return;
   if(asking){box.append(askCard());return}

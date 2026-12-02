@@ -34,6 +34,15 @@ Private mOS As Object
 Private mOzAlertRow As Long
 ' Satırları göster komutu için: per (dönem aralığı), eq (rapor tarihi), boş (tarih süzgeci yok)
 Private mOzDrill As String
+' Kırılım sırası: bu dönemin değeri (grafikteki değer) önce gelsin
+Private mBrkDv As Variant
+' Özet sayfasındaki sütun adları (yeni satırlar özete girsin diye aralık adla, son dolu satıra kadar)
+Private mOzNames() As String
+Private mOzNmN As Long
+Private mOzNoNm As Boolean
+Private mOzLastNm As String
+Private mBrkLo As Double
+Private mBrkHi As Double
 ' Kayıt defteri yoksa (ör. LibreOffice) önceki rapor bu oturumda tutulur
 Private mOzReg As String
 Private oFDim(1 To 3) As Long
@@ -789,7 +798,7 @@ End Function
 
 ' ---------- Biçim yardımcıları (formül parçaları; yerel ayardan bağımsız) ----------
 Private Function OzFN(ByVal a As String) As String
-    OzFN = "IF(ABS(" & a & ")>=1E6,FIXED(" & a & "/1E6,1)&""" & T2(" Mn", "M") & """,IF(ABS(" & a & ")>=1E4,FIXED(" & a & "/1E3,1)&""" & T2(" B", "K") & """,FIXED(" & a & ",IF(ABS(" & a & ")<100,1,0))))"
+    OzFN = "IF(ABS(" & a & ")>=1E6,FIXED(" & a & "/1E6,1)&""" & T2(" Mn", "M") & """,IF(ABS(" & a & ")>=1E4,FIXED(" & a & "/1E3,1)&""" & T2(" bin", "K") & """,FIXED(" & a & ",IF(ABS(" & a & ")<100,1,0))))"
 End Function
 Private Function OzFP(ByVal a As String, ByVal signed As Boolean) As String
     If OtoEN() Then
@@ -846,7 +855,7 @@ Private Function OzTxtNum(ByVal x As Double) As String
     If Abs(x) >= 1000000# Then
         OzTxtNum = Format$(x / 1000000#, "0.0") & T2(" Mn", "M")
     ElseIf Abs(x) >= 10000# Then
-        OzTxtNum = Format$(x / 1000#, "0.0") & T2(" B", "K")
+        OzTxtNum = Format$(x / 1000#, "0.0") & T2(" bin", "K")
     Else
         OzTxtNum = Format$(x, "#,##0")
     End If
@@ -908,32 +917,153 @@ Private Function OzNF(ByVal c As Long, ByVal agg As String) As String
     End If
 End Function
 
-' Grafik etiketleri için kısa sayı biçimi (1,2 Mn / 45,3 B)
-Private Function OzLblFmt(ByVal yr As Object) As String
-    Dim c As Object, mx As Double, mn As Double, x As Double, allInt As Boolean
-    allInt = True
-    On Error Resume Next
-    yr.Calculate
-    For Each c In yr.Cells
-        If Not IsEmpty(c.Value2) And IsNumeric(c.Value2) And VarType(c.Value2) <> vbString Then
-            x = CDbl(c.Value2)
-            If x < mn Then mn = x
-            If Abs(x) > mx Then mx = Abs(x)
-            If x <> Int(x) Then allInt = False
-        End If
-    Next c
-    Err.Clear
-    On Error GoTo 0
-    If mn < 0 Then
-        If allInt Then OzLblFmt = "#,##0;-#,##0;0" Else OzLblFmt = "#,##0.0#;-#,##0.0#;0"
-    ElseIf mx >= 10000# Then
-        OzLblFmt = T2("[>=1000000]#,##0.0,,"" Mn"";[>=1000]#,##0.0,"" B"";#,##0", "[>=1000000]#,##0.0,,""M"";[>=1000]#,##0.0,""K"";#,##0")
-    ElseIf allInt Or mx >= 100# Then
-        OzLblFmt = "#,##0"
-    Else
-        OzLblFmt = "#,##0.0#"
+' Kaynak sütunun özet sayfasındaki adı. Ad, ilk veri satırından son dolu satıra kadar uzanır
+' (INDEX ile; geçici olmayan formül): veri altına yeni ay yapıştırılınca özet onu da hesaba katar.
+' Ad tanımlanamazsa (eski sürüm, koruma) sabit aralığa döner.
+Private Function OzSrc(ByVal c As Long) As String
+    Dim ws As String, cl As String, nm As String, f As String, k As Long, i As Long
+    If mOzNoNm Then
+        OzSrc = SrcRef(c)
+        Exit Function
     End If
+    On Error GoTo Fixed
+    If mOzNmN = 0 Then
+        ReDim mOzNames(1 To mPN)
+        mOzNmN = mPN
+    End If
+    If Len(mOzNames(c)) > 0 Then
+        OzSrc = mOzNames(c)
+        Exit Function
+    End If
+    ws = "'" & Replace(mPWs.Name, "'", "''") & "'!"
+    If Len(mOzLastNm) = 0 Then
+        f = ""
+        For i = 1 To mPN
+            cl = ColLetters(mPCol1 + i - 1)
+            f = f & IIf(Len(f) > 0, ",", "") & "COUNTA(" & ws & "$" & cl & "$" & mPFirst & ":$" & cl & "$1048576)"
+        Next i
+        mOzLastNm = T2("Son_satir", "Last_row")
+        mOS.Names.Add Name:=mOzLastNm, RefersTo:="=" & (mPFirst - 1) & "+MAX(" & f & ")"
+    End If
+    cl = ColLetters(mPCol1 + c - 1)
+    nm = OzNameSafe(mPNames(c))
+    k = 1
+    Do While OzNameUsed(nm & IIf(k > 1, "_" & k, ""))
+        k = k + 1
+    Loop
+    If k > 1 Then nm = nm & "_" & k
+    mOS.Names.Add Name:=nm, RefersTo:="=" & ws & "$" & cl & "$" & mPFirst & ":INDEX(" & ws & "$" & cl & ":$" & cl & "," & mOzLastNm & ")"
+    mOzNames(c) = nm
+    ' İlk adda sağlama: ad bu veride doğru satır sayısını vermiyorsa (ör. ayraçları farklı okuyan uygulama) adsız devam
+    If Not OzNameOk(nm) Then GoTo Fixed
+    OzSrc = nm
+    Exit Function
+Fixed:
+    Err.Clear
+    mOzNoNm = True
+    OzSrc = SrcRef(c)
 End Function
+
+Private Function OzNameOk(ByVal nm As String) As Boolean
+    Dim t As Object, v As Variant
+    On Error GoTo No
+    Set t = mOS.Range("AQ8")
+    t.Formula = "=ROWS(" & nm & ")"
+    t.Calculate
+    v = t.Value
+    t.ClearContents
+    If Not IsError(v) Then
+        If IsNumeric(v) Then OzNameOk = (CLng(v) >= mPLast - mPFirst + 1)
+    End If
+    If Not OzNameOk Then OzDropNames
+    Exit Function
+No:
+    Err.Clear
+    OzDropNames
+End Function
+
+Private Sub OzDropNames()
+    Dim n As Object
+    On Error Resume Next
+    For Each n In mOS.Names
+        If InStr(1, n.Name, "!v_", vbTextCompare) > 0 Or Left$(LCase$(n.Name), 2) = "v_" Or InStr(1, n.Name, mOzLastNm, vbTextCompare) > 0 Then n.Delete
+    Next n
+    Err.Clear
+End Sub
+
+Private Function OzNameUsed(ByVal nm As String) As Boolean
+    Dim i As Long
+    If LCase$(nm) = LCase$(mOzLastNm) Then
+        OzNameUsed = True
+        Exit Function
+    End If
+    For i = 1 To mOzNmN
+        If LCase$(mOzNames(i)) = LCase$(nm) Then
+            OzNameUsed = True
+            Exit Function
+        End If
+    Next i
+End Function
+
+' Sütun başlığından Excel adı: Türkçe harfler sadeleşir, harf/rakam dışı _ olur, başa v_ (hücre adresine benzemesin)
+Private Function OzNameSafe(ByVal s As String) As String
+    Dim i As Long, ch As String, o As String, a As String, b As String
+    a = "çğıöşüÇĞİÖŞÜ"
+    b = "cgiosuCGIOSU"
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If InStr(1, a, ch, vbBinaryCompare) > 0 Then ch = Mid$(b, InStr(1, a, ch, vbBinaryCompare), 1)
+        If ch Like "[A-Za-z0-9]" Then o = o & ch Else o = o & "_"
+    Next i
+    Do While InStr(o, "__") > 0
+        o = Replace(o, "__", "_")
+    Loop
+    If Right$(o, 1) = "_" Then o = Left$(o, Len(o) - 1)
+    If Left$(o, 1) = "_" Then o = Mid$(o, 2)
+    If Len(o) = 0 Then o = "sutun"
+    OzNameSafe = Left$("v_" & o, 40)
+End Function
+
+' Grafik ölçeği (tarayıcı çıktısındaki ozxl.js ile aynı): değerler 60 sütun sağdaki yardımcı sütunda canlı formülle
+' bine ya da milyona bölünür, başlık birimi hücreden alır. Etiket ve eksen yerleşik General biçiminde: özel biçim
+' Türkçe Windows'ta grafiğe bağlanınca ayraçlarıyla saklanıp yanlış okunuyor ("#.##0" -> 40,0).
+' Satırlar: r1-1 başlık kopyası, r1-2 en büyük mutlak değer, r1-3 ölçek (10 bin ve üstü bin, 1 milyon ve üstü milyon), r1-4 grafik başlığı.
+Private Sub OzScaleSetup(ByRef yr As Object, ByRef y2 As Object, ByVal title As String, ByRef tCell As Object)
+    Dim r1 As Long, r2 As Long, h As Long, mx As String, m As String, sc As String, r As Long, c2 As Long
+    r1 = yr.Row
+    r2 = r1 + yr.Rows.Count - 1
+    h = yr.Column + 60
+    mx = "MAX(" & yr.Address & "),-MIN(" & yr.Address & ")"
+    If Not y2 Is Nothing Then mx = mx & ",MAX(" & y2.Address & "),-MIN(" & y2.Address & ")"
+    OzHelp r1 - 1, h, "=" & mOS.Cells(r1 - 1, yr.Column).Address
+    OzHelp r1 - 2, h, "=MAX(" & mx & ")"
+    m = mOS.Cells(r1 - 2, h).Address
+    sc = mOS.Cells(r1 - 3, h).Address
+    OzHelp r1 - 3, h, "=IF(" & m & ">=1000000,1000000,IF(" & m & ">=10000,1000,1))"
+    OzHelp r1 - 4, h, "=""" & OzQ(title) & """&IF(" & sc & "=1000,""" & T2(" (bin)", " (thousands)") & """,IF(" & sc & "=1000000,""" & T2(" (milyon)", " (millions)") & """,""""))"
+    Set tCell = mOS.Cells(r1 - 4, h)
+    For r = r1 To r2
+        OzHelp r, h, OzScaleF(mOS.Cells(r, yr.Column).Address, m, sc)
+    Next r
+    Set yr = mOS.Range(mOS.Cells(r1, h), mOS.Cells(r2, h))
+    If Not y2 Is Nothing Then
+        c2 = y2.Column
+        If c2 + 60 <> h Then OzHelp r1 - 1, c2 + 60, "=" & mOS.Cells(r1 - 1, c2).Address
+        For r = r1 To r2
+            OzHelp r, c2 + 60, OzScaleF(mOS.Cells(r, c2).Address, m, sc)
+        Next r
+        Set y2 = mOS.Range(mOS.Cells(r1, c2 + 60), mOS.Cells(r2, c2 + 60))
+    End If
+End Sub
+
+Private Function OzScaleF(ByVal x As String, ByVal m As String, ByVal sc As String) As String
+    OzScaleF = "=IF(ISNUMBER(" & x & "),ROUND(" & x & "/" & sc & ",IF(" & m & "/" & sc & "<10,2,IF(" & m & "/" & sc & "<100,1,0))),"""")"
+End Function
+
+Private Sub OzHelp(ByVal r As Long, ByVal c As Long, ByVal f As String)
+    mOS.Cells(r, c).Formula = f
+    mOS.Cells(r, c).Font.Color = RGB(150, 150, 150)
+End Sub
 
 ' Kartın altındaki Hesap satırı: sayının nasıl bulunduğu
 Private Sub OzCalc(ByVal i As Long, ByVal f As String)
@@ -969,7 +1099,8 @@ Private Sub OzAlert(ByVal txt As String, ByVal sev As String)
 End Sub
 
 Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long, ByVal r2 As Long, ByVal c2 As Long, ByVal title As String, ByVal xr As Object, ByVal yr As Object, ByVal y2 As Object, ByVal n2 As String) As Object
-    Dim co As Object, ch As Object, s As Object, x As Double, y As Double, w As Double, h As Double, lf As String
+    Dim co As Object, ch As Object, s As Object, x As Double, y As Double, w As Double, h As Double, tCell As Object
+    OzScaleSetup yr, y2, title, tCell
     ' Grafik çizilemezse özet yine kurulur
     On Error GoTo Fail
     x = mOS.Cells(r1, c1).Left
@@ -986,12 +1117,17 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
     s.XValues = xr
     s.Values = yr
     On Error Resume Next
-    s.Name = title
+    ' Seri adı tablo başlığından (tarayıcı çıktısında da öyle): lejantta ölçünün adı görünür
+    s.Name = "='" & mOS.Name & "'!" & mOS.Cells(yr.Row - 1, yr.Column).Address
     ch.HasTitle = True
     ch.ChartTitle.Text = title
+    ' Başlık hücreden: ölçek birimi (bin/milyon) dönem değişince de doğru kalır
+    ch.ChartTitle.Formula = "='" & mOS.Name & "'!" & tCell.Address
     ch.ChartTitle.Font.Size = 12
     ch.ChartTitle.Font.Bold = True
     ch.HasLegend = Not (y2 Is Nothing)
+    ' Yardımcı sütunlar gizli: grafik gizli hücreleri de çizsin
+    ch.PlotVisibleOnly = False
     If kind = 57 Then
         ch.Axes(1).ReversePlotOrder = True
         ' Kategori adları eksi çubukların üstüne binmesin: eksenin dışında
@@ -1000,8 +1136,8 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
     End If
     ' Veri etiketleri: çubukta hepsi, çizgide 13 noktaya kadar hepsi, fazlasında son nokta
     ' Biçim kaynak hücrelere yazılır (hücre biçimi Windows dilinden bağımsızdır); etiket ve eksen ona bağlanır
-    lf = OzLblFmt(yr)
-    yr.NumberFormat = lf
+    yr.NumberFormat = "General"
+    If Not y2 Is Nothing Then y2.NumberFormat = "General"
     ch.Axes(2).TickLabels.NumberFormatLinked = True
     ch.Axes(2).TickLabels.Font.Size = 9
     ch.Axes(1).TickLabels.Font.Size = 9
@@ -1167,11 +1303,11 @@ Private Function OzFS(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            s = s & "," & SrcRef(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
+            s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
         End If
     Next k
     If oTotCol > 0 Then
-        r = SrcRef(oTotCol)
+        r = OzSrc(oTotCol)
         s = s & "," & r & ",""<>*toplam""," & r & ",""<>*total"""
     End If
     OzFS = s
@@ -1182,11 +1318,11 @@ Private Function OzFM(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & SrcRef(oFDim(k)) & "=" & oFCell(k) & ")>0)"
+            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
         End If
     Next k
     If oTotCol > 0 Then
-        r = SrcRef(oTotCol)
+        r = OzSrc(oTotCol)
         s = s & "*(RIGHT(LOWER(" & r & "),6)<>""toplam"")*(RIGHT(LOWER(" & r & "),5)<>""total"")"
     End If
     OzFM = s
@@ -1238,6 +1374,124 @@ Private Sub OzMeta()
 End Sub
 
 ' Tek sayfa çıktı: yatay A4, bir sayfaya sığdır, altbilgide kaynak ve tarih
+' Girdi adları (tarayıcı çıktısıyla aynı): formüllerde $C$5 yerine Donem_Basi okunur
+Private Sub OzInputNames()
+    Dim a(1 To 5) As String, n(1 To 5) As String, k As Long, m As Long, c As Object, f As String, g As String
+    If oProf <> "zaman" Or mOzNoNm Or mOzNmN = 0 Then Exit Sub
+    On Error GoTo Done
+    a(1) = "$C$5": n(1) = T2("Donem_Basi", "Period_Start")
+    a(2) = "$E$5": n(2) = T2("Donem_Sonu", "Period_End")
+    a(3) = "$G$5": n(3) = T2("Kiyas_Basi", "Compare_Start")
+    a(4) = "$I$5": n(4) = T2("Kiyas_Sonu", "Compare_End")
+    m = 4
+    If mOS.Range("C7").Interior.Color = RGB(255, 247, 214) Then
+        m = 5
+        a(5) = "$C$7": n(5) = T2("Hedef", "Target")
+    End If
+    For k = 1 To m
+        mOS.Names.Add Name:=n(k), RefersTo:="='" & Replace(mOS.Name, "'", "''") & "'!" & a(k)
+    Next k
+    For Each c In mOS.UsedRange.Cells
+        If c.HasFormula Then
+            f = c.Formula
+            g = f
+            For k = 1 To m
+                g = OzRepRef(g, a(k), n(k))
+            Next k
+            If g <> f Then c.Formula = g
+        End If
+    Next c
+Done:
+    Err.Clear
+End Sub
+
+' Hücre adresini ada çevirir; önünde harf ya da _ (başka sütun/ad), arkasında rakam (başka satır) varsa dokunmaz
+Private Function OzRepRef(ByVal f As String, ByVal a As String, ByVal n As String) As String
+    Dim p As Long, st As Long, o As String, pc As String, nc As String
+    st = 1
+    Do
+        p = InStr(st, f, a, vbBinaryCompare)
+        If p = 0 Then Exit Do
+        pc = ""
+        nc = ""
+        If p > 1 Then pc = Mid$(f, p - 1, 1)
+        If p + Len(a) <= Len(f) Then nc = Mid$(f, p + Len(a), 1)
+        o = o & Mid$(f, st, p - st)
+        If (pc Like "[A-Za-z_]") Or (nc Like "[0-9]") Then o = o & a Else o = o & n
+        st = p + Len(a)
+    Loop
+    OzRepRef = o & Mid$(f, st)
+End Function
+
+' Özet cümlesi uzun tek formül olmasın (tarayıcı çıktısıyla aynı): üst düzey & yerlerinden ~400 karakterlik
+' parçalara bölünür, parçalar AJ sütununda, B3 onları birleştirir
+Private Sub OzLeadSplit()
+    Dim f As String, i As Long, ch As String, d As Long, q As Boolean, cur As String, toks() As String, nT As Long
+    Dim parts() As String, nP As Long, pc As String, k As Long, b As String
+    On Error GoTo Done
+    If Not mOS.Range("B3").HasFormula Then Exit Sub
+    f = Mid$(mOS.Range("B3").Formula, 2)
+    If Len(f) <= 400 Then Exit Sub
+    ReDim toks(1 To 1)
+    For i = 1 To Len(f)
+        ch = Mid$(f, i, 1)
+        If ch = """" Then q = Not q
+        If Not q And ch = "(" Then d = d + 1
+        If Not q And ch = ")" Then d = d - 1
+        If Not q And ch = "&" And d = 0 Then
+            nT = nT + 1
+            ReDim Preserve toks(1 To nT)
+            toks(nT) = cur
+            cur = ""
+        Else
+            cur = cur & ch
+        End If
+    Next i
+    nT = nT + 1
+    ReDim Preserve toks(1 To nT)
+    toks(nT) = cur
+    ReDim parts(1 To nT)
+    For k = 1 To nT
+        If Len(pc) > 0 And Len(pc) + Len(toks(k)) + 1 > 400 Then
+            nP = nP + 1
+            parts(nP) = pc
+            pc = ""
+        End If
+        pc = pc & IIf(Len(pc) > 0, "&", "") & toks(k)
+    Next k
+    If Len(pc) > 0 Then
+        nP = nP + 1
+        parts(nP) = pc
+    End If
+    If nP < 2 Then Exit Sub
+    For k = 1 To nP
+        mOS.Cells(3 + k, 35).Value = "'" & T2("Cümle parçası ", "Sentence part ") & k
+        mOS.Cells(3 + k, 35).Font.Color = RGB(110, 108, 104)
+        mOS.Cells(3 + k, 36).Formula = "=" & parts(k)
+        b = b & IIf(Len(b) > 0, "&", "") & "$AJ$" & (3 + k)
+    Next k
+    mOS.Range("B3").Formula = "=" & b
+Done:
+    Err.Clear
+End Sub
+
+' Hesap sütunları (AA:AQ) ve grafik yardımcıları (BH:DF) gruplanıp gizlenir, sayfa şifresiz korunur;
+' yalnız sarı hücreler (dönem, hedef, süzgeç) yazılabilir (tarayıcı çıktısıyla aynı)
+Private Sub OzLockUp()
+    Dim c As Object
+    On Error Resume Next
+    mOS.Range("AA:AQ").EntireColumn.Group
+    mOS.Range("BH:DF").EntireColumn.Group
+    mOS.Range("AA:AQ").EntireColumn.Hidden = True
+    mOS.Range("BH:DF").EntireColumn.Hidden = True
+    mOS.Outline.SummaryColumn = 0
+    For Each c In mOS.Range("A1:S60").Cells
+        If c.Interior.Color = RGB(255, 247, 214) Then c.Locked = False
+    Next c
+    mOS.Protect DrawingObjects:=False, Contents:=True, Scenarios:=True, AllowFormattingColumns:=True, AllowFormattingRows:=True
+    Err.Clear
+End Sub
+
 Private Sub OzPageSetup()
     On Error Resume Next
     Application.PrintCommunication = False
@@ -1368,6 +1622,10 @@ Public Sub X_OzetSatirlar()
     lastR = CLng(os.Range("AP2").Value)
     c1 = CLng(os.Range("AO3").Value)
     c2 = CLng(os.Range("AP3").Value)
+    ' Özet kurulduktan sonra eklenen satırlar da süzülsün
+    For k = c1 To c2
+        If ws.Cells(ws.Rows.Count, k).End(-4162).Row > lastR Then lastR = ws.Cells(ws.Rows.Count, k).End(-4162).Row
+    Next k
     Set rng = ws.Range(ws.Cells(hdr, c1), ws.Cells(lastR, c2))
     If ws.AutoFilterMode Then ws.AutoFilterMode = False
     rng.AutoFilter
@@ -1428,6 +1686,9 @@ Private Sub OzBuildSheet()
     OzFindTotals
     Application.ScreenUpdating = False
     Set mOS = NewReport("Yönetici özeti")
+    mOzNmN = 0
+    mOzLastNm = ""
+    mOzNoNm = False
     mOS.Cells.Font.Size = 11
     mOS.Columns("A").ColumnWidth = 2
     If Len(oTplName) > 0 Then
@@ -1483,9 +1744,12 @@ Private Sub OzBuildSheet()
         .VerticalAlignment = -4160
     End With
     mOS.Rows(2).RowHeight = 30
+    OzInputNames
+    OzLeadSplit
     OzMeta
     OzPageSetup
     OzMemLine
+    OzLockUp
     mOS.Activate
     mOS.Range("A1").Select
     Application.ScreenUpdating = True
@@ -1553,9 +1817,9 @@ Private Sub OzZaman()
             cmpWord = T2("Önceki güne", "the previous day")
         End If
     End If
-    dRef = SrcRef(oDate)
-    If oMain > 0 Then mRef = SrcRef(oMain)
-    If oTgt > 0 Then tRef = SrcRef(oTgt)
+    dRef = OzSrc(oDate)
+    If oMain > 0 Then mRef = OzSrc(oMain)
+    If oTgt > 0 Then tRef = OzSrc(oTgt)
     If oMain > 0 Then nm = mPNames(oMain) Else nm = "Kayıt sayısı"
     ' Dönem girişleri
     mOzDrill = "per"
@@ -1628,15 +1892,15 @@ Private Sub OzZaman()
             card = card + 1
             j = 15 + (k - 1) * 4
             mOS.Cells(j, 27).Value = "'" & oRLab(k) & " (pay, bu dönem)"
-            mOS.Cells(j, 28).Formula = "=SUMIFS(" & SrcRef(oRNum(k)) & "," & curC & ")"
+            mOS.Cells(j, 28).Formula = "=SUMIFS(" & OzSrc(oRNum(k)) & "," & curC & ")"
             mOS.Cells(j + 1, 27).Value = "'" & oRLab(k) & " (payda, bu dönem)"
-            mOS.Cells(j + 1, 28).Formula = "=SUMIFS(" & SrcRef(oRDen(k)) & "," & curC & ")"
+            mOS.Cells(j + 1, 28).Formula = "=SUMIFS(" & OzSrc(oRDen(k)) & "," & curC & ")"
             mOS.Cells(j, 29).Formula = "=IF(N(" & OA(j + 1, 28) & ")=0,0," & OA(j, 28) & "/" & OA(j + 1, 28) & ")"
             If pIdx > 0 Then
                 mOS.Cells(j + 2, 27).Value = "'" & oRLab(k) & " (pay, kıyas)"
-                mOS.Cells(j + 2, 28).Formula = "=SUMIFS(" & SrcRef(oRNum(k)) & "," & prevC & ")"
+                mOS.Cells(j + 2, 28).Formula = "=SUMIFS(" & OzSrc(oRNum(k)) & "," & prevC & ")"
                 mOS.Cells(j + 3, 27).Value = "'" & oRLab(k) & " (payda, kıyas)"
-                mOS.Cells(j + 3, 28).Formula = "=SUMIFS(" & SrcRef(oRDen(k)) & "," & prevC & ")"
+                mOS.Cells(j + 3, 28).Formula = "=SUMIFS(" & OzSrc(oRDen(k)) & "," & prevC & ")"
                 mOS.Cells(j + 1, 29).Formula = "=IF(N(" & OA(j + 3, 28) & ")=0,0," & OA(j + 2, 28) & "/" & OA(j + 3, 28) & ")"
             End If
             If oRPct(k) Then
@@ -1661,9 +1925,9 @@ Private Sub OzZaman()
         If card < 5 Then
             card = card + 1
             mOS.Cells(5 + 4 + k, 27).Value = "'" & mPNames(oExtra(k))
-            mOS.Cells(5 + 4 + k, 28).Formula = "=" & ValF(SrcRef(oExtra(k)), oXAgg(k), curC)
+            mOS.Cells(5 + 4 + k, 28).Formula = "=" & ValF(OzSrc(oExtra(k)), oXAgg(k), curC)
             mOS.Cells(5 + 6 + k, 27).Value = "'" & mPNames(oExtra(k)) & T2(" kıyas", " comparison")
-            If pIdx > 0 Then mOS.Cells(5 + 6 + k, 28).Formula = "=" & ValF(SrcRef(oExtra(k)), oXAgg(k), prevC)
+            If pIdx > 0 Then mOS.Cells(5 + 6 + k, 28).Formula = "=" & ValF(OzSrc(oExtra(k)), oXAgg(k), prevC)
             OzCard card, mPNames(oExtra(k)) & IIf(oXAgg(k) = "mean", " (ortalama)", ""), "=" & OzFD("$C$5", g), "=" & OA(9 + k, 28), OzNF(oExtra(k), oXAgg(k)), IIf(pIdx > 0, OzDelta(OA(9 + k, 28), OA(11 + k, 28), OzVS(cmpWord)), "")
             If oXAgg(k) = "mean" Then
                 OzCalc card, "=""" & hs & """&COUNTIFS(" & curC & ")&""" & rw & T2(", " & OzQ(mPNames(oExtra(k))) & " ortalaması", ", average of " & OzQ(mPNames(oExtra(k)))) & """"
@@ -1740,9 +2004,14 @@ Private Sub OzZaman()
     End If
     mOS.Range("B3").Formula = lead
     ' Kırılımlar
+    mBrkDv = dv
+    mBrkLo = ps(e)
+    mBrkHi = OzPNext(ps(e), g)
     For k = 1 To IIf(oND > 2, 2, oND)
         OzBreak k, oDims(k), mRef, oAgg, curB & OzFS(oDims(k)), IIf(pIdx > 0, prevB & OzFS(oDims(k)), ""), 37, 2 + (k - 1) * 7, 52, 9 + (k - 1) * 7, 17 + (k - 1) * 5
     Next k
+    mBrkLo = 0
+    mBrkHi = 0
 End Sub
 
 ' Kırılım çiftlerinde bu dönem ve kıyas; |fark|a göre sıralı yazılır, en büyük 7'si grafiğe
@@ -1887,10 +2156,10 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
         j = ord(i)
         rr = r0 + i
         mOS.Cells(rr, 2).Value = "'" & k1(j)
-        crit = CatCrit(SrcRef(d1), OA(rr, 2))
+        crit = CatCrit(OzSrc(d1), OA(rr, 2))
         If d2 > 0 Then
             mOS.Cells(rr, 3).Value = "'" & k2(j)
-            crit = crit & "," & CatCrit(SrcRef(d2), OA(rr, 3))
+            crit = crit & "," & CatCrit(OzSrc(d2), OA(rr, 3))
         End If
         mOS.Cells(rr, 4).Formula = "=" & ValF(mRef, oAgg, curC & "," & crit)
         mOS.Cells(rr, 5).Formula = "=" & ValF(mRef, oAgg, prevC & "," & crit)
@@ -1921,6 +2190,7 @@ End Function
 ' Bir kırılımın tablosu ve çubuk grafiği; anahtarlar bu dönemin büyüklüğüne göre ilk 8
 Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByVal agg As String, ByVal curC As String, ByVal prevC As String, ByVal ch1 As Long, ByVal cc1 As Long, ByVal ch2 As Long, ByVal cc2 As Long, ByVal tc As Long)
     Dim v As Variant, mv As Variant, keys As Object, kName() As String, tot() As Double, cnt() As Long, i As Long, n As Long, idx As Long, key As String, y As Double, ord() As Long, j As Long, tmp As Long, r0 As Long, rr As Long, nShow As Long
+    Dim ct() As Double, cc() As Long, inP As Boolean, dx As Double, ttl As String
     v = OzCol(dc)
     If oMain > 0 Then mv = OzCol(oMain)
     Set keys = NewSet()
@@ -1937,6 +2207,8 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
                 ReDim Preserve kName(1 To n)
                 ReDim Preserve tot(1 To n)
                 ReDim Preserve cnt(1 To n)
+                ReDim Preserve ct(1 To n)
+                ReDim Preserve cc(1 To n)
                 kName(n) = key
             End If
             y = 1
@@ -1945,6 +2217,14 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
             End If
             tot(idx) = tot(idx) + y
             cnt(idx) = cnt(idx) + 1
+            inP = False
+            If mBrkHi > mBrkLo Then
+                If OzNum(mBrkDv(i), dx) Then inP = (dx >= mBrkLo And dx < mBrkHi)
+            End If
+            If inP Then
+                ct(idx) = ct(idx) + y
+                cc(idx) = cc(idx) + 1
+            End If
         End If
     Next i
     If n = 0 Then Exit Sub
@@ -1952,10 +2232,12 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
     For i = 1 To n
         ord(i) = i
         If agg = "mean" And cnt(i) > 0 Then tot(i) = tot(i) / cnt(i)
+        If agg = "mean" And cc(i) > 0 Then ct(i) = ct(i) / cc(i)
     Next i
+    ' Sıra: bu dönemin değeri (grafikte görünen), eşitse tüm kayıtlar
     For i = 1 To n - 1
         For j = i + 1 To n
-            If tot(ord(j)) > tot(ord(i)) Then
+            If ct(ord(j)) > ct(ord(i)) Or (ct(ord(j)) = ct(ord(i)) And tot(ord(j)) > tot(ord(i))) Then
                 tmp = ord(i)
                 ord(i) = ord(j)
                 ord(j) = tmp
@@ -1976,16 +2258,23 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
     For i = 1 To n
         rr = r0 + i
         mOS.Cells(rr, tc).Value = "'" & kName(ord(i))
-        mOS.Cells(rr, tc + 1).Formula = "=" & OzBreakVal(mRef, agg, curC, CatCrit(SrcRef(dc), OA(rr, tc)))
+        mOS.Cells(rr, tc + 1).Formula = "=" & OzBreakVal(mRef, agg, curC, CatCrit(OzSrc(dc), OA(rr, tc)))
         mOS.Cells(rr, tc + 1).NumberFormat = OzNF(oMain, agg)
         If Len(prevC) > 0 Then
-            mOS.Cells(rr, tc + 2).Formula = "=" & OzBreakVal(mRef, agg, prevC, CatCrit(SrcRef(dc), OA(rr, tc)))
+            mOS.Cells(rr, tc + 2).Formula = "=" & OzBreakVal(mRef, agg, prevC, CatCrit(OzSrc(dc), OA(rr, tc)))
             mOS.Cells(rr, tc + 2).NumberFormat = OzNF(oMain, agg)
             mOS.Cells(rr, tc + 3).Formula = "=IF(N(" & OA(rr, tc + 2) & ")=0,""""," & OA(rr, tc + 1) & "/" & OA(rr, tc + 2) & "-1)"
             mOS.Cells(rr, tc + 3).NumberFormat = "+0.0%;-0.0%;0.0%"
         End If
     Next i
-    OzChart 57, ch1, cc1, ch2, cc2, mPNames(dc), mOS.Range(mOS.Cells(r0 + 1, tc), mOS.Cells(r0 + n, tc)), mOS.Range(mOS.Cells(r0 + 1, tc + 1), mOS.Cells(r0 + n, tc + 1)), Nothing, ""
+    If oMain = 0 Then
+        ttl = T2(mPNames(dc) & " bazında kayıt sayısı", "Records by " & mPNames(dc))
+    ElseIf agg = "mean" Then
+        ttl = T2(mPNames(dc) & " bazında ortalama " & mPNames(oMain), "Average " & mPNames(oMain) & " by " & mPNames(dc))
+    Else
+        ttl = T2(mPNames(dc) & " bazında " & mPNames(oMain), mPNames(oMain) & " by " & mPNames(dc))
+    End If
+    OzChart 57, ch1, cc1, ch2, cc2, ttl, mOS.Range(mOS.Cells(r0 + 1, tc), mOS.Cells(r0 + n, tc)), mOS.Range(mOS.Cells(r0 + 1, tc + 1), mOS.Cells(r0 + n, tc + 1)), Nothing, ""
 End Sub
 
 Private Function OzBreakVal(ByVal mRef As String, ByVal agg As String, ByVal baseC As String, ByVal crit As String) As String
@@ -2001,10 +2290,10 @@ End Function
 Private Sub OzListe()
     Dim mRef As String, nm As String, card As Long, k As Long, firstRef As String, lead As String, mv As Variant, xs() As Double, n As Long, i As Long, x As Double, q1 As Double, q3 As Double, kk As Double, lab As Variant, c As Long
     If oMain > 0 Then
-        mRef = SrcRef(oMain)
+        mRef = OzSrc(oMain)
         nm = mPNames(oMain)
     End If
-    firstRef = SrcRef(1)
+    firstRef = OzSrc(1)
     mOS.Range("AA5").Value = "'Kayıt"
     OzFilters
     If Len(OzFS(0)) = 0 Then
@@ -2045,11 +2334,11 @@ Private Sub OzListe()
             mOS.Cells(6 + k, 27).Value = "'" & mPNames(oExtra(k)) & T2(" toplam", " total")
             mOS.Cells(10 + k, 27).Value = "'" & mPNames(oExtra(k)) & T2(" ortalama", " average")
             If Len(OzFS(0)) = 0 Then
-                mOS.Cells(6 + k, 28).Formula = "=SUM(" & SrcRef(oExtra(k)) & ")"
-                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGE(" & SrcRef(oExtra(k)) & "),0)"
+                mOS.Cells(6 + k, 28).Formula = "=SUM(" & OzSrc(oExtra(k)) & ")"
+                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGE(" & OzSrc(oExtra(k)) & "),0)"
             Else
-                mOS.Cells(6 + k, 28).Formula = "=SUMIFS(" & SrcRef(oExtra(k)) & OzFS(0) & ")"
-                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGEIFS(" & SrcRef(oExtra(k)) & OzFS(0) & "),0)"
+                mOS.Cells(6 + k, 28).Formula = "=SUMIFS(" & OzSrc(oExtra(k)) & OzFS(0) & ")"
+                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGEIFS(" & OzSrc(oExtra(k)) & OzFS(0) & "),0)"
             End If
             If oXAgg(k) = "mean" Then
                 OzCard card, mPNames(oExtra(k)), T2("Ortalama", "Average"), "=" & OA(10 + k, 28), OzNF(oExtra(k), "mean"), "=""" & T2("Toplam ", "Total ") & """&" & OzFN(OA(6 + k, 28))
@@ -2113,13 +2402,13 @@ Private Sub OzStok()
     Dim M0 As String, vn As String, qn As String
     Dim qRef As String, pRef As String, vRef As String, minRef As String, maxRef As String, mvRef As String, xRef As String, dRef As String, M As String, VE As String, lead As String, card As Long
     Dim dv As Variant, x As Double, mx As Double, prv As Double, i As Long, ds() As Double, nD As Long, j As Long, found As Boolean, k As Long, refCell As String
-    If oQty > 0 Then qRef = SrcRef(oQty)
-    If oPrice > 0 Then pRef = SrcRef(oPrice)
-    If oVal > 0 Then vRef = SrcRef(oVal)
-    If oMin > 0 Then minRef = SrcRef(oMin)
-    If oMax > 0 Then maxRef = SrcRef(oMax)
-    If oMove > 0 Then mvRef = SrcRef(oMove)
-    If oExp > 0 Then xRef = SrcRef(oExp)
+    If oQty > 0 Then qRef = OzSrc(oQty)
+    If oPrice > 0 Then pRef = OzSrc(oPrice)
+    If oVal > 0 Then vRef = OzSrc(oVal)
+    If oMin > 0 Then minRef = OzSrc(oMin)
+    If oMax > 0 Then maxRef = OzSrc(oMax)
+    If oMove > 0 Then mvRef = OzSrc(oMove)
+    If oExp > 0 Then xRef = OzSrc(oExp)
     If Len(vRef) > 0 Then
         VE = vRef
     ElseIf Len(qRef) > 0 And Len(pRef) > 0 Then
@@ -2139,7 +2428,7 @@ Private Sub OzStok()
     M = "1"
     ' Dönemli kayıt: son sayım tarihi
     If oSeries Then
-        dRef = SrcRef(oDate)
+        dRef = OzSrc(oDate)
         dv = OzCol(oDate)
         mx = -1E+300
         prv = -1E+300
@@ -2305,7 +2594,7 @@ Private Sub OzStokBreak(ByVal k As Long, ByVal dc As Long, ByVal M As String, By
     For i = 1 To n
         rr = r0 + i
         mOS.Cells(rr, tc).Value = "'" & kName(i)
-        mOS.Cells(rr, tc + 1).Formula = "=SUMPRODUCT(" & M & "*(" & SrcRef(dc) & "=" & OA(rr, tc) & ")*" & VE & ")"
+        mOS.Cells(rr, tc + 1).Formula = "=SUMPRODUCT(" & M & "*(" & OzSrc(dc) & "=" & OA(rr, tc) & ")*" & VE & ")"
         mOS.Cells(rr, tc + 1).NumberFormat = "#,##0"
         mOS.Cells(rr, tc + 2).Formula = "=IF(SUM(" & OA(r0 + 1, tc + 1) & ":" & OA(r0 + n, tc + 1) & ")=0,""""," & OA(rr, tc + 1) & "/SUM(" & OA(r0 + 1, tc + 1) & ":" & OA(r0 + n, tc + 1) & "))"
         mOS.Cells(rr, tc + 2).NumberFormat = "0.0%"

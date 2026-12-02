@@ -650,7 +650,8 @@ function renderOzet(){
     const e=el('div',{class:'oz-card'+(c.rows?' oz-cardx':'')},
       el('div',{class:'oz-cl'},el('span',{text:c.l}),el('span',{text:c.w})),
       el('div',{class:'oz-cv',text:c.v}),
-      c.d?el('div',{class:'oz-cd'},c.d[0],el('b',{class:'oz-'+c.d[2],text:c.d[1]})):el('div',{class:'oz-cd'}),
+      /* Excel kartıyla aynı yazım: ▼ −%11,2 önceki aya göre */
+      c.d?el('div',{class:'oz-cd'},el('b',{class:'oz-'+c.d[2],text:(/^[−-]/.test(String(c.d[1]))?'▼ ':/^\+/.test(String(c.d[1]))?'▲ ':'')+c.d[1]}),' '+(LANG==='en'?String(c.d[0]).trim():String(c.d[0]).trim().replace(/^./,ch=>ch.toLocaleLowerCase('tr')))):el('div',{class:'oz-cd'}),
       ozSpark(c.spark));
     if(c.rows){e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('aria-expanded','false');
       e.setAttribute('aria-label',c.l+': '+c.v+'. '+tt('Bu sayının hangi satırlardan geldiğini göster','Show which rows this number comes from'));
