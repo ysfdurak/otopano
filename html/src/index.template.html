@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="/*CSP*/">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Otopano</title>
+<style>/*FONT*/
+/*CSS*/</style>
+</head>
+<body>
+<script type="application/json" id="embeddedData"></script>
+<section id="sheetPick" hidden></section>
+<section id="start">
+  <div class="brandrow"><div class="brand">Otopano</div><div class="langsw" role="group" aria-label="Dil / Language"><button type="button" class="btn" data-l="tr">TR</button><button type="button" class="btn" data-l="en">EN</button></div></div>
+  <div id="drop" role="button" tabindex="0" aria-label="Veri dosyası seç">
+    <h1>Dosyalarını bırak, panon hazır olsun.</h1>
+    <p>CSV veya Excel dosyalarını buraya sürükle. Aynı biçimdekileri birleştirir, veriyi temizler, panoyu kurar. Formül ekler, eşleşmeyen değerleri bulup düzeltir. Her şey bu bilgisayarda çalışır, veri hiçbir yere gönderilmez.</p>
+    <div class="start-actions">
+      <button class="btn main" id="pick" type="button">Dosya seç</button>
+      <button class="btn line" id="sample" type="button">Örnek veriyle dene</button>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="error" role="alert" hidden></div>
+  </div>
+  <div class="foot">Desteklenen biçimler: .csv, .tsv, .txt, .xlsx, .xls, .ods</div>
+</section>
+<section id="app" hidden>
+  <aside id="rail"></aside>
+  <main id="main">
+    <div id="printinfo"></div>
+    <div class="navrow">
+    <nav id="modes" role="tablist" aria-label="Bölümler">
+      <button type="button" role="tab" data-m="pano" aria-selected="true">Pano</button>
+      <button type="button" role="tab" data-m="ozet" aria-selected="false">Özet</button>
+      <button type="button" role="tab" data-m="rep" aria-selected="false">Hazır panolar</button>
+      <button type="button" role="tab" data-m="perf" aria-selected="false">Analiz</button>
+      <button type="button" role="tab" data-m="xl" aria-selected="false" aria-controls="submodes">Excel araçları</button>
+    </nav>
+      <div class="acts">
+        <button class="btn" id="addFile" type="button">Dosya ekle</button>
+        <button class="btn" id="addChart" type="button">Grafik ekle</button>
+        <button class="btn" id="resetLayout" type="button" hidden>Otomatik düzene dön</button>
+        <details class="dd" id="ddExport"><summary class="btn line">Dışa aktar</summary><div class="ddm">
+          <button class="btn" id="exportPano" type="button">Excel'e aktar</button>
+          <button class="btn" id="printBtn" type="button">PDF yazdır</button>
+          <button class="btn" id="exportHtmlBtn" type="button">HTML olarak aktar</button>
+          <button class="btn" id="exportCsv" type="button">Temiz veriyi indir</button>
+        </div></details>
+        <div class="langsw" role="group" aria-label="Dil / Language"><button type="button" class="btn" data-l="tr">TR</button><button type="button" class="btn" data-l="en">EN</button></div>
+        <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
+          <button class="btn" id="themeBtn" type="button">Koyu tema</button>
+          <button class="btn" id="newFile" type="button">Yeni dosya</button>
+        </div></details>
+      </div>
+    </div>
+    <nav id="submodes" role="tablist" aria-label="Excel araçları" hidden>
+      <button type="button" role="tab" data-m="fx" aria-selected="false">Formüller</button>
+      <button type="button" role="tab" data-m="match" aria-selected="false">Eşleşme kontrolü</button>
+      <button type="button" role="tab" data-m="tools" aria-selected="false">Araçlar</button>
+      <button type="button" role="tab" data-m="scen" aria-selected="false">Senaryolar</button>
+    </nav>
+    <div id="topbar">
+      <div id="filters"></div>
+      <div id="panoTools"></div>
+    </div>
+    <section id="askBar" aria-label="Grafik iste"></section>
+    <section id="exportBar" aria-label="HTML olarak dışa aktar" hidden></section>
+    <section id="ixBar" aria-label="Etkileşimler" hidden></section>
+    <div id="undoBar" hidden></div>
+    <div id="bmBar" hidden></div>
+    <div id="slicers" hidden></div>
+    <div id="kpis"></div>
+    <div id="sheet"></div>
+    <section id="fxPanel" hidden></section>
+    <section id="matchPanel" hidden></section>
+    <section id="perfPanel" hidden></section>
+    <section id="repPanel" hidden></section>
+    <section id="ozetPanel" hidden></section>
+    <section id="toolPanel" hidden></section>
+    <section id="scenPanel" hidden></section>
+    <section id="drillPanel" hidden></section>
+  </main>
+</section>
+<div id="chartTip" role="status" hidden></div>
+<div id="chartMenu" role="menu" hidden></div>
+<input type="file" id="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods" hidden>
+<script>/*XLSX*/</script>
+<script>/*CHART*/</script>
+<script>/*DATA*/</script>
+<script>/*FX*/</script>
+<script>/*TOOLS*/</script>
+<script>/*XL*/</script>
+<script>/*IX*/</script>
+<script>/*LIBS*/</script>
+<script>/*TRMAP*/</script>
+<script>/*EXTRA*/</script>
+<script>/*PERF*/</script>
+<script>/*WORLD*/</script>
+<script>/*CH2*/</script>
+<script>/*ASK*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

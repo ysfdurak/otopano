@@ -1,0 +1,144 @@
+1. Dosyaları tara
+2. Birleştir ve pano kur
+2019
+2021
+2024
+365
+ABD haritası
+ALTTOPLAM: süzgece duyarlı
+Adlandırılmış aralıklar ve bozuklar
+Almanya haritası
+Aralık grubu
+Ardılları izle
+Avrupa haritası
+Avustralya haritası
+Açılır liste ekle
+BUGÜN: geçen gün
+BUL: metnin konumu
+Barkod ekle (Code 128)
+Başlıkları temizle
+Benzersiz liste çıkar
+Benzersizleri vurgula
+Birleşik Krallık haritası
+Birleştirilmiş hücreleri seç
+Birleştirilmişleri çöz, aşağı doldur
+Boş hücreleri seç
+Boş hücreleri vurgula
+Boş satırları sil
+Boş sütunları sil
+Boşlukları doldur
+Brezilya haritası
+Bütün komutlar
+Detaya git (drillthrough)
+Dilimleyici ekle
+Doğrulama kuralına uymayanlar
+Doğrulamalı hücreleri vurgula
+Döngüsel başvuruları bul
+Dış bağlantıları kır
+Dış bağlantıları listele
+Dış bağlantılı formülleri vurgula
+En uzun formüller
+Enflasyon, ciro ve bütçe analizi
+Eski Excel uyumluluk denetimi
+Excel sürümü ve eski Excel modu
+EĞERHATA: seçili formülleri sar
+Eğim (ilk ve son yıl)
+Eşleşme düzeltmelerini uygula
+Eşleşme kontrolü: neden eşleşmiyor?
+Filtre panelini kur veya yenile
+Filtreleri uygula ve güncelle
+Formül haritası özeti
+Formül paketini bu kitaba ekle (=OTO.)
+Formülleri göster veya gizle
+Formülleri metin olarak çıkar
+Formülleri vurgula
+Formüllü hücreleri seç
+Fransa haritası
+Gantt
+Gizli satır ve sütunları listele
+Gizli sayfaları aç
+Gizli sayfaları listele
+Grafik listesi (hepsi, süzülebilir)
+Grafikleri gizle veya aç
+Görünür hücreleri seç
+Hatalı formülleri seç
+Hatalı hücreleri vurgula
+Hatalı satırları vurgula
+Her hesapta yenilenen formüller
+Hindistan haritası
+Histogram
+Hızlı tablo biçimlendir
+Japonya haritası
+KPI kartı ekle
+Kanada haritası
+Kaydı sıfırla
+Kilitli hücreleri vurgula
+Kilitsiz hücreleri vurgula
+Koşullu biçimli hücreleri vurgula
+Köprüleri listele
+MOD: kalan
+MUTLAK
+Madde işareti ekle
+Makrosuz formül dosyası oluştur
+Marimekko
+Meksika haritası
+Metin kayıtlı sayıları seç
+Ne yapmak istiyorsun? (komut ara)
+Onay kutusu ekle
+Otomatik sığdır
+Panoyu yenile
+Pareto
+QR kod ekle
+Radar
+Renk seçici: rengi uygula veya kodunu al
+Resimli doğrulama
+Sabit değerleri seç
+Sabit değerleri vurgula
+Satır hesabı: topla, ortalama, en büyük, en küçük
+Satırları sırayla renklendir
+Sayfa içindekiler listesi
+Sayfa koruma özeti
+Sayfaları alt alta birleştir
+Sayfaları listele
+Sayfayı PDF yap
+Senaryo çalıştır
+Seçili alanın değerlerini getir
+Seçili tabloları alt alta birleştir
+Seçimde Türkçe karakter onar
+Seçimde boşlukları sil
+Seçimde metni sayıya çevir
+Seçimde metni tarihe çevir
+Son işlemi geri al
+Sırayla formül ekle
+TARİH: yıl, ay, günden tarih
+Tarih hiyerarşisi oluştur
+Tarih onar
+Tarih seçici (takvimden seç)
+Tekrar sayısı (EĞERSAY)
+Tooltip, drillthrough, yer imi: nerede olsun
+Tutarsız formülleri seç
+Tutarsız formülleri vurgula
+Türkiye il ve bölge haritası
+Türkçe büyük harf
+Türkçe kelime başı büyük
+Türkçe küçük harf
+Vurguları temizle
+Yalnızca panoyu yenile
+Yazarak grafik iste
+Yer imi aç
+Yer imi kaydet
+Yer imi sil
+Yinelenenleri renkle vurgula
+Yorum ve notları listele
+Yönetici özeti (veriye göre otomatik)
+Yıl ve ay
+Yıl ve çeyrek etiketi
+Çıktı yeri: sağa veya ayrı sayfa
+Öncülleri izle
+İspanya haritası
+İtalya haritası
+İz oklarını temizle
+İçinde sabit sayı olan formüller
+İşaretten sonrası
+İşaretten öncesi
+Şablondan kur (hazır dashboard şablonu)

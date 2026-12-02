@@ -1,0 +1,351 @@
+Bu sütunu boş olan	Rows with this column empty:
+PivotTable küp bağlantılı olmadığı için listeye girmedi.	PivotTable is not connected to a cube, so it was not listed.
+PivotTable uygulandı	PivotTables updated
+[açık]	[open]
+[gizli]	[hidden]
+aralığı	range
+aranacak. Eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.	will be looked up. Select a cell in the matching column. It can be on another sheet.
+başlık düzeltildi.	headers fixed.
+boş hücre üstteki değerle doldu.	empty cells filled with the value above.
+dağılımı	distribution
+değer listelendi. Sarı hücredeki oktan seçebilirsin.	values listed. Pick one with the arrow in the yellow cell.
+eşlenmiş	matched
+farklı değer var. En çok 60 sayfaya bölünür.	distinct values. At most 60 sheets can be created.
+filtre uygulanamadı.	filters could not be applied.
+filtre uygulandı,	filters applied,
+gizli sayfa açıldı.	hidden sheets unhidden.
+grafik Panom sayfasına eklendi.	charts added to the Panom sheet.
+haritası	map
+hücre değişti. Ctrl+Z ile geri alabilirsin.	cells changed. Undo with Ctrl+Z.
+hücre metin olarak kayıtlı sayı. Sayıya çevir aracını kullanabilirsin.	cells hold numbers stored as text. You can use the Convert to number tool.
+hücre var. Sayıların toplamı:	cells. Sum of the numbers:
+hücrenin formülü komşularından farklı.	cells have a formula that differs from their neighbours.
+ilişkisi	relationship
+kaydedildi.	saved.
+küp yenilendi.	cubes refreshed.
+payı,	share,
+satır eşleşmedi. Nedenini görmek için anahtar sütunda DÜŞEYARA ile eşleşme kontrolünü kullan.	rows did not match. To see why, run the match check on the key column.
+satır sayfalara yazılmadı.	rows were not written to sheets.
+satır yazıldı.	rows written.
+sayfa oluşturuldu.	sheets created.
+seçildi.	selected.
+silindi.	deleted.
+sütun getirildi, bütün satırlar eşleşti.	columns brought in, all rows matched.
+sütun getirildi.	columns brought in.
+yok.	none.
+, hatalı:	, errors:
+, ilk	, first
+, tekil	, unique
+, tekrarlı	, repeated
+. çeyrek	quarter
+: ay sütunundan bir hücre seç.	: select a cell in the month column.
+: süzülecek sütundan bir hücre seç.	: select a cell in the column to filter.
+: tarih sütunundan bir hücre seç.	: select a cell in the date column.
+: tutar sütunundan bir hücre seç. Başka açık dosya da olabilir.	: select a cell in the amount column. It can be in another open file.
+: yenilenemedi (	: could not refresh (
+: yıl sütunundan bir hücre seç.	: select a cell in the year column.
+Alanları yeniden oku	Re-read fields
+Ara kutusuna yaz, Enter'a bas: liste azalır. Satırları seçip düğmeye bas.	Type in the search box and press Enter to narrow the list. Select rows and press the button.
+Başlığın altında veri yok.	There is no data under the header.
+Bir şey yazmadın.	You did not type anything.
+Bu cümleden bir sütun çıkaramadım:	I could not find a column in this sentence:
+Bu dosyada küp bağlantılı PivotTable bulunamadı.	No cube-connected PivotTable was found in this file.
+Bu renkte	With this colour
+Bu sayfada	On this sheet
+Bu tablodan grafik üretilemiyor. Tablonun bir sayı veya kategori sütunu olmalı.	No chart can be made from this table. It needs a number or category column.
+Bu tabloyla diğer sayfalar arasında ilişki bulunamadı. Listeler aynı dosyada ayrı sayfalarda olmalı.	No relationship found between this table and other sheets. The lists must be on separate sheets of the same file.
+Değer belirtmedin,	You gave no value,
+Değer bulunamadı:	Value not found:
+Excel fare ipucu (bütün Excel)	Excel mouse tooltip (all of Excel)
+Faiz ve ay sayı olmalı.	Rate and months must be numbers.
+Getirilecek sütundan bir hücre seç.	Select a cell in the column to bring in.
+Grafik için kırılım ekle: bölge bazında, aylık gibi.	Add a breakdown for the chart, such as by region or monthly.
+Grafik listesi	Chart list
+Grafikleri ekledikten sonra menüdeki Etkileşimler komutuyla grafik grafik seçebilirsin.	After adding charts, use Interactions in the menu to set them chart by chart.
+Hangi katına?	Multiple of what?
+Hücreleri değiştir, Uygula düğmesine bas. Değişiklik mevcut panoya işlenir.	Change the cells and press Apply. The change is applied to the current dashboard.
+KDV yüzdesi?	VAT percentage?
+Karşılaştırılacak listenin sütunundan bir hücre seç. Başka sayfa veya açık dosya olabilir.	Select a cell in the column of the list to compare with. It can be on another sheet or open file.
+Kayıtlı görünüm yok.	No saved view.
+Kaç ay eklensin?	How many months to add?
+Kaç iş günü?	How many working days?
+Kaça bölünsün?	Divide into how many?
+Komşularından farklı formül bulunamadı.	No formula differing from its neighbours was found.
+Kullanamadığım kelimeler:	Words I could not use:
+Kullanım	Usage
+Kur?	Rate?
+Küp	Cube
+Küp filtreleri	Cube filters
+Listeden en az bir satır seç.	Select at least one row in the list.
+Metin olarak kayıtlı sayı yok.	No numbers stored as text.
+Mevcut değer	Current value
+Panoda PivotTable grafiği yok.	There is no PivotTable chart on the dashboard.
+Panoda detayı açılabilen grafik yok. Dağılım ve histogram grafikleri PivotTable kullanmadığı için detay açmaz.	No chart on the dashboard can drill through. Scatter and histogram charts do not use PivotTables, so they cannot.
+Panoda grafik yok.	There are no charts on the dashboard.
+Panom sayfası henüz yok. Listeden grafik ekle.	There is no Panom sheet yet. Add a chart from the list.
+Panom sayfası yok.	There is no Panom sheet.
+Panoya git	Go to dashboard
+Rengi örnek alınacak hücreyi seç.	Select the cell whose colour to copy.
+Sapma %	Deviation %
+Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz.	Type values in the yellow column. Separate several values with ;. Type Tümü to clear a filter. Empty rows are left alone.
+Satırlar yıl içinde toplanır.	Rows are summed within the year.
+Sayı yaz.	Type a number.
+Seçilen sütunlardan tarih ve tutar okunamadı.	Dates and amounts could not be read from the selected columns.
+Seçilenleri panodan çıkar	Remove selected from dashboard
+Seçilenleri panoya ekle	Add selected to dashboard
+Seçili alanın değerlerini getir	Get values of the selected field
+Sütunlar:	Columns:
+Tabloda sayı sütunu yok.	The table has no number column.
+Tablonun başlık satırı olmalı.	The table needs a header row.
+Tablonun hemen altındaki hücre dolu.	The cell right below the table is not empty.
+Tablonun ilk satırında başlıklar olmalı.	The first row of the table must hold headers.
+Tarih veya adım anlaşılamadı.	The date or step could not be understood.
+Teknik ad	Technical name
+Toplam formül:	Total formulas:
+Uygula ve güncelle	Apply and update
+Virgülden sonra basamak?	Decimal places?
+Yalnız bu listede:	Only in this list:
+Yalnız diğer listede:	Only in the other list:
+Yeni grafikte drillthrough	Drillthrough on new charts
+Yeni grafikte tooltip	Tooltip on new charts
+Yer imi düğmeleri panoda	Bookmark buttons on the dashboard
+boş hücre	empty cell
+formüllü hücre	formula cell
+hatalı formül	formula with error
+sabit değerli hücre	constant cell
+satır	row
+sütun	column
+Önce Panom sayfasına bir grafik ekle.	First add a chart to the Panom sheet.
+Önce Panom sayfasına grafik ekle.	First add charts to the Panom sheet.
+Önce filtre panelini kur.	First build the filter panel.
+Önce listeden bir alan satırı seç.	First select a field row in the list.
+Önce panoya grafik ekle.	First add charts to the dashboard.
+Önce veri tablosunda bir hücreye tıkla.	First click a cell in the data table.
+Üs?	Exponent?
+İkisinde de:	In both:
+İlk 2.000 değer listelendi, diğerlerini elle yazabilirsin.	The first 2,000 values are listed; you can type others by hand.
+İyileşme oranı = (enflasyonlu geçen yıl - bu yıl) / enflasyonlu geçen yıl. Girdiler değer, hesaplar formüldür. Çeyrek ve yılda yalnız gerçekleşeni olan aylar kıyaslanır.	Improvement rate = (last year with inflation - this year) / last year with inflation. Inputs are values, calculations are formulas. Quarters and years compare only months with actuals.
+İşlem + - * / olmalı.	The operation must be + - * /.
+adım atlandı.	steps skipped.
+adım çalıştı.	steps ran.
+aranacak. Bu değerin bulunduğu listede, eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.	will be looked up. In the list that holds this value, select a cell in the matching column. It can be on another sheet.
+birikimli	cumulative
+bu sürümde yok veya izinli değil.	is not available in this version or not allowed.
+değer listede değişir. Liste başka dosyadaysa o dosyayı sen kaydedersin.)	values change in the list. If the list is in another file, save that file yourself.)
+değişim	change
+harf farklı. Önerileni kontrol et.	letters differ. Check the suggestion.
+hesap	calc
+hücre düzeltildi	cells fixed
+hücre düzeltildi.	cells fixed.
+hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin.	cells fixed. All rows matched. Undo with Ctrl+Z.
+kontrol edilecek. Karşılaştırılacak listede, eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.	will be checked. In the list to compare with, select a cell in the matching column. It can be on another sheet.
+satır eşleşmedi. Eşleşme kontrolünü çalıştırabilirsin.	rows did not match. You can run the match check.
+satır hâlâ eşleşmiyor. Eslesme_Raporu sayfasına bak. Ctrl+Z ile geri alabilirsin.	rows still do not match. See the Eslesme_Raporu sheet. Undo with Ctrl+Z.
+satır listede eşleşmedi:	rows did not match in the list:
+satırda hata çıktı. Sütundaki değerleri kontrol et. Ctrl+Z ile geri alabilirsin.	rows gave an error. Check the values in the column. Undo with Ctrl+Z.
+satırlık farkı şimdi düzelt.	rows of difference: fix now.
+sütunu	column
+sütunu bulunamadı, adım atlandı.	column not found, step skipped.
+yazıldı. Geri almak için Ctrl+Z.	written. Undo with Ctrl+Z.
+- Boşluk veya görünmez karakter:	- Spaces or invisible characters:
+- Listede gerçekten yok:	- Really not in the list:
+- Metin olarak kayıtlı sayı:	- Number stored as text:
+- Noktalama farkı:	- Punctuation difference:
+- Olası yazım hatası:	- Possible typo:
+- Türkçe karakter veya harf farkı:	- Turkish character or letter case difference:
+1 ile 9 arasında bir sayı yaz.	Type a number between 1 and 9.
+Açıklama	Description
+Başka koşul eklensin mi?	Add another condition?
+Bir sütun daha eklensin mi?	Add one more column?
+Bir tam sayı yaz.	Type a whole number.
+Bu bir Otopano senaryosu değil.	This is not an Otopano scenario.
+Bu bir hesap sayfası. Önce ana tablonun bulunduğu sayfaya dön.	This is a calculation sheet. Go back to the sheet with the main table first.
+Bu dosyada eşleşme raporu yok. Önce Eşleşme kontrolünü çalıştır.	This file has no match report. Run the match check first.
+Bu dosyayı başkasına gönderebilirsin. Yeni kayıt başladı.	You can send this file to someone else. A new recording has started.
+Bu sayfada veri yok. Önce tablonun bulunduğu sayfayı aç.	This sheet has no data. Open the sheet with the table first.
+Bu sütun aynı tabloda olmalı.	This column must be in the same table.
+Bu tablodaki değer listedeki gibi yazılır	The value in this table is rewritten as in the list
+Bu tablodaki değerin	Of the value in this table
+Bu tablodaki yazım eksik görünüyor:	The spelling in this table looks incomplete:
+Bütün komutlar	All commands
+Evet: Kesin olan	Yes: the certain ones
+Evet: Rapor sayfası aç, tek tek bakayım.	Yes: open a report sheet, I will check one by one.
+Evet: Tablodaki her satır için ayrı hesapla (yeni sütun açılır).	Yes: calculate for each row of the table (a new column is added).
+Eşleşme düzeltmelerini geri al	Undo match fixes
+Eşleşme raporu	Match report
+Fark (	Difference (
+Güvenlik nedeniyle atlandı:	Skipped for security:
+Hayır: Hiçbir şeyi değiştirme.	No: change nothing.
+Hayır: Yazacağım koşula göre tek sonuç hesapla (bir hücreye yazılır).	No: calculate one result for a condition I type (written to one cell).
+Hayır: Önce tek tek bakacağım, rapor sayfası aç.	No: I will check one by one first, open a report sheet.
+Hesaplanacak sayı sütunundan bir hücre seç. Başka sayfa da olabilir.	Select a cell in the number column to calculate. It can be on another sheet.
+Kaydedildi:	Saved:
+Kaydedilecek işlem yok. Excel'i açtıktan sonra eklediğin formüller otomatik kaydedilir.	Nothing to save. Formulas you add after opening Excel are recorded automatically.
+Kayıt temizlendi. Bundan sonraki formüller yeni senaryoya yazılır.	Recording cleared. Formulas from now on go into a new scenario.
+Koşulun bakılacağı sütundan bir hücre seç.	Select a cell in the column the condition checks.
+Kurulum bitti. Düğmeler Eklentiler sekmesinde, Otoformül menüsünde. Kısayol: Ctrl+Shift+Q.	Setup finished. The buttons are on the Add-ins tab, in the Otoformül menu. Shortcut: Ctrl+Shift+Q.
+Listedeki değer bu tablodaki gibi yazılır	The value in the list is rewritten as in this table
+Listedeki değerin	Of the value in the list
+Listedeki yazım eksik görünüyor:	The spelling in the list looks incomplete:
+Ne yapmak istiyorsun? (Ctrl+Shift+Q)	What do you want to do? (Ctrl+Shift+Q)
+Otoformül işlemini geri al	Undo the Otoformül action
+Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.	On the report sheet set the Düzelt column to Evet or Hayır, and change the suggested value if needed. Then choose Apply match fixes in the menu.
+Sayfa korumalı veya hücreler birleştirilmiş olabilir.	The sheet may be protected or cells may be merged.
+Sağdan kaç karakter?	How many characters from the right?
+Senaryo dosyası boş.	The scenario file is empty.
+Senaryo seç	Choose a scenario
+Seçili hücrelerde formül yok.	The selected cells have no formulas.
+Seçili sütunlarda sayı yok. Sayılar metin olarak kayıtlı olabilir, önce Sayıya çevir'i dene.	The selected columns have no numbers. They may be stored as text; try Convert to number first.
+Soldan kaç karakter?	How many characters from the left?
+Sonuç hangi hücreye yazılsın?	Which cell should the result go to?
+Sonuç olarak getirilecek sütundan bir hücre seç.	Select a cell in the column to return as the result.
+Sıradaki formüle geçilsin mi?	Go on to the next formula?
+Tablonun hemen altındaki satır dolu. Önce bir satır aç.	The row right below the table is not empty. Insert a row first.
+Tam sayı yaz.	Type a whole number.
+Virgülden sonra kaç basamak?	How many decimal places?
+Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.	No close value found. If you know the right one, type it in the new value column.
+] sütununu arıyor ama bulamadı. Karşılığı olan sütundan bir hücre seç. Vazgeçersen bu adım atlanır.	] column is needed but was not found. Select a cell in the matching column. If you cancel, this step is skipped.
+] ve [	] and [
+Önce bir çalışma sayfası aç.	Open a worksheet first.
+Önce tablonun bulunduğu sayfayı aç.	Open the sheet with the table first.
+Önce tablonun içinde bir hücre seç.	Select a cell inside the table first.
+Örnek: [	Example: [
+İki sütun aynı listede olmalı.	Both columns must be in the same list.
+İptal: Hiçbir şeyi değiştirme.	Cancel: change nothing.
+İşlem yapılamadı:	The action could not be done:
+(boş veya barkodda olmayan karakter, Türkçe harf gibi).	(empty or characters a barcode cannot hold, such as Turkish letters).
+(boş).	(empty).
+Atlanan:	Skipped:
+ad listelendi,	names listed,
+bazında hedef	target by
+bağlantı kırıldı.	links broken.
+birleştirilmiş alan seçildi. Çözmek için Birleştirilmişleri çöz komutunu kullanabilirsin.	merged areas selected. Use the Unmerge command to undo them.
+eklendi.	added.
+formül her hesapta yenileniyor.	formulas recalculate on every calculation.
+formülde sabit sayı var. 0 ve 1 sayılmadı.	formulas contain constant numbers. 0 and 1 are not counted.
+grafiği yok (2016 ve sonrası gerekir). Yerine çubuk grafik eklendi.	chart is not available (needs 2016 or later). A bar chart was added instead.
+hücre kurala uymuyor. Hepsi seçildi.	cells break the rule. All are selected.
+için tabloda şu gerekli:	the table needs:
+kırılımı	breakdown
+onay kutusu eklendi. Hücre değeri işaretliyse DOĞRU, değilse YANLIŞ olur.	checkboxes added. The cell is TRUE when ticked, FALSE otherwise.
+sıralaması	ranking
+tanesi bozuk.	are broken.
+0 = Kayıt sayısı	0 = Record count
+3 dönem ortalaması	3-period average
+Adet	Count
+Adlar	Names
+Artış	Increase
+Azalış	Decrease
+Barkod	Barcode
+Bağlantı	Link
+Başvuru	Reference
+Bu Excel sürümünde	In this Excel version
+Bu Excel sürümünde kutu grafiği yok (2016 ve sonrası gerekir). Yerine en düşük, medyan ve en yüksek çizildi.	This Excel version has no box chart (needs 2016 or later). Minimum, median and maximum were drawn instead.
+Bu grafik için iki farklı sütun gerekir.	This chart needs two different columns.
+Bu grafik için tabloda şu gerekli:	For this chart the table needs:
+Bu sayfada birleştirilmiş hücre yok.	This sheet has no merged cells.
+Bu sayfada veri doğrulama kuralı yok.	This sheet has no data validation rules.
+Bu sütunda değer yok.	This column has no values.
+Bu şablon için uygun sütun bulunamadı.	No suitable column was found for this template.
+Değerlerin bulunduğu sütundan bir hücre seç.	Select a cell in the column with the values.
+Dosyada adlandırılmış aralık yok.	The file has no named ranges.
+Dosyada dış bağlantı yok.	The file has no external links.
+Dosyalardan pano kur	Build dashboard from files
+Döngüsel başvuru bulunan sayfalarda ilk hücre:	First cell on sheets with circular references:
+Döngüsel başvuru yok.	No circular references.
+Dış bağlantılar	External links
+En çok 500 hücre seç.	Select at most 500 cells.
+Eğim grafiği için en az iki yıl gerekir.	A slope chart needs at least two years.
+Gizli	Hidden
+Gizli satır sütun	Hidden rows and columns
+Gizli sayfa yok.	No hidden sheets.
+Gizli sayfalar	Hidden sheets
+Görünür	Visible
+Hata özeti	Error summary
+KPI ve harita	KPI and map
+Kurala uymayan hücre yok.	No cells break the rule.
+Metin QR kod için çok uzun.	The text is too long for a QR code.
+Ne yapmak istiyorsun?	What do you want to do?
+Numara	Number
+Pratik	Handy
+Rengi alınacak hücreyi seç.	Select the cell to take the colour from.
+Sabit sayı adedi	Constant number count
+Taban	Base
+Tabloda bu grafik için uygun sütun yok:	The table has no suitable column for this chart:
+Tabloda bu haritanın bölge adlarıyla eşleşen bir sütun bulunamadı. Adlar haritadakiyle aynı olmalı.	No column matching this map's region names was found. The names must match the map.
+Tabloda cinsiyet sütunu bulunamadı. Değerler Kadın ve Erkek olmalı.	No gender column was found. Values must be Kadın and Erkek (or Female and Male).
+Tabloda il adlarından oluşan sütun bulunamadı.	No column of Turkish province names was found.
+Temizleme	Cleaning
+Uzunluk	Length
+Yazarak grafik iste	Ask for a chart in words
+Çok gizli	Very hidden
+Önceki döneme göre	vs previous period
+İlk görüldüğü yer	First seen at
+İçindekiler	Contents
+İşlev	Function
+Şablon ve rapor	Template and report
+boş hücre dolduruldu.	empty cells filled.
+desen	pattern
+eşleşmeler	matches
+görünür hücre seçildi.	visible cells selected.
+hücrenin vurgusu kaldırıldı.	cells un-highlighted.
+içi birikimli	cumulative within
+içi pay	share within
+içi sıra	rank within
+köprü listelendi.	hyperlinks listed.
+satır eşleşti. Sonuç değer olarak yazıldı, kaynak değişirse yeniden çalıştır.	rows matched. The result was written as values; run again if the source changes.
+satır ortalaması	row average
+satır.	rows.
+satır. Aynı başlıklar tek sütunda toplandı.	rows. Same headers were combined into one column.
+satırda kalıp bulundu.	rows matched the pattern.
+sayfa birleşti,	sheets combined,
+tablo birleşti,	tables combined,
+vurgulandı. Kaldırmak için Vurguları temizle komutunu kullan.	highlighted. Use Clear highlights to remove.
+yorum ve not listelendi.	comments and notes listed.
+özeti	summary
+10 kişiden	out of 10 people
+Adres	Address
+Açılır liste ve bağlı resim eklendi. Listeden seçim yapınca resim değişir.	A drop-down list and linked picture were added. The picture changes as you pick from the list.
+Birleşik	Merged
+Biçim izni	Format permission
+Bu alan zaten bir tablo.	This range is already a table.
+Bu kelimelerle komut bulunamadı. Daha kısa yazmayı dene.	No command found with these words. Try typing less.
+Ctrl tuşuna basılı tutarak birleştirilecek tabloları başlıklarıyla birlikte seç, sonra tekrar çalıştır.	Hold Ctrl and select the tables to combine with their headers, then run again.
+Diğer listede eşleşecek sütundan bir hücre seç.	Select a cell in the matching column of the other list.
+Dolu: kadın, boş: erkek	Filled: female, empty: male
+Evet: böyle çiz	Yes: draw it like this
+Filtre izni	Filter permission
+Formül haritası	Formula map
+Formül metinleri	Formula texts
+Formül payı	Formula share
+Gün yaz (örnek 15). Önceki ay: <   Sonraki ay: >   Bugün: b	Type a day (e.g. 15). Previous month: <   Next month: >   Today: b
+Hayır: sütunları ben seçeyim	No: let me choose the columns
+Kadın (sayı)	Female (count)
+Kalan	Remaining
+Korelasyon	Correlation
+Korelasyon için en az iki sayı sütunu gerekir.	Correlation needs at least two number columns.
+Korumalı	Protected
+Köprüler	Hyperlinks
+Mevsimsellik	Seasonality
+Nesne	Object
+Pivot izni	Pivot permission
+Pt  Sa  Ça  Pe  Cu  Ct  Pz	Mo  Tu  We  Th  Fr  Sa  Su
+Sabit	Constant
+Sayfa koruma	Sheet protection
+Sayfalar	Sheets
+Senaryo	Scenario
+Seçenek adlarının olduğu sütundan bir hücre seç. Resimler hemen sağındaki hücrelerin üstünde durmalı.	Select a cell in the column with the option names. The pictures must sit on the cells just to the right.
+Süre (gün)	Duration (days)
+Yazan	Author
+Yazı	Text
+Yorum	Comment
+Yorumlar	Comments
+dış bağlantılı formül	formula with external link
+hatalı hücre	error cell
+hatalı satır hücresi	cell in a row with errors
+kilitli hücre	locked cell
+kilitsiz hücre	unlocked cell
+koşullu biçimli hücre	cell with conditional format
+veri doğrulamalı hücre	cell with data validation
+yaş sütunu	age column
+İçerik	Content

@@ -1,0 +1,272 @@
+Cümle düzeni	Sentence case
+DEVRESEL_ÖDEME	PMT
+DEVRESEL_ÖDEME: aylık taksit	PMT: monthly instalment
+Darboğaz: ${r.labels[r.data.indexOf(mx)]} (${fmtVal(mx,r.c.m)}).	Bottleneck: ${r.labels[r.data.indexOf(mx)]} (${fmtVal(mx,r.c.m)}).
+Darboğaz: ${s.y}, ${s.x}	Bottleneck: ${s.y}, ${s.x}
+Dashboard şablonları	Dashboard templates
+Dağılım	Scatter
+Dağılım (iki sayı)	Scatter (two numbers)
+Denetim raporu	Audit report
+Denetim, seçili Excel sayfalarındaki formüllere bakar. Yüklenmiş Excel sayfası yok.	The audit looks at formulas in the selected Excel sheets. No Excel sheet is loaded.
+Desteklenen biçimler: .csv, .tsv, .txt, .xlsx, .xls, .ods	Supported formats: .csv, .tsv, .txt, .xlsx, .xls, .ods
+Detay ${DRILL.label}	Detail ${DRILL.label}
+Detay için tıkla	Click for detail
+Detay sütunları (${o.cols.length})	Detail columns (${o.cols.length})
+Detay: ${DRILL.label}	Detail: ${DRILL.label}
+Detay: tüm sütunlar	Detail: all columns
+Detaya git	Drill through
+Değer	Value
+Değer altı mini sütunlar	Mini columns under value
+Değer altı sütunlar: ${mn}	Columns under value: ${mn}
+Değer ara	Find value
+Değer belirtmedin, ${dflt.name} seçildi.	You did not name a value, so ${dflt.name} was chosen.
+Değer sütunu	Value column
+Değere göre sayfalara böl	Split into sheets by value
+Değerleri eşle (iç içe EĞER)	Map values (nested IF)
+Değerlerin biçimi	Value format
+Değerlerin yarısı ${fmtVal(q(.5),c)} ve altında, %90'ı ${fmtVal(q(.9),c)} ve altında.	Half of the values are ${fmtVal(q(.5),c)} or less, 90% are ${fmtVal(q(.9),c)} or less.
+Değil	Not
+Değişecek taraf	Side to change
+Değişikliği kaydet	Save change
+Değişim	Change
+Değişim, ${GRAIN_PREV[ts.grain]} göre	Change vs ${GRAIN_PREV[ts.grain]}
+Değişimin en büyük kaynağı	Biggest source of change
+Değişken genişlik: ${s.y} ve ${s.y2}, ${s.x}	Variable width: ${s.y} and ${s.y2}, ${s.x}
+Değişken genişlikli sütun	Variable-width column
+Değiştirilecek metin	Text to replace
+Dikey eksen	Vertical axis
+Dikkat edilecekler	Watch list
+Dikkat: listede aynı değer birden çok kez geçiyor. İlk eşleşen satır getirilir, sonuç yanıltıcı olabilir.	Note: the same value appears more than once in the list. The first match is returned, so the result may mislead.
+Dilimleyici seçimi	Slicer selection
+Diğer	Other
+Diğer (${rest.length})	Other (${rest.length})
+Diğer dosyalar	Other files
+Diğer tablo	Other table
+Diğerleri	Others
+Diğerleri (${rest.length})	Others (${rest.length})
+Dolu hücre	Non-empty cell
+Dolu oran: %${pct}	Filled: ${pct}%
+Dosya ekle	Add file
+Dosya indirildi (${nf2.format(n/1048576)} MB).	File downloaded (${nf2.format(n/1048576)} MB).
+Dosya seç	Choose file
+Dosyalarını bırak, panon hazır olsun.	Drop your files, get your dashboard.
+Dosyaya ekle, kullandığı tablolarla birlikte	Add to file, with the tables it uses
+Dosyaya indir	Download to file
+Dosyayı alan herkes içindeki ${nRows===null?'bütün satırları':fmtInt(nRows)+' satırı'} görebilir.	Anyone who gets the file can see ${nRows===null?'all rows':fmtInt(nRows)+' rows'} in it.
+Dosyayı oluştur	Create file
+Doğrusal eğilim varsayımıyla kaba tahmin, kesin sonuç değildir. Bölge yaklaşık %95 aralıktır.	A rough estimate assuming a linear trend, not a certain result. The band is about a 95% range.
+Doğruysa ne yazsın	What to write if true
+Drillthrough açıkken grafikteki bir değere tıklayınca filtreleme veya detaya gitme sorulur. Kapalıysa tıklama yalnız filtreler. Yer imi kapalı grafik, görünüm açılınca değişmeden kalır.	With drill-through on, clicking a value asks whether to filter or drill through. When off, a click only filters. A chart with bookmarks off stays unchanged when a view opens.
+Drillthrough nerede olsun?	Where should drill-through be?
+Durum özeti	Status summary
+DÖRTTEBİRLİK	QUARTILE
+DÖRTTEBİRLİK: birinci çeyrek	QUARTILE: first quartile
+DÖRTTEBİRLİK: üçüncü çeyrek	QUARTILE: third quartile
+DÜŞEYARA	VLOOKUP
+DÜŞEYARA yalnız ilk eşleşmeyi getirir. Bu araç bütün eşleşmeleri tek hücrede birleştirir.	VLOOKUP only returns the first match. This tool joins all matches in one cell.
+DÜŞEYARA: başka listeden değer getir	VLOOKUP: get a value from another list
+Dönem	Period
+Dönem başı	Period start
+Dönem karşılaştırma	Period comparison
+Dönem seyri	Period trend
+Dönem sonu (hariç)	Period end (exclusive)
+Dönem sonu: ${fmtVal(a,t.m)}.	Period end: ${fmtVal(a,t.m)}.
+Dünya haritası	World map
+Dünya haritası: ${mn}, ${s.x}	World map: ${mn}, ${s.x}
+Düzelt	Fix
+Düzenle	Edit
+Düzenleyebilsin	Can edit
+Dış bağlantı	External link
+Dışa aktar	Export
+Dışındaysa	If outside
+E-posta ayıkla	Extract e-mail
+ENÇOK_OLAN	MODE
+ETARİHLİ	DATEDIF
+ETARİHLİ: iki tarih farkı	DATEDIF: difference between two dates
+En az 13 dönem gerekir.	Needs at least 13 periods.
+En az 5 değer gerekir.	Needs at least 5 values.
+En az 5 dönem gerekir.	Needs at least 5 periods.
+En az bir grup sütunu seç.	Choose at least one group column.
+En az bir sabit ve bir açılacak sütun olmalı.	There must be at least one fixed and one column to unpivot.
+En az bir sütun seç.	Choose at least one column.
+En büyük	Largest
+En büyük pay: ${c.rows[0].k} (%${nf2.format(c.rows[0].v/tot*100)}).	Largest share: ${c.rows[0].k} (${nf2.format(c.rows[0].v/tot*100)}%).
+En büyük: ${pos[0].k} (%${nf2.format(pos[0].v/total*100)}).	Largest: ${pos[0].k} (${nf2.format(pos[0].v/total*100)}%).
+En büyüğe oran	Ratio to max
+En düşük	Lowest
+En düşük ${s.x}: ${mn}	Lowest ${s.x}: ${mn}
+En düşük 10	Bottom 10
+En düşük kartı	Lowest card
+En güçlü ilişki: ${best.a} ve ${best.b} (${best.r.toLocaleString('tr-TR',{maximumFractionDigits:2})}). İlişki neden sonuç göstermez.	Strongest relationship: ${best.a} and ${best.b} (${best.r.toLocaleString('tr-TR',{maximumFractionDigits:2})}). Correlation does not show cause and effect.
+En iyi ve en kötü	Best and worst
+En küçük	Smallest
+En uzun formül	Longest formula
+En yoğun bölge yaklaşık ${fmtVal(xs[k],c)}.	The densest area is about ${fmtVal(xs[k],c)}.
+En yüksek	Highest
+En yüksek ${s.x}: ${mn}	Highest ${s.x}: ${mn}
+En yüksek 10	Top 10
+En yüksek gün değeri ${fmtVal(mx,m)}. Son 12 ay gösterilir.	Highest daily value ${fmtVal(mx,m)}. The last 12 months are shown.
+En yüksek hücre: ${bestCell[0]}, ${bestCell[1]} (${fmtVal(mx,m)}).	Highest cell: ${bestCell[0]}, ${bestCell[1]} (${fmtVal(mx,m)}).
+En yüksek kartı	Highest card
+En yüksek medyan: ${rows[0].k} (${fmtVal(rows[0].med,y)}).	Highest median: ${rows[0].k} (${fmtVal(rows[0].med,y)}).
+En yüksek toplam: ${d.labels[best[1]]} (${fmtVal(best[0],d.m)}).	Highest total: ${d.labels[best[1]]} (${fmtVal(best[0],d.m)}).
+En yüksek: ${ents[0].k} (${fmtVal(ents[0].v,m)}). Kabarcık alanı değerle orantılıdır.	Highest: ${ents[0].k} (${fmtVal(ents[0].v,m)}). Bubble area is proportional to the value.
+En yüksek: ${rows[0].k} (${fmtVal(rows[0].v,m)}).	Highest: ${rows[0].k} (${fmtVal(rows[0].v,m)}).
+En yüksek: ${top.k} (${fmtVal(top.v,m)}).	Highest: ${top.k} (${fmtVal(top.v,m)}).
+En çok	Most
+En çok 100.000 satır oluşturulur.	At most 100,000 rows are created.
+En çok değişen	Changed most
+En çok tekrar eden	Most frequent
+En üst sıra en yüksek değerdir.	The top row is the highest value.
+Endeks (ör. TÜFE 2003=100)	Index (e.g. CPI 2003=100)
+Enf var	Inflation present
+Enf. çarpanı	Infl. factor
+Enflasyon değerleri oran olarak yorumlandı (0,65 = %65). Yanlışsa Değerlerin biçimi alanını değiştir.	Inflation values were read as ratios (0.65 = 65%). If wrong, change the Value format field.
+Enflasyon nasıl verili	How inflation is given
+Enflasyon oranını sayı olarak yaz.	Write the inflation rate as a number.
+Enflasyon tablosunda ${dup} ayda birden çok satır var, ortalamaları alındı. Tek bir seri için filtre kullan.	The inflation table has more than one row in ${dup} months; they were averaged. Use a filter for a single series.
+Enflasyon tablosundan değer okunamadı.	No values could be read from the inflation table.
+Enflasyon çarpanı	Inflation factor
+Enflasyon, ciro veya bütçe başka dosyadaysa onları da ekle.	If inflation, revenue or budget is in another file, add it too.
+Enflasyonlu geçen yıl	Last year with inflation
+Enflasyonlu geçen yıl ve bu yıl	Last year with inflation and this year
+Enflasyonu eksik aylar iyileşme hesabına girmedi: ${noF.join(', ')}.	Months without inflation were left out of the improvement calculation: ${noF.join(', ')}.
+Eski değer	Old value
+Etiket ve renk	Label and colour
+Etiketleri oluştur	Create labels
+Etkileşimler	Interactions
+Excel 2019 ve öncesinde #AD? hatası verir. Eski sürüm için DÜŞEYARA kullan.	Gives a #NAME? error in Excel 2019 and earlier. Use VLOOKUP for older versions.
+Excel olarak indir	Download as Excel
+Excel sayfalarını seç	Choose Excel sheets
+Excel'e aktar	Export to Excel
+Excel'e aktarılamadı: ${e.message}	Could not export to Excel: ${e.message}
+Excel\'de böyle görünür	This is how it looks in Excel
+Eylül	September
+EĞER	IF
+EĞER: koşula göre yaz (VE, YADA dahil)	IF: write by condition (incl. AND, OR)
+EĞERHATA	IFERROR
+EĞERHATA: eklediğin formüldeki hataları gizle	IFERROR: hide errors in the formula you added
+EĞERSAY	COUNTIF
+EĞERSAY: bu değer sütunda kaç kez geçiyor	COUNTIF: how many times this value appears in the column
+Eğilim	Trend
+Eğilim çizgili dağılım	Scatter with trend line
+Eğilim: ${s.y} ≈ ${fmtCompact(k,b)} × ${s.x} + ${fmtCompact(c,b)}. R² = ${r2.toLocaleString('tr-TR',{maximumFractionDigits:2})}. İlişki neden sonuç göstermez.	Trend: ${s.y} ≈ ${fmtCompact(k,b)} × ${s.x} + ${fmtCompact(c,b)}. R² = ${r2.toLocaleString('tr-TR',{maximumFractionDigits:2})}. Correlation does not show cause and effect.
+Eğim (ilk ve son dönem)	Slope (first and last period)
+Eğim: ${mn}, ${s.x}, ilk ve son yıl	Slope: ${mn}, ${s.x}, first and last year
+Eğri, histogramın düzleştirilmiş halidir.	The curve is a smoothed histogram.
+Eşik (miktar bunun altında mı?)	Threshold (is quantity below it?)
+Eşik altı	Below threshold
+Eşik altı toplam	Total below threshold
+Eşit değil	Not equal
+Eşittir	Equals
+Eşiği aşan bir durum yok.	Nothing crosses a threshold.
+Eşleşen	Matching
+Eşleşme	Match
+Eşleşme kontrolü	Match check
+Eşleşme: kesin farkları düzelt (${st.key})	Match: fix clear differences (${st.key})
+Eşleşme: onaylı ${st.pairs.length} düzeltme (${st.key})	Match: ${st.pairs.length} approved fixes (${st.key})
+Eşleştirmeyi değiştir	Change matching
+Faiz oranını sayı olarak yaz.	Write the interest rate as a number.
+Fark (${nm})	Difference (${nm})
+Fark sütunu	Difference column
+Fark şelalesi	Difference waterfall
+Fark şelalesi: ${s.y2} → ${s.y}, ${s.x}	Difference waterfall: ${s.y2} → ${s.y}, ${s.x}
+Fark: ${s.y} − ${s.y2}, ${s.x} bazında	Difference: ${s.y} − ${s.y2}, by ${s.x}
+Farklar görünsün diye eksen sıfırdan başlamaz.	The axis does not start at zero so the differences show.
+Farklı	Different
+Farklı ${c.name}	Distinct ${c.name}
+Farklı değer	Distinct value
+Farklı yazımları birleştir	Merge different spellings
+Filtre yok, tüm veri.	No filter, all data.
+Filtre: ${parts.join('; ')}	Filter: ${parts.join('; ')}
+Filtrelemek için tıkla	Click to filter
+Filtreleri temizle	Clear filters
+Filtreleri ve grafikleri ayarla, sonra bu görünümü adlandırıp kaydet.	Set the filters and charts, then name and save this view.
+Filtreyi kaldır	Remove filter
+Finans panosu	Finance dashboard
+Finans raporu	Finance report
+Formül	Formula
+Formül denetimi	Formula audit
+Formül sütunu	Formula column
+Formül yok, değer olarak yazılır	No formula, written as value
+Formülde sabit sayı	Hard-coded number in formula
+Formüller	Formulas
+Formülleri değere çevir	Convert formulas to values
+Formülleri gör	See formulas
+Formüllü Excel indir	Download Excel with formulas
+Gantt: ${s.x}, ${s.x2} ile ${s.x3}	Gantt: ${s.x}, ${s.x2} to ${s.x3}
+Gauge hedefi kartı	Gauge target card
+Gauge hedefi: ${s.y} / ${s.y2}	Gauge target: ${s.y} / ${s.y2}
+Gelişim	Development
+Genel rapor	General report
+Genel özet	General summary
+Geniş format:	Wide format:
+Gerçekleşen	Actual
+Gerçekleşen tablosundan tarih ve tutar okunamadı.	Date and amount could not be read from the actuals table.
+Gerçekleşme	Achievement
+Getirilecek sütun	Column to return
+Geçen yıl	Last year
+Geçen yıl Gider/Ciro	Last year Cost/Revenue
+Geçen yıl aynı dönem	Same period last year
+Geçen yıl ciro	Last year revenue
+Geçen yıl gerçekleşeni	Last year actual
+Geçen yıl ve bu yıl	Last year and this year
+Geçen yılın aynı ayına	the same month last year
+Geçen yılın aynı dönemine göre	vs the same period last year
+Geçiş	Transition
+Geçmiş	Passed
+Gider/Ciro oranı	Cost/Revenue ratio
+Gizli satır	Hidden row
+Gizli sayfa	Hidden sheet
+Gizli sütun	Hidden column
+Grafik ekle	Add chart
+Grafik filtresini kaldır	Remove chart filter
+Grafik getir	Get chart
+Grafik grafik seçeceğim	I'll choose chart by chart
+Grafik iste	Ask for a chart
+Grafik panonun başına eklendi.	Chart added to the top of the dashboard.
+Grafik türü	Chart type
+Grafik yok. Üstteki Grafik ekle düğmesini kullan veya soldan sütun tiplerini değiştir.	No charts. Use the Add chart button above or change column types on the left.
+Grafikler (${shown}/${STATE.specs.length})	Charts (${shown}/${STATE.specs.length})
+Grafikler ve ayarları	Charts and settings
+Grup hesabı	Group calculation
+Grup içinde birikimli	Cumulative within group
+Grup içindeki pay	Share within group
+Grup içindeki sıra	Rank within group
+Grup sütunları	Group columns
+Grup sütunu	Group column
+Grupla ve özetle	Group and summarise
+Gruptaki kayıt sayısı	Records in group
+GÜN	DAY
+Görünen toplam	Visible total
+Görünüm	View
+Görünüm: ${BM_ACTIVE}	View: ${BM_ACTIVE}
+Görünümler:	Views:
+Gösterge	Gauge
+Gösterge: ${s.y} / ${s.y2}	Gauge: ${s.y} / ${s.y2}
+Gösterilecek veri yok.	No data to show.
+Gösterilen pano	Dashboard shown
+Gün	Day
+Gün adı	Day name
+Gün sayımı için tarih	Date for counting days
+Gün ve ay ayırt edilemedi. Tarihler gün.ay.yıl sırasıyla okundu.	Day and month could not be told apart. Dates were read as day.month.year.
+Güncelle	Update
+Güneş patlaması	Sunburst
+Günlük	Daily
+HAFTANINGÜNÜ	WEEKDAY
+HAFTANINGÜNÜ (Pazartesi = 1)	WEEKDAY (Monday = 1)
+HTML olarak aktar	Export as HTML
+HTML olarak dışa aktar	Export as HTML
+Hafta numarası	Week number
+Haftalık	Weekly
+Halka ilerleme kartı	Ring progress card
+Halka ilerleme: ${s.y} / ${s.y2}	Ring progress: ${s.y} / ${s.y2}
+Halter (iki ölçü farkı)	Dumbbell (gap between two measures)
+Hangi listede	In which list
+Hangi listede hesaplansın	Which list to calculate in
+Hangi satırlar	Which rows
+Hangi sayfalar kullanılsın?	Which sheets should be used?
+Hangi tabloda	In which table
+Hangi tablolar	Which tables
+Hareketli ortalama	Moving average
+Harfler aynı, nokta veya işaretler farklı.	Same letters, different dots or marks.

@@ -1,0 +1,1123 @@
+Bu sütunu boş olan
+PivotTable küp bağlantılı olmadığı için listeye girmedi.
+PivotTable uygulandı
+[açık]
+[gizli]
+a an and the by per of for in on to with ve veya ile icin gore bazinda bazli bazi bir her olarak gibi olan olsun yap yapin ciz goster gosterin getir getirin istiyorum lutfen bana grafik grafigi grafigini tablo tablosu rapor raporu nasil ne kadar hangi degeri deger var mi mu acaba biraz sadece tum butun da de ta te basina baslik
+aralığı
+aranacak. Eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.
+başlık düzeltildi.
+boş
+boş hücre üstteki değerle doldu.
+dağılımı
+değer listelendi. Sarı hücredeki oktan seçebilirsin.
+eşlenmiş
+farklı değer var. En çok 60 sayfaya bölünür.
+filtre uygulanamadı.
+filtre uygulandı,
+gizli sayfa açıldı.
+grafik Panom sayfasına eklendi.
+haritası
+hücre değişti. Ctrl+Z ile geri alabilirsin.
+hücre metin olarak kayıtlı sayı. Sayıya çevir aracını kullanabilirsin.
+hücre var. Sayıların toplamı:
+hücrenin formülü komşularından farklı.
+ile
+ilişkisi
+kaydedildi.
+küp yenilendi.
+payı,
+satır eşleşmedi. Nedenini görmek için anahtar sütunda DÜŞEYARA ile eşleşme kontrolünü kullan.
+satır sayfalara yazılmadı.
+satır yazıldı.
+sayfa oluşturuldu.
+seçildi.
+silindi.
+sütun getirildi, bütün satırlar eşleşti.
+sütun getirildi.
+yok.
+(all)
+(tumu)
+, hatalı:
+, ilk
+, tekil
+, tekrarlı
+-WEEKDAY(
+. çeyrek
+.pdf
+: ay sütunundan bir hücre seç.
+: süzülecek sütundan bir hücre seç.
+: tarih sütunundan bir hücre seç.
+: tutar sütunundan bir hücre seç. Başka açık dosya da olabilir.
+: yenilenemedi (
+: yıl sütunundan bir hücre seç.
+Alanları yeniden oku
+Ara kutusuna yaz, Enter'a bas: liste azalır. Satırları seçip düğmeye bas.
+Başlığın altında veri yok.
+Bir şey yazmadın.
+Bu cümleden bir sütun çıkaramadım:
+Bu dosyada küp bağlantılı PivotTable bulunamadı.
+Bu renkte
+Bu sayfada
+Bu tablodan grafik üretilemiyor. Tablonun bir sayı veya kategori sütunu olmalı.
+Bu tabloyla diğer sayfalar arasında ilişki bulunamadı. Listeler aynı dosyada ayrı sayfalarda olmalı.
+Değer belirtmedin,
+Değer bulunamadı:
+Drillthrough
+Excel fare ipucu (bütün Excel)
+FIND(
+Faiz ve ay sayı olmalı.
+GY ciro var
+G_AyarUygula
+G_KupDegerler
+G_KupPanel
+G_KupUygula
+G_ListeCikar
+G_ListeEkle
+G_PanoyaGit
+Getirilecek sütundan bir hücre seç.
+Gider/Ciro
+Grafik için kırılım ekle: bölge bazında, aylık gibi.
+Grafik listesi
+Grafikleri ekledikten sonra menüdeki Etkileşimler komutuyla grafik grafik seçebilirsin.
+Hangi katına?
+Hücreleri değiştir, Uygula düğmesine bas. Değişiklik mevcut panoya işlenir.
+IF(
+KDV yüzdesi?
+Karsilastirma
+Karşılaştırılacak listenin sütunundan bir hücre seç. Başka sayfa veya açık dosya olabilir.
+Kayıtlı görünüm yok.
+Kaç ay eklensin?
+Kaç iş günü?
+Kaça bölünsün?
+Komşularından farklı formül bulunamadı.
+Kullanamadığım kelimeler:
+Kullanım
+Kup_Liste
+Kur?
+Küp
+Küp filtreleri
+LOWER(
+Listeden en az bir satır seç.
+Metin olarak kayıtlı sayı yok.
+Mevcut değer
+PDF,*.pdf
+PMT(
+Panoda PivotTable grafiği yok.
+Panoda detayı açılabilen grafik yok. Dağılım ve histogram grafikleri PivotTable kullanmadığı için detay açmaz.
+Panoda grafik yok.
+Panom
+Panom sayfası henüz yok. Listeden grafik ekle.
+Panom sayfası yok.
+Panom_Ayar
+Panom_Hesap
+Panom_YerImi
+Panoya git
+Rengi örnek alınacak hücreyi seç.
+SUBSTITUTE(
+SUMIFS(
+Sapma %
+Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz.
+Satırlar yıl içinde toplanır.
+Sayı yaz.
+Seçilen sütunlardan tarih ve tutar okunamadı.
+Seçilenleri panodan çıkar
+Seçilenleri panoya ekle
+Seçili alanın değerlerini getir
+Sütunlar:
+Tabloda sayı sütunu yok.
+Tablonun başlık satırı olmalı.
+Tablonun hemen altındaki hücre dolu.
+Tablonun ilk satırında başlıklar olmalı.
+Tarih veya adım anlaşılamadı.
+Teknik ad
+Tooltip
+Toplam formül:
+Tümü
+Uygula ve güncelle
+Veri_Profili
+Virgülden sonra basamak?
+XLOOKUP(1,{1},{1})
+YEAR(
+Yalnız bu listede:
+Yalnız diğer listede:
+Yeni grafikte drillthrough
+Yeni grafikte tooltip
+Yer imi düğmeleri panoda
+adet adedi miktar quantity qty sayi unit
+all
+altmış
+altı
+bar
+between
+beş
+bin
+bir
+bolge region alan
+boş hücre
+bullet
+ciro satis gelir hasilat tutar revenue sales amount turnover
+count
+dateFix
+day;
+dd.mm.yyyy
+detay_
+doksan
+dokuz
+dugme_cikar
+dugme_deger
+dugme_ekle
+dugme_oku
+dugme_pano
+dugme_uygula
+dört
+elli
+email
+fiyat price birim
+formüllü hücre
+hatalı formül
+heat
+hepsi
+hist
+iki
+ipucu_
+kanal channel
+kar kazanc profit karlilik
+kategori category grup tur tip
+kırk
+line
+lowerTr
+maas ucret salary
+magaza sube store branch
+maliyet gider harcama masraf cost expense
+map
+mask
+max
+mean
+milyar
+milyon
+min
+mojibake
+month;
+musteri customer cari
+number
+otuz
+pad
+personel calisan departman temsilci
+phone
+properTr
+puan skor score not
+quarter;
+right
+sabit değerli hücre
+satır
+scatter
+sehir il city lokasyon konum
+sekiz
+seksen
+share
+single
+sum
+sütun
+todate
+tonum
+trilyon
+trim
+tumu
+upperTr
+url
+urun product mal
+week
+week;
+words
+yas age
+year;
+yedi
+yetmiş
+yirmi
+yüz
+Önce Panom sayfasına bir grafik ekle.
+Önce Panom sayfasına grafik ekle.
+Önce filtre panelini kur.
+Önce listeden bir alan satırı seç.
+Önce panoya grafik ekle.
+Önce veri tablosunda bir hücreye tıkla.
+Üs?
+üç
+İkisinde de:
+İlk 2.000 değer listelendi, diğerlerini elle yazabilirsin.
+İyileşme oranı = (enflasyonlu geçen yıl - bu yıl) / enflasyonlu geçen yıl. Girdiler değer, hesaplar formüldür. Çeyrek ve yılda yalnız gerçekleşeni olan aylar kıyaslanır.
+İşlem + - * / olmalı.
+adım atlandı.
+adım çalıştı.
+aranacak. Bu değerin bulunduğu listede, eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.
+birikimli
+bu sürümde yok veya izinli değil.
+değer listede değişir. Liste başka dosyadaysa o dosyayı sen kaydedersin.)
+değişim
+harf farklı. Önerileni kontrol et.
+hesap
+hücre düzeltildi
+hücre düzeltildi.
+hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin.
+kontrol edilecek. Karşılaştırılacak listede, eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.
+satır eşleşmedi. Eşleşme kontrolünü çalıştırabilirsin.
+satır hâlâ eşleşmiyor. Eslesme_Raporu sayfasına bak. Ctrl+Z ile geri alabilirsin.
+satır listede eşleşmedi:
+satırda hata çıktı. Sütundaki değerleri kontrol et. Ctrl+Z ile geri alabilirsin.
+satırlık farkı şimdi düzelt.
+sütunu
+sütunu bulunamadı, adım atlandı.
+yazıldı. Geri almak için Ctrl+Z.
+'!Otoformul_GeriAl
+*.otopano
+,FALSE)
+,MATCH(
+- Boşluk veya görünmez karakter:
+- Listede gerçekten yok:
+- Metin olarak kayıtlı sayı:
+- Noktalama farkı:
+- Olası yazım hatası:
+- Türkçe karakter veya harf farkı:
+.otopano
+1 ile 9 arasında bir sayı yaz.
+Açıklama
+Başka koşul eklensin mi?
+Bir sütun daha eklensin mi?
+Bir tam sayı yaz.
+Bu bir Otopano senaryosu değil.
+Bu bir hesap sayfası. Önce ana tablonun bulunduğu sayfaya dön.
+Bu dosyada eşleşme raporu yok. Önce Eşleşme kontrolünü çalıştır.
+Bu dosyayı başkasına gönderebilirsin. Yeni kayıt başladı.
+Bu sayfada veri yok. Önce tablonun bulunduğu sayfayı aç.
+Bu sütun aynı tabloda olmalı.
+Bu tablodaki değer listedeki gibi yazılır
+Bu tablodaki değerin
+Bu tablodaki yazım eksik görünüyor:
+Bütün komutlar
+DATE(
+Eslesme_Raporu
+Evet: Kesin olan
+Evet: Rapor sayfası aç, tek tek bakayım.
+Evet: Tablodaki her satır için ayrı hesapla (yeni sütun açılır).
+Eşleşme düzeltmelerini geri al
+Eşleşme raporu
+Fark (
+Güvenlik nedeniyle atlandı:
+Hayır: Hiçbir şeyi değiştirme.
+Hayır: Yazacağım koşula göre tek sonuç hesapla (bir hücreye yazılır).
+Hayır: Önce tek tek bakacağım, rapor sayfası aç.
+Hesaplanacak sayı sütunundan bir hücre seç. Başka sayfa da olabilir.
+INDEX(
+Kaydedildi:
+Kaydedilecek işlem yok. Excel'i açtıktan sonra eklediğin formüller otomatik kaydedilir.
+Kayıt temizlendi. Bundan sonraki formüller yeni senaryoya yazılır.
+Koşulun bakılacağı sütundan bir hücre seç.
+Kurulum bitti. Düğmeler Eklentiler sekmesinde, Otoformül menüsünde. Kısayol: Ctrl+Shift+Q.
+Listedeki değer bu tablodaki gibi yazılır
+Listedeki değerin
+Listedeki yazım eksik görünüyor:
+Ne yapmak istiyorsun? (Ctrl+Shift+Q)
+OTOPANO-SENARYO 1
+Otoformul.xlam
+Otoformül
+Otoformül işlemini geri al
+Otoformül:
+Otopano senaryosu,*.otopano
+Otopano_Senaryolar
+Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.
+Sayfa korumalı veya hücreler birleştirilmiş olabilir.
+Sağdan kaç karakter?
+Senaryo [
+Senaryo dosyası boş.
+Senaryo seç
+Seçili hücrelerde formül yok.
+Seçili sütunlarda sayı yok. Sayılar metin olarak kayıtlı olabilir, önce Sayıya çevir'i dene.
+Soldan kaç karakter?
+Sonuç hangi hücreye yazılsın?
+Sonuç olarak getirilecek sütundan bir hücre seç.
+Sıradaki formüle geçilsin mi?
+Tablonun hemen altındaki satır dolu. Önce bir satır aç.
+Tam sayı yaz.
+VLOOKUP(
+Virgülden sonra kaç basamak?
+Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.
+] sütununu arıyor ama bulamadı. Karşılığı olan sütundan bir hücre seç. Vazgeçersen bu adım atlanır.
+] ve [
+Önce bir çalışma sayfası aç.
+Önce tablonun bulunduğu sayfayı aç.
+Önce tablonun içinde bir hücre seç.
+Örnek: [
+İki sütun aynı listede olmalı.
+İptal: Hiçbir şeyi değiştirme.
+İşlem yapılamadı:
+(boş veya barkodda olmayan karakter, Türkçe harf gibi).
+(boş).
+Atlanan:
+ad listelendi,
+bazında hedef
+bağlantı kırıldı.
+birleştirilmiş alan seçildi. Çözmek için Birleştirilmişleri çöz komutunu kullanabilirsin.
+eklendi.
+formül her hesapta yenileniyor.
+formülde sabit sayı var. 0 ve 1 sayılmadı.
+grafiği yok (2016 ve sonrası gerekir). Yerine çubuk grafik eklendi.
+hücre kurala uymuyor. Hepsi seçildi.
+için tabloda şu gerekli:
+kırılımı
+onay kutusu eklendi. Hücre değeri işaretliyse DOĞRU, değilse YANLIŞ olur.
+sıralaması
+tanesi bozuk.
+#DIV/0!
+#NAME?
+#NULL!
+#NUM!
+#REF!
+#VALUE!
+0 = Kayıt sayısı
+3 dönem ortalaması
+</group>
+</menu>
+</tab></tabs></ribbon></customUI>
+AVERAGE(
+Adet
+Adlar
+Artış
+AutoSum
+Azalış
+Barkod
+Bağlantı
+Başvuru
+Bu Excel sürümünde
+Bu Excel sürümünde kutu grafiği yok (2016 ve sonrası gerekir). Yerine en düşük, medyan ve en yüksek çizildi.
+Bu grafik için iki farklı sütun gerekir.
+Bu grafik için tabloda şu gerekli:
+Bu sayfada birleştirilmiş hücre yok.
+Bu sayfada veri doğrulama kuralı yok.
+Bu sütunda değer yok.
+Bu şablon için uygun sütun bulunamadı.
+CELL(
+COUNTIFS(
+ChartInsert
+ChartTypeAllInsertDialog
+ConditionalFormattingMenu
+Değerlerin bulunduğu sütundan bir hücre seç.
+Dosyada adlandırılmış aralık yok.
+Dosyada dış bağlantı yok.
+Dosyalardan pano kur
+Döngüsel başvuru bulunan sayfalarda ilk hücre:
+Döngüsel başvuru yok.
+Dış bağlantılar
+EDATE(
+En çok 500 hücre seç.
+Eğim grafiği için en az iki yıl gerekir.
+FileSaveAsPdfOrXps
+FilterAdvanced
+FindDialog
+G_Onerilen
+Gizli
+Gizli satır sütun
+Gizli sayfa yok.
+Gizli sayfalar
+Görünür
+HappyFace
+Hata özeti
+IFERROR(
+IFERROR(AVERAGEIFS(
+INDIRECT(
+INFO(
+KPI ve harita
+Kurala uymayan hücre yok.
+Metin QR kod için çok uzun.
+NOW(
+Ne yapmak istiyorsun?
+Numara
+OFFSET(
+Panom_Listeler
+Pratik
+RAND(
+RANDBETWEEN(
+ROWS(
+Rengi alınacak hücreyi seç.
+SUM(
+Sabit sayı adedi
+TODAY(
+Taban
+TableStylesGallery
+Tabloda bu grafik için uygun sütun yok:
+Tabloda bu haritanın bölge adlarıyla eşleşen bir sütun bulunamadı. Adlar haritadakiyle aynı olmalı.
+Tabloda cinsiyet sütunu bulunamadı. Değerler Kadın ve Erkek olmalı.
+Tabloda il adlarından oluşan sütun bulunamadı.
+Temizleme
+TracePrecedents
+Uzunluk
+X_KomutAra
+X_SablondanKur
+X_YoneticiOzeti
+Yazarak grafik iste
+_rels/.rels
+bottleneck
+box
+bubble
+control
+cumul
+customUI/customUI.xml
+gantt
+gauge
+genAge
+hard
+hedef,butce,plan,target,budget
+http://schemas.openxmlformats.org/officeDocument/2006/relationships
+kpiStrip
+kpiTop
+long
+mapTR
+otoAra
+otoListe
+otoOzet
+otoPano
+otoSablon
+otoYaz
+otopano_kod.bmp
+pareto
+regScatter
+spectrum
+stackC
+sunburst
+tLine
+treemap
+variance
+vol
+waterfall
+yoy
+Çok gizli
+Önceki döneme göre
+İlk görüldüğü yer
+İçindekiler
+İşlev
+Şablon ve rapor
+boş hücre dolduruldu.
+desen
+eşleşmeler
+görünür hücre seçildi.
+hücrenin vurgusu kaldırıldı.
+içi birikimli
+içi pay
+içi sıra
+köprü listelendi.
+satır eşleşti. Sonuç değer olarak yazıldı, kaynak değişirse yeniden çalıştır.
+satır ortalaması
+satır.
+satır. Aynı başlıklar tek sütunda toplandı.
+satırda kalıp bulundu.
+sayfa birleşti,
+tablo birleşti,
+vurgulandı. Kaldırmak için Vurguları temizle komutunu kullan.
+yorum ve not listelendi.
+özeti
+))^2/DEVSQ(
+)*SQRT(1+1/COUNT(
+)+COUNTIF(
+),COUNTIFS(
+)/(COUNTIF(
+)/ROWS(
+):INDEX({col},ROW()-
+,MATCH('
+-AVERAGE(
+/SUMIF(
+1.96*STEYX(
+10 kişiden
+Adres
+Açılır liste ve bağlı resim eklendi. Listeden seçim yapınca resim değişir.
+Birleşik
+Biçim izni
+Bu alan zaten bir tablo.
+Bu kelimelerle komut bulunamadı. Daha kısa yazmayı dene.
+Ctrl tuşuna basılı tutarak birleştirilecek tabloları başlıklarıyla birlikte seç, sonra tekrar çalıştır.
+Diğer listede eşleşecek sütundan bir hücre seç.
+Dolu: kadın, boş: erkek
+Evet: böyle çiz
+Filtre izni
+Formül haritası
+Formül metinleri
+Formül payı
+Gün yaz (örnek 15). Önceki ay: <   Sonraki ay: >   Bugün: b
+Hayır: sütunları ben seçeyim
+IF(ISNUMBER(SEARCH(
+IF(ROW()-
+IF(ROW()=
+Kadın (sayı)
+Kalan
+Korelasyon
+Korelasyon için en az iki sayı sütunu gerekir.
+Korumalı
+Köprüler
+Mevsimsellik
+Nesne
+OtoResim_
+Pivot
+Pivot izni
+Pt  Sa  Ça  Pe  Cu  Ct  Pz
+Sabit
+Sayfa koruma
+Sayfalar
+Senaryo
+Seçenek adlarının olduğu sütundan bir hücre seç. Resimler hemen sağındaki hücrelerin üstünde durmalı.
+Süre (gün)
+TableStyleMedium2
+Yazan
+Yazı
+Yorum
+Yorumlar
+dış bağlantılı formül
+hatalı hücre
+hatalı satır hücresi
+kilitli hücre
+kilitsiz hücre
+koşullu biçimli hücre
+veri doğrulamalı hücre
+yaş sütunu
+İçerik
+area
+area100
+arrow
+aylik
+balikesir:marmara;bilecik:marmara;bursa:marmara;canakkale:marmara;edirne:marmara;istanbul:marmara;kirklareli:marmara;kocaeli:marmara;sakarya:marmara;tekirdag:marmara;yalova:marmara;afyonkarahisar:ege;aydin:ege;denizli:ege;izmir:ege;kutahya:ege;manisa:ege;mugla:ege;usak:ege;adana:akdeniz;antalya:akdeniz;burdur:akdeniz;hatay:akdeniz;isparta:akdeniz;mersin:akdeniz;kahramanmaras:akdeniz;osmaniye:akdeniz;aksaray:ic anadolu;ankara:ic anadolu;cankiri:ic anadolu;eskisehir:ic anadolu;karaman:ic anadolu;kayseri:ic anadolu;kirikkale:ic anadolu;kirsehir:ic anadolu;konya:ic anadolu;nevsehir:ic anadolu;nigde:ic anadolu;sivas:ic anadolu;yozgat:ic anadolu;amasya:karadeniz;artvin:karadeniz;bartin:karadeniz;bayburt:karadeniz;bolu:karadeniz;corum:karadeniz;duzce:karadeniz;giresun:karadeniz;gumushane:karadeni
+bolge
+bump
+butterfly
+calendar
+cluster
+column
+combo
+corr
+deltaWf
+density
+donem
+donut
+dot
+dumbbell
+ecdf
+elwb6lzaxleb6kyaxkpaglqajkka7kk99l18flw81,gk80gt87hn82hg8dhn8hh48whl8thm94hw90hz9ahr9dhv9thf9zh69qhaa2h0aafe91fp8pfy91gc90gb8rgh8uga8lgl8mfu8dgb8fg185gk80,jf7ukf81jo90is8zj499iw9oig9oi887io88id7zim7ujf7u,ez6tes71ei6xeq6oez6t,ir6jj46tj37chv72i26pir6j,ex5nfa5teq5wem5oex5n,h55mhg5rhc6ehl6pha6mhb71gc70gi6ug76ogx6ffc6jfp6gfl6ag46cfo5tgj6agq67gf62gq61g35rgn5mgv5uh55m,ch76ch6lcx6kch6acr65ch5rct5hd35jd365df67da6ddn69dq6hdu64eb6be370ch76,if5bj85jj45ujy5lkc5rjy5skt5xjv5ykg64k26bki66ku6dkm6jky6ol16glw6qmx6co36dop6nod70ot75of73og7fnt7jn574n57fmu7hmj7bmg7hmc7bl47hl475kr7gk47bk775jx7dji6vjo6bja5vic5zil5wi45tia5nhq5jhz5jhs5cif5b,ke4rkm53k14yke4r,eh4yeq55ed56e14oeh4y,ic4nja4qi44wi04pic4n,hr3uik44ic49ik4eho4mhe4fhr4chc49h53shr3u,f13afg3ofu3igi3tgw4jek45ei3zf240ev3wf63tes3leh3rem3ke93keb3af13a,gq2mgy2ngz30gf2sgq2m,je1kl42ml22dlg2clb2mlr2slj34m931mk3clq3jlh3wlf3il93lld3yl03xkz4bki3xkp4bjd43jv3yj73xiz3sja3s
+enler
+finans
+forecast
+funnel
+genCard
+genPicto
+genel
+genelrap
+hedef
+is3lkd3djg3dk238ja35if3ci734is2wi630hs2mir2qil2miv2khu2fic2fi327j029ib1xj91riu1jje1k,sp00u206t40fup06v709v10cve0hv80lw50ruu18su18tx1esk1rup1isp2es828si2jrm2isd2ms02rs42wqv2tqm2ur72wr835pb39qr3doz3ipg3kp83spv3jqn3qqp3xpv40qj45ps49qb4cq64hp84gpg4sp251o851nr4qo251no52ou54oy5gpb5apa5qo462o85tng5hno5tn65jn95umj5omr5xlz5ulw5mlu5vli5nlk5vl65ul45hl35ukn5ol458lw56lg50l84kly4lm74ymr52n550n04xnl4fn24umm4vmr4omd4lmt4jm94imx4amk4amo3xmc4dm04dm644lj4clr3umi3nnl3yn83qny3jmn3jn73jly2xmf2slx2olx2gn02hnt32ob33on2zny2ynz2rn92fpy1yoz1ypt1goq1oou1wo725na28nu20n81zn028m329lu26ma1vnl1om81tlj26kr1wmn1lkl1uke1oky1mkk1jll1ekc1jkp1ajq19la0vmp12ls0tmd0kou15ng0nny0jnm0eob0inx09p40eod07pe06q70gq20lqe0gpp02rj0dr306rd01s807ry03s401sp00
+kalite
+kirilim
+kpiArea
+kpiBars
+kpiBelow
+kpiBig
+kpiDelta
+kpiDuo
+kpiGauge
+kpiLow
+kpiProg
+kpiRing
+kpiSeg
+kpiSpark
+kpiTarget
+lineMark
+lineStack
+lollipop
+mapAU
+mapBR
+mapBub
+mapCA
+mapDE
+mapES
+mapEU
+mapFR
+mapGB
+mapIN
+mapIT
+mapJP
+mapMX
+mapUS
+marimekko
+milestone
+moving
+multiLine
+musteri
+oe84pl8bq48woq90o78io785oe84,lw81ml85lu90ly9nmlaalsajmjacmnajmp9ym49nmc9fmv9nmk9emr9bmb99m98vmy90md8on38tmh8inx86og90nz9goc98o59rog9eoo9joh9dom98on9goy9fou9op59rp09ipg9vp09gpr9jp59api90qh98qj9hpz9sqg9lq79wqj9jqv9lqu9tqe9xqp9yqjadr29uqua6qvacr4a1r0ahr9a8r7ajrj9ys4aargaorpaorjavsbagrsb1s3axrybds6ausmamsdazssapt9ayshbdt4b8skbptbb4tmbbtqbmskbstwc0swc0tcc2szc2t6c3sycathc8t5catgcgstcdtccjt0cltwcqtfcwu2d0u0dbu7czu6dgu9d5ufdhued7uod4uidfusdav0dqundpuzdrupdzvddrv2e5v7e9vee0vfebvhe1vne8vqdyvye4w2ecvpebw0ejvfekvteuvcervnexvfeyvjf7v6exv6ftuvfdurfnumffutfbujfduof3udf2uueku7ewueeju6ertrebthedtnemtdeftpext1eptdestdfbtof6twfxtwfpu3g0uafvuag6ujg7ubgcupgkurh8uggruqhjughguihutxh5tyhhtegtthh5szgtu7i5u6ift5i4sthos4hhs7hbs0hfrph3s2gyrmgvrqgorkgsr7gdr8g0qxgbqpftqogaq8g2q9gapvgfpcg8p8fzplfbq8fjqefzqhfnq6fgr6fcqreqrodrrdcxqzcrr2cjqycpqkcfqoc8pwcjpwc8qbc6pwbsq3bopobpprbgpibmphb8oyatopb1p2bgnubao6bnncb4nvbgnoblm8b
+operasyon
+ozet
+pazarlama
+pie
+proje
+projerap
+radar
+radarFill
+rank
+ring
+roll12
+satinalma
+scatterL
+season
+slope
+smallMult
+sparkT
+stack100B
+stack100C
+stackB
+stepDelta
+stok
+targetActual
+thermo
+uretim
+varwidth
+world
+yonetim
+z;karabuk:karadeniz;kastamonu:karadeniz;ordu:karadeniz;rize:karadeniz;samsun:karadeniz;sinop:karadeniz;tokat:karadeniz;trabzon:karadeniz;zonguldak:karadeniz;agri:dogu anadolu;ardahan:dogu anadolu;bingol:dogu anadolu;bitlis:dogu anadolu;elazig:dogu anadolu;erzincan:dogu anadolu;erzurum:dogu anadolu;hakkâri:dogu anadolu;igdir:dogu anadolu;kars:dogu anadolu;malatya:dogu anadolu;mus:dogu anadolu;tunceli:dogu anadolu;van:dogu anadolu;adiyaman:guneydogu anadolu;batman:guneydogu anadolu;diyarbakir:guneydogu anadolu;gaziantep:guneydogu anadolu;kilis:guneydogu anadolu;mardin:guneydogu anadolu;siirt:guneydogu anadolu;sanliurfa:guneydogu anadolu;sirnak:guneydogu anadolu
+Desen fonksiyonları (REGEX):
+E-posta, telefon, sayı ayıkla, maskele: Ayıkla ve maskele
+Excel 2016 ve öncesinde bozulur:
+Excel 2019'da bozulur:
+Excel 2021'de bozulur:
+Excel 2024'te bozulur:
+Grup özeti, ABC, çapraz tablo: Birleştir ve özetle, Raporlar
+LAMBDA ve =OTO. formül paketi:
+Taşan diziler (BENZERSİZ, FİLTRE):
+Tekrarlar ve iki liste farkı: Karşılaştır, Eşleşme kontrolü
+Türkçe büyük/küçük harf, sayıyı yazıyla: Metin ve Sayı menüleri
+(eski Excel).xlsx
+formül eklendi. Hücreye =OTO. yazınca liste açılır.
+hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.
+hücre yeni Excel fonksiyonu kullanıyor:
+'Örnek veri'!
+.xlsx
+Aynı işleri Otopano menüsündeki komutlar yapar:
+AÇIK
+Açayım mı?
+Açıkken Otopano yalnız Excel 2010'da da çalışan formüller yazar. Dosyayı eski Excel kullananlarla paylaşacaksan aç.
+Bu Excel sürümünde LAMBDA yok (Excel 2024 veya Microsoft 365 gerekir).
+Bu Excel'de olmayan özellik gerektirdiği için eklenmedi (Excel 365 gerekir):
+Bu Excel'de:
+Bu adları bana iletirsen düzeltirim.
+Bu dosyada makro yok. Formüller Formüller > Ad Yöneticisi'nde durur. Başka kitapta kullanmak için bu sayfayı o kitaba kopyala ya da eklentideki 'Formül paketini bu kitaba ekle' komutunu çalıştır.
+Bu dosyayı makroya izin vermeden açabilir ve paylaşabilirsin. Formüller yalnız Excel 2024 ve Microsoft 365'te çalışır.
+Bu kitapta eski Excel'de çalışmayacak formül yok.
+En az gereken Excel
+Eski Excel denetimi
+Eski Excel için bu hücreleri değere çevrilmiş bir kopya oluşturayım mı? Asıl dosyan değişmez.
+Eski Excel kopyası hazır:
+Eski Excel modu
+Eski Excel modu şu an
+Excel
+Excel Dosyası (*.xlsx),*.xlsx
+Formül dosyasını nereye kaydedeyim?
+Kapatayım mı?
+Konu
+Liste 'Eski Excel denetimi' sayfasında.
+Makrosuz formül dosyası hazır:
+Microsoft 365
+Ne yapar
+OTO. paketi,
+Otopano bu Excel'de bütün komutları klasik formüllerle çalıştırır. Yapman gereken bir şey yok.
+Otopano formül paketi
+Otopano_Formuller.xlsx
+Silinen adlar:
+Sonucu gör (Örnek veri,
+Sınamada çalışmadığı için kaldırıldı:
+Yalnız şu adlar yeni fonksiyon içeriyor (kullanılmıyorsa sorun yok):
+Yeni fonksiyonlar
+açıldı.
+dyn
+kapandı.
+lam
+otopano_kopya
+rgx
+taşan dizi
+Örnek
+,Gece,Gündüz;Raf A,100,100;Raf B,50,5;Raf C,10,15;Raf D,0,20
+ABC (Pareto) sınıflaması
+Aylık toplam
+Ayıkla
+Birinci listede olup ikincide olmayanlar
+Bozuk Türkçe harfleri onarır (Ä± → ı)
+Gece
+Gündüz
+Kalem,Toplam,Birikimli,Sınıf;Raf A,200,0.666666667,A;Raf B,55,0.85,B;Raf C,25,0.933333333,B;Raf D,20,1,C
+Kategori başına toplam, büyükten küçüğe
+Kişisel veriyi maskeler
+Liste2
+Metindeki ilk bağlantı
+Metindeki ilk e-posta
+Metindeki ilk sayı (1.250,75 → 1250,75)
+N. kelime; -1 son kelime
+Normal;Normal;Normal;Normal;Aykırı;Normal;Normal;Normal
+OTO.ABC(A2:A9,B2:B9)
+OTO.AYKIRI(F2:F9)
+OTO.AYLIK(C2:C9,B2:B9)
+OTO.CAPRAZ(A2:A9,D2:D9,B2:B9)
+OTO.FARKLAR(A2:A9,E2:E3)
+OTO.GRUPLAR(2001)
+OTO.GRUPOZET(A2:A9,B2:B9)
+OTO.HAREKETLIORT(F2:F9,3)
+OTO.RAKAM(4)
+OTO.SAYIYAZI(1234567.5)
+OTO.TEKRARLAR(A2:A9)
+OTO.UCLU(105)
+Raf A
+Raf A,200;Raf B,55;Raf C,25;Raf D,20
+Raf A,3;Raf B,2;Raf C,2
+Raf B
+Raf B;Raf D
+Raf C
+Raf D
+Sayıyı Türkçe yazıyla yazar
+Son n satırın ortalaması
+TC kimlik no biçim kontrolü
+Tekrar eden değerler ve sayısı
+Telefonu 10 hane olarak ayıklar
+Tutar
+Türkçe baş harfleri büyük
+Türkçe büyük harf (i → İ, ı → I)
+Türkçe küçük harf (I → ı, İ → i)
+Vardiya
+Yardımcı
+Yardımcı: binlik gruplar
+Yardımcı: rakamı yazıyla
+Yardımcı: üç haneyi yazıyla
+a****@ornek.com
+ali.veli@ornek.com.tr
+aralık
+bir milyon iki yüz otuz dört bin beş yüz altmış yedi virgül elli
+değer, n
+https://ornek.com/a?b=1
+iki bin bir
+kategori, değer
+liste1, liste2
+metin
+metin, baş, son
+metin, sıra
+numara
+rakam
+satır, sütun, değer
+sayı (0-999)
+tam sayı
+tarih, değer
+yüz beş
+Çalışma Şişli Gözlük
+Çapraz özet tablo
+Çeyrekler açıklığına göre aykırı değer
+Ölçüm
+İSTANBUL ILIK
+İki işaret arasındaki metin
+İstanbul Ilgaz Dağı
+ışık izmir
+(şimdiki)
+(ortalama)
+180 günden eski;
+30 gün içinde;
+Değer =
+Mn
+altında;
+ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.
+bazında toplam
+birim değer sayıldı (değer =
+geçti;
+ile arada fark,
+ile birlikte artıyor; oranı gösterildi.
+ile karşılaştırıldı (eşik gibi duruyor).
+ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.
+ileriye uzanan bir tarih; yaklaşan ve geçen tarihler sayıldı.
+ilişkisi bulundu.
+kesirli:
+ortalama
+sütunu tarih olarak okunamadı (metin olabilir). Özet tarihsiz kuruldu; önce Tarih: düzelt komutunu dene.
+süzgeci hariç)
+sıfır;
+tam sayı,
+toplam
+toplam (
+· birim:
+· değer:
+· eşik:
+· ileri tarih:
+· kayıt tarihi:
+· kırılım:
+· miktar:
+· plan:
+· rapor tarihi:
+· tarih:
+· ölçü:
+$AB$10/$AB$5
+$AB$5/$AB$6-1
+&IF(N(
+'180 günden eski toplam
+'ABC sınıfları
+'ABC sınıfları (büyüklüğe göre: ilk %80 A, sonraki %15 B, kalan C)
+'Bu dönem
+'Değer
+'Değişim
+'Dikkat edilecekler
+'Durum
+'Dönem
+'Dönem başı
+'Dönem sonu (hariç)
+'Etiket
+'Eğilim
+'Eşik altı
+'Eşik altı toplam
+'Eşiği aşan bir durum yok.
+'Fark
+'Geçen yıl aynı dönem
+'Gün sayımı için tarih
+'Hesap
+'Kalem detayı: işaretli kalemler önce (ilk 30)
+'Kayıt
+'Kıyas
+'Kıyas başı
+'Kıyas dönemi
+'Kıyas sonu (hariç)
+'Ne değişti? Bu dönem ile kıyas dönemi arasındaki fark
+'Oran
+'Pay
+'Plan
+'Program bu veriyi şöyle okudu:
+'Rapor tarihi
+'Sarı hücrelere başka bir tarih yazarsan kartlar, cümle ve tablolar o döneme göre yeniden hesaplanır.
+'Sarı hücreleri değiştirirsen kartlar ve cümle yeniden hesaplanır. Dikkat listesi, ABC ve kalem listesi komut yeniden çalıştırılınca güncellenir.
+'Satır (kalem)
+'Süzgeçler: sarı listeden seçince kartlar, cümle, grafikler ve tablolar o seçime göre hesaplanır.
+'Sınıf
+'Tarih
+'Tarihe göre toplam
+'Toplam
+'Yılbaşından beri
+'Önceki rapor tarihi
+'Önceki rapor toplamı
+'Üst sınır üstü
+'İleri tarih 30 gün
+'İleri tarih geçmiş
+'Şablon:
+)>=1E4,FIXED(
+)>=1E6,FIXED(
+*(RIGHT(LOWER(
+,IF(
+,IF(ABS(
+,MATCH(MAX($L$58:$L$
+. Kaynak:
+0 = (yok)
+: belirgin artış, kıyas dönemine göre
+: belirgin düşüş, kıyas dönemine göre
+: son üç dönemde
+: uç değer,
+ABS(
+CHOOSE(MONTH(
+DAY(
+Evet: özeti kur
+Hayır: düzelteyim
+IF(ABS(
+INDEX($F$58:$F$
+Kaynak:
+grand total
+liste
+sub total
+subtotal
+uyari
+zaman
+,red,iskarta,scrap,reject,defect~down;Duruş süresi;Downtime;any;0;;durus,ariza,downtime,stop~d1;Ana kırılım;Main breakdown;dim;0;;hat,makine,istasyon,tezgah,line,machine,station~d2
+,saat,time,duration,lead~dmg;Hasar / iade;Damage / returns;small;0;;hasar,iade,kayip,damage,return,lost~x1;Ek ölçü;Extra measure;measure;0;;ucret,tutar,mesafe,km,fee,amount,distanc
+,safety~move;Son hareket tarihi;Last movement date;move;0;;hareket,son,giris,cikis,movement,last~expiry;Son kullanma tarihi;Expiry date;expiry;0;;skt,kullanma,expiry,expiration,bes
+;int;1;;uretim,uretilen,miktar,adet,output,produced,quantity~date;Tarih;Date;date;1;;~plan;Plan;Plan;plan;0;;plan,hedef,target~scrap;Fire / hurda;Scrap / reject;small;0;;fire,hurda
+Talep / çağrı sayısı;Tickets / calls;int;0;;cagri,talep,bilet,adet,calls,tickets,count~date;Tarih;Date;date;1;;~time;Çözüm süresi;Resolution time;avg;0;;sure,cozum,bekleme,dakika,t
+all;0;;hata,hatali,yanlis,eksik,error,mistake,defect~time;İşlem süresi;Processing time;avg;0;;sure,dakika,saniye,dk,sn,time,duration,minutes,seconds~staff;Personel / adam-saat;Staf
+ate;dmg;main;1
+elay;Gecikme (gün);Delay (days);avg;0;;gecikme,geciken,delay,late~d1;Ana kırılım;Main breakdown;dim;0;;tedarikci,firma,satici,supplier,vendor~d2;İkinci kırılım;Second breakdown;dim
+f / man-hours;int;0;;personel,kisi,calisan,adamsaat,headcount,staff,hours~d1;Ana kırılım;Main breakdown;dim;0;;vardiya,bolge,blok,alan,ekip,shift,zone,team~d2;İkinci kırılım;Second
+get,budget,quota~x1;Satılan adet;Units sold;int;0;;adet,miktar,quantity,qty,units,pcs~d1;Ana kırılım;Main breakdown;dim;0;;bolge,sehir,il,magaza,kanal,region,city,store,channel~d2;
+ime,resolution,wait~score;Memnuniyet;Satisfaction;rate;0;;memnuniyet,puan,skor,csat,nps,satisfaction,score~d1;Ana kırılım;Main breakdown;dim;0;;kanal,konu,kategori,channel,topic,ca
+iyat,maliyet,birim,price,cost,unit~value;Stok değeri;Stock value;value;0;;deger,tutar,value,amount~thr;Eşik (minimum);Threshold (minimum);thr;0;;min,kritik,emniyet,guvenlik,reorder
+miktar;Processed volume;int;1;;toplanan,islenen,sevk,yuklenen,miktar,adet,koli,palet,satir,picked,processed,shipped,lines,volume~date;Tarih;Date;date;1;;~err;Hatalı işlem;Errors;sm
+n;Gönderi / paket;Shipments / parcels;int;1;;paket,gonderi,koli,sevkiyat,parcel,shipment,package~date;Tarih;Date;date;1;;~time;Teslim süresi;Delivery time;avg;0;;sure,teslim,dakika
+qty;1;;stok,miktar,mevcut,eldeki,adet,stock,quantity,qty,onhand~item;Kalem (kod);Item (code);item;0;;kod,sku,malzeme,urun,item,code,material~price;Birim değer;Unit value;price;0;;f
+rceklesen,gider,harcama,tutar,actual,spend,expense~date;Tarih;Date;date;1;;~plan;Bütçe;Budget;plan;1;;butce,plan,hedef,budget~d1;Ana kırılım;Main breakdown;dim;0;;departman,birim,m
+re;1;;tutar,harcama,bedel,maliyet,amount,spend,cost~date;Tarih;Date;date;1;;~plan;Bütçe;Budget;plan;0;;butce,plan,hedef,budget~qty;Miktar;Quantity;int;0;;miktar,adet,quantity,qty~d
+rut,net,salary,pay,wage~x1;Kıdem veya yaş;Tenure or age;any;0;mean;kidem,yas,yil,tenure,age,years~d1;Ana kırılım;Main breakdown;dim;0;;departman,birim,bolum,department,unit~d2;İkin
+tarı;Sales amount;measure;1;;tutar,ciro,satis,gelir,hasilat,revenue,sales,amount,turnover~date;Tarih;Date;date;1;;~plan;Hedef / plan;Target / plan;plan;0;;hedef,plan,butce,kota,tar
+tbefore~snap;Sayım / rapor tarihi;Count / report date;snap;0;;sayim,rapor,tarih,count,report,date~d1;Ana kırılım;Main breakdown;dim;0;;depo,kategori,lokasyon,warehouse,category,loc
+te;date;1;;termin,bitis,teslim,due,end,deadline~main;Efor / saat (yoksa iş sayısı);Effort / hours (else task count);any;0;;efor,saat,gun,puan,effort,hours,points~status;Durum;Statu
+(kurulamaz:
+(uyum %
+yok)
+'Neden
+'Programın önerisi sarı hücrelerde. Yanlış olanı listeden değiştir, sonra şeritte Otopano > Özet > Şablondan kur düğmesine yeniden bas. * zorunlu.
+'Sütun
+'Sütunları eşleştir:
+'Yuva
+Bu sütun yapısı için kayıtlı şablon var:
+Eksik:
+Evet: onunla kur
+Eşleştirme
+Eşleştirme kurulamadı.
+Hangi şablonla kurayım? (uyum yalnız değerlerden hesaplandı)
+Hayır: yeniden seç
+Kaynak sayfa bulunamadı:
+Türü uymayan:
+date
+expiry
+item
+main
+move
+plan
+price
+snap
+status
+thr
+value
+(tutuldu, istersen Otopano sayfasından çıkar).
+(çıkarıldı).
+Excel satır sınırını aşıyor (
+Her dosyanın yalnız ilk sayfası seçili geldi,
+bazında
+değer okunamadı, boş sayıldı.
+değerin farklı yazımları birleşti.
+grafik veya dilimleyici kurulamadı. Tablolar ve diğer grafikler hazır.
+satır).
+sayfa seçilmedi.
+sütunu bu grupta yok, filtre atlandı.
+ve
+, dönem bazında
+. Yinelenen:
+.xlam
+1. Dosyaları tara
+2. Birleştir ve pano kur
+Aynı Grup harfini taşıyan tablolar alt alta birleşir. Farklı harfler ayrı pano olur. Harfi değiştirerek grupları elle de birleştirebilirsin.
+Aynı adlı başka bir dosya açık. Önce onu kapat.
+Açılamadı:
+Başkasına vermek için bu dosyayı paylaşabilirsin:
+Başlık satırı
+Birleştirilecek dosyaları seç (Ctrl ile birden çok)
+Birleştirme durdu:
+Birleştirme raporu
+Bu dosyada Otopano sayfası yok. Önce Dosyaları tara düğmesini kullan.
+Dahil
+Dahil edilen tablo yok.
+Dolu oran
+Eklenen satır
+Eklenti kuruldu ama sekme eklenemedi. Düğmeler Eklentiler sekmesinde, Otopano menüsünde.
+Evet: Dosya seçeceğim (birden çok seçebilirsin)
+Excel ve CSV,*.xlsx;*.xlsm;*.xlsb;*.xls;*.csv;*.txt;*.tsv
+Filtre
+Filtreyle çıkan:
+Grup
+Grup özeti
+Hangi tablolar taransın?
+Hayır: Açık dosyadaki sayfalar (
+Kaynak veya konu
+Kurulum bitti. Şeritte Otopano sekmesi açıldı. Görünmezse Excel'i kapatıp aç.
+Kurulum olmadı:
+Mevcut pano sayfaları silinip yeniden kurulacak. Elle yaptığın değişiklikler gider. Devam edilsin mi?
+Okunamayan
+Otomatik tip
+Otopano
+Otopano.xlam
+Otopano:
+Otopano_BirlestirVePano
+Otopano_Pano
+Otopano_Tara
+Otopano_kopya_
+Otopano_kur_
+Pano kurulamadı:
+Pano: grup
+PivotStyleLight1
+Sayfa bulunamadı.
+TableStyleLight1
+Tam yol
+Tarama bitti.
+Tarama durdu:
+Tip veya Hesap yanlışsa buradan değiştir, sonra Birleştir ve pano kur düğmesine yeniden bas.
+Toplam satırlarını çıkar
+Veri satırı
+Veri satırı kalmadı.
+Veri_
+Worksheet Menu Bar
+Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.
+Yalnızca panoyu yenile
+Yinelenen satırları çıkar
+adet
+agustos
+amount
+april
+aralik
+arasında
+august
+birleştiriliyor: grup
+büyüktür
+ciro
+csv
+day
+december
+dmy
+ekim
+esit degil
+eur
+eylul
+eşit değil
+eşittir
+eşittir için birden çok değeri noktalı virgülle yaz: Marmara;Ege. Grup boşsa filtre, o sütunu içeren tüm gruplara uygulanır.
+february
+fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight
+gbp
+gelir
+haziran
+hhmmss
+id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid barkod barcode posta zip plaka eposta email mail iban key anahtar
+içerir
+january
+july
+june
+kar
+kar yas age boy
+kasim
+küçüktür
+march
+mart
+may
+mayis
+miktar
+month
+nisan
+november
+ocak
+october
+okunuyor:
+otopano-parola-yok
+pano kuruluyor: grup
+profit
+qty
+quantity
+quarter
+revenue
+sales
+satis
+september
+stok mevcut eldeki envanter deger hedef butce kota koli palet emniyet kritik maks ciro gelir satis tutar revenue sales amount profit toplam total adet aded miktar quantity qty gider maliyet cost harcama expense bakiye balance sayi count fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight hacim volume
+subat
+taranıyor:
+temizleniyor:
+temmuz
+total
+try
+tsv
+tutar
+txt
+usd
+yas age boy nps
+year
+yil year ay month ceyrek quarter hafta week gun day donem period sinif grade kat
+Çıkarılan toplam satırı
+Önce Dosyaları tara düğmesini kullan.
+Önce birleştirme yapılmalı.
+İkinci değer (arasında)
+İsteğe bağlı filtre: yalnızca koşula uyan satırlar birleşir. Boş bırakırsan tüm satırlar alınır. Birden çok satır VE ile çalışır.
+İşlem durdu:

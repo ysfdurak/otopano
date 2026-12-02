@@ -1,0 +1,241 @@
+Sicil No;Ad Soyad;Departman;Unvan;Lokasyon;Cinsiyet;Maaş;Kıdem (Yıl);İşe Giriş Tarihi
+1001;Çalışan 1;Muhasebe;Uzman;İstanbul;Kadın;89746;9;27.02.2017
+1002;Çalışan 2;Lojistik;Kıdemli Uzman;Kocaeli;Erkek;34892;4;20.04.2022
+1003;Çalışan 3;Muhasebe;Operatör;Kocaeli;Kadın;86843;4;18.09.2022
+1004;Çalışan 4;Satış;Müdür;İstanbul;Kadın;124795;19;02.02.2007
+1005;Çalışan 5;Lojistik;Şef;Ankara;Kadın;104942;20;05.08.2006
+1006;Çalışan 6;Depo;Uzman;Ankara;Kadın;130527;19;12.08.2007
+1007;Çalışan 7;Depo;Operatör;İstanbul;Erkek;49476;3;21.10.2023
+1008;Çalışan 8;Satış;Operatör;Ankara;Kadın;57056;7;14.10.2019
+1009;Çalışan 9;Depo;Uzman;Ankara;Kadın;88653;0;15.06.2026
+1010;Çalışan 10;Lojistik;Müdür;Kocaeli;Erkek;55161;20;23.02.2006
+1011;Çalışan 11;Lojistik;Operatör;İstanbul;Kadın;33686;0;02.04.2026
+1012;Çalışan 12;Muhasebe;Müdür;Kocaeli;Kadın;52153;6;14.08.2020
+1013;Çalışan 13;Depo;Şef;Ankara;Kadın;64650;15;05.05.2011
+1014;Çalışan 14;Bilgi İşlem;Şef;Ankara;Erkek;91085;13;10.02.2013
+1015;Çalışan 15;Muhasebe;Operatör;Kocaeli;Erkek;101472;9;29.09.2017
+1016;Çalışan 16;Bilgi İşlem;Şef;İstanbul;Erkek;94536;12;06.03.2014
+1017;Çalışan 17;Depo;Operatör;Kocaeli;Erkek;72249;0;14.09.2026
+1018;Çalışan 18;Depo;Şef;İstanbul;Erkek;50979;18;10.02.2008
+1019;Çalışan 19;Depo;Uzman;İstanbul;Erkek;52039;2;15.01.2024
+1020;Çalışan 20;Bilgi İşlem;Operatör;Ankara;Erkek;39272;5;27.07.2021
+1021;Çalışan 21;İnsan Kaynakları;Kıdemli Uzman;Kocaeli;Erkek;77295;19;01.04.2007
+1022;Çalışan 22;Muhasebe;Müdür;Kocaeli;Kadın;50766;1;16.07.2025
+1023;Çalışan 23;Bilgi İşlem;Kıdemli Uzman;Kocaeli;Erkek;93995;5;15.10.2021
+1024;Çalışan 24;Lojistik;Müdür;Ankara;Erkek;76880;16;23.08.2010
+1025;Çalışan 25;Depo;Kıdemli Uzman;Ankara;Kadın;89822;5;12.08.2021
+1026;Çalışan 26;Muhasebe;Müdür;Kocaeli;Erkek;117425;17;17.03.2009
+1027;Çalışan 27;Depo;Müdür;Kocaeli;Kadın;92826;0;18.06.2026
+1028;Çalışan 28;İnsan Kaynakları;Kıdemli Uzman;Kocaeli;Kadın;122162;15;18.08.2011
+1029;Çalışan 29;Satış;Operatör;Kocaeli;Erkek;103095;14;18.06.2012
+1030;Çalışan 30;Muhasebe;Operatör;Ankara;Kadın;84064;20;04.05.2006
+1031;Çalışan 31;Satış;Müdür;İstanbul;Kadın;67299;15;27.05.2011
+1032;Çalışan 32;İnsan Kaynakları;Uzman;İstanbul;Erkek;76621;10;25.07.2016
+1033;Çalışan 33;Lojistik;Kıdemli Uzman;Kocaeli;Erkek;124895;19;15.10.2007
+1034;Çalışan 34;Satış;Uzman;Kocaeli;Kadın;41331;3;10.02.2023
+1035;Çalışan 35;İnsan Kaynakları;Operatör;Ankara;Erkek;69698;14;16.02.2012
+1036;Çalışan 36;İnsan Kaynakları;Müdür;Kocaeli;Kadın;84678;14;26.05.2012
+1037;Çalışan 37;Depo;Şef;İstanbul;Erkek;77779;11;08.10.2015
+1038;Çalışan 38;Lojistik;Uzman;İstanbul;Erkek;82581;8;16.03.2018
+1039;Çalışan 39;Depo;Müdür;Kocaeli;Erkek;116692;16;22.02.2010
+1040;Çalışan 40;İnsan Kaynakları;Müdür;Ankara;Erkek;57187;19;18.10.2007
+1041;Çalışan 41;Lojistik;Operatör;Kocaeli;Kadın;69463;5;05.04.2021
+1042;Çalışan 42;Lojistik;Operatör;İstanbul;Kadın;55715;10;18.05.2016
+1043;Çalışan 43;Depo;Uzman;Ankara;Kadın;40037;7;06.07.2019
+1044;Çalışan 44;Satış;Uzman;Kocaeli;Erkek;98097;12;17.02.2014
+1045;Çalışan 45;Muhasebe;Kıdemli Uzman;İstanbul;Erkek;49347;11;05.10.2015
+1046;Çalışan 46;İnsan Kaynakları;Operatör;İstanbul;Erkek;101878;8;22.07.2018
+1047;Çalışan 47;Bilgi İşlem;Şef;İstanbul;Erkek;75264;16;30.05.2010
+1048;Çalışan 48;Bilgi İşlem;Şef;Ankara;Erkek;102447;12;08.09.2014
+1049;Çalışan 49;Lojistik;Operatör;Ankara;Kadın;53485;10;11.08.2016
+1050;Çalışan 50;İnsan Kaynakları;Şef;İstanbul;Kadın;48635;7;11.04.2019
+1051;Çalışan 51;Satış;Şef;İstanbul;Erkek;71474;13;24.08.2013
+1052;Çalışan 52;Bilgi İşlem;Uzman;Ankara;Kadın;87113;4;14.08.2022
+1053;Çalışan 53;Lojistik;Uzman;Ankara;Kadın;117847;16;09.02.2010
+1054;Çalışan 54;Satış;Operatör;Ankara;Kadın;63409;5;05.02.2021
+1055;Çalışan 55;Depo;Uzman;Kocaeli;Erkek;90991;1;28.02.2025
+1056;Çalışan 56;Lojistik;Operatör;Kocaeli;Erkek;100472;4;06.02.2022
+1057;Çalışan 57;Satış;Uzman;İstanbul;Erkek;88551;1;07.07.2025
+1058;Çalışan 58;Bilgi İşlem;Şef;İstanbul;Kadın;39088;10;20.01.2016
+1059;Çalışan 59;Lojistik;Şef;Ankara;Erkek;100270;20;30.09.2006
+1060;Çalışan 60;Lojistik;Kıdemli Uzman;İstanbul;Erkek;72556;19;13.08.2007
+1061;Çalışan 61;Bilgi İşlem;Müdür;İstanbul;Kadın;99107;18;10.08.2008
+1062;Çalışan 62;Bilgi İşlem;Müdür;Kocaeli;Erkek;51364;2;23.05.2024
+1063;Çalışan 63;İnsan Kaynakları;Müdür;Kocaeli;Kadın;59658;5;07.02.2021
+1064;Çalışan 64;Depo;Operatör;İstanbul;Erkek;35430;2;23.09.2024
+1065;Çalışan 65;Depo;Müdür;Kocaeli;Erkek;54443;18;29.04.2008
+1066;Çalışan 66;Muhasebe;Şef;İstanbul;Erkek;66955;18;30.01.2008
+1067;Çalışan 67;Muhasebe;Şef;Ankara;Erkek;108281;11;16.01.2015
+1068;Çalışan 68;Bilgi İşlem;Müdür;Ankara;Erkek;82736;0;30.09.2026
+1069;Çalışan 69;İnsan Kaynakları;Kıdemli Uzman;İstanbul;Kadın;67819;18;17.06.2008
+1070;Çalışan 70;İnsan Kaynakları;Müdür;İstanbul;Kadın;96646;6;16.04.2020
+1071;Çalışan 71;Satış;Kıdemli Uzman;Kocaeli;Erkek;71647;13;12.07.2013
+1072;Çalışan 72;Muhasebe;Şef;Ankara;Erkek;96811;11;25.06.2015
+1073;Çalışan 73;Depo;Şef;Kocaeli;Kadın;46948;3;19.03.2023
+1074;Çalışan 74;İnsan Kaynakları;Şef;Ankara;Erkek;92873;10;08.04.2016
+1075;Çalışan 75;Depo;Operatör;Kocaeli;Erkek;111178;15;04.09.2011
+1076;Çalışan 76;Lojistik;Uzman;Ankara;Erkek;34493;1;19.07.2025
+1077;Çalışan 77;İnsan Kaynakları;Uzman;Ankara;Kadın;93052;12;14.04.2014
+1078;Çalışan 78;Muhasebe;Müdür;Ankara;Erkek;84871;12;19.04.2014
+1079;Çalışan 79;Satış;Müdür;İstanbul;Kadın;53455;3;25.07.2023
+1080;Çalışan 80;Depo;Uzman;Ankara;Erkek;101097;15;09.04.2011
+1081;Çalışan 81;Satış;Kıdemli Uzman;Kocaeli;Kadın;99625;15;09.03.2011
+1082;Çalışan 82;Depo;Şef;Kocaeli;Kadın;120866;16;15.09.2010
+1083;Çalışan 83;İnsan Kaynakları;Müdür;İstanbul;Kadın;75251;7;14.06.2019
+1084;Çalışan 84;Muhasebe;Kıdemli Uzman;Ankara;Erkek;71803;8;27.06.2018
+1085;Çalışan 85;Muhasebe;Kıdemli Uzman;İstanbul;Erkek;69383;6;29.10.2020
+1086;Çalışan 86;Lojistik;Uzman;Kocaeli;Erkek;61435;19;22.08.2007
+1087;Çalışan 87;Depo;Müdür;İstanbul;Kadın;57694;5;22.03.2021
+1088;Çalışan 88;Lojistik;Müdür;Kocaeli;Erkek;117568;12;08.02.2014
+1089;Çalışan 89;Depo;Müdür;İstanbul;Erkek;61936;0;03.05.2026
+1090;Çalışan 90;Depo;Operatör;İstanbul;Erkek;60221;13;25.04.2013
+1091;Çalışan 91;İnsan Kaynakları;Operatör;Ankara;Kadın;93149;2;09.04.2024
+1092;Çalışan 92;Muhasebe;Kıdemli Uzman;İstanbul;Kadın;109441;20;24.02.2006
+1093;Çalışan 93;Depo;Kıdemli Uzman;Kocaeli;Erkek;73890;9;15.02.2017
+1094;Çalışan 94;Depo;Şef;Ankara;Erkek;43626;0;04.04.2026
+1095;Çalışan 95;Bilgi İşlem;Uzman;Ankara;Kadın;40330;8;15.05.2018
+1096;Çalışan 96;İnsan Kaynakları;Şef;Ankara;Erkek;77225;5;05.08.2021
+1097;Çalışan 97;İnsan Kaynakları;Uzman;Ankara;Kadın;67251;3;29.10.2023
+1098;Çalışan 98;Lojistik;Müdür;Ankara;Kadın;87103;9;24.02.2017
+1099;Çalışan 99;Muhasebe;Kıdemli Uzman;İstanbul;Erkek;75836;2;28.04.2024
+1100;Çalışan 100;Lojistik;Operatör;Ankara;Kadın;49949;4;13.06.2022
+1101;Çalışan 101;Muhasebe;Operatör;Kocaeli;Erkek;85560;9;10.04.2017
+1102;Çalışan 102;Depo;Müdür;Ankara;Kadın;83288;1;22.08.2025
+1103;Çalışan 103;Lojistik;Kıdemli Uzman;Ankara;Kadın;40725;0;25.04.2026
+1104;Çalışan 104;Lojistik;Operatör;İstanbul;Kadın;79345;14;21.04.2012
+1105;Çalışan 105;Satış;Operatör;Kocaeli;Erkek;90217;14;02.07.2012
+1106;Çalışan 106;Muhasebe;Operatör;Ankara;Erkek;54057;2;24.07.2024
+1107;Çalışan 107;Muhasebe;Uzman;Ankara;Erkek;125230;19;27.07.2007
+1108;Çalışan 108;Muhasebe;Şef;İstanbul;Erkek;86480;7;23.02.2019
+1109;Çalışan 109;Muhasebe;Şef;Kocaeli;Kadın;56476;19;18.05.2007
+1110;Çalışan 110;Lojistik;Şef;İstanbul;Kadın;69052;5;10.05.2021
+1111;Çalışan 111;Muhasebe;Uzman;Kocaeli;Erkek;116242;19;03.05.2007
+1112;Çalışan 112;Depo;Kıdemli Uzman;Kocaeli;Erkek;44500;13;22.09.2013
+1113;Çalışan 113;Satış;Operatör;Ankara;Erkek;79443;8;01.11.2018
+1114;Çalışan 114;Muhasebe;Uzman;Kocaeli;Kadın;53249;11;11.07.2015
+1115;Çalışan 115;Bilgi İşlem;Kıdemli Uzman;Kocaeli;Kadın;72568;11;21.09.2015
+1116;Çalışan 116;İnsan Kaynakları;Şef;Kocaeli;Erkek;65444;4;24.08.2022
+1117;Çalışan 117;Muhasebe;Şef;İstanbul;Erkek;40353;1;03.07.2025
+1118;Çalışan 118;Lojistik;Müdür;İstanbul;Erkek;78194;4;04.08.2022
+1119;Çalışan 119;Satış;Uzman;Ankara;Erkek;44244;7;28.07.2019
+1120;Çalışan 120;Depo;Operatör;Kocaeli;Kadın;83129;3;25.05.2023
+1121;Çalışan 121;Muhasebe;Kıdemli Uzman;Kocaeli;Erkek;48937;18;16.10.2008
+1122;Çalışan 122;Lojistik;Şef;Kocaeli;Erkek;111304;11;21.06.2015
+1123;Çalışan 123;Muhasebe;Uzman;Ankara;Erkek;61604;14;31.08.2012
+1124;Çalışan 124;İnsan Kaynakları;Operatör;Kocaeli;Erkek;61440;17;15.03.2009
+1125;Çalışan 125;Satış;Uzman;Ankara;Kadın;60126;4;10.05.2022
+1126;Çalışan 126;Depo;Müdür;Kocaeli;Erkek;72039;10;23.01.2016
+1127;Çalışan 127;Satış;Müdür;İstanbul;Kadın;89311;16;18.02.2010
+1128;Çalışan 128;Muhasebe;Operatör;Ankara;Kadın;87822;6;13.02.2020
+1129;Çalışan 129;Satış;Uzman;Ankara;Kadın;36890;6;21.01.2020
+1130;Çalışan 130;Bilgi İşlem;Uzman;Kocaeli;Erkek;68277;2;24.07.2024
+1131;Çalışan 131;Bilgi İşlem;Kıdemli Uzman;İstanbul;Kadın;63756;3;10.08.2023
+1132;Çalışan 132;İnsan Kaynakları;Operatör;İstanbul;Kadın;49685;15;12.01.2011
+1133;Çalışan 133;İnsan Kaynakları;Uzman;Kocaeli;Kadın;114986;11;13.07.2015
+1134;Çalışan 134;Lojistik;Müdür;Ankara;Erkek;84071;4;09.04.2022
+1135;Çalışan 135;Satış;Müdür;İstanbul;Kadın;94676;15;22.09.2011
+1136;Çalışan 136;Bilgi İşlem;Uzman;İstanbul;Kadın;65677;1;21.07.2025
+1137;Çalışan 137;Lojistik;Şef;İstanbul;Erkek;102002;18;18.04.2008
+1138;Çalışan 138;Muhasebe;Şef;Ankara;Erkek;91543;14;29.04.2012
+1139;Çalışan 139;Depo;Uzman;Ankara;Erkek;73339;5;08.09.2021
+1140;Çalışan 140;Satış;Şef;Ankara;Erkek;45814;11;08.02.2015
+1141;Çalışan 141;Depo;Müdür;İstanbul;Erkek;71655;5;02.03.2021
+1142;Çalışan 142;Muhasebe;Müdür;Kocaeli;Kadın;56133;18;18.03.2008
+1143;Çalışan 143;Depo;Kıdemli Uzman;Kocaeli;Kadın;74295;7;12.07.2019
+1144;Çalışan 144;Muhasebe;Kıdemli Uzman;İstanbul;Erkek;74700;5;21.04.2021
+1145;Çalışan 145;Depo;Müdür;Kocaeli;Erkek;90831;3;03.04.2023
+1146;Çalışan 146;Lojistik;Müdür;Ankara;Erkek;58322;9;01.11.2017
+1147;Çalışan 147;Lojistik;Kıdemli Uzman;İstanbul;Kadın;55347;5;05.03.2021
+1148;Çalışan 148;Depo;Uzman;Kocaeli;Kadın;43560;6;10.04.2020
+1149;Çalışan 149;Satış;Operatör;Kocaeli;Kadın;89572;10;14.09.2016
+1150;Çalışan 150;Satış;Operatör;Ankara;Kadın;97990;18;14.01.2008
+1151;Çalışan 151;Lojistik;Şef;Ankara;Erkek;73044;8;15.02.2018
+1152;Çalışan 152;İnsan Kaynakları;Operatör;Ankara;Kadın;98597;16;09.02.2010
+1153;Çalışan 153;İnsan Kaynakları;Müdür;İstanbul;Erkek;60084;14;13.09.2012
+1154;Çalışan 154;İnsan Kaynakları;Müdür;İstanbul;Kadın;49659;20;03.03.2006
+1155;Çalışan 155;Depo;Uzman;Kocaeli;Kadın;60791;6;11.06.2020
+1156;Çalışan 156;Muhasebe;Uzman;İstanbul;Kadın;60870;12;12.08.2014
+1157;Çalışan 157;Satış;Kıdemli Uzman;İstanbul;Erkek;60205;7;10.08.2019
+1158;Çalışan 158;Satış;Uzman;Ankara;Erkek;123489;20;21.10.2006
+1159;Çalışan 159;Lojistik;Operatör;Ankara;Kadın;77707;2;11.04.2024
+1160;Çalışan 160;Satış;Uzman;Ankara;Kadın;80068;2;25.08.2024
+1161;Çalışan 161;İnsan Kaynakları;Kıdemli Uzman;Kocaeli;Erkek;71088;15;16.07.2011
+1162;Çalışan 162;Muhasebe;Şef;Kocaeli;Kadın;42435;3;28.08.2023
+1163;Çalışan 163;Muhasebe;Kıdemli Uzman;İstanbul;Erkek;47544;6;17.07.2020
+1164;Çalışan 164;Satış;Şef;Ankara;Kadın;79691;3;18.03.2023
+1165;Çalışan 165;İnsan Kaynakları;Kıdemli Uzman;Kocaeli;Erkek;44309;13;11.03.2013
+1166;Çalışan 166;Satış;Uzman;Kocaeli;Erkek;36384;2;18.06.2024
+1167;Çalışan 167;İnsan Kaynakları;Müdür;Ankara;Kadın;39743;7;29.06.2019
+1168;Çalışan 168;Bilgi İşlem;Uzman;Ankara;Erkek;71453;11;23.04.2015
+1169;Çalışan 169;Depo;Uzman;Kocaeli;Erkek;61868;2;24.05.2024
+1170;Çalışan 170;Lojistik;Kıdemli Uzman;Kocaeli;Kadın;92272;8;24.06.2018
+1171;Çalışan 171;Satış;Kıdemli Uzman;Kocaeli;Erkek;68003;15;26.04.2011
+1172;Çalışan 172;Satış;Müdür;İstanbul;Erkek;57633;9;05.05.2017
+1173;Çalışan 173;Muhasebe;Kıdemli Uzman;Ankara;Kadın;106537;13;22.01.2013
+1174;Çalışan 174;Muhasebe;Müdür;Ankara;Kadın;57314;14;08.05.2012
+1175;Çalışan 175;Bilgi İşlem;Müdür;Kocaeli;Kadın;56289;4;06.03.2022
+1176;Çalışan 176;İnsan Kaynakları;Şef;Ankara;Erkek;38899;5;13.08.2021
+1177;Çalışan 177;Lojistik;Operatör;İstanbul;Kadın;77936;9;20.06.2017
+1178;Çalışan 178;Muhasebe;Müdür;İstanbul;Kadın;41284;6;03.10.2020
+1179;Çalışan 179;Muhasebe;Şef;İstanbul;Kadın;54618;11;14.07.2015
+1180;Çalışan 180;Bilgi İşlem;Kıdemli Uzman;İstanbul;Erkek;59050;20;20.09.2006
+1181;Çalışan 181;İnsan Kaynakları;Operatör;İstanbul;Kadın;101707;18;01.03.2008
+1182;Çalışan 182;Muhasebe;Müdür;Ankara;Erkek;113122;14;25.05.2012
+1183;Çalışan 183;Bilgi İşlem;Kıdemli Uzman;İstanbul;Kadın;124278;18;10.01.2008
+1184;Çalışan 184;Bilgi İşlem;Operatör;Ankara;Erkek;77095;0;31.01.2026
+1185;Çalışan 185;Lojistik;Şef;İstanbul;Kadın;37349;0;29.07.2026
+1186;Çalışan 186;Satış;Şef;Kocaeli;Erkek;87119;13;20.03.2013
+1187;Çalışan 187;Satış;Uzman;Kocaeli;Erkek;84082;6;30.07.2020
+1188;Çalışan 188;İnsan Kaynakları;Kıdemli Uzman;Kocaeli;Kadın;77770;9;06.04.2017
+1189;Çalışan 189;Satış;Müdür;İstanbul;Kadın;59238;8;16.04.2018
+1190;Çalışan 190;Lojistik;Operatör;Kocaeli;Erkek;74854;6;16.03.2020
+1191;Çalışan 191;Lojistik;Şef;İstanbul;Erkek;42655;6;24.08.2020
+1192;Çalışan 192;Depo;Şef;İstanbul;Kadın;72528;12;16.07.2014
+1193;Çalışan 193;Depo;Kıdemli Uzman;İstanbul;Kadın;46629;17;01.05.2009
+1194;Çalışan 194;İnsan Kaynakları;Kıdemli Uzman;Ankara;Kadın;92420;5;26.07.2021
+1195;Çalışan 195;Muhasebe;Kıdemli Uzman;İstanbul;Erkek;88089;17;21.03.2009
+1196;Çalışan 196;Satış;Şef;Kocaeli;Kadın;63237;8;11.07.2018
+1197;Çalışan 197;Muhasebe;Müdür;Kocaeli;Erkek;77355;11;05.02.2015
+1198;Çalışan 198;Depo;Kıdemli Uzman;Ankara;Kadın;78787;15;04.10.2011
+1199;Çalışan 199;Lojistik;Kıdemli Uzman;Kocaeli;Erkek;92993;5;30.04.2021
+1200;Çalışan 200;Lojistik;Uzman;İstanbul;Erkek;66920;15;05.06.2011
+1201;Çalışan 201;İnsan Kaynakları;Müdür;Kocaeli;Erkek;44778;1;27.09.2025
+1202;Çalışan 202;Depo;Uzman;Kocaeli;Erkek;43523;11;16.02.2015
+1203;Çalışan 203;Depo;Operatör;Kocaeli;Kadın;122320;16;10.10.2010
+1204;Çalışan 204;Lojistik;Uzman;Ankara;Kadın;37017;3;23.03.2023
+1205;Çalışan 205;Bilgi İşlem;Uzman;İstanbul;Erkek;101076;12;04.03.2014
+1206;Çalışan 206;Bilgi İşlem;Müdür;İstanbul;Kadın;79773;20;18.04.2006
+1207;Çalışan 207;Lojistik;Şef;Kocaeli;Kadın;86834;8;30.06.2018
+1208;Çalışan 208;İnsan Kaynakları;Müdür;Kocaeli;Erkek;53054;3;25.04.2023
+1209;Çalışan 209;Lojistik;Müdür;Ankara;Erkek;73750;2;01.02.2024
+1210;Çalışan 210;Muhasebe;Müdür;İstanbul;Kadın;65945;13;14.04.2013
+1211;Çalışan 211;Muhasebe;Operatör;Ankara;Erkek;74631;1;16.01.2025
+1212;Çalışan 212;Depo;Şef;Kocaeli;Erkek;107357;17;01.06.2009
+1213;Çalışan 213;Depo;Operatör;Ankara;Erkek;43883;15;08.03.2011
+1214;Çalışan 214;Muhasebe;Şef;Kocaeli;Erkek;77320;5;20.09.2021
+1215;Çalışan 215;Lojistik;Uzman;Kocaeli;Erkek;96485;17;14.08.2009
+1216;Çalışan 216;Satış;Müdür;Ankara;Erkek;56427;0;14.09.2026
+1217;Çalışan 217;İnsan Kaynakları;Şef;Ankara;Kadın;43539;11;25.08.2015
+1218;Çalışan 218;Muhasebe;Kıdemli Uzman;İstanbul;Erkek;57171;13;04.03.2013
+1219;Çalışan 219;Satış;Şef;İstanbul;Kadın;74698;1;15.06.2025
+1220;Çalışan 220;Muhasebe;Operatör;Ankara;Kadın;101863;18;17.06.2008
+1221;Çalışan 221;Bilgi İşlem;Müdür;İstanbul;Erkek;47979;6;09.02.2020
+1222;Çalışan 222;Lojistik;Kıdemli Uzman;Ankara;Kadın;54193;11;26.03.2015
+1223;Çalışan 223;Depo;Kıdemli Uzman;Ankara;Erkek;89807;7;25.07.2019
+1224;Çalışan 224;Bilgi İşlem;Müdür;Ankara;Erkek;77459;20;16.02.2006
+1225;Çalışan 225;Depo;Operatör;İstanbul;Kadın;45497;7;12.09.2019
+1226;Çalışan 226;Satış;Müdür;Ankara;Kadın;91956;6;11.08.2020
+1227;Çalışan 227;Satış;Uzman;Ankara;Erkek;58847;20;27.01.2006
+1228;Çalışan 228;Bilgi İşlem;Şef;Kocaeli;Kadın;57347;3;20.08.2023
+1229;Çalışan 229;Muhasebe;Kıdemli Uzman;İstanbul;Kadın;56011;18;14.07.2008
+1230;Çalışan 230;Bilgi İşlem;Uzman;İstanbul;Kadın;66073;13;25.02.2013
+1231;Çalışan 231;Muhasebe;Şef;Kocaeli;Kadın;71826;1;09.03.2025
+1232;Çalışan 232;Depo;Uzman;Ankara;Erkek;83803;20;16.08.2006
+1233;Çalışan 233;Satış;Şef;Kocaeli;Kadın;85329;4;19.06.2022
+1234;Çalışan 234;Muhasebe;Uzman;Ankara;Kadın;57943;0;23.04.2026
+1235;Çalışan 235;İnsan Kaynakları;Operatör;Ankara;Kadın;47016;14;28.01.2012
+1236;Çalışan 236;İnsan Kaynakları;Müdür;Ankara;Erkek;85699;15;10.06.2011
+1237;Çalışan 237;İnsan Kaynakları;Uzman;Ankara;Erkek;71456;16;26.10.2010
+1238;Çalışan 238;Depo;Şef;Kocaeli;Erkek;84720;3;13.08.2023
+1239;Çalışan 239;Lojistik;Şef;Ankara;Erkek;85357;9;25.08.2017
+1240;Çalışan 240;İnsan Kaynakları;Uzman;İstanbul;Kadın;79137;1;30.06.2025

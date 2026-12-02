@@ -1,0 +1,74 @@
+﻿OTOPANO - EXCEL EKLENTİSİ KURULUMU
+
+A) İlk kez (eklenti dosyasını kendin üretirsin, bir kere yapılır)
+ 1. Excel'de boş bir çalışma kitabı aç.
+ 2. Alt+F11 ile VBA düzenleyicisini aç.
+ 3. File > Import File... ile Otopano.bas dosyasını seç.
+ 4. Alt+F8 > Otopano_Kur > Run.
+    Eklenti şuraya kaydedilir: %APPDATA%\Microsoft\AddIns\Otopano.xlam
+    Excel'in şeridinde "Otopano" sekmesi açılır (en başta "Özet" grubu).
+
+B) Başka bilgisayarlara dağıtmak (makro düzenleyicisine gerek yok)
+ 1. A adımında oluşan Otopano.xlam dosyasını bu klasöre (Kur.cmd'nin yanına) koy.
+ 2. Klasörü karşı tarafa ver; o da Excel kapalıyken Kur.cmd'ye çift tıklar.
+    Kur.cmd: dosyanın internet işaretini kaldırır, eklenti klasörüne kopyalar,
+    Excel her açıldığında yüklenmesini ayarlar. Yönetici yetkisi istemez.
+ 3. Kaldırmak için Kaldir.cmd.
+
+C) Makro tamamen yasaksa
+ - Otopano.html'yi tarayıcıda aç, veriyi yükle, Özet sekmesinde "Excel'e aktar"a bas.
+   İnen .xlsx dosyasında aynı özet sayfası canlı formüllerle gelir; makro gerekmez.
+
+Not: Şirket politikası PowerShell betiklerini engelliyorsa Kur.cmd çalışmaz;
+o durumda A adımı ya da BT'nin eklentiyi dağıtması gerekir.
+
+Özet sayfasında
+ - Her kartın altındaki "Hesap" satırı sayının nasıl bulunduğunu söyler.
+   Şeritte Otopano > Özet > "Satırları göster": verinin bulunduğu sayfayı
+   özetin dönemine ve sarı süzgeçlere göre süzer; sayının dayandığı satırları görürsün.
+ - Plan sütunu yoksa sarı "Hedef" hücresine bu dönemin hedefini yaz: kart ve cümle
+   hedefe göre hesaplanır.
+ - "PDF olarak kaydet": özet tek sayfalık (yatay A4) PDF olur.
+ - Aynı sütun yapısındaki dosyayla özeti yeniden kurunca 19. satırda "Geçen sefer"
+   satırı çıkar (önceki tarih, dönem ve ana sayı; Windows kayıt defterinde tutulur).
+
+Dil / Language
+ - Office arayüzü Türkçeyse eklenti Türkçe, değilse İngilizce açılır.
+   Şeritte Otopano > Özet > "Türkçe / English" düğmesi dili değiştirir; seçim saklanır.
+ - Kullanıcının verisi (sütun adları, değerler) çevrilmez.
+
+----------------------------------------------------------------------
+OTOPANO - EXCEL ADD-IN SETUP (English)
+
+A) First time (you build the add-in file once)
+ 1. Open a blank workbook in Excel.
+ 2. Press Alt+F11 to open the VBA editor.
+ 3. File > Import File... and choose Otopano.bas.
+ 4. Alt+F8 > Otopano_Kur > Run.
+    The add-in is saved to %APPDATA%\Microsoft\AddIns\Otopano.xlam
+    and an "Otopano" tab appears on the ribbon ("Summary" group first).
+
+B) Giving it to other computers (no VBA editor needed)
+ 1. Put the Otopano.xlam from step A in this folder, next to Kur.cmd.
+ 2. On the other computer, close Excel and double-click Kur.cmd.
+    It unblocks the file, copies it to the add-ins folder and sets Excel
+    to load it on every start. No admin rights needed.
+ 3. To remove it, run Kaldir.cmd.
+
+C) If macros are not allowed at all
+ - Open Otopano.html in a browser, load the data and press "Export to Excel"
+   on the Summary tab. The .xlsx has the same summary sheet with live formulas.
+
+On the summary sheet
+ - The "Calc" line under each card says how the number was found.
+   Otopano > Summary > "Show rows" filters your data sheet to the summary's
+   period and yellow filters, so you see the rows behind the number.
+ - If the data has no plan column, type this period's target in the yellow
+   "Target" cell: the card and sentence compare against it.
+ - "Save as PDF" saves the summary as a one-page (landscape A4) PDF.
+ - When you rebuild the summary from a file with the same columns, row 19 shows
+   "Last time" (previous date, period and main number, kept in the registry).
+
+Language: Excel in Turkish opens the add-in in Turkish, any other language in
+English. The "Türkçe / English" button in Otopano > Summary switches it.
+

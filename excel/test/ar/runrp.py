@@ -1,0 +1,67 @@
+import uno,subprocess,time,os,pathlib,re,sys,datetime as dt,pandas as pd
+from com.sun.star.beans import PropertyValue
+root=pathlib.Path('/home/claude/xl');scr=os.environ['SCR']
+sys.path.insert(0,str(root/'test'))
+from shake import shake
+proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+for i in range(60):
+    try:
+        local=uno.getComponentContext();res=local.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver',local)
+        ctx=res.resolve('uno:socket,host=localhost,port=2002;urp;StarOffice.ComponentContext');break
+    except Exception: time.sleep(1)
+desk=ctx.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop',ctx)
+code=(root/'dist/Otopano.bas').read_text().replace('\r\n','\n').replace('Attribute VB_Name = "Otopano"\n','')
+for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFolder']:
+    code=re.sub(r'Private Function %s\('%n,'Private Function %s_P('%n,code)
+code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
+code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
+code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
+t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar/rp.bas').read_text()
+mod='Option VBASupport 1\n'+shake(code,t)+t
+for _n in [x for x in os.environ.get('DROP','').split(',') if x]:
+    mod=re.sub(r'(?ms)^(?:Public |Private )(?:Sub|Function) %s\b.*?^End (?:Sub|Function)\n'%_n,'',mod)
+for _d in [x for x in os.environ.get('DROPDECL','').split(',') if x]:
+    mod='\n'.join(l for l in mod.split('\n') if not l.startswith('Private '+_d+' ') and not l.startswith('Private '+_d+'('))
+if os.environ.get('NODECL'):
+    mod='\n'.join(l for l in mod.split('\n') if not re.match(r'Private (Const OZW_|o[A-Z]\w* |oDims|oExtra|mOS |mOzAlertRow)',l))
+if os.environ.get('MINI'): mod=mod.split('Public Sub RunOz(')[0]+'Public Sub RunOz(ByVal outPath As String)\n Open outPath For Output As #1\n Print #1, "MINI"\n Close #1\nEnd Sub\n'
+open(scr+'/ozmod.txt','w').write(mod)
+print('metin',sum(len(x) for x in re.findall(r'"[^"\n]*"',mod)))
+ser=lambda v:(v.date()-dt.date(1899,12,30)).days
+files=sys.argv[1:] or ['1_satis.csv','2_toplama.csv','3_stok.xlsx','4_stok_haftalik.csv','5_ik.csv','6_kisa_donem.csv']
+for f in files:
+    p='/home/claude/build/test/oz/'+f
+    d=pd.read_excel(p) if f.endswith('xlsx') else pd.read_csv(p,sep=';',dtype=str)
+    datecols=[]
+    for c in d.columns:
+        isS=d[c].dtype==object or str(d[c].dtype) in ('str','string')
+        if isS and d[c].dropna().astype(str).str.match(r'^\d\d\.\d\d\.\d{4}$').all() and d[c].notna().any():
+            d[c]=pd.to_datetime(d[c],dayfirst=True);datecols.append(c)
+        elif str(d[c].dtype).startswith('datetime'): datecols.append(c)
+        elif isS:
+            try: d[c]=pd.to_numeric(d[c])
+            except Exception: pass
+    hid=PropertyValue();hid.Name='Hidden';hid.Value=False
+    doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,(hid,))
+    sh=doc.Sheets.getByIndex(0);sh.Name='Veri'
+    def cv(v):
+        if v is None or (isinstance(v,float) and v!=v) or v is pd.NaT: return ''
+        if isinstance(v,pd.Timestamp): return float(ser(v))
+        if isinstance(v,str): return v
+        return float(v)
+    rows=[tuple(d.columns)]+[tuple(cv(v) for v in r) for r in d.itertuples(index=False)]
+    sh.getCellRangeByPosition(0,0,len(d.columns)-1,len(d)).setDataArray(tuple(rows))
+    nf=doc.NumberFormats;loc=uno.createUnoStruct('com.sun.star.lang.Locale','tr','TR','');fk=nf.queryKey('DD.MM.YYYY',loc,False)
+    if fk<0: fk=nf.addNew('DD.MM.YYYY',loc)
+    for c in datecols:
+        j=list(d.columns).index(c);sh.getCellRangeByPosition(j,1,j,len(d)).NumberFormat=fk
+    libs=doc.BasicLibraries
+    if not libs.hasByName('Standard'): libs.createLibrary('Standard')
+    libs.getByName('Standard').insertByName('Of',mod)
+    out=os.path.join(scr,'misc.txt')
+    if os.path.exists(out): os.remove(out)
+    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunOz?language=Basic&location=document').invoke((out,),(),())
+    print('=====',f)
+    print(open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK')
+    doc.close(True)
+proc.terminate()

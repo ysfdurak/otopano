@@ -1,0 +1,325 @@
+Desen fonksiyonları (REGEX):	Pattern functions (REGEX):
+E-posta, telefon, sayı ayıkla, maskele: Ayıkla ve maskele	Extract e-mail, phone, number, mask: Extract and mask
+Excel 2016 ve öncesinde bozulur:	Breaks in Excel 2016 and earlier:
+Excel 2019'da bozulur:	Breaks in Excel 2019:
+Excel 2021'de bozulur:	Breaks in Excel 2021:
+Excel 2024'te bozulur:	Breaks in Excel 2024:
+Grup özeti, ABC, çapraz tablo: Birleştir ve özetle, Raporlar	Group summary, ABC, cross table: Combine and summarise, Reports
+LAMBDA ve =OTO. formül paketi:	LAMBDA and the =OTO. formula pack:
+Taşan diziler (BENZERSİZ, FİLTRE):	Spilling arrays (UNIQUE, FILTER):
+Tekrarlar ve iki liste farkı: Karşılaştır, Eşleşme kontrolü	Duplicates and two-list difference: Compare, Match check
+Türkçe büyük/küçük harf, sayıyı yazıyla: Metin ve Sayı menüleri	Turkish upper/lower case, number in words: Text and Number menus
+formül eklendi. Hücreye =OTO. yazınca liste açılır.	formulas added. Type =OTO. in a cell to see the list.
+hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.	cells converted to values; they will no longer update by themselves.
+hücre yeni Excel fonksiyonu kullanıyor:	cells use new Excel functions:
+Aynı işleri Otopano menüsündeki komutlar yapar:	The commands in the Otopano menu do the same jobs:
+AÇIK	ON
+Açayım mı?	Turn it on?
+Açıkken Otopano yalnız Excel 2010'da da çalışan formüller yazar. Dosyayı eski Excel kullananlarla paylaşacaksan aç.	When on, Otopano writes only formulas that also work in Excel 2010. Turn it on if you share the file with people on old Excel.
+Bu Excel sürümünde LAMBDA yok (Excel 2024 veya Microsoft 365 gerekir).	This Excel version has no LAMBDA (needs Excel 2024 or Microsoft 365).
+Bu Excel'de olmayan özellik gerektirdiği için eklenmedi (Excel 365 gerekir):	Not added because it needs a feature this Excel lacks (needs Excel 365):
+Bu Excel'de:	In this Excel:
+Bu adları bana iletirsen düzeltirim.	Send me these names and I will fix them.
+Bu dosyada makro yok. Formüller Formüller > Ad Yöneticisi'nde durur. Başka kitapta kullanmak için bu sayfayı o kitaba kopyala ya da eklentideki 'Formül paketini bu kitaba ekle' komutunu çalıştır.	This file has no macros. The formulas are under Formulas > Name Manager. To use them in another workbook, copy this sheet there or run 'Add the formula pack to this workbook' from the add-in.
+Bu dosyayı makroya izin vermeden açabilir ve paylaşabilirsin. Formüller yalnız Excel 2024 ve Microsoft 365'te çalışır.	You can open and share this file without allowing macros. The formulas work only in Excel 2024 and Microsoft 365.
+Bu kitapta eski Excel'de çalışmayacak formül yok.	This workbook has no formulas that would fail in old Excel.
+En az gereken Excel	Minimum Excel needed
+Eski Excel denetimi	Old Excel check
+Eski Excel için bu hücreleri değere çevrilmiş bir kopya oluşturayım mı? Asıl dosyan değişmez.	Create a copy for old Excel with these cells converted to values? Your original file does not change.
+Eski Excel kopyası hazır:	Old Excel copy ready:
+Eski Excel modu	Old Excel mode
+Eski Excel modu şu an	Old Excel mode is now
+Excel Dosyası (*.xlsx),*.xlsx	Excel file (*.xlsx),*.xlsx
+Formül dosyasını nereye kaydedeyim?	Where should I save the formula file?
+Kapatayım mı?	Turn it off?
+Konu	Topic
+Liste 'Eski Excel denetimi' sayfasında.	The list is on the 'Eski Excel denetimi' sheet.
+Makrosuz formül dosyası hazır:	Macro-free formula file ready:
+Ne yapar	What it does
+OTO. paketi,	OTO. pack,
+Otopano bu Excel'de bütün komutları klasik formüllerle çalıştırır. Yapman gereken bir şey yok.	In this Excel, Otopano runs every command with classic formulas. Nothing to do.
+Otopano formül paketi	Otopano formula pack
+Silinen adlar:	Deleted names:
+Sonucu gör (Örnek veri,	See the result (sample data,
+Sınamada çalışmadığı için kaldırıldı:	Removed because it failed the test:
+Yalnız şu adlar yeni fonksiyon içeriyor (kullanılmıyorsa sorun yok):	Only these names use new functions (fine if unused):
+Yeni fonksiyonlar	New functions
+açıldı.	turned on.
+kapandı.	turned off.
+taşan dizi	spilling array
+Örnek	Example
+ABC (Pareto) sınıflaması	ABC (Pareto) classification
+Aylık toplam	Monthly total
+Ayıkla	Extract
+Birinci listede olup ikincide olmayanlar	Items in the first list but not in the second
+Bozuk Türkçe harfleri onarır (Ä± → ı)	Repairs broken Turkish letters (Ä± → ı)
+Kategori başına toplam, büyükten küçüğe	Total per category, largest first
+Kişisel veriyi maskeler	Masks personal data
+Metindeki ilk bağlantı	First link in the text
+Metindeki ilk e-posta	First e-mail in the text
+Metindeki ilk sayı (1.250,75 → 1250,75)	First number in the text (1.250,75 → 1250,75)
+N. kelime; -1 son kelime	Nth word; -1 is the last word
+Sayıyı Türkçe yazıyla yazar	Writes a number in Turkish words
+Son n satırın ortalaması	Average of the last n rows
+TC kimlik no biçim kontrolü	Turkish ID number format check
+Tekrar eden değerler ve sayısı	Repeated values and their count
+Telefonu 10 hane olarak ayıklar	Extracts a phone number as 10 digits
+Türkçe baş harfleri büyük	Turkish title case
+Türkçe büyük harf (i → İ, ı → I)	Turkish upper case (i → İ, ı → I)
+Türkçe küçük harf (I → ı, İ → i)	Turkish lower case (I → ı, İ → i)
+Yardımcı	Helper
+Yardımcı: binlik gruplar	Helper: thousand groups
+Yardımcı: rakamı yazıyla	Helper: digit in words
+Yardımcı: üç haneyi yazıyla	Helper: three digits in words
+Çapraz özet tablo	Cross summary table
+Çeyrekler açıklığına göre aykırı değer	Outlier by interquartile range
+İki işaret arasındaki metin	Text between two markers
+(şimdiki)	(current)
+(ortalama)	(average)
+180 günden eski;	older than 180 days;
+30 gün içinde;	within 30 days;
+Değer =	Value =
+altında;	below;
+ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.	subtotal rows (Total, Grand total) were left out.
+bazında toplam	total by
+birim değer sayıldı (değer =	treated as unit value (value =
+geçti;	passed;
+ile arada fark,	gap with
+ile birlikte artıyor; oranı gösterildi.	rises together with it; the ratio is shown.
+ile karşılaştırıldı (eşik gibi duruyor).	compared with it (looks like a threshold).
+ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.	moves very closely with it and has rounder numbers; read as a plan or target.
+ileriye uzanan bir tarih; yaklaşan ve geçen tarihler sayıldı.	is a date reaching into the future; upcoming and passed dates were counted.
+ilişkisi bulundu.	relationship found.
+kesirli:	fractional:
+ortalama	average
+sütunu tarih olarak okunamadı (metin olabilir). Özet tarihsiz kuruldu; önce Tarih: düzelt komutunu dene.	column could not be read as dates (it may be text). The summary was built without dates; try the Fix dates command first.
+süzgeci hariç)	filter excluded)
+sıfır;	zero;
+tam sayı,	whole numbers,
+toplam	total
+toplam (	total (
+· birim:	· unit:
+· değer:	· value:
+· eşik:	· threshold:
+· ileri tarih:	· future date:
+· kayıt tarihi:	· record date:
+· kırılım:	· breakdown:
+· miktar:	· quantity:
+· plan:	· plan:
+· rapor tarihi:	· report date:
+· tarih:	· date:
+· ölçü:	· measure:
+'180 günden eski toplam	'Total older than 180 days
+'ABC sınıfları	'ABC classes
+'ABC sınıfları (büyüklüğe göre: ilk %80 A, sonraki %15 B, kalan C)	'ABC classes (by size: first 80% A, next 15% B, rest C)
+'Bu dönem	'This period
+'Değer	'Value
+'Değişim	'Change
+'Dikkat edilecekler	'Things to watch
+'Durum	'Status
+'Dönem	'Period
+'Dönem başı	'Period start
+'Dönem sonu (hariç)	'Period end (excl.)
+'Etiket	'Label
+'Eğilim	'Trend
+'Eşik altı	'Below threshold
+'Eşik altı toplam	'Total below threshold
+'Eşiği aşan bir durum yok.	'Nothing crosses a threshold.
+'Fark	'Difference
+'Geçen yıl aynı dönem	'Same period last year
+'Gün sayımı için tarih	'Date for day count
+'Hesap	'Calc
+'Kalem detayı: işaretli kalemler önce (ilk 30)	'Item detail: flagged items first (top 30)
+'Kayıt	'Records
+'Kıyas	'Comparison
+'Kıyas başı	'Comparison start
+'Kıyas dönemi	'Comparison period
+'Kıyas sonu (hariç)	'Comparison end (excl.)
+'Ne değişti? Bu dönem ile kıyas dönemi arasındaki fark	'What changed? Difference between this period and the comparison period
+'Oran	'Ratio
+'Pay	'Share
+'Plan	'Plan
+'Program bu veriyi şöyle okudu:	'This is how the program read the data:
+'Rapor tarihi	'Report date
+'Sarı hücrelere başka bir tarih yazarsan kartlar, cümle ve tablolar o döneme göre yeniden hesaplanır.	'Type another date in the yellow cells and the cards, sentence and tables recalculate for that period.
+'Sarı hücreleri değiştirirsen kartlar ve cümle yeniden hesaplanır. Dikkat listesi, ABC ve kalem listesi komut yeniden çalıştırılınca güncellenir.	'Change the yellow cells and the cards and sentence recalculate. The watch list, ABC and item list update when the command runs again.
+'Satır (kalem)	'Row (item)
+'Süzgeçler: sarı listeden seçince kartlar, cümle, grafikler ve tablolar o seçime göre hesaplanır.	'Filters: pick from the yellow lists and the cards, sentence, charts and tables follow that choice.
+'Sınıf	'Class
+'Tarih	'Date
+'Tarihe göre toplam	'Total by date
+'Toplam	'Total
+'Yılbaşından beri	'Year to date
+'Önceki rapor tarihi	'Previous report date
+'Önceki rapor toplamı	'Previous report total
+'Üst sınır üstü	'Above upper limit
+'İleri tarih 30 gün	'Future date within 30 days
+'İleri tarih geçmiş	'Future date passed
+'Şablon:	'Template:
+. Kaynak:	. Source:
+0 = (yok)	0 = (none)
+: belirgin artış, kıyas dönemine göre	: clear increase vs the comparison period
+: belirgin düşüş, kıyas dönemine göre	: clear drop vs the comparison period
+: son üç dönemde	: in the last three periods
+: uç değer,	: extreme value,
+Evet: özeti kur	Yes: build the summary
+Hayır: düzelteyim	No: let me fix it
+Kaynak:	Source:
+(kurulamaz:	(cannot build:
+(uyum %	(fit
+yok)	missing)
+'Neden	'Why
+'Programın önerisi sarı hücrelerde. Yanlış olanı listeden değiştir, sonra şeritte Otopano > Özet > Şablondan kur düğmesine yeniden bas. * zorunlu.	'The program's suggestion is in the yellow cells. Change any wrong one from the list, then press Otopano > Summary > Build from template on the ribbon again. * required.
+'Sütun	'Column
+'Sütunları eşleştir:	'Map the columns:
+'Yuva	'Slot
+Bu sütun yapısı için kayıtlı şablon var:	There is a saved template for this column layout:
+Eksik:	Missing:
+Evet: onunla kur	Yes: build with it
+Eşleştirme kurulamadı.	The mapping could not be built.
+Hangi şablonla kurayım? (uyum yalnız değerlerden hesaplandı)	Which template should I use? (fit is computed from values only)
+Hayır: yeniden seç	No: choose again
+Kaynak sayfa bulunamadı:	Source sheet not found:
+Türü uymayan:	Wrong type:
+(tutuldu, istersen Otopano sayfasından çıkar).	(kept; remove it on the Otopano sheet if you like).
+(çıkarıldı).	(removed).
+Excel satır sınırını aşıyor (	exceeds the Excel row limit (
+Her dosyanın yalnız ilk sayfası seçili geldi,	Only the first sheet of each file is selected,
+değer okunamadı, boş sayıldı.	values could not be read and were treated as empty.
+değerin farklı yazımları birleşti.	values with different spellings were merged.
+grafik veya dilimleyici kurulamadı. Tablolar ve diğer grafikler hazır.	charts or slicers could not be built. The tables and other charts are ready.
+satır).	rows).
+sayfa seçilmedi.	sheets not selected.
+sütunu bu grupta yok, filtre atlandı.	column is not in this group, filter skipped.
+, dönem bazında	, by period
+. Yinelenen:	. Duplicates:
+1. Dosyaları tara	1. Scan files
+2. Birleştir ve pano kur	2. Combine and build dashboard
+Aynı Grup harfini taşıyan tablolar alt alta birleşir. Farklı harfler ayrı pano olur. Harfi değiştirerek grupları elle de birleştirebilirsin.	Tables with the same Grup letter are stacked together. Different letters make separate dashboards. Change the letter to merge groups by hand.
+Aynı adlı başka bir dosya açık. Önce onu kapat.	Another file with the same name is open. Close it first.
+Açılamadı:	Could not open:
+Başkasına vermek için bu dosyayı paylaşabilirsin:	To give it to someone, share this file:
+Birleştirilecek dosyaları seç (Ctrl ile birden çok)	Select the files to combine (several with Ctrl)
+Birleştirme durdu:	Combining stopped:
+Birleştirme raporu	Combine report
+Bu dosyada Otopano sayfası yok. Önce Dosyaları tara düğmesini kullan.	This file has no Otopano sheet. Use the Scan files button first.
+Dahil edilen tablo yok.	No tables included.
+Eklenen satır	Rows added
+Eklenti kuruldu ama sekme eklenemedi. Düğmeler Eklentiler sekmesinde, Otopano menüsünde.	The add-in was installed but the tab could not be added. The buttons are on the Add-ins tab, in the Otopano menu.
+Evet: Dosya seçeceğim (birden çok seçebilirsin)	Yes: I will pick files (you can pick several)
+Filtreyle çıkan:	Removed by filter:
+Grup özeti	Group summary
+Hangi tablolar taransın?	Which tables should be scanned?
+Hayır: Açık dosyadaki sayfalar (	No: sheets in the open file (
+Kurulum bitti. Şeritte Otopano sekmesi açıldı. Görünmezse Excel'i kapatıp aç.	Setup finished. The Otopano tab is on the ribbon. If you do not see it, restart Excel.
+Kurulum olmadı:	Setup failed:
+Mevcut pano sayfaları silinip yeniden kurulacak. Elle yaptığın değişiklikler gider. Devam edilsin mi?	The current dashboard sheets will be deleted and rebuilt. Manual changes will be lost. Continue?
+Pano kurulamadı:	Dashboard could not be built:
+Pano: grup	Dashboard: group
+Sayfa bulunamadı.	Sheet not found.
+Tarama bitti.	Scan finished.
+Tarama durdu:	Scan stopped:
+Tip veya Hesap yanlışsa buradan değiştir, sonra Birleştir ve pano kur düğmesine yeniden bas.	If Tip or Hesap is wrong, change it here, then press Combine and build dashboard again.
+Veri satırı kalmadı.	No data rows left.
+Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.	Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard.
+Yalnızca panoyu yenile	Refresh dashboard only
+Çıkarılan toplam satırı	Total rows removed
+Önce Dosyaları tara düğmesini kullan.	Use the Scan files button first.
+Önce birleştirme yapılmalı.	Combine first.
+İşlem durdu:	Stopped:
+okunuyor:	reading:
+taranıyor:	scanning:
+temizleniyor:	cleaning:
+birleştiriliyor: grup	combining: group
+pano kuruluyor: grup	building dashboard: group
+Miktar hangi sütunda?	Which column holds the quantity?
+Değer sütunu (yoksa 0, miktar × birim hesaplanır)?	Value column (0 if none; quantity × unit is used)?
+Birim sütunu (değer = miktar × birim)?	Unit price column (value = quantity × unit)?
+Eşik sütunu (miktar bunun altında mı)?	Threshold column (is quantity below it)?
+Kayıt tarihi (yaş hesabı)?	Record date (for age)?
+İleri tarih (yaklaşan / geçen)?	Future date (upcoming / passed)?
+Ana ölçü hangi sütun?	Which column is the main measure?
+Tarih sütunu?	Date column?
+Plan / hedef sütunu?	Plan / target column?
+Ana kırılım?	Main breakdown?
+Sayı ve istatistik	Numbers and statistics
+Türkçe / English	Türkçe / English
+Hangi grup?	Which group?
+Hangisi?	Which one?
+İlk 25 sonuç gösteriliyor.	Showing the first 25 results.
+Ne yapmak istiyorsun? Birkaç kelime yaz.	What do you want to do? Type a few words.
+Örnek: barkod, boş satır, düşeyara, pasta, gantt	Example: barcode, empty row, vlookup, pie, gantt
+{h} (BÜYÜK)	{h} (UPPER)
+{h} (aşağı)	{h} (down)
+{h} (değişmiş)	{h} (replaced)
+{h} (düzgün)	{h} (proper)
+{h} (küçük)	{h} (lower)
+{h} (maskeli)	{h} (masked)
+{h} (onarılmış)	{h} (repaired)
+{h} (sayı)	{h} (number)
+{h} (sıfırlı)	{h} (zero-padded)
+{h} (taban)	{h} (floor)
+{h} (tarih)	{h} (date)
+{h} (tavan)	{h} (ceiling)
+{h} (temiz)	{h} (clean)
+{h} (yazıyla)	{h} (in words)
+{h} (yukarı)	{h} (up)
+{h} (yuvarlanmış)	{h} (rounded)
+{h} (çevrilmiş)	{h} (converted)
+{h} +{n} ay	{h} +{n} months
+{h} +{n} iş günü	{h} +{n} workdays
+{h} KDV dahil	{h} incl. VAT
+{h} KDV hariç	{h} excl. VAT
+{h} aralıkta mı	{h} in range?
+{h} aralığı	{h} band
+{h} arası	{h} between
+{h} ay adı	{h} month name
+{h} ay başı	{h} month start
+{h} ay sonu	{h} month end
+{h} ay	{h} month
+{h} aykırı mı	{h} outlier?
+{h} boş mu	{h} empty?
+{h} cümle düzeni	{h} sentence case
+{h} e-posta	{h} e-mail
+{h} eklenmiş	{h} added
+{h} en büyüğe oran	{h} ratio to max
+{h} fark	{h} difference
+{h} gün adı	{h} day name
+{h} gün	{h} day
+{h} hafta	{h} week
+{h} haftanın günü	{h} weekday
+{h} ilk kelime	{h} first word
+{h} ilk {n}	{h} first {n}
+{h} içeriyor mu	{h} contains?
+{h} kalan	{h} remainder
+{h} karekök	{h} square root
+{h} kayıt sayısı	{h} record count
+{h} kelime sayısı	{h} word count
+{h} kontrol	{h} check
+{h} konum	{h} position
+{h} link	{h} link
+{h} mutlak	{h} absolute
+{h} parça	{h} part
+{h} payı	{h} share
+{h} sayı mı	{h} is number?
+{h} sayı	{h} number
+{h} son kelime	{h} last word
+{h} son {n}	{h} last {n}
+{h} sonrası	{h} after
+{h} sırası	{h} rank
+{h} taksit	{h} instalment
+{h} tam	{h} integer
+{h} tekrar sayısı	{h} repeat count
+{h} telefon	{h} phone
+{h} uzunluk	{h} length
+{h} yüzdelik	{h} percentile
+{h} yıl	{h} year
+{h} yıl-ay	{h} year-month
+{h} z puanı	{h} z-score
+{h} çeyrek etiketi	{h} quarter label
+{h} çeyrek	{h} quarter
+{h} ölçekli	{h} scaled
+{h} öncesi	{h} before
+{h} üssü {n}	{h} to the power {n}
+{h} üzerinden geçen gün	{h} days since
+Bu rapor için ana ölçüyle birlikte ilerleyen bir plan, hedef ya da bütçe sütunu gerekir. Program bunu değerlerden arar; sütunun adı Hedef ya da Bütçe ise daha gevşek bir kontrolle de kabul eder.	This report needs a plan, target or budget column that moves together with the main measure. The program looks for it in the values; if the column is named Target or Budget, a looser check is also accepted.

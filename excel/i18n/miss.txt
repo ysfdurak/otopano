@@ -1,0 +1,1127 @@
+Otoarac	 Bu sütunu boş olan 
+Otoarac	 PivotTable küp bağlantılı olmadığı için listeye girmedi.
+Otoarac	 PivotTable uygulandı
+Otoarac	 [açık] 
+Otoarac	 [gizli] 
+Otoarac	 a an and the by per of for in on to with ve veya ile icin gore bazinda bazli bazi bir her olarak gibi olan olsun yap yapin ciz goster gosterin getir getirin istiyorum lutfen bana grafik grafigi grafigini tablo tablosu rapor raporu nasil ne kadar hangi degeri deger var mi mu acaba biraz sadece tum butun da de ta te basina baslik 
+Otoarac	 aralığı
+Otoarac	 aranacak. Eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.
+Otoarac	 başlık düzeltildi.
+Otoarac	 boş 
+Otoarac	 boş hücre üstteki değerle doldu.
+Otoarac	 dağılımı
+Otoarac	 değer listelendi. Sarı hücredeki oktan seçebilirsin.
+Otoarac	 eşlenmiş
+Otoarac	 farklı değer var. En çok 60 sayfaya bölünür.
+Otoarac	 filtre uygulanamadı. 
+Otoarac	 filtre uygulandı, 
+Otoarac	 gizli sayfa açıldı.
+Otoarac	 grafik Panom sayfasına eklendi.
+Otoarac	 haritası
+Otoarac	 hücre değişti. Ctrl+Z ile geri alabilirsin.
+Otoarac	 hücre metin olarak kayıtlı sayı. Sayıya çevir aracını kullanabilirsin.
+Otoarac	 hücre var. Sayıların toplamı: 
+Otoarac	 hücrenin formülü komşularından farklı.
+Otoarac	 ile 
+Otoarac	 ilişkisi
+Otoarac	 kaydedildi.
+Otoarac	 küp yenilendi.
+Otoarac	 payı, 
+Otoarac	 satır eşleşmedi. Nedenini görmek için anahtar sütunda DÜŞEYARA ile eşleşme kontrolünü kullan.
+Otoarac	 satır sayfalara yazılmadı.
+Otoarac	 satır yazıldı.
+Otoarac	 sayfa oluşturuldu.
+Otoarac	 seçildi.
+Otoarac	 silindi.
+Otoarac	 sütun getirildi, bütün satırlar eşleşti.
+Otoarac	 sütun getirildi. 
+Otoarac	 yok.
+Otoarac	(all)
+Otoarac	(tumu)
+Otoarac	, hatalı: 
+Otoarac	, ilk 
+Otoarac	, tekil
+Otoarac	, tekrarlı
+Otoarac	-WEEKDAY(
+Otoarac	. çeyrek
+Otoarac	.pdf
+Otoarac	: ay sütunundan bir hücre seç.
+Otoarac	: süzülecek sütundan bir hücre seç.
+Otoarac	: tarih sütunundan bir hücre seç.
+Otoarac	: tutar sütunundan bir hücre seç. Başka açık dosya da olabilir.
+Otoarac	: yenilenemedi (
+Otoarac	: yıl sütunundan bir hücre seç.
+Otoarac	Alanları yeniden oku
+Otoarac	Ara kutusuna yaz, Enter'a bas: liste azalır. Satırları seçip düğmeye bas.
+Otoarac	Başlığın altında veri yok.
+Otoarac	Bir şey yazmadın.
+Otoarac	Bu cümleden bir sütun çıkaramadım: 
+Otoarac	Bu dosyada küp bağlantılı PivotTable bulunamadı.
+Otoarac	Bu renkte 
+Otoarac	Bu sayfada 
+Otoarac	Bu tablodan grafik üretilemiyor. Tablonun bir sayı veya kategori sütunu olmalı.
+Otoarac	Bu tabloyla diğer sayfalar arasında ilişki bulunamadı. Listeler aynı dosyada ayrı sayfalarda olmalı.
+Otoarac	Değer belirtmedin, 
+Otoarac	Değer bulunamadı: 
+Otoarac	Drillthrough
+Otoarac	Excel fare ipucu (bütün Excel)
+Otoarac	FIND(
+Otoarac	Faiz ve ay sayı olmalı.
+Otoarac	GY ciro var
+Otoarac	G_AyarUygula
+Otoarac	G_KupDegerler
+Otoarac	G_KupPanel
+Otoarac	G_KupUygula
+Otoarac	G_ListeCikar
+Otoarac	G_ListeEkle
+Otoarac	G_PanoyaGit
+Otoarac	Getirilecek sütundan bir hücre seç.
+Otoarac	Gider/Ciro
+Otoarac	Grafik için kırılım ekle: bölge bazında, aylık gibi.
+Otoarac	Grafik listesi
+Otoarac	Grafikleri ekledikten sonra menüdeki Etkileşimler komutuyla grafik grafik seçebilirsin.
+Otoarac	Hangi katına?
+Otoarac	Hücreleri değiştir, Uygula düğmesine bas. Değişiklik mevcut panoya işlenir.
+Otoarac	IF(
+Otoarac	KDV yüzdesi?
+Otoarac	Karsilastirma
+Otoarac	Karşılaştırılacak listenin sütunundan bir hücre seç. Başka sayfa veya açık dosya olabilir.
+Otoarac	Kayıtlı görünüm yok.
+Otoarac	Kaç ay eklensin?
+Otoarac	Kaç iş günü?
+Otoarac	Kaça bölünsün?
+Otoarac	Komşularından farklı formül bulunamadı.
+Otoarac	Kullanamadığım kelimeler: 
+Otoarac	Kullanım
+Otoarac	Kup_Liste
+Otoarac	Kur?
+Otoarac	Küp
+Otoarac	Küp filtreleri
+Otoarac	LOWER(
+Otoarac	Listeden en az bir satır seç.
+Otoarac	Metin olarak kayıtlı sayı yok.
+Otoarac	Mevcut değer
+Otoarac	PDF,*.pdf
+Otoarac	PMT(
+Otoarac	Panoda PivotTable grafiği yok.
+Otoarac	Panoda detayı açılabilen grafik yok. Dağılım ve histogram grafikleri PivotTable kullanmadığı için detay açmaz.
+Otoarac	Panoda grafik yok.
+Otoarac	Panom
+Otoarac	Panom sayfası henüz yok. Listeden grafik ekle.
+Otoarac	Panom sayfası yok.
+Otoarac	Panom_Ayar
+Otoarac	Panom_Hesap
+Otoarac	Panom_YerImi
+Otoarac	Panoya git
+Otoarac	Rengi örnek alınacak hücreyi seç.
+Otoarac	SUBSTITUTE(
+Otoarac	SUMIFS(
+Otoarac	Sapma %
+Otoarac	Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz.
+Otoarac	Satırlar yıl içinde toplanır.
+Otoarac	Sayı yaz.
+Otoarac	Seçilen sütunlardan tarih ve tutar okunamadı.
+Otoarac	Seçilenleri panodan çıkar
+Otoarac	Seçilenleri panoya ekle
+Otoarac	Seçili alanın değerlerini getir
+Otoarac	Sütunlar: 
+Otoarac	Tabloda sayı sütunu yok.
+Otoarac	Tablonun başlık satırı olmalı.
+Otoarac	Tablonun hemen altındaki hücre dolu.
+Otoarac	Tablonun ilk satırında başlıklar olmalı.
+Otoarac	Tarih veya adım anlaşılamadı.
+Otoarac	Teknik ad
+Otoarac	Tooltip
+Otoarac	Toplam formül: 
+Otoarac	Tümü
+Otoarac	Uygula ve güncelle
+Otoarac	Veri_Profili
+Otoarac	Virgülden sonra basamak?
+Otoarac	XLOOKUP(1,{1},{1})
+Otoarac	YEAR(
+Otoarac	Yalnız bu listede: 
+Otoarac	Yalnız diğer listede: 
+Otoarac	Yeni grafikte drillthrough
+Otoarac	Yeni grafikte tooltip
+Otoarac	Yer imi düğmeleri panoda
+Otoarac	adet adedi miktar quantity qty sayi unit
+Otoarac	all
+Otoarac	altmış
+Otoarac	altı
+Otoarac	bar
+Otoarac	between
+Otoarac	beş
+Otoarac	bin 
+Otoarac	bir
+Otoarac	bolge region alan
+Otoarac	boş hücre
+Otoarac	bullet
+Otoarac	ciro satis gelir hasilat tutar revenue sales amount turnover
+Otoarac	count
+Otoarac	dateFix
+Otoarac	day;
+Otoarac	dd.mm.yyyy
+Otoarac	detay_
+Otoarac	doksan
+Otoarac	dokuz
+Otoarac	dugme_cikar
+Otoarac	dugme_deger
+Otoarac	dugme_ekle
+Otoarac	dugme_oku
+Otoarac	dugme_pano
+Otoarac	dugme_uygula
+Otoarac	dört
+Otoarac	elli
+Otoarac	email
+Otoarac	fiyat price birim
+Otoarac	formüllü hücre
+Otoarac	hatalı formül
+Otoarac	heat
+Otoarac	hepsi
+Otoarac	hist
+Otoarac	iki
+Otoarac	ipucu_
+Otoarac	kanal channel
+Otoarac	kar kazanc profit karlilik
+Otoarac	kategori category grup tur tip
+Otoarac	kırk
+Otoarac	line
+Otoarac	lowerTr
+Otoarac	maas ucret salary
+Otoarac	magaza sube store branch
+Otoarac	maliyet gider harcama masraf cost expense
+Otoarac	map
+Otoarac	mask
+Otoarac	max
+Otoarac	mean
+Otoarac	milyar 
+Otoarac	milyon 
+Otoarac	min
+Otoarac	mojibake
+Otoarac	month;
+Otoarac	musteri customer cari
+Otoarac	number
+Otoarac	otuz
+Otoarac	pad
+Otoarac	personel calisan departman temsilci
+Otoarac	phone
+Otoarac	properTr
+Otoarac	puan skor score not
+Otoarac	quarter;
+Otoarac	right
+Otoarac	sabit değerli hücre
+Otoarac	satır
+Otoarac	scatter
+Otoarac	sehir il city lokasyon konum
+Otoarac	sekiz
+Otoarac	seksen
+Otoarac	share
+Otoarac	single
+Otoarac	sum
+Otoarac	sütun
+Otoarac	todate
+Otoarac	tonum
+Otoarac	trilyon 
+Otoarac	trim
+Otoarac	tumu
+Otoarac	upperTr
+Otoarac	url
+Otoarac	urun product mal
+Otoarac	week
+Otoarac	week;
+Otoarac	words
+Otoarac	yas age
+Otoarac	year;
+Otoarac	yedi
+Otoarac	yetmiş
+Otoarac	yirmi
+Otoarac	yüz 
+Otoarac	Önce Panom sayfasına bir grafik ekle.
+Otoarac	Önce Panom sayfasına grafik ekle.
+Otoarac	Önce filtre panelini kur.
+Otoarac	Önce listeden bir alan satırı seç.
+Otoarac	Önce panoya grafik ekle.
+Otoarac	Önce veri tablosunda bir hücreye tıkla.
+Otoarac	Üs?
+Otoarac	üç
+Otoarac	İkisinde de: 
+Otoarac	İlk 2.000 değer listelendi, diğerlerini elle yazabilirsin.
+Otoarac	İyileşme oranı = (enflasyonlu geçen yıl - bu yıl) / enflasyonlu geçen yıl. Girdiler değer, hesaplar formüldür. Çeyrek ve yılda yalnız gerçekleşeni olan aylar kıyaslanır.
+Otoarac	İşlem + - * / olmalı.
+Otoformul	 adım atlandı.
+Otoformul	 adım çalıştı.
+Otoformul	 aranacak. Bu değerin bulunduğu listede, eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.
+Otoformul	 birikimli
+Otoformul	 bu sürümde yok veya izinli değil.
+Otoformul	 değer listede değişir. Liste başka dosyadaysa o dosyayı sen kaydedersin.)
+Otoformul	 değişim
+Otoformul	 harf farklı. Önerileni kontrol et.
+Otoformul	 hesap
+Otoformul	 hücre düzeltildi
+Otoformul	 hücre düzeltildi. 
+Otoformul	 hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin.
+Otoformul	 kontrol edilecek. Karşılaştırılacak listede, eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.
+Otoformul	 satır eşleşmedi. Eşleşme kontrolünü çalıştırabilirsin.
+Otoformul	 satır hâlâ eşleşmiyor. Eslesme_Raporu sayfasına bak. Ctrl+Z ile geri alabilirsin.
+Otoformul	 satır listede eşleşmedi:
+Otoformul	 satırda hata çıktı. Sütundaki değerleri kontrol et. Ctrl+Z ile geri alabilirsin.
+Otoformul	 satırlık farkı şimdi düzelt.
+Otoformul	 sütunu
+Otoformul	 sütunu bulunamadı, adım atlandı.
+Otoformul	 yazıldı. Geri almak için Ctrl+Z.
+Otoformul	'!Otoformul_GeriAl
+Otoformul	*.otopano
+Otoformul	,FALSE)
+Otoformul	,MATCH(
+Otoformul	- Boşluk veya görünmez karakter: 
+Otoformul	- Listede gerçekten yok: 
+Otoformul	- Metin olarak kayıtlı sayı: 
+Otoformul	- Noktalama farkı: 
+Otoformul	- Olası yazım hatası: 
+Otoformul	- Türkçe karakter veya harf farkı: 
+Otoformul	.otopano
+Otoformul	1 ile 9 arasında bir sayı yaz.
+Otoformul	Açıklama
+Otoformul	Başka koşul eklensin mi?
+Otoformul	Bir sütun daha eklensin mi?
+Otoformul	Bir tam sayı yaz.
+Otoformul	Bu bir Otopano senaryosu değil.
+Otoformul	Bu bir hesap sayfası. Önce ana tablonun bulunduğu sayfaya dön.
+Otoformul	Bu dosyada eşleşme raporu yok. Önce Eşleşme kontrolünü çalıştır.
+Otoformul	Bu dosyayı başkasına gönderebilirsin. Yeni kayıt başladı.
+Otoformul	Bu sayfada veri yok. Önce tablonun bulunduğu sayfayı aç.
+Otoformul	Bu sütun aynı tabloda olmalı.
+Otoformul	Bu tablodaki değer listedeki gibi yazılır
+Otoformul	Bu tablodaki değerin 
+Otoformul	Bu tablodaki yazım eksik görünüyor: 
+Otoformul	Bütün komutlar
+Otoformul	DATE(
+Otoformul	Eslesme_Raporu
+Otoformul	Evet: Kesin olan 
+Otoformul	Evet: Rapor sayfası aç, tek tek bakayım.
+Otoformul	Evet: Tablodaki her satır için ayrı hesapla (yeni sütun açılır).
+Otoformul	Eşleşme düzeltmelerini geri al
+Otoformul	Eşleşme raporu
+Otoformul	Fark (
+Otoformul	Güvenlik nedeniyle atlandı: 
+Otoformul	Hayır: Hiçbir şeyi değiştirme.
+Otoformul	Hayır: Yazacağım koşula göre tek sonuç hesapla (bir hücreye yazılır).
+Otoformul	Hayır: Önce tek tek bakacağım, rapor sayfası aç.
+Otoformul	Hesaplanacak sayı sütunundan bir hücre seç. Başka sayfa da olabilir.
+Otoformul	INDEX(
+Otoformul	Kaydedildi: 
+Otoformul	Kaydedilecek işlem yok. Excel'i açtıktan sonra eklediğin formüller otomatik kaydedilir.
+Otoformul	Kayıt temizlendi. Bundan sonraki formüller yeni senaryoya yazılır.
+Otoformul	Koşulun bakılacağı sütundan bir hücre seç.
+Otoformul	Kurulum bitti. Düğmeler Eklentiler sekmesinde, Otoformül menüsünde. Kısayol: Ctrl+Shift+Q.
+Otoformul	Listedeki değer bu tablodaki gibi yazılır
+Otoformul	Listedeki değerin 
+Otoformul	Listedeki yazım eksik görünüyor: 
+Otoformul	Ne yapmak istiyorsun? (Ctrl+Shift+Q)
+Otoformul	OTOPANO-SENARYO 1
+Otoformul	Otoformul.xlam
+Otoformul	Otoformül
+Otoformul	Otoformül işlemini geri al
+Otoformul	Otoformül: 
+Otoformul	Otopano senaryosu,*.otopano
+Otoformul	Otopano_Senaryolar
+Otoformul	Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.
+Otoformul	Sayfa korumalı veya hücreler birleştirilmiş olabilir.
+Otoformul	Sağdan kaç karakter?
+Otoformul	Senaryo [
+Otoformul	Senaryo dosyası boş.
+Otoformul	Senaryo seç
+Otoformul	Seçili hücrelerde formül yok.
+Otoformul	Seçili sütunlarda sayı yok. Sayılar metin olarak kayıtlı olabilir, önce Sayıya çevir'i dene.
+Otoformul	Soldan kaç karakter?
+Otoformul	Sonuç hangi hücreye yazılsın?
+Otoformul	Sonuç olarak getirilecek sütundan bir hücre seç.
+Otoformul	Sıradaki formüle geçilsin mi?
+Otoformul	Tablonun hemen altındaki satır dolu. Önce bir satır aç.
+Otoformul	Tam sayı yaz.
+Otoformul	VLOOKUP(
+Otoformul	Virgülden sonra kaç basamak?
+Otoformul	Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.
+Otoformul	] sütununu arıyor ama bulamadı. Karşılığı olan sütundan bir hücre seç. Vazgeçersen bu adım atlanır.
+Otoformul	] ve [
+Otoformul	Önce bir çalışma sayfası aç.
+Otoformul	Önce tablonun bulunduğu sayfayı aç.
+Otoformul	Önce tablonun içinde bir hücre seç.
+Otoformul	Örnek: [
+Otoformul	İki sütun aynı listede olmalı.
+Otoformul	İptal: Hiçbir şeyi değiştirme.
+Otoformul	İşlem yapılamadı: 
+Otokat	 (boş veya barkodda olmayan karakter, Türkçe harf gibi).
+Otokat	 (boş).
+Otokat	 Atlanan: 
+Otokat	 ad listelendi, 
+Otokat	 bazında hedef
+Otokat	 bağlantı kırıldı.
+Otokat	 birleştirilmiş alan seçildi. Çözmek için Birleştirilmişleri çöz komutunu kullanabilirsin.
+Otokat	 eklendi.
+Otokat	 formül her hesapta yenileniyor.
+Otokat	 formülde sabit sayı var. 0 ve 1 sayılmadı.
+Otokat	 grafiği yok (2016 ve sonrası gerekir). Yerine çubuk grafik eklendi.
+Otokat	 hücre kurala uymuyor. Hepsi seçildi.
+Otokat	 için tabloda şu gerekli: 
+Otokat	 kırılımı
+Otokat	 onay kutusu eklendi. Hücre değeri işaretliyse DOĞRU, değilse YANLIŞ olur.
+Otokat	 sıralaması
+Otokat	 tanesi bozuk.
+Otokat	#DIV/0!
+Otokat	#NAME?
+Otokat	#NULL!
+Otokat	#NUM!
+Otokat	#REF!
+Otokat	#VALUE!
+Otokat	0 = Kayıt sayısı
+Otokat	3 dönem ortalaması
+Otokat	</group>
+Otokat	</menu>
+Otokat	</tab></tabs></ribbon></customUI>
+Otokat	AVERAGE(
+Otokat	Adet
+Otokat	Adlar
+Otokat	Artış
+Otokat	AutoSum
+Otokat	Azalış
+Otokat	Barkod
+Otokat	Bağlantı
+Otokat	Başvuru
+Otokat	Bu Excel sürümünde 
+Otokat	Bu Excel sürümünde kutu grafiği yok (2016 ve sonrası gerekir). Yerine en düşük, medyan ve en yüksek çizildi.
+Otokat	Bu grafik için iki farklı sütun gerekir.
+Otokat	Bu grafik için tabloda şu gerekli: 
+Otokat	Bu sayfada birleştirilmiş hücre yok.
+Otokat	Bu sayfada veri doğrulama kuralı yok.
+Otokat	Bu sütunda değer yok.
+Otokat	Bu şablon için uygun sütun bulunamadı.
+Otokat	CELL(
+Otokat	COUNTIFS(
+Otokat	ChartInsert
+Otokat	ChartTypeAllInsertDialog
+Otokat	ConditionalFormattingMenu
+Otokat	Değerlerin bulunduğu sütundan bir hücre seç.
+Otokat	Dosyada adlandırılmış aralık yok.
+Otokat	Dosyada dış bağlantı yok.
+Otokat	Dosyalardan pano kur
+Otokat	Döngüsel başvuru bulunan sayfalarda ilk hücre:
+Otokat	Döngüsel başvuru yok.
+Otokat	Dış bağlantılar
+Otokat	EDATE(
+Otokat	En çok 500 hücre seç.
+Otokat	Eğim grafiği için en az iki yıl gerekir.
+Otokat	FileSaveAsPdfOrXps
+Otokat	FilterAdvanced
+Otokat	FindDialog
+Otokat	G_Onerilen
+Otokat	Gizli
+Otokat	Gizli satır sütun
+Otokat	Gizli sayfa yok.
+Otokat	Gizli sayfalar
+Otokat	Görünür
+Otokat	HappyFace
+Otokat	Hata özeti
+Otokat	IFERROR(
+Otokat	IFERROR(AVERAGEIFS(
+Otokat	INDIRECT(
+Otokat	INFO(
+Otokat	KPI ve harita
+Otokat	Kurala uymayan hücre yok.
+Otokat	Metin QR kod için çok uzun.
+Otokat	NOW(
+Otokat	Ne yapmak istiyorsun?
+Otokat	Numara
+Otokat	OFFSET(
+Otokat	Panom_Listeler
+Otokat	Pratik
+Otokat	RAND(
+Otokat	RANDBETWEEN(
+Otokat	ROWS(
+Otokat	Rengi alınacak hücreyi seç.
+Otokat	SUM(
+Otokat	Sabit sayı adedi
+Otokat	TODAY(
+Otokat	Taban
+Otokat	TableStylesGallery
+Otokat	Tabloda bu grafik için uygun sütun yok: 
+Otokat	Tabloda bu haritanın bölge adlarıyla eşleşen bir sütun bulunamadı. Adlar haritadakiyle aynı olmalı.
+Otokat	Tabloda cinsiyet sütunu bulunamadı. Değerler Kadın ve Erkek olmalı.
+Otokat	Tabloda il adlarından oluşan sütun bulunamadı.
+Otokat	Temizleme
+Otokat	TracePrecedents
+Otokat	Uzunluk
+Otokat	X_KomutAra
+Otokat	X_SablondanKur
+Otokat	X_YoneticiOzeti
+Otokat	Yazarak grafik iste
+Otokat	_rels/.rels
+Otokat	bottleneck
+Otokat	box
+Otokat	bubble
+Otokat	control
+Otokat	cumul
+Otokat	customUI/customUI.xml
+Otokat	gantt
+Otokat	gauge
+Otokat	genAge
+Otokat	hard
+Otokat	hedef,butce,plan,target,budget
+Otokat	http://schemas.openxmlformats.org/officeDocument/2006/relationships
+Otokat	kpiStrip
+Otokat	kpiTop
+Otokat	long
+Otokat	mapTR
+Otokat	otoAra
+Otokat	otoListe
+Otokat	otoOzet
+Otokat	otoPano
+Otokat	otoSablon
+Otokat	otoYaz
+Otokat	otopano_kod.bmp
+Otokat	pareto
+Otokat	regScatter
+Otokat	spectrum
+Otokat	stackC
+Otokat	sunburst
+Otokat	tLine
+Otokat	treemap
+Otokat	variance
+Otokat	vol
+Otokat	waterfall
+Otokat	yoy
+Otokat	Çok gizli
+Otokat	Önceki döneme göre
+Otokat	İlk görüldüğü yer
+Otokat	İçindekiler
+Otokat	İşlev
+Otokat	Şablon ve rapor
+Otokat2	 boş hücre dolduruldu.
+Otokat2	 desen
+Otokat2	 eşleşmeler
+Otokat2	 görünür hücre seçildi.
+Otokat2	 hücrenin vurgusu kaldırıldı.
+Otokat2	 içi birikimli
+Otokat2	 içi pay
+Otokat2	 içi sıra
+Otokat2	 köprü listelendi.
+Otokat2	 satır eşleşti. Sonuç değer olarak yazıldı, kaynak değişirse yeniden çalıştır.
+Otokat2	 satır ortalaması
+Otokat2	 satır.
+Otokat2	 satır. Aynı başlıklar tek sütunda toplandı.
+Otokat2	 satırda kalıp bulundu.
+Otokat2	 sayfa birleşti, 
+Otokat2	 tablo birleşti, 
+Otokat2	 vurgulandı. Kaldırmak için Vurguları temizle komutunu kullan.
+Otokat2	 yorum ve not listelendi.
+Otokat2	 özeti
+Otokat2	))^2/DEVSQ(
+Otokat2	)*SQRT(1+1/COUNT(
+Otokat2	)+COUNTIF(
+Otokat2	),COUNTIFS(
+Otokat2	)/(COUNTIF(
+Otokat2	)/ROWS(
+Otokat2	):INDEX({col},ROW()-
+Otokat2	,MATCH('
+Otokat2	-AVERAGE(
+Otokat2	/SUMIF(
+Otokat2	1.96*STEYX(
+Otokat2	10 kişiden
+Otokat2	Adres
+Otokat2	Açılır liste ve bağlı resim eklendi. Listeden seçim yapınca resim değişir.
+Otokat2	Birleşik
+Otokat2	Biçim izni
+Otokat2	Bu alan zaten bir tablo.
+Otokat2	Bu kelimelerle komut bulunamadı. Daha kısa yazmayı dene.
+Otokat2	Ctrl tuşuna basılı tutarak birleştirilecek tabloları başlıklarıyla birlikte seç, sonra tekrar çalıştır.
+Otokat2	Diğer listede eşleşecek sütundan bir hücre seç.
+Otokat2	Dolu: kadın, boş: erkek
+Otokat2	Evet: böyle çiz
+Otokat2	Filtre izni
+Otokat2	Formül haritası
+Otokat2	Formül metinleri
+Otokat2	Formül payı
+Otokat2	Gün yaz (örnek 15). Önceki ay: <   Sonraki ay: >   Bugün: b
+Otokat2	Hayır: sütunları ben seçeyim
+Otokat2	IF(ISNUMBER(SEARCH(
+Otokat2	IF(ROW()-
+Otokat2	IF(ROW()=
+Otokat2	Kadın (sayı)
+Otokat2	Kalan
+Otokat2	Korelasyon
+Otokat2	Korelasyon için en az iki sayı sütunu gerekir.
+Otokat2	Korumalı
+Otokat2	Köprüler
+Otokat2	Mevsimsellik
+Otokat2	Nesne
+Otokat2	OtoResim_
+Otokat2	Pivot
+Otokat2	Pivot izni
+Otokat2	Pt  Sa  Ça  Pe  Cu  Ct  Pz
+Otokat2	Sabit
+Otokat2	Sayfa koruma
+Otokat2	Sayfalar
+Otokat2	Senaryo
+Otokat2	Seçenek adlarının olduğu sütundan bir hücre seç. Resimler hemen sağındaki hücrelerin üstünde durmalı.
+Otokat2	Süre (gün)
+Otokat2	TableStyleMedium2
+Otokat2	Yazan
+Otokat2	Yazı
+Otokat2	Yorum
+Otokat2	Yorumlar
+Otokat2	dış bağlantılı formül
+Otokat2	hatalı hücre
+Otokat2	hatalı satır hücresi
+Otokat2	kilitli hücre
+Otokat2	kilitsiz hücre
+Otokat2	koşullu biçimli hücre
+Otokat2	veri doğrulamalı hücre
+Otokat2	yaş sütunu
+Otokat2	İçerik
+Otokat_gen	area
+Otokat_gen	area100
+Otokat_gen	arrow
+Otokat_gen	aylik
+Otokat_gen	balikesir:marmara;bilecik:marmara;bursa:marmara;canakkale:marmara;edirne:marmara;istanbul:marmara;kirklareli:marmara;kocaeli:marmara;sakarya:marmara;tekirdag:marmara;yalova:marmara;afyonkarahisar:ege;aydin:ege;denizli:ege;izmir:ege;kutahya:ege;manisa:ege;mugla:ege;usak:ege;adana:akdeniz;antalya:akdeniz;burdur:akdeniz;hatay:akdeniz;isparta:akdeniz;mersin:akdeniz;kahramanmaras:akdeniz;osmaniye:akdeniz;aksaray:ic anadolu;ankara:ic anadolu;cankiri:ic anadolu;eskisehir:ic anadolu;karaman:ic anadolu;kayseri:ic anadolu;kirikkale:ic anadolu;kirsehir:ic anadolu;konya:ic anadolu;nevsehir:ic anadolu;nigde:ic anadolu;sivas:ic anadolu;yozgat:ic anadolu;amasya:karadeniz;artvin:karadeniz;bartin:karadeniz;bayburt:karadeniz;bolu:karadeniz;corum:karadeniz;duzce:karadeniz;giresun:karadeniz;gumushane:karadeni
+Otokat_gen	bolge
+Otokat_gen	bump
+Otokat_gen	butterfly
+Otokat_gen	calendar
+Otokat_gen	cluster
+Otokat_gen	column
+Otokat_gen	combo
+Otokat_gen	corr
+Otokat_gen	deltaWf
+Otokat_gen	density
+Otokat_gen	donem
+Otokat_gen	donut
+Otokat_gen	dot
+Otokat_gen	dumbbell
+Otokat_gen	ecdf
+Otokat_gen	elwb6lzaxleb6kyaxkpaglqajkka7kk99l18flw81,gk80gt87hn82hg8dhn8hh48whl8thm94hw90hz9ahr9dhv9thf9zh69qhaa2h0aafe91fp8pfy91gc90gb8rgh8uga8lgl8mfu8dgb8fg185gk80,jf7ukf81jo90is8zj499iw9oig9oi887io88id7zim7ujf7u,ez6tes71ei6xeq6oez6t,ir6jj46tj37chv72i26pir6j,ex5nfa5teq5wem5oex5n,h55mhg5rhc6ehl6pha6mhb71gc70gi6ug76ogx6ffc6jfp6gfl6ag46cfo5tgj6agq67gf62gq61g35rgn5mgv5uh55m,ch76ch6lcx6kch6acr65ch5rct5hd35jd365df67da6ddn69dq6hdu64eb6be370ch76,if5bj85jj45ujy5lkc5rjy5skt5xjv5ykg64k26bki66ku6dkm6jky6ol16glw6qmx6co36dop6nod70ot75of73og7fnt7jn574n57fmu7hmj7bmg7hmc7bl47hl475kr7gk47bk775jx7dji6vjo6bja5vic5zil5wi45tia5nhq5jhz5jhs5cif5b,ke4rkm53k14yke4r,eh4yeq55ed56e14oeh4y,ic4nja4qi44wi04pic4n,hr3uik44ic49ik4eho4mhe4fhr4chc49h53shr3u,f13afg3ofu3igi3tgw4jek45ei3zf240ev3wf63tes3leh3rem3ke93keb3af13a,gq2mgy2ngz30gf2sgq2m,je1kl42ml22dlg2clb2mlr2slj34m931mk3clq3jlh3wlf3il93lld3yl03xkz4bki3xkp4bjd43jv3yj73xiz3sja3s
+Otokat_gen	enler
+Otokat_gen	finans
+Otokat_gen	forecast
+Otokat_gen	funnel
+Otokat_gen	genCard
+Otokat_gen	genPicto
+Otokat_gen	genel
+Otokat_gen	genelrap
+Otokat_gen	hedef
+Otokat_gen	is3lkd3djg3dk238ja35if3ci734is2wi630hs2mir2qil2miv2khu2fic2fi327j029ib1xj91riu1jje1k,sp00u206t40fup06v709v10cve0hv80lw50ruu18su18tx1esk1rup1isp2es828si2jrm2isd2ms02rs42wqv2tqm2ur72wr835pb39qr3doz3ipg3kp83spv3jqn3qqp3xpv40qj45ps49qb4cq64hp84gpg4sp251o851nr4qo251no52ou54oy5gpb5apa5qo462o85tng5hno5tn65jn95umj5omr5xlz5ulw5mlu5vli5nlk5vl65ul45hl35ukn5ol458lw56lg50l84kly4lm74ymr52n550n04xnl4fn24umm4vmr4omd4lmt4jm94imx4amk4amo3xmc4dm04dm644lj4clr3umi3nnl3yn83qny3jmn3jn73jly2xmf2slx2olx2gn02hnt32ob33on2zny2ynz2rn92fpy1yoz1ypt1goq1oou1wo725na28nu20n81zn028m329lu26ma1vnl1om81tlj26kr1wmn1lkl1uke1oky1mkk1jll1ekc1jkp1ajq19la0vmp12ls0tmd0kou15ng0nny0jnm0eob0inx09p40eod07pe06q70gq20lqe0gpp02rj0dr306rd01s807ry03s401sp00
+Otokat_gen	kalite
+Otokat_gen	kirilim
+Otokat_gen	kpiArea
+Otokat_gen	kpiBars
+Otokat_gen	kpiBelow
+Otokat_gen	kpiBig
+Otokat_gen	kpiDelta
+Otokat_gen	kpiDuo
+Otokat_gen	kpiGauge
+Otokat_gen	kpiLow
+Otokat_gen	kpiProg
+Otokat_gen	kpiRing
+Otokat_gen	kpiSeg
+Otokat_gen	kpiSpark
+Otokat_gen	kpiTarget
+Otokat_gen	lineMark
+Otokat_gen	lineStack
+Otokat_gen	lollipop
+Otokat_gen	mapAU
+Otokat_gen	mapBR
+Otokat_gen	mapBub
+Otokat_gen	mapCA
+Otokat_gen	mapDE
+Otokat_gen	mapES
+Otokat_gen	mapEU
+Otokat_gen	mapFR
+Otokat_gen	mapGB
+Otokat_gen	mapIN
+Otokat_gen	mapIT
+Otokat_gen	mapJP
+Otokat_gen	mapMX
+Otokat_gen	mapUS
+Otokat_gen	marimekko
+Otokat_gen	milestone
+Otokat_gen	moving
+Otokat_gen	multiLine
+Otokat_gen	musteri
+Otokat_gen	oe84pl8bq48woq90o78io785oe84,lw81ml85lu90ly9nmlaalsajmjacmnajmp9ym49nmc9fmv9nmk9emr9bmb99m98vmy90md8on38tmh8inx86og90nz9goc98o59rog9eoo9joh9dom98on9goy9fou9op59rp09ipg9vp09gpr9jp59api90qh98qj9hpz9sqg9lq79wqj9jqv9lqu9tqe9xqp9yqjadr29uqua6qvacr4a1r0ahr9a8r7ajrj9ys4aargaorpaorjavsbagrsb1s3axrybds6ausmamsdazssapt9ayshbdt4b8skbptbb4tmbbtqbmskbstwc0swc0tcc2szc2t6c3sycathc8t5catgcgstcdtccjt0cltwcqtfcwu2d0u0dbu7czu6dgu9d5ufdhued7uod4uidfusdav0dqundpuzdrupdzvddrv2e5v7e9vee0vfebvhe1vne8vqdyvye4w2ecvpebw0ejvfekvteuvcervnexvfeyvjf7v6exv6ftuvfdurfnumffutfbujfduof3udf2uueku7ewueeju6ertrebthedtnemtdeftpext1eptdestdfbtof6twfxtwfpu3g0uafvuag6ujg7ubgcupgkurh8uggruqhjughguihutxh5tyhhtegtthh5szgtu7i5u6ift5i4sthos4hhs7hbs0hfrph3s2gyrmgvrqgorkgsr7gdr8g0qxgbqpftqogaq8g2q9gapvgfpcg8p8fzplfbq8fjqefzqhfnq6fgr6fcqreqrodrrdcxqzcrr2cjqycpqkcfqoc8pwcjpwc8qbc6pwbsq3bopobpprbgpibmphb8oyatopb1p2bgnubao6bnncb4nvbgnoblm8b
+Otokat_gen	operasyon
+Otokat_gen	ozet
+Otokat_gen	pazarlama
+Otokat_gen	pie
+Otokat_gen	proje
+Otokat_gen	projerap
+Otokat_gen	radar
+Otokat_gen	radarFill
+Otokat_gen	rank
+Otokat_gen	ring
+Otokat_gen	roll12
+Otokat_gen	satinalma
+Otokat_gen	scatterL
+Otokat_gen	season
+Otokat_gen	slope
+Otokat_gen	smallMult
+Otokat_gen	sparkT
+Otokat_gen	stack100B
+Otokat_gen	stack100C
+Otokat_gen	stackB
+Otokat_gen	stepDelta
+Otokat_gen	stok
+Otokat_gen	targetActual
+Otokat_gen	thermo
+Otokat_gen	uretim
+Otokat_gen	varwidth
+Otokat_gen	world
+Otokat_gen	yonetim
+Otokat_gen	z;karabuk:karadeniz;kastamonu:karadeniz;ordu:karadeniz;rize:karadeniz;samsun:karadeniz;sinop:karadeniz;tokat:karadeniz;trabzon:karadeniz;zonguldak:karadeniz;agri:dogu anadolu;ardahan:dogu anadolu;bingol:dogu anadolu;bitlis:dogu anadolu;elazig:dogu anadolu;erzincan:dogu anadolu;erzurum:dogu anadolu;hakkâri:dogu anadolu;igdir:dogu anadolu;kars:dogu anadolu;malatya:dogu anadolu;mus:dogu anadolu;tunceli:dogu anadolu;van:dogu anadolu;adiyaman:guneydogu anadolu;batman:guneydogu anadolu;diyarbakir:guneydogu anadolu;gaziantep:guneydogu anadolu;kilis:guneydogu anadolu;mardin:guneydogu anadolu;siirt:guneydogu anadolu;sanliurfa:guneydogu anadolu;sirnak:guneydogu anadolu
+Otolam	  Desen fonksiyonları (REGEX): 
+Otolam	  E-posta, telefon, sayı ayıkla, maskele: Ayıkla ve maskele
+Otolam	  Excel 2016 ve öncesinde bozulur: 
+Otolam	  Excel 2019'da bozulur: 
+Otolam	  Excel 2021'de bozulur: 
+Otolam	  Excel 2024'te bozulur: 
+Otolam	  Grup özeti, ABC, çapraz tablo: Birleştir ve özetle, Raporlar
+Otolam	  LAMBDA ve =OTO. formül paketi: 
+Otolam	  Taşan diziler (BENZERSİZ, FİLTRE): 
+Otolam	  Tekrarlar ve iki liste farkı: Karşılaştır, Eşleşme kontrolü
+Otolam	  Türkçe büyük/küçük harf, sayıyı yazıyla: Metin ve Sayı menüleri
+Otolam	 (eski Excel).xlsx
+Otolam	 formül eklendi. Hücreye =OTO. yazınca liste açılır.
+Otolam	 hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.
+Otolam	 hücre yeni Excel fonksiyonu kullanıyor:
+Otolam	'Örnek veri'!
+Otolam	.xlsx
+Otolam	Aynı işleri Otopano menüsündeki komutlar yapar:
+Otolam	AÇIK
+Otolam	Açayım mı?
+Otolam	Açıkken Otopano yalnız Excel 2010'da da çalışan formüller yazar. Dosyayı eski Excel kullananlarla paylaşacaksan aç.
+Otolam	Bu Excel sürümünde LAMBDA yok (Excel 2024 veya Microsoft 365 gerekir).
+Otolam	Bu Excel'de olmayan özellik gerektirdiği için eklenmedi (Excel 365 gerekir): 
+Otolam	Bu Excel'de:
+Otolam	Bu adları bana iletirsen düzeltirim.
+Otolam	Bu dosyada makro yok. Formüller Formüller > Ad Yöneticisi'nde durur. Başka kitapta kullanmak için bu sayfayı o kitaba kopyala ya da eklentideki 'Formül paketini bu kitaba ekle' komutunu çalıştır.
+Otolam	Bu dosyayı makroya izin vermeden açabilir ve paylaşabilirsin. Formüller yalnız Excel 2024 ve Microsoft 365'te çalışır.
+Otolam	Bu kitapta eski Excel'de çalışmayacak formül yok.
+Otolam	En az gereken Excel
+Otolam	Eski Excel denetimi
+Otolam	Eski Excel için bu hücreleri değere çevrilmiş bir kopya oluşturayım mı? Asıl dosyan değişmez.
+Otolam	Eski Excel kopyası hazır: 
+Otolam	Eski Excel modu 
+Otolam	Eski Excel modu şu an 
+Otolam	Excel 
+Otolam	Excel Dosyası (*.xlsx),*.xlsx
+Otolam	Formül dosyasını nereye kaydedeyim?
+Otolam	Kapatayım mı?
+Otolam	Konu
+Otolam	Liste 'Eski Excel denetimi' sayfasında.
+Otolam	Makrosuz formül dosyası hazır: 
+Otolam	Microsoft 365
+Otolam	Ne yapar
+Otolam	OTO. paketi,
+Otolam	Otopano bu Excel'de bütün komutları klasik formüllerle çalıştırır. Yapman gereken bir şey yok.
+Otolam	Otopano formül paketi
+Otolam	Otopano_Formuller.xlsx
+Otolam	Silinen adlar: 
+Otolam	Sonucu gör (Örnek veri, 
+Otolam	Sınamada çalışmadığı için kaldırıldı: 
+Otolam	Yalnız şu adlar yeni fonksiyon içeriyor (kullanılmıyorsa sorun yok): 
+Otolam	Yeni fonksiyonlar
+Otolam	açıldı.
+Otolam	dyn
+Otolam	kapandı.
+Otolam	lam
+Otolam	otopano_kopya
+Otolam	rgx
+Otolam	taşan dizi
+Otolam	Örnek
+Otolam_gen	,Gece,Gündüz;Raf A,100,100;Raf B,50,5;Raf C,10,15;Raf D,0,20
+Otolam_gen	ABC (Pareto) sınıflaması
+Otolam_gen	Aylık toplam
+Otolam_gen	Ayıkla
+Otolam_gen	Birinci listede olup ikincide olmayanlar
+Otolam_gen	Bozuk Türkçe harfleri onarır (Ä± → ı)
+Otolam_gen	Gece
+Otolam_gen	Gündüz
+Otolam_gen	Kalem,Toplam,Birikimli,Sınıf;Raf A,200,0.666666667,A;Raf B,55,0.85,B;Raf C,25,0.933333333,B;Raf D,20,1,C
+Otolam_gen	Kategori başına toplam, büyükten küçüğe
+Otolam_gen	Kişisel veriyi maskeler
+Otolam_gen	Liste2
+Otolam_gen	Metindeki ilk bağlantı
+Otolam_gen	Metindeki ilk e-posta
+Otolam_gen	Metindeki ilk sayı (1.250,75 → 1250,75)
+Otolam_gen	N. kelime; -1 son kelime
+Otolam_gen	Normal;Normal;Normal;Normal;Aykırı;Normal;Normal;Normal
+Otolam_gen	OTO.ABC(A2:A9,B2:B9)
+Otolam_gen	OTO.AYKIRI(F2:F9)
+Otolam_gen	OTO.AYLIK(C2:C9,B2:B9)
+Otolam_gen	OTO.CAPRAZ(A2:A9,D2:D9,B2:B9)
+Otolam_gen	OTO.FARKLAR(A2:A9,E2:E3)
+Otolam_gen	OTO.GRUPLAR(2001)
+Otolam_gen	OTO.GRUPOZET(A2:A9,B2:B9)
+Otolam_gen	OTO.HAREKETLIORT(F2:F9,3)
+Otolam_gen	OTO.RAKAM(4)
+Otolam_gen	OTO.SAYIYAZI(1234567.5)
+Otolam_gen	OTO.TEKRARLAR(A2:A9)
+Otolam_gen	OTO.UCLU(105)
+Otolam_gen	Raf A
+Otolam_gen	Raf A,200;Raf B,55;Raf C,25;Raf D,20
+Otolam_gen	Raf A,3;Raf B,2;Raf C,2
+Otolam_gen	Raf B
+Otolam_gen	Raf B;Raf D
+Otolam_gen	Raf C
+Otolam_gen	Raf D
+Otolam_gen	Sayıyı Türkçe yazıyla yazar
+Otolam_gen	Son n satırın ortalaması
+Otolam_gen	TC kimlik no biçim kontrolü
+Otolam_gen	Tekrar eden değerler ve sayısı
+Otolam_gen	Telefonu 10 hane olarak ayıklar
+Otolam_gen	Tutar
+Otolam_gen	Türkçe baş harfleri büyük
+Otolam_gen	Türkçe büyük harf (i → İ, ı → I)
+Otolam_gen	Türkçe küçük harf (I → ı, İ → i)
+Otolam_gen	Vardiya
+Otolam_gen	Yardımcı
+Otolam_gen	Yardımcı: binlik gruplar
+Otolam_gen	Yardımcı: rakamı yazıyla
+Otolam_gen	Yardımcı: üç haneyi yazıyla
+Otolam_gen	a****@ornek.com
+Otolam_gen	ali.veli@ornek.com.tr
+Otolam_gen	aralık
+Otolam_gen	bir milyon iki yüz otuz dört bin beş yüz altmış yedi virgül elli
+Otolam_gen	değer, n
+Otolam_gen	dört 
+Otolam_gen	https://ornek.com/a?b=1
+Otolam_gen	iki bin bir 
+Otolam_gen	kategori, değer
+Otolam_gen	liste1, liste2
+Otolam_gen	metin
+Otolam_gen	metin, baş, son
+Otolam_gen	metin, sıra
+Otolam_gen	numara
+Otolam_gen	rakam
+Otolam_gen	satır, sütun, değer
+Otolam_gen	sayı (0-999)
+Otolam_gen	tam sayı
+Otolam_gen	tarih, değer
+Otolam_gen	yüz beş 
+Otolam_gen	Çalışma Şişli Gözlük
+Otolam_gen	Çapraz özet tablo
+Otolam_gen	Çeyrekler açıklığına göre aykırı değer
+Otolam_gen	Ölçüm
+Otolam_gen	İSTANBUL ILIK
+Otolam_gen	İki işaret arasındaki metin
+Otolam_gen	İstanbul Ilgaz Dağı
+Otolam_gen	ışık izmir
+Otooz	  (şimdiki)
+Otooz	 (ortalama)
+Otooz	 180 günden eski; 
+Otooz	 30 gün içinde; 
+Otooz	 Değer = 
+Otooz	 Mn
+Otooz	 altında; 
+Otooz	 ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.
+Otooz	 bazında toplam 
+Otooz	 birim değer sayıldı (değer = 
+Otooz	 geçti; 
+Otooz	 ile arada fark, 
+Otooz	 ile birlikte artıyor; oranı gösterildi.
+Otooz	 ile karşılaştırıldı (eşik gibi duruyor).
+Otooz	 ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.
+Otooz	 ileriye uzanan bir tarih; yaklaşan ve geçen tarihler sayıldı.
+Otooz	 ilişkisi bulundu.
+Otooz	 kesirli: 
+Otooz	 ortalama
+Otooz	 sütunu tarih olarak okunamadı (metin olabilir). Özet tarihsiz kuruldu; önce Tarih: düzelt komutunu dene.
+Otooz	 süzgeci hariç)
+Otooz	 sıfır; 
+Otooz	 tam sayı, 
+Otooz	 toplam
+Otooz	 toplam (
+Otooz	 · birim: 
+Otooz	 · değer: 
+Otooz	 · eşik: 
+Otooz	 · ileri tarih: 
+Otooz	 · kayıt tarihi: 
+Otooz	 · kırılım: 
+Otooz	 · miktar: 
+Otooz	 · plan: 
+Otooz	 · rapor tarihi: 
+Otooz	 · tarih: 
+Otooz	 · ölçü: 
+Otooz	$AB$10/$AB$5
+Otooz	$AB$5/$AB$6-1
+Otooz	&IF(N(
+Otooz	'180 günden eski toplam
+Otooz	'ABC sınıfları
+Otooz	'ABC sınıfları (büyüklüğe göre: ilk %80 A, sonraki %15 B, kalan C)
+Otooz	'Bu dönem
+Otooz	'Değer
+Otooz	'Değişim
+Otooz	'Dikkat edilecekler
+Otooz	'Durum
+Otooz	'Dönem
+Otooz	'Dönem başı
+Otooz	'Dönem sonu (hariç)
+Otooz	'Etiket
+Otooz	'Eğilim
+Otooz	'Eşik altı
+Otooz	'Eşik altı toplam
+Otooz	'Eşiği aşan bir durum yok.
+Otooz	'Fark
+Otooz	'Geçen yıl aynı dönem
+Otooz	'Gün sayımı için tarih
+Otooz	'Hesap
+Otooz	'Kalem detayı: işaretli kalemler önce (ilk 30)
+Otooz	'Kayıt
+Otooz	'Kıyas
+Otooz	'Kıyas başı
+Otooz	'Kıyas dönemi
+Otooz	'Kıyas sonu (hariç)
+Otooz	'Ne değişti? Bu dönem ile kıyas dönemi arasındaki fark
+Otooz	'Oran
+Otooz	'Pay
+Otooz	'Plan
+Otooz	'Program bu veriyi şöyle okudu: 
+Otooz	'Rapor tarihi
+Otooz	'Sarı hücrelere başka bir tarih yazarsan kartlar, cümle ve tablolar o döneme göre yeniden hesaplanır. 
+Otooz	'Sarı hücreleri değiştirirsen kartlar ve cümle yeniden hesaplanır. Dikkat listesi, ABC ve kalem listesi komut yeniden çalıştırılınca güncellenir.
+Otooz	'Satır (kalem)
+Otooz	'Süzgeçler: sarı listeden seçince kartlar, cümle, grafikler ve tablolar o seçime göre hesaplanır.
+Otooz	'Sınıf
+Otooz	'Tarih
+Otooz	'Tarihe göre toplam 
+Otooz	'Toplam
+Otooz	'Toplam 
+Otooz	'Yılbaşından beri
+Otooz	'Önceki rapor tarihi
+Otooz	'Önceki rapor toplamı
+Otooz	'Üst sınır üstü
+Otooz	'İleri tarih 30 gün
+Otooz	'İleri tarih geçmiş
+Otooz	'Şablon: 
+Otooz	)>=1E4,FIXED(
+Otooz	)>=1E6,FIXED(
+Otooz	*(RIGHT(LOWER(
+Otooz	,IF(
+Otooz	,IF(ABS(
+Otooz	,MATCH(MAX($L$58:$L$
+Otooz	. Kaynak: 
+Otooz	0 = (yok)
+Otooz	: belirgin artış, kıyas dönemine göre 
+Otooz	: belirgin düşüş, kıyas dönemine göre 
+Otooz	: son üç dönemde 
+Otooz	: uç değer, 
+Otooz	ABS(
+Otooz	CHOOSE(MONTH(
+Otooz	DAY(
+Otooz	Evet: özeti kur
+Otooz	Hayır: düzelteyim
+Otooz	IF(ABS(
+Otooz	INDEX($F$58:$F$
+Otooz	Kaynak: 
+Otooz	grand total
+Otooz	liste
+Otooz	sub total
+Otooz	subtotal
+Otooz	uyari
+Otooz	zaman
+Otooz_tdef	,red,iskarta,scrap,reject,defect~down;Duruş süresi;Downtime;any;0;;durus,ariza,downtime,stop~d1;Ana kırılım;Main breakdown;dim;0;;hat,makine,istasyon,tezgah,line,machine,station~d2
+Otooz_tdef	,saat,time,duration,lead~dmg;Hasar / iade;Damage / returns;small;0;;hasar,iade,kayip,damage,return,lost~x1;Ek ölçü;Extra measure;measure;0;;ucret,tutar,mesafe,km,fee,amount,distanc
+Otooz_tdef	,safety~move;Son hareket tarihi;Last movement date;move;0;;hareket,son,giris,cikis,movement,last~expiry;Son kullanma tarihi;Expiry date;expiry;0;;skt,kullanma,expiry,expiration,bes
+Otooz_tdef	;int;1;;uretim,uretilen,miktar,adet,output,produced,quantity~date;Tarih;Date;date;1;;~plan;Plan;Plan;plan;0;;plan,hedef,target~scrap;Fire / hurda;Scrap / reject;small;0;;fire,hurda
+Otooz_tdef	Talep / çağrı sayısı;Tickets / calls;int;0;;cagri,talep,bilet,adet,calls,tickets,count~date;Tarih;Date;date;1;;~time;Çözüm süresi;Resolution time;avg;0;;sure,cozum,bekleme,dakika,t
+Otooz_tdef	all;0;;hata,hatali,yanlis,eksik,error,mistake,defect~time;İşlem süresi;Processing time;avg;0;;sure,dakika,saniye,dk,sn,time,duration,minutes,seconds~staff;Personel / adam-saat;Staf
+Otooz_tdef	ate;dmg;main;1
+Otooz_tdef	elay;Gecikme (gün);Delay (days);avg;0;;gecikme,geciken,delay,late~d1;Ana kırılım;Main breakdown;dim;0;;tedarikci,firma,satici,supplier,vendor~d2;İkinci kırılım;Second breakdown;dim
+Otooz_tdef	f / man-hours;int;0;;personel,kisi,calisan,adamsaat,headcount,staff,hours~d1;Ana kırılım;Main breakdown;dim;0;;vardiya,bolge,blok,alan,ekip,shift,zone,team~d2;İkinci kırılım;Second
+Otooz_tdef	get,budget,quota~x1;Satılan adet;Units sold;int;0;;adet,miktar,quantity,qty,units,pcs~d1;Ana kırılım;Main breakdown;dim;0;;bolge,sehir,il,magaza,kanal,region,city,store,channel~d2;
+Otooz_tdef	ime,resolution,wait~score;Memnuniyet;Satisfaction;rate;0;;memnuniyet,puan,skor,csat,nps,satisfaction,score~d1;Ana kırılım;Main breakdown;dim;0;;kanal,konu,kategori,channel,topic,ca
+Otooz_tdef	iyat,maliyet,birim,price,cost,unit~value;Stok değeri;Stock value;value;0;;deger,tutar,value,amount~thr;Eşik (minimum);Threshold (minimum);thr;0;;min,kritik,emniyet,guvenlik,reorder
+Otooz_tdef	miktar;Processed volume;int;1;;toplanan,islenen,sevk,yuklenen,miktar,adet,koli,palet,satir,picked,processed,shipped,lines,volume~date;Tarih;Date;date;1;;~err;Hatalı işlem;Errors;sm
+Otooz_tdef	n;Gönderi / paket;Shipments / parcels;int;1;;paket,gonderi,koli,sevkiyat,parcel,shipment,package~date;Tarih;Date;date;1;;~time;Teslim süresi;Delivery time;avg;0;;sure,teslim,dakika
+Otooz_tdef	qty;1;;stok,miktar,mevcut,eldeki,adet,stock,quantity,qty,onhand~item;Kalem (kod);Item (code);item;0;;kod,sku,malzeme,urun,item,code,material~price;Birim değer;Unit value;price;0;;f
+Otooz_tdef	rceklesen,gider,harcama,tutar,actual,spend,expense~date;Tarih;Date;date;1;;~plan;Bütçe;Budget;plan;1;;butce,plan,hedef,budget~d1;Ana kırılım;Main breakdown;dim;0;;departman,birim,m
+Otooz_tdef	re;1;;tutar,harcama,bedel,maliyet,amount,spend,cost~date;Tarih;Date;date;1;;~plan;Bütçe;Budget;plan;0;;butce,plan,hedef,budget~qty;Miktar;Quantity;int;0;;miktar,adet,quantity,qty~d
+Otooz_tdef	rut,net,salary,pay,wage~x1;Kıdem veya yaş;Tenure or age;any;0;mean;kidem,yas,yil,tenure,age,years~d1;Ana kırılım;Main breakdown;dim;0;;departman,birim,bolum,department,unit~d2;İkin
+Otooz_tdef	tarı;Sales amount;measure;1;;tutar,ciro,satis,gelir,hasilat,revenue,sales,amount,turnover~date;Tarih;Date;date;1;;~plan;Hedef / plan;Target / plan;plan;0;;hedef,plan,butce,kota,tar
+Otooz_tdef	tbefore~snap;Sayım / rapor tarihi;Count / report date;snap;0;;sayim,rapor,tarih,count,report,date~d1;Ana kırılım;Main breakdown;dim;0;;depo,kategori,lokasyon,warehouse,category,loc
+Otooz_tdef	te;date;1;;termin,bitis,teslim,due,end,deadline~main;Efor / saat (yoksa iş sayısı);Effort / hours (else task count);any;0;;efor,saat,gun,puan,effort,hours,points~status;Durum;Statu
+Otooz_tpl	 (kurulamaz: 
+Otooz_tpl	 (uyum %
+Otooz_tpl	 yok)
+Otooz_tpl	'Neden
+Otooz_tpl	'Programın önerisi sarı hücrelerde. Yanlış olanı listeden değiştir, sonra şeritte Otopano > Özet > Şablondan kur düğmesine yeniden bas. * zorunlu.
+Otooz_tpl	'Sütun
+Otooz_tpl	'Sütunları eşleştir: 
+Otooz_tpl	'Yuva
+Otooz_tpl	Bu sütun yapısı için kayıtlı şablon var: 
+Otooz_tpl	Eksik: 
+Otooz_tpl	Evet: onunla kur
+Otooz_tpl	Eşleştirme
+Otooz_tpl	Eşleştirme kurulamadı.
+Otooz_tpl	Hangi şablonla kurayım? (uyum yalnız değerlerden hesaplandı)
+Otooz_tpl	Hayır: yeniden seç
+Otooz_tpl	Kaynak sayfa bulunamadı: 
+Otooz_tpl	Türü uymayan: 
+Otooz_tpl	date
+Otooz_tpl	expiry
+Otooz_tpl	item
+Otooz_tpl	main
+Otooz_tpl	move
+Otooz_tpl	plan
+Otooz_tpl	price
+Otooz_tpl	snap
+Otooz_tpl	status
+Otooz_tpl	thr
+Otooz_tpl	value
+Otopano	 (tutuldu, istersen Otopano sayfasından çıkar).
+Otopano	 (çıkarıldı).
+Otopano	 Excel satır sınırını aşıyor (
+Otopano	 Her dosyanın yalnız ilk sayfası seçili geldi, 
+Otopano	 bazında
+Otopano	 değer okunamadı, boş sayıldı.
+Otopano	 değerin farklı yazımları birleşti.
+Otopano	 grafik veya dilimleyici kurulamadı. Tablolar ve diğer grafikler hazır.
+Otopano	 satır).
+Otopano	 sayfa seçilmedi.
+Otopano	 sütunu bu grupta yok, filtre atlandı.
+Otopano	 ve 
+Otopano	, dönem bazında
+Otopano	. Yinelenen: 
+Otopano	.xlam
+Otopano	1. Dosyaları tara
+Otopano	2. Birleştir ve pano kur
+Otopano	Aynı Grup harfini taşıyan tablolar alt alta birleşir. Farklı harfler ayrı pano olur. Harfi değiştirerek grupları elle de birleştirebilirsin.
+Otopano	Aynı adlı başka bir dosya açık. Önce onu kapat.
+Otopano	Açılamadı: 
+Otopano	Başkasına vermek için bu dosyayı paylaşabilirsin:
+Otopano	Başlık satırı
+Otopano	Birleştirilecek dosyaları seç (Ctrl ile birden çok)
+Otopano	Birleştirme durdu: 
+Otopano	Birleştirme raporu
+Otopano	Bu dosyada Otopano sayfası yok. Önce Dosyaları tara düğmesini kullan.
+Otopano	Dahil
+Otopano	Dahil edilen tablo yok.
+Otopano	Dolu oran
+Otopano	Eklenen satır
+Otopano	Eklenti kuruldu ama sekme eklenemedi. Düğmeler Eklentiler sekmesinde, Otopano menüsünde.
+Otopano	Evet: Dosya seçeceğim (birden çok seçebilirsin)
+Otopano	Excel ve CSV,*.xlsx;*.xlsm;*.xlsb;*.xls;*.csv;*.txt;*.tsv
+Otopano	Filtre
+Otopano	Filtreyle çıkan: 
+Otopano	Grup
+Otopano	Grup 
+Otopano	Grup özeti
+Otopano	Hangi tablolar taransın?
+Otopano	Hayır: Açık dosyadaki sayfalar (
+Otopano	Kaynak veya konu
+Otopano	Kurulum bitti. Şeritte Otopano sekmesi açıldı. Görünmezse Excel'i kapatıp aç.
+Otopano	Kurulum olmadı: 
+Otopano	Mevcut pano sayfaları silinip yeniden kurulacak. Elle yaptığın değişiklikler gider. Devam edilsin mi?
+Otopano	Okunamayan
+Otopano	Otomatik tip
+Otopano	Otopano
+Otopano	Otopano.xlam
+Otopano	Otopano: 
+Otopano	Otopano_BirlestirVePano
+Otopano	Otopano_Pano
+Otopano	Otopano_Tara
+Otopano	Otopano_kopya_
+Otopano	Otopano_kur_
+Otopano	Pano kurulamadı: 
+Otopano	Pano: grup 
+Otopano	PivotStyleLight1
+Otopano	Sayfa bulunamadı.
+Otopano	TableStyleLight1
+Otopano	Tam yol
+Otopano	Tarama bitti.
+Otopano	Tarama durdu: 
+Otopano	Tip veya Hesap yanlışsa buradan değiştir, sonra Birleştir ve pano kur düğmesine yeniden bas.
+Otopano	Toplam satırlarını çıkar
+Otopano	Veri satırı
+Otopano	Veri satırı kalmadı.
+Otopano	Veri_
+Otopano	Worksheet Menu Bar
+Otopano	Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.
+Otopano	Yalnızca panoyu yenile
+Otopano	Yinelenen satırları çıkar
+Otopano	adet
+Otopano	agustos
+Otopano	amount
+Otopano	april
+Otopano	aralik
+Otopano	arasında
+Otopano	august
+Otopano	birleştiriliyor: grup 
+Otopano	büyüktür
+Otopano	ciro
+Otopano	csv
+Otopano	day
+Otopano	december
+Otopano	dmy
+Otopano	ekim
+Otopano	esit degil
+Otopano	eur
+Otopano	eylul
+Otopano	eşit değil
+Otopano	eşittir
+Otopano	eşittir için birden çok değeri noktalı virgülle yaz: Marmara;Ege. Grup boşsa filtre, o sütunu içeren tüm gruplara uygulanır.
+Otopano	february
+Otopano	fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight
+Otopano	gbp
+Otopano	gelir
+Otopano	haziran
+Otopano	hhmmss
+Otopano	id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid barkod barcode posta zip plaka eposta email mail iban key anahtar
+Otopano	içerir
+Otopano	january
+Otopano	july
+Otopano	june
+Otopano	kar
+Otopano	kar yas age boy
+Otopano	kasim
+Otopano	küçüktür
+Otopano	march
+Otopano	mart
+Otopano	may
+Otopano	mayis
+Otopano	miktar
+Otopano	month
+Otopano	nisan
+Otopano	november
+Otopano	ocak
+Otopano	october
+Otopano	okunuyor: 
+Otopano	otopano-parola-yok
+Otopano	pano kuruluyor: grup 
+Otopano	profit
+Otopano	qty
+Otopano	quantity
+Otopano	quarter
+Otopano	revenue
+Otopano	sales
+Otopano	satis
+Otopano	september
+Otopano	stok mevcut eldeki envanter deger hedef butce kota koli palet emniyet kritik maks ciro gelir satis tutar revenue sales amount profit toplam total adet aded miktar quantity qty gider maliyet cost harcama expense bakiye balance sayi count fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight hacim volume
+Otopano	subat
+Otopano	taranıyor: 
+Otopano	temizleniyor: 
+Otopano	temmuz
+Otopano	toplam
+Otopano	total
+Otopano	try
+Otopano	tsv
+Otopano	tutar
+Otopano	txt
+Otopano	usd
+Otopano	yas age boy nps
+Otopano	year
+Otopano	yil year ay month ceyrek quarter hafta week gun day donem period sinif grade kat
+Otopano	Çıkarılan toplam satırı
+Otopano	Önce Dosyaları tara düğmesini kullan.
+Otopano	Önce birleştirme yapılmalı.
+Otopano	İkinci değer (arasında)
+Otopano	İsteğe bağlı filtre: yalnızca koşula uyan satırlar birleşir. Boş bırakırsan tüm satırlar alınır. Birden çok satır VE ile çalışır.
+Otopano	İşlem durdu: 

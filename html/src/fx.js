@@ -1,0 +1,1245 @@
+'use strict';
+/* ---------- Çalışma tablosu: bir grubun temizlenmiş, formül eklenebilir hali ---------- */
+const WS={};
+let MODE='pano';
+const tablesKey=g=>MODEL.tables.filter(t=>t.on&&t.group===g).map(t=>t.id).join(',')+'|'+JSON.stringify(STATE.opts||{});
+function buildWS(g){
+  const tabs=MODEL.tables.filter(t=>t.on&&t.group===g);
+  const m=mergeTables(tabs);
+  const saved={...STATE};
+  const key=tablesKey(g);
+  ingestRaw(m.names,m.data,m.notes,'');
+  STATE.sourceNames=m.sourceNames;
+  if(saved.opts) STATE.opts=saved.opts;
+  buildDataset();
+  const cols=STATE.columns.map(c=>({name:c.name,type:c.type,values:c.values.slice(),unit:c.unit,source:!!c.source}));
+  const N=STATE.N;
+  Object.keys(STATE).forEach(k=>delete STATE[k]);
+  Object.assign(STATE,saved);
+  const label=tabs.length===1?tabs[0].file.replace(/\.[^.]+$/,'')+(tabs[0].sheet&&MODEL.tables.filter(t=>t.file===tabs[0].file).length>1?' '+tabs[0].sheet:''):`Grup ${g}`;
+  return {g,key,label,cols,N,summary:[],dirty:false};
+}
+function getWS(g){
+  const key=tablesKey(g);
+  if(!WS[g]||WS[g].key!==key) WS[g]=buildWS(g);
+  return WS[g];
+}
+const wsOf=(w,name)=>w.cols.find(c=>c.name===name);
+const groupsOn=()=>groupList().filter(g=>MODEL.tables.some(t=>t.on&&t.group===g));
+function wsToRaw(w){
+  const names=w.cols.map(c=>c.name),data=[];
+  for(let i=0;i<w.N;i++) data.push(w.cols.map(c=>{
+    const v=c.values[i];
+    if(v===null||v===undefined||typeof v==='object') return null;
+    return c.type==='date'?isoDate(v):v;
+  }));
+  return {names,data,notes:[],sourceNames:w.cols.filter(c=>c.source).map(c=>c.name)};
+}
+
+/* ---------- Excel hesap kuralları ---------- */
+const ERR={NA:{err:'#YOK',code:42},VAL:{err:'#DEĞER!',code:15},DIV:{err:'#BÖL/0!',code:7},NUM:{err:'#SAYI!',code:36}};
+const isErr=v=>v&&typeof v==='object'&&'err' in v;
+const cellVal=(c,i)=>{const v=c.values[i];if(v===undefined) return null;return c.type==='date'&&typeof v==='number'?v/864e5+25569:v};
+const excelStr=v=>v===null?'':typeof v==='number'?String(Math.round(v*1e12)/1e12):String(v);
+function toNum(v){
+  if(isErr(v)) return v;
+  if(v===null||v==='') return v===null?0:ERR.VAL;
+  if(typeof v==='number') return v;
+  const n=parseNum(String(v).trim(),String(v).includes(',')?',':'.');
+  return n===null?ERR.VAL:n;
+}
+const lowerTr=s=>String(s).toLocaleLowerCase('tr');
+function compare(a,b){
+  /* sayı < metin; boş, karşısındakine göre 0 veya "" */
+  if(a===null) a=typeof b==='string'?'':0;
+  if(b===null) b=typeof a==='string'?'':0;
+  const ta=typeof a==='number'?0:1,tb=typeof b==='number'?0:1;
+  if(ta!==tb) return ta-tb;
+  if(ta===0) return a-b;
+  const x=lowerTr(a),y=lowerTr(b);
+  return x<y?-1:x>y?1:0;
+}
+
+/* ---------- Yazılan değeri formül parçasına çevirme ---------- */
+function numberLiteral(s){
+  let t=String(s).trim(),neg=false,pct=false;
+  if(t[0]==='%'){pct=true;t=t.slice(1)}else if(t.endsWith('%')){pct=true;t=t.slice(0,-1)}
+  if(t[0]==='-'){neg=true;t=t.slice(1)}
+  if(!t||(/^0\d+$/.test(t))) return null;
+  const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
+  if(c&&d) t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
+  else if(c===1) t=t.replace(',','.');
+  else if(c>1) t=t.replace(/,/g,'');
+  else if(d>1) t=t.replace(/\./g,'');
+  else if(d===1&&/^[1-9]\d{0,2}\.\d{3}$/.test(t)) t=t.replace('.','');
+  if(!/^\d*\.?\d+$/.test(t)) return null;
+  const n=(neg?-1:1)*parseFloat(t)/(pct?100:1);
+  return {text:(neg?'-':'')+t+(pct?'/100':''),val:n};
+}
+function dateLiteral(s){
+  const p=String(s).trim().replace(/[/-]/g,'.').split('.');
+  if(p.length!==3||!p.every(x=>/^\d+$/.test(x))) return null;
+  let y,m,d;
+  if(p[0].length===4)[y,m,d]=p.map(Number);
+  else if(p[2].length===4)[d,m,y]=p.map(Number);
+  else return null;
+  const t=utc(y,m-1,d);
+  return t===null?null:{text:`DATE(${y},${m},${d})`,val:t/864e5+25569};
+}
+const quoteText=s=>'"'+String(s).replace(/"/g,'""')+'"';
+function lit(raw){
+  const s=raw===undefined||raw===null?'':String(raw);
+  return dateLiteral(s)||numberLiteral(s)||{text:quoteText(s),val:s};
+}
+function critLit(raw){
+  const s=String(raw===undefined?'':raw);
+  return dateLiteral(s)||numberLiteral(s)||{text:quoteText(s),val:s};
+}
+/* ÇOKETOPLA ölçütü: >100, <>Ege, Ege*, sayı veya metin */
+function critMatcher(c){
+  let op='=',val=c;
+  if(typeof c==='string'){
+    const m=c.match(/^(<>|>=|<=|>|<|=)(.*)$/);
+    if(m){op=m[1];val=m[2]}
+    const n=numberLiteral(val)||dateLiteral(val);
+    if(n) val=n.val;
+  }
+  if(typeof val==='number') return x=>{
+    const y=typeof x==='number'?x:(typeof x==='string'&&numberLiteral(x)?numberLiteral(x).val:null);
+    if(op==='<>') return y===null||y!==val;
+    if(y===null) return false;
+    return op==='='?y===val:op==='>'?y>val:op==='>='?y>=val:op==='<'?y<val:y<=val;
+  };
+  if(val===null||val===undefined) val='';
+  const text=lowerTr(val);
+  if(/[*?]/.test(text)&&(op==='='||op==='<>')){
+    const re=new RegExp('^'+text.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','s');
+    const f=x=>typeof x==='string'&&re.test(lowerTr(x));
+    return op==='='?f:x=>!f(x);
+  }
+  if(op==='='||op==='<>'){
+    const f=x=>(x===null?'':lowerTr(excelStr(x)))===text;
+    return op==='='?f:x=>!f(x);
+  }
+  return x=>{
+    if(typeof x!=='string') return false;
+    const a=lowerTr(x);
+    return op==='>'?a>text:op==='>='?a>=text:op==='<'?a<text:a<=text;
+  };
+}
+function evalCond(a,op,rhs){
+  if(isErr(a)) return a;
+  if(op==='contains') return lowerTr(excelStr(a)).includes(lowerTr(excelStr(rhs)));
+  if(op==='blank') return a===null||a==='';
+  if(op==='filled') return !(a===null||a==='');
+  const c=compare(a,rhs);
+  return op==='='?c===0:op==='<>'?c!==0:op==='>'?c>0:op==='>='?c>=0:op==='<'?c<0:c<=0;
+}
+function condFormula(ref,op,rhs){
+  if(op==='contains') return `ISNUMBER(SEARCH(${rhs},${ref}))`;
+  if(op==='blank') return `${ref}=""`;
+  if(op==='filled') return `${ref}<>""`;
+  return ref+op+rhs;
+}
+function properTr(s){
+  let up=true,r='';
+  for(const ch of String(s)){
+    const isL=ch.toLocaleLowerCase('tr')!==ch.toLocaleUpperCase('tr');
+    r+=isL?(up?ch.toLocaleUpperCase('tr'):ch.toLocaleLowerCase('tr')):ch;
+    up=!isL;
+  }
+  return r;
+}
+function roundX(v,n){const f=Math.pow(10,n);const a=Math.abs(v)*f;return Math.sign(v)*Math.round(a+1e-9)/f}
+function serialParts(s){const d=new Date(Math.round((s-25569)*864e5));return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}}
+function dateDiff(a,b,u){
+  if(a>b) return ERR.NUM;
+  a=Math.floor(a);b=Math.floor(b);
+  if(u==='d') return b-a;
+  const x=serialParts(a),y=serialParts(b);
+  let m=(y.y-x.y)*12+y.m-x.m;
+  if(y.d<x.d) m--;
+  return u==='m'?m:Math.floor(m/12);
+}
+
+/* ---------- Başvurular ---------- */
+function colLetter(n){let r='';n++;while(n>0){const m=(n-1)%26;r=String.fromCharCode(65+m)+r;n=(n-m-1)/26}return r}
+const sheetNameOf=g=>{
+  const used=new Map();
+  groupsOn().forEach(x=>{
+    let s=getWS(x).label.replace(/[\\/?*[\]:]/g,' ').trim().slice(0,28)||'Sayfa';
+    let c=s,i=1;while([...used.values()].includes(c)){i++;c=`${s} ${i}`}
+    used.set(x,c);
+  });
+  return used.get(g);
+};
+let CURS=null;
+const quoteSheet=n=>"'"+n.replace(/'/g,"''")+"'!";
+const safeSheet=n=>String(n).replace(/[\\/?*[\]:]/g,' ').trim().slice(0,31)||'Hesap';
+const colSheet=(w,c)=>c.out||sheetNameOf(w.g);
+const prefixFor=n=>n===CURS?'':quoteSheet(n);
+/* Ana sayfada ayrı sayfaya giden sütunlar yer kaplamaz; ayrı sayfada A sütunu satır etiketidir */
+function idxOf(w,c){
+  if(c.out) return w.cols.filter(x=>x.out===c.out).indexOf(c)+1;
+  return w.cols.filter(x=>!x.out).indexOf(c);
+}
+const rowRef=(w,c,row)=>prefixFor(colSheet(w,c))+'$'+colLetter(idxOf(w,c))+row;
+const absRange=(w,c)=>{const L=colLetter(idxOf(w,c));return `${prefixFor(colSheet(w,c))}$${L}$2:$${L}$${w.N+1}`};
+const wholeRef=(w,c)=>{const L=colLetter(idxOf(w,c));return `${prefixFor(colSheet(w,c))}$${L}:$${L}`};
+const formulaIn=(w,c,r)=>{CURS=colSheet(w,c);return c.build.formula(r)};
+
+/* ---------- Formül tanımları ---------- */
+const num0={numFmt:'0'};
+function oneCol(p,w,fnVal,fnF,suffix,opt){
+  const c=wsOf(w,p.x);
+  return {header:`${p.x} ${suffix}`.trim(),...opt,
+    value:i=>{const v=cellVal(c,i);return isErr(v)?v:fnVal(v,i,c)},
+    formula:r=>fnF(rowRef(w,c,r),c)};
+}
+function strFn(f){return v=>f(excelStr(v))}
+function dateOp(pick){return v=>{const n=toNum(v);return isErr(n)?n:n<0?ERR.NUM:serialPart(n,pick)}}
+function serialPart(n,pick){if(n===0)return pick==='y'?1900:pick==='m'?1:0;return serialParts(n)[pick]}
+function numCols(w){return w.cols.filter(c=>c.type==='number'||c.calcNum).map(c=>c.name)}
+
+const FX={
+  lookup:{group:'Arama ve koşullu hesap',label:'DÜŞEYARA: başka listeden değer getir',help:'Sütun numarası saymana gerek yok. Getirilecek sütun soldaysa İNDİS + KAÇINCI yazılır.',
+    fields:[{k:'x',t:'col',label:'Aranacak değer'},{k:'g',t:'group',label:'Hangi listede'},{k:'lk',t:'gcol',g:'g',label:'Listede eşleşen sütun',like:'x'},{k:'ret',t:'gcol',g:'g',label:'Getirilecek sütun'},{k:'fb',t:'text',label:'Bulunamazsa ne yazsın',ph:'Boş bırakırsan #YOK'}],
+    build(p,w){
+      const o=getWS(p.g),c=wsOf(w,p.x),lk=wsOf(o,p.lk),ret=wsOf(o,p.ret);
+      const map=new Map();
+      for(let i=0;i<o.N;i++){const v=cellVal(lk,i);if(v===null||isErr(v))continue;const k=(typeof v==='number'?'n:':'s:')+lowerTr(v);if(!map.has(k))map.set(k,i)}
+      const fb=p.fb?lit(p.fb):null;
+      return {header:p.ret,lookupInfo:{g:p.g,key:p.x,list:p.lk},
+        value:i=>{
+          const v=cellVal(c,i);
+          const hit=(v===null||isErr(v))?undefined:map.get((typeof v==='number'?'n:':'s:')+lowerTr(v));
+          if(hit===undefined) return fb?fb.val:ERR.NA;
+          const r=cellVal(ret,hit);
+          return r===null?0:r;
+        },
+        formula:r=>{
+          let f;
+          const key=rowRef(w,c,r);
+          const a=idxOf(o,lk),b=idxOf(o,ret);
+          if(colSheet(o,lk)===colSheet(o,ret)&&b>=a) f=`VLOOKUP(${key},${prefixFor(colSheet(o,lk))}$${colLetter(a)}:$${colLetter(b)},${b-a+1},FALSE)`;
+          else f=`INDEX(${wholeRef(o,ret)},MATCH(${key},${wholeRef(o,lk)},0))`;
+          return fb?`IFERROR(${f},${fb.text})`:f;
+        }};
+    }},
+  sumifs:{group:'Arama ve koşullu hesap',label:'ÇOKETOPLA: koşullu toplam',fields:condFields(true),build:(p,w)=>condBuild('SUMIFS',p,w)},
+  countifs:{group:'Arama ve koşullu hesap',label:'ÇOKEĞERSAY: koşullu sayım',fields:condFields(false),build:(p,w)=>condBuild('COUNTIFS',p,w)},
+  averageifs:{group:'Arama ve koşullu hesap',label:'ÇOKEĞERORTALAMA: koşullu ortalama',fields:condFields(true),build:(p,w)=>condBuild('AVERAGEIFS',p,w)},
+  if:{group:'Mantık',label:'EĞER: koşula göre yaz (VE, YADA dahil)',
+    fields:[{k:'x',t:'col',label:'Bakılacak sütun'},{k:'op',t:'op',label:'Koşul'},{k:'v',t:'text',label:'Değer',ph:'Sayı, metin veya tarih'},
+      {k:'link',t:'select',label:'İkinci koşul',options:[['','Yok'],['AND','VE: ikisi de doğru olsun'],['OR','YADA: biri doğru olsun yeter']]},
+      {k:'x2',t:'col',label:'İkinci sütun',show:p=>p.link},{k:'op2',t:'op',label:'İkinci koşul',show:p=>p.link},{k:'v2',t:'text',label:'İkinci değer',show:p=>p.link},
+      {k:'yes',t:'text',label:'Doğruysa ne yazsın',def:'Evet'},{k:'no',t:'text',label:'Yanlışsa ne yazsın',def:'Hayır'},{k:'name',t:'text',label:'Yeni sütunun adı',def:'Sonuç'}],
+    build(p,w){
+      const c=wsOf(w,p.x),r1=lit(p.v),c2=p.link?wsOf(w,p.x2):null,r2=p.link?lit(p.v2):null,y=lit(p.yes),n=lit(p.no);
+      return {header:p.name||'Sonuç',
+        value:i=>{
+          let a=evalCond(cellVal(c,i),p.op,r1.val);
+          if(isErr(a)) return a;
+          if(c2){
+            const b=evalCond(cellVal(c2,i),p.op2,r2.val);
+            if(isErr(b)) return b;
+            a=p.link==='AND'?a&&b:a||b;
+          }
+          return a?y.val:n.val;
+        },
+        formula:r=>{
+          let f=condFormula(rowRef(w,c,r),p.op,r1.text);
+          if(c2) f=`${p.link}(${f},${condFormula(rowRef(w,c2,r),p.op2,r2.text)})`;
+          return `IF(${f},${y.text},${n.text})`;
+        }};
+    }},
+  wrap:{group:'Mantık',label:'EĞERHATA: eklediğin formüldeki hataları gizle',wrapOnly:true,
+    fields:[{k:'x',t:'calc',label:'Formül sütunu'},{k:'fb',t:'text',label:'Hata yerine ne yazsın',ph:'Boş bırakırsan boş görünür'}]},
+  sum:summaryDef('SUM','TOPLA','Toplam'),average:summaryDef('AVERAGE','ORTALAMA','Ortalama'),count:summaryDef('COUNT','BAĞ_DEĞ_SAY: sayı adedi','Sayı adedi'),counta:summaryDef('COUNTA','BAĞ_DEĞ_DOLU_SAY: dolu hücre','Dolu hücre'),max:summaryDef('MAX','MAK: en büyük','En büyük'),min:summaryDef('MIN','MİN: en küçük','En küçük'),
+  trim:simple('Metin','KIRP: fazla boşlukları sil','(temiz)',v=>excelStr(v).replace(/ +/g,' ').trim(),r=>`TRIM(${r})`),
+  concat:{group:'Metin',label:'Sütunları birleştir',fields:[{k:'x',t:'col',label:'Birinci sütun'},{k:'y',t:'col',label:'İkinci sütun'},{k:'z',t:'colopt',label:'Üçüncü sütun'},{k:'sep',t:'text',label:'Araya ne konsun',def:' '}],
+    build(p,w){
+      const list=[p.x,p.y,p.z].filter(Boolean).map(n=>wsOf(w,n));
+      return {header:list.map(c=>c.name).join(' + '),
+        value:i=>{const vs=list.map(c=>cellVal(c,i));const e=vs.find(isErr);return e||vs.map(excelStr).join(p.sep||'')},
+        formula:r=>list.map(c=>rowRef(w,c,r)).join(p.sep?`&${quoteText(p.sep)}&`:'&')};
+    }},
+  upper:simple('Metin','BÜYÜKHARF','(büyük)',v=>excelStr(v).toLocaleUpperCase('tr'),r=>`UPPER(${r})`),
+  lower:simple('Metin','KÜÇÜKHARF','(küçük)',v=>excelStr(v).toLocaleLowerCase('tr'),r=>`LOWER(${r})`),
+  proper:simple('Metin','YAZIM.DÜZENİ','(düzgün)',v=>properTr(excelStr(v)),r=>`PROPER(${r})`),
+  left:withN('Metin','SOLDAN','Kaç karakter',3,'ilk',(v,n)=>[...excelStr(v)].slice(0,n).join(''),(r,n)=>`LEFT(${r},${n})`),
+  right:withN('Metin','SAĞDAN','Kaç karakter',3,'son',(v,n)=>{const a=[...excelStr(v)];return a.slice(Math.max(0,a.length-n)).join('')},(r,n)=>`RIGHT(${r},${n})`),
+  mid:{group:'Metin',label:'PARÇAAL',fields:[{k:'x',t:'col',label:'Sütun'},{k:'s',t:'int',label:'Başlangıç karakteri',def:'1'},{k:'n',t:'int',label:'Kaç karakter',def:'3'}],
+    build(p,w){const c=wsOf(w,p.x),s=+p.s||1,n=+p.n||0;return {header:`${p.x} parça`,value:i=>{const v=cellVal(c,i);return isErr(v)?v:[...excelStr(v)].slice(s-1,s-1+n).join('')},formula:r=>`MID(${rowRef(w,c,r)},${s},${n})`}}},
+  len:simple('Metin','UZUNLUK','uzunluk',v=>[...excelStr(v)].length,r=>`LEN(${r})`,num0),
+  value:simple('Metin','SAYIYAÇEVİR','(sayı)',v=>{const n=toNum(typeof v==='string'?v.trim():v);return n},r=>`VALUE(TRIM(${r}))`),
+  year:simple('Tarih','YIL','yıl',dateOp('y'),r=>`YEAR(${r})`,num0),
+  month:simple('Tarih','AY','ay',dateOp('m'),r=>`MONTH(${r})`,num0),
+  day:simple('Tarih','GÜN','gün',dateOp('d'),r=>`DAY(${r})`,num0),
+  today:simple('Tarih','BUGÜN: üzerinden geçen gün','üzerinden geçen gün',v=>{const n=toNum(v);return isErr(n)?n:Math.floor(Date.now()/864e5)+25569-n},r=>`TODAY()-${r}`,num0),
+  datedif:{group:'Tarih',label:'ETARİHLİ: iki tarih farkı',fields:[{k:'x',t:'col',label:'Başlangıç tarihi'},{k:'y',t:'col',label:'Bitiş tarihi'},{k:'u',t:'select',label:'Sonuç',options:[['d','Gün'],['m','Ay'],['y','Yıl']]}],
+    build(p,w){const a=wsOf(w,p.x),b=wsOf(w,p.y),u=p.u||'d',nm={d:'gün',m:'ay',y:'yıl'}[u];return {header:`Fark (${nm})`,numFmt:'0',
+      value:i=>{const x=toNum(cellVal(a,i)),y=toNum(cellVal(b,i));return isErr(x)?x:isErr(y)?y:dateDiff(x,y,u)},
+      formula:r=>`DATEDIF(${rowRef(w,a,r)},${rowRef(w,b,r)},"${u}")`}}},
+  round:withN('Sayı','YUVARLA','Virgülden sonra basamak',2,'(yuvarlanmış)',(v,n)=>{const x=toNum(v);return isErr(x)?x:roundX(x,n)},(r,n)=>`ROUND(${r},${n})`,true),
+  share:{group:'Sayı',label:'Toplam içindeki pay',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],
+    build(p,w){const c=wsOf(w,p.x);let s=0;for(let i=0;i<w.N;i++){const v=cellVal(c,i);if(typeof v==='number')s+=v}
+      return {header:`${p.x} payı`,numFmt:'0.0%',value:i=>{const x=toNum(cellVal(c,i));return isErr(x)?x:s===0?ERR.DIV:x/s},formula:r=>`${rowRef(w,c,r)}/SUM(${absRange(w,c)})`}}},
+  change:{group:'Sayı',label:'Yüzde değişim',fields:[{k:'x',t:'col',label:'Yeni değer'},{k:'y',t:'col',label:'Eski değer'}],
+    build(p,w){const a=wsOf(w,p.x),b=wsOf(w,p.y);return {header:`${p.x} değişim`,numFmt:'0.0%',
+      value:i=>{const n=toNum(cellVal(a,i)),o=toNum(cellVal(b,i));if(isErr(o))return o;if(o===0)return '';return isErr(n)?n:n/o-1},
+      formula:r=>`IF(${rowRef(w,b,r)}=0,"",${rowRef(w,a,r)}/${rowRef(w,b,r)}-1)`}}},
+  rank:{group:'Sayı',label:'Sıra: büyükten küçüğe',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],
+    build(p,w){const c=wsOf(w,p.x);const nums=[];for(let i=0;i<w.N;i++){const v=cellVal(c,i);if(typeof v==='number')nums.push(v)}
+      return {header:`${p.x} sırası`,numFmt:'0',value:i=>{const v=cellVal(c,i);if(typeof v!=='number')return ERR.NA;return 1+nums.filter(x=>x>v).length},formula:r=>`RANK(${rowRef(w,c,r)},${absRange(w,c)},0)`}}},
+  running:{group:'Sayı',label:'Birikimli toplam',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],
+    build(p,w){const c=wsOf(w,p.x);const run=[];let s=0;for(let i=0;i<w.N;i++){const v=cellVal(c,i);if(typeof v==='number')s+=v;run.push(s)}
+      return {header:`${p.x} birikimli`,value:i=>run[i],formula:r=>{const L=colLetter(idxOf(w,c));return `SUM(${prefixFor(colSheet(w,c))}$${L}$2:$${L}${r})`}}}}
+};
+function simple(group,label,suffix,fv,ff,opt){
+  return {group,label,fields:[{k:'x',t:'col',label:'Sütun'}],build:(p,w)=>oneCol(p,w,fv,r=>ff(r),suffix,opt)};
+}
+function withN(group,label,nl,def,suffix,fv,ff,isNum){
+  return {group,label,fields:[{k:'x',t:'col',label:'Sütun'},{k:'n',t:'int',label:nl,def:String(def)}],
+    build(p,w){const n=Math.max(0,parseInt(p.n,10)||0);const c=wsOf(w,p.x);
+      return {header:isNum?`${p.x} ${suffix}`:`${p.x} ${suffix} ${n}`,value:i=>{const v=cellVal(c,i);return isErr(v)?v:fv(v,n)},formula:r=>ff(rowRef(w,c,r),n)}}};
+}
+function summaryDef(fn,label,rowLabel){
+  return {group:'Toplam satırı',label,summary:{fn,rowLabel},fields:[{k:'x',t:'col',label:'Sütun'}]};
+}
+function condFields(needsTarget){
+  const f=[{k:'g',t:'group',label:'Hangi listede hesaplansın'}];
+  if(needsTarget) f.push({k:'s',t:'gcol',g:'g',label:'Hesaplanacak sayı sütunu',numeric:true});
+  for(let n=1;n<=3;n++){
+    const on=n===1?null:p=>p['more'+n];
+    if(n>1) f.push({k:'more'+n,t:'check',label:`${n}. koşulu ekle`,show:n===3?p=>p.more2:null});
+    f.push({k:'c'+n,t:'gcol',g:'g',label:`${n}. koşulun sütunu`,show:on});
+    f.push({k:'m'+n,t:'select',label:`${n}. ölçüt`,show:on,options:[['col','Bu tablodaki sütundan, her satıra ayrı'],['val','Yazacağım değer']]});
+    f.push({k:'a'+n,t:'col',label:'Bu tablodaki sütun',show:p=>(n===1||p['more'+n])&&(p['m'+n]||'col')==='col'});
+    f.push({k:'v'+n,t:'text',label:'Değer',ph:'Ege, >100, <>0, Ege*',show:p=>(n===1||p['more'+n])&&p['m'+n]==='val'});
+  }
+  return f;
+}
+function condBuild(fn,p,w){
+  const o=getWS(p.g),crit=[];
+  for(let n=1;n<=3;n++){
+    if(n>1&&!p['more'+n]) continue;
+    if(n===3&&!p.more2) continue;
+    const cc=wsOf(o,p['c'+n]);
+    if((p['m'+n]||'col')==='col') crit.push({cc,src:wsOf(w,p['a'+n])});
+    else{const l=critLit(p['v'+n]);crit.push({cc,lit:l,m:critMatcher(typeof l.val==='number'?l.val:String(p['v'+n]))})}
+  }
+  const tgt=p.s?wsOf(o,p.s):null;
+  const L=c=>wholeRef(o,c);
+  const cache=new Map();
+  const base=fn==='COUNTIFS'?'Kayıt sayısı':(fn==='SUMIFS'?'Toplam ':'Ortalama ')+p.s;
+  return {header:base,
+    value:i=>{
+      const vals=crit.map(c=>c.src?cellVal(c.src,i):null);
+      if(vals.some(isErr)) return vals.find(isErr);
+      const k=vals.map(v=>typeof v+':'+v).join('\u0001');
+      if(cache.has(k)) return cache.get(k);
+      const ms=crit.map((c,j)=>c.m||critMatcher(vals[j]));
+      let s=0,n=0;
+      for(let r=0;r<o.N;r++){
+        if(!crit.every((c,j)=>ms[j](cellVal(c.cc,r)))) continue;
+        if(fn==='COUNTIFS'){n++;continue}
+        const x=cellVal(tgt,r);
+        if(typeof x==='number'){s+=x;n++}
+      }
+      const res=fn==='COUNTIFS'?n:fn==='SUMIFS'?s:n===0?ERR.DIV:s/n;
+      cache.set(k,res);
+      return res;
+    },
+    formula:r=>{
+      const parts=crit.map(c=>`${L(c.cc)},${c.src?rowRef(w,c.src,r):c.lit.text}`);
+      return `${fn}(${tgt?L(tgt)+',':''}${parts.join(',')})`;
+    }};
+}
+
+/* ---------- Hesaplama ve yeniden hesaplama ---------- */
+function compute(spec,w){
+  const b=FX[spec.id].build(spec.p,w);
+  if(spec.fallback!==undefined){
+    const fb=spec.fallback===''?{text:'""',val:''}:lit(spec.fallback),v0=b.value,f0=b.formula;
+    b.value=i=>{const v=v0(i);return isErr(v)?fb.val:v};
+    if(!b.valueOnly) b.formula=r=>`IFERROR(${f0(r)},${fb.text})`;
+  }
+  return b;
+}
+function recomputeAll(){
+  /* Listeler değişince bağlı formüller de güncellenir */
+  for(let pass=0;pass<2;pass++) groupsOn().forEach(g=>{
+    const w=getWS(g);
+    w.cols.forEach(c=>{
+      if(!c.spec) return;
+      const b=compute(c.spec,w);
+      c.build=b;
+      c.values=Array.from({length:w.N},(_,i)=>b.value(i));
+      c.calcNum=c.values.some(v=>typeof v==='number');
+    });
+  });
+}
+function uniqueCol(w,want){
+  const names=new Set(w.cols.map(c=>fold(c.name)));
+  let nm=want,i=1;
+  while(names.has(fold(nm))){i++;nm=`${want} ${i}`}
+  return nm;
+}
+function addCalc(w,spec,opt){
+  opt=opt||{};
+  const b=compute(spec,w);
+  const col={name:uniqueCol(w,opt.name||b.header),type:'calc',spec,build:b,numFmt:b.numFmt||'',out:opt.out||undefined,values:Array.from({length:w.N},(_,k)=>b.value(k))};
+  col.calcNum=col.values.some(v=>typeof v==='number');
+  w.cols.push(col);
+  (w.log=w.log||[]).push({type:'calc',col});
+  w.dirty=true;
+  return col;
+}
+function specDeps(spec){
+  const def=FX[spec.id],deps=new Set();
+  (def.fields||[]).forEach(f=>{if(['col','colopt','calc'].includes(f.t)&&spec.p[f.k]) deps.add(spec.p[f.k])});
+  return deps;
+}
+function moveCalc(w,c,dir){
+  const calc=w.cols.filter(x=>x.spec);
+  const i=calc.indexOf(c),j=i+dir;
+  if(j<0||j>=calc.length) return null;
+  const other=calc[j];
+  const first=dir<0?other:c,second=dir<0?c:other;
+  /* Bağımlı formül, kullandığı sütunun önüne geçemez */
+  if(specDeps(second.spec).has(first.name)) return `${second.name} sütunu ${first.name} sonucunu kullandığı için önüne alınamaz.`;
+  const a=w.cols.indexOf(c),bb=w.cols.indexOf(other);
+  w.cols[a]=other;w.cols[bb]=c;
+  const la=w.log.findIndex(e=>e.col===c),lb=w.log.findIndex(e=>e.col===other);
+  if(la>=0&&lb>=0){const t=w.log[la];w.log[la]=w.log[lb];w.log[lb]=t}
+  recomputeAll();
+  return null;
+}
+const countErrs=c=>c.values.reduce((a,v)=>a+(isErr(v)?1:0),0);
+
+/* ---------- Formül metnini Türkçe göster ---------- */
+const TR_FN={SQRT:'KAREKÖK',POWER:'KUVVET',CEILING:'TAVANAYUVARLA',FLOOR:'TABANAYUVARLA',FIND:'BUL',CHOOSE:'ELEMAN',WORKDAY:'İŞGÜNÜ',DATE:'TARİH',TODAY:'BUGÜN',PMT:'DEVRESEL_ÖDEME',MODE:'ENÇOK_OLAN',VAR:'VAR',QUARTILE:'DÖRTTEBİRLİK',SUM:'TOPLA',AVERAGE:'ORTALAMA',MAX:'MAK',MIN:'MİN',XLOOKUP:'ÇAPRAZARA',COUNTIF:'EĞERSAY',EXACT:'ÖZDEŞ',CLEAN:'TEMİZ',SUBSTITUTE:'YERİNEKOY',REPT:'YİNELE',ROUNDUP:'YUKARIYUVARLA',ROUNDDOWN:'AŞAĞIYUVARLA',WEEKNUM:'HAFTASAY',WEEKDAY:'HAFTANINGÜNÜ',EOMONTH:'SERİAY',EDATE:'SERİTARİH',NETWORKDAYS:'TAMİŞGÜNÜ',ABS:'MUTLAK',INT:'TAMSAYI',MOD:'MOD',MEDIAN:'ORTANCA',STDEV:'STDSAPMA',SUBTOTAL:'ALTTOPLAM',VLOOKUP:'DÜŞEYARA',INDEX:'İNDİS',MATCH:'KAÇINCI',IFERROR:'EĞERHATA',SUMIFS:'ÇOKETOPLA',COUNTIFS:'ÇOKEĞERSAY',AVERAGEIFS:'ÇOKEĞERORTALAMA',IF:'EĞER',AND:'VE',OR:'YADA',ISNUMBER:'ESAYIYSA',SEARCH:'MBUL',TRIM:'KIRP',UPPER:'BÜYÜKHARF',LOWER:'KÜÇÜKHARF',PROPER:'YAZIM.DÜZENİ',LEFT:'SOLDAN',RIGHT:'SAĞDAN',MID:'PARÇAAL',LEN:'UZUNLUK',VALUE:'SAYIYAÇEVİR',YEAR:'YIL',MONTH:'AY',DAY:'GÜN',TODAY:'BUGÜN',DATEDIF:'ETARİHLİ',ROUND:'YUVARLA',SUM:'TOPLA',AVERAGE:'ORTALAMA',COUNT:'BAĞ_DEĞ_SAY',COUNTA:'BAĞ_DEĞ_DOLU_SAY',MAX:'MAK',MIN:'MİN',RANK:'RANK',DATE:'TARİH'};
+function formulaTr(f){
+  f=f.replace(/_xlfn\./g,'');
+  /* İngilizce arayüzde formül İngilizce Excel'deki gibi gösterilir (işlev adları ve virgül) */
+  if(LANG==='en') return '='+f;
+  return '='+f.split(/("(?:[^"]|"")*")/).map((p,i)=>i%2?p:p.replace(/\b[A-Z]+\b(?=\()/g,m=>TR_FN[m]||m).replace(/,/g,';').replace(/\bFALSE\b/g,'YANLIŞ').replace(/(\d)\.(\d)/g,'$1,$2')).join('');
+}
+
+/* ---------- Formüller sekmesi ---------- */
+/* Tek satırda yazılabilen basit formüller listede gösterilmez. Eski senaryolar çalışsın diye tanımları durur. */
+const FX_HIDDEN=new Set('sum average count counta max min trim concat upper lower proper left right mid len value year month day today datedif round share change rank running countself exact clean substitute quarter week weekday eomonth edate networkdays abs int roundup rounddown mod pctadd median stdev subtotal arith rowcalc sqrt power ceiling floorm find firstword isblank isnum betweenv yearmonth workday datebuild age fxrate vatout vatadd pmt modev varv q1 q3 sentence addfix dateCheck yearQuarter monthStart prevDiff normalize groupCount margin contains bucket pctOfMax'.split(' '));
+let FXS={id:'lookup',p:{},note:null,out:'right',outName:'',name:'',also:new Set(),edit:null};
+const fxEl=()=>$('fxPanel');
+function ensureDefaults(w){
+  const def=FX[FXS.id];
+  (def.fields||[]).forEach(f=>{
+    if(f.show&&!f.show(FXS.p)) return;
+    const cur=FXS.p[f.k];
+    if(f.t==='col'){
+      if(!wsOf(w,cur)) FXS.p[f.k]=defaultCol(w,def,f);
+    }else if(f.t==='group'){
+      if(!groupsOn().includes(cur)) FXS.p[f.k]=groupsOn().find(g=>g!==w.g&&f.k==='g'&&FXS.id==='lookup')||w.g;
+    }else if(f.t==='gcol'){
+      const o=getWS(FXS.p[f.g]);
+      if(!wsOf(o,cur)){
+        let c=null;
+        if(f.like){const me=fold(FXS.p[f.like]||'');c=o.cols.find(x=>fold(x.name)===me)}
+        if(!c&&f.numeric) c=o.cols.find(x=>x.type==='number');
+        if(!c&&f.k==='ret'){const lk=FXS.p.lk;c=o.cols.find(x=>x.name!==lk&&!x.source)}
+        FXS.p[f.k]=(c||o.cols[0]).name;
+      }
+    }else if(f.t==='calc'){
+      const list=w.cols.filter(c=>c.spec);
+      if(!list.some(c=>c.name===cur)&&list[0]) FXS.p[f.k]=list[0].name;
+    }else if(f.t==='op'){
+      if(!cur) FXS.p[f.k]='>';
+    }else if(f.t==='select'){
+      if(cur===undefined) FXS.p[f.k]=f.options[0][0];
+    }else if(cur===undefined&&f.def!==undefined) FXS.p[f.k]=f.def;
+  });
+}
+function defaultCol(w,def,f){
+  const g=def.group;
+  if(g==='Tarih'){const d=w.cols.filter(c=>c.type==='date');if(f.k==='y'&&d[1])return d[1].name;if(d[0])return d[0].name}
+  if(g==='Sayı'||g==='Toplam satırı'||g==='Finans'){const d=w.cols.filter(c=>c.type==='number');if(f.k==='y'&&d[1])return d[1].name;if(d[0])return d[0].name}
+  if(g==='Metin'){const d=w.cols.filter(c=>c.type==='category'||c.type==='text');if(f.k==='y'&&d[1])return d[1].name;if(d[0])return d[0].name}
+  const d=w.cols.filter(c=>!c.source);
+  return ((f.k==='y'||f.k==='x2')&&d[1]?d[1]:d[0]).name;
+}
+const OPS=[['=','Eşittir'],['<>','Eşit değil'],['>','Büyüktür'],['>=','Büyük veya eşit'],['<','Küçüktür'],['<=','Küçük veya eşit'],['contains','İçerir'],['blank','Boş'],['filled','Dolu']];
+function fieldNode(f,w){
+  const p=FXS.p;
+  const set=v=>{p[f.k]=v;FXS.note=null;renderFx()};
+  const sel=(opts,val)=>{const s=el('select',{onchange:e=>set(e.target.value)},opts.map(([v,t])=>el('option',{value:v,text:t})));s.value=val;return s};
+  let ctl;
+  if(f.t==='col') ctl=sel(w.cols.map(c=>[c.name,c.name]),p[f.k]);
+  else if(f.t==='colopt') ctl=sel([['','Yok'],...w.cols.map(c=>[c.name,c.name])],p[f.k]||'');
+  else if(f.t==='calc'){
+    const list=w.cols.filter(c=>c.spec);
+    ctl=list.length?sel(list.map(c=>[c.name,c.name]),p[f.k]):el('span',{class:'finding',text:'Henüz eklediğin formül yok.'});
+  }
+  else if(f.t==='group') ctl=sel(groupsOn().map(g=>[g,g===w.g?`Bu tablo (${getWS(g).label})`:getWS(g).label]),p[f.k]);
+  else if(f.t==='gcol') ctl=sel(getWS(p[f.g]).cols.map(c=>[c.name,c.name]),p[f.k]);
+  else if(f.t==='op') ctl=sel(OPS,p[f.k]);
+  else if(f.t==='select') ctl=sel(f.options,p[f.k]);
+  else if(f.t==='check'){
+    const i=el('input',{type:'checkbox',onchange:e=>set(e.target.checked)});i.checked=!!p[f.k];
+    return el('label',{class:'toggle'},i,el('span',{text:f.label}));
+  }else{
+    ctl=el('input',{type:f.t==='int'?'number':'text',placeholder:f.ph||'',min:f.t==='int'?'0':null,onchange:e=>set(e.target.value)});
+    ctl.value=p[f.k]===undefined?'':p[f.k];
+  }
+  return el('label',{class:'fxf'},el('span',{text:f.label}),ctl);
+}
+function fxShowCell(v,c){
+  if(isErr(v)) return v.err;
+  if(v===null||v===undefined) return '';
+  if(c&&c.type==='date'&&typeof v==='number') return fmtDate(v);
+  if(typeof v==='number'){
+    const f=c&&(c.numFmt||(c.build&&c.build.numFmt));
+    if(f==='0.0%') return '%'+nf2.format(v*100);
+    if(f==='dd.mm.yyyy') return fmtDate((v-25569)*864e5);
+    return nf2.format(v);
+  }
+  return String(v);
+}
+function renderFx(){
+  const box=fxEl();box.textContent='';
+  const w=getWS(MODEL.active);
+  box.append(el('div',{class:'fxhead'},
+    el('div',null,el('h2',{text:'Formüller'}),el('p',{class:'finding',text:`Çalışılan tablo: ${w.label}. ${fmtInt(w.N)} satır, temizlenmiş veri üzerinde. Soldan tablo değiştirebilirsin.`})),
+    el('div',{class:'fxtools'},
+      fxDownloadControls(w))));
+  const fxShown=([k])=>location.hash==='#tumformuller'||!FX_HIDDEN.has(k)||k===FXS.id;
+  const groups=[...new Set(Object.entries(FX).filter(fxShown).map(([,f])=>f.group))];
+  const sel=el('select',{'aria-label':'Formül',onchange:e=>{FXS.id=e.target.value;FXS.p={};FXS.note=null;renderFx()}},
+    groups.map(g=>{const og=document.createElement('optgroup');og.label=g;Object.entries(FX).filter(e=>e[1].group===g&&fxShown(e)).forEach(([k,f])=>og.append(el('option',{value:k,text:f.label})));return og}));
+  sel.value=FXS.id;
+  ensureDefaults(w);
+  const def=FX[FXS.id];
+  const form=el('div',{class:'fxform'},el('label',{class:'fxf wide'},el('span',{text:'Formül'}),sel));
+  if(def.help) form.append(el('p',{class:'finding',style:'grid-column:1/-1',text:def.help}));
+  def.fields.forEach(f=>{if(!f.show||f.show(FXS.p)) form.append(fieldNode(f,w))});
+  const isCol=!def.wrapOnly&&!def.summary;
+  if(isCol) form.append(...outputFields(w));
+  if(isCol&&!FXS.edit&&def.fields.filter(f=>f.t==='col').length===1&&def.fields.every(f=>['col','int'].includes(f.t))){
+    const cand=w.cols.filter(c=>c.name!==FXS.p.x&&!c.source);
+    form.append(el('details',{class:'fxalso',style:'grid-column:1/-1',open:FXS.also.size>0},
+      el('summary',{text:FXS.also.size?`Şu sütunlara da uygula (${FXS.also.size})`:'Aynı formülü başka sütunlara da uygula'}),
+      el('div',{class:'fxchecks'},cand.map(c=>{
+        const i=el('input',{type:'checkbox',onchange:e=>{e.target.checked?FXS.also.add(c.name):FXS.also.delete(c.name);renderFx()}});i.checked=FXS.also.has(c.name);
+        return el('label',{class:'toggle'},i,el('span',{text:c.name}));
+      }))));
+  }
+  const prev=el('div',{class:'fxprev'});
+  let addBtn;
+  if(def.wrapOnly){
+    const c=wsOf(w,FXS.p.x);
+    addBtn=el('button',{class:'btn main',type:'button',text:'Hataları gizle',disabled:!c,onclick:()=>{c.spec.fallback=FXS.p.fb||'';recomputeAll();w.dirty=true;FXS.note={text:`${c.name} sütunundaki hatalar gizlendi.`};renderFx()}});
+    if(c) prev.append(el('p',{class:'finding',text:`Şu an ${countErrs(c)} satırda hata var.`}));
+  }else if(def.summary){
+    const c=wsOf(w,FXS.p.x);
+    addBtn=el('button',{class:'btn main',type:'button',text:'Toplam satırına ekle',onclick:()=>{const z={col:c.name,fn:def.summary.fn,label:def.summary.rowLabel};w.summary.push(z);(w.log=w.log||[]).push({type:'sum',sum:z});w.dirty=true;FXS.note={text:`${def.summary.rowLabel} satırı eklendi. İndirilen Excel'de tablonun altında yer alır.`};renderFx()}});
+    const r=summaryValue(w,c,def.summary.fn);
+    prev.append(el('div',{class:'fxresult'},el('span',{class:'kl',text:`${def.summary.rowLabel}, ${c.name}`}),el('b',{text:fxShowCell(r,c.type==='date'?null:c)})));
+    prev.append(el('code',{class:'fxcode',text:formulaTr(sumFormula(def.summary.fn,`${colLetter(idxOf(w,c))}2:${colLetter(idxOf(w,c))}${w.N+1}`))}));
+  }else{
+    let b=null,err=null;
+    try{b=compute({id:FXS.id,p:FXS.p},w)}catch(e){err=e;console.error(e)}
+    if(b){
+      if(FXS.edit){
+        addBtn=el('button',{class:'btn main',type:'button',text:'Değişikliği kaydet',onclick:()=>{
+          const c=wsOf(w,FXS.edit);
+          if(c){
+            c.spec={id:FXS.id,p:{...FXS.p},fallback:c.spec.fallback};
+            c.out=FXS.out==='sheet'?safeSheet(FXS.outName||defaultOut(w)):undefined;
+            if(FXS.name&&FXS.name!==c.name) renameCol(w,c,uniqueCol(w,FXS.name));
+            recomputeAll();
+            FXS.note={text:`${c.name} güncellendi.`};
+          }
+          FXS.edit=null;FXS.name='';renderFx();
+        }});
+      }else addBtn=el('button',{class:'btn main',type:'button',text:FXS.also.size?`${FXS.also.size+1} sütun olarak ekle`:'Sütun olarak ekle',onclick:()=>{
+        const outName=FXS.out==='sheet'?safeSheet(FXS.outName||defaultOut(w)):undefined;
+        const col=addCalc(w,{id:FXS.id,p:{...FXS.p}},{name:FXS.name,out:outName});
+        const many=[...FXS.also];
+        many.forEach(x=>addCalc(w,{id:FXS.id,p:{...FXS.p,x}},{out:outName}));
+        FXS.also=new Set();FXS.name='';
+        const n=countErrs(col);
+        FXS.note={text:(many.length?`${many.length+1} sütun eklendi.`:`${col.name} sütunu eklendi.`)+(n?` ${fmtInt(n)} satırda hata var.`:''),col:col.name};
+        if(b.lookupInfo){
+          const items=diagnose(wsOf(w,b.lookupInfo.key),wsOf(getWS(b.lookupInfo.g),b.lookupInfo.list));
+          const rows=items.reduce((a,x)=>a+x.cnt,0);
+          if(rows){
+            MATCH.key=b.lookupInfo.key;MATCH.g=b.lookupInfo.g;MATCH.list=b.lookupInfo.list;MATCH.items=null;
+            FXS.note={text:`${col.name} sütunu eklendi. ${fmtInt(rows)} satır listede eşleşmedi.`,action:true,col:col.name};
+          }
+        }
+        renderFx();
+      }});
+      prev.append(fxPreview(w,def,b));
+      CURS=FXS.out==='sheet'?safeSheet(FXS.outName||defaultOut(w)):sheetNameOf(w.g);
+      prev.append(el('div',{class:'fxlabel',text:'Excel\'de böyle görünür'}),el('code',{class:'fxcode',text:b.valueOnly?'Formül yok, değer olarak yazılır':formulaTr(b.formula(2))}));
+    }else prev.append(el('p',{class:'finding',text:`Önizleme yapılamadı: ${err&&err.message}`}));
+  }
+  const actions=el('div',{class:'fxactions'},addBtn);
+  if(FXS.note){
+    actions.append(el('span',{class:'fxnote',text:FXS.note.text}));
+    if(FXS.note.action) actions.append(el('button',{class:'btn line',type:'button',text:'Nedenini gör ve düzelt',onclick:()=>{MATCH.run=true;setMode('match')}}));
+  }
+  box.append(el('div',{class:'fxgrid'},el('div',null,form,actions),prev));
+  box.append(addedList(w));
+}
+const defaultOut=w=>safeSheet(`${sheetNameOf(w.g).slice(0,24)} hesap`);
+function outputFields(w){
+  const nameI=el('input',{type:'text',placeholder:'Boş bırakırsan otomatik',onchange:e=>{FXS.name=e.target.value;renderFx()}});nameI.value=FXS.name||'';
+  const o=el('select',{'aria-label':'Nereye yazılsın',onchange:e=>{FXS.out=e.target.value;renderFx()}},[['right','Tablonun sağına, yeni sütun'],['sheet','Ayrı sayfaya']].map(([v,t])=>el('option',{value:v,text:t})));o.value=FXS.out;
+  const out=[el('label',{class:'fxf'},el('span',{text:'Sütun adı'}),nameI),el('label',{class:'fxf'},el('span',{text:'Nereye yazılsın'}),o)];
+  if(FXS.out==='sheet'){
+    const n=el('input',{type:'text',onchange:e=>{FXS.outName=e.target.value;renderFx()}});n.value=FXS.outName||defaultOut(w);
+    out.push(el('label',{class:'fxf'},el('span',{text:'Sayfa adı'}),n));
+  }
+  return out;
+}
+function renameCol(w,c,nm){
+  const old=c.name;
+  c.name=nm;
+  groupsOn().forEach(g=>getWS(g).cols.forEach(x=>{
+    if(!x.spec) return;
+    const def=FX[x.spec.id];
+    def.fields.forEach(f=>{
+      const same=(['col','colopt','calc'].includes(f.t)&&g===w.g)||(f.t==='gcol'&&x.spec.p[f.g]===w.g);
+      if(same&&x.spec.p[f.k]===old) x.spec.p[f.k]=nm;
+    });
+  }));
+  w.summary.forEach(z=>{if(z.col===old)z.col=nm});
+}
+function fxPreview(w,def,b){
+  const ids=(def.fields||[]).filter(f=>(f.t==='col'||f.t==='colopt')&&(!f.show||f.show(FXS.p))).map(f=>FXS.p[f.k]).filter(Boolean);
+  const cols=[...new Set(ids)].slice(0,3).map(n=>wsOf(w,n)).filter(Boolean);
+  const tb=el('table',{class:'t'},
+    el('thead',null,el('tr',null,cols.map(c=>el('th',{text:c.name})),el('th',{class:'new',text:b.header}))),
+    el('tbody',null,Array.from({length:Math.min(8,w.N)},(_,i)=>{
+      const v=b.value(i);
+      return el('tr',null,cols.map(c=>el('td',{text:fxShowCell(c.values[i],c)})),el('td',{class:'new'+(isErr(v)?' bad':''),text:fxShowCell(v,{numFmt:b.numFmt})}));
+    })));
+  return el('div',{class:'tw'},tb);
+}
+function sumFormula(fn,rng){
+  if(fn==='SUBTOTAL') return `SUBTOTAL(109,${rng})`;
+  if(fn==='QUARTILE1') return `QUARTILE(${rng},1)`;
+  if(fn==='QUARTILE3') return `QUARTILE(${rng},3)`;
+  return `${fn}(${rng})`;
+}
+function summaryValue(w,c,fn){
+  const nums=[];let filled=0;
+  for(let i=0;i<w.N;i++){const v=cellVal(c,i);if(v!==null&&v!=='')filled++;if(typeof v==='number')nums.push(v)}
+  if(fn==='COUNTA') return filled;
+  if(fn==='COUNT') return nums.length;
+  if(fn==='SUM'||fn==='SUBTOTAL') return nums.reduce((a,b)=>a+b,0);
+  if(fn==='MODE'){const m=new Map();let best=null,bn=1;nums.forEach(x=>{const k=(m.get(x)||0)+1;m.set(x,k);if(k>bn){bn=k;best=x}});return best===null?ERR.NA:best}
+  if(fn==='VAR'){if(nums.length<2)return ERR.DIV;const m=nums.reduce((a,b)=>a+b,0)/nums.length;return nums.reduce((a,b)=>a+(b-m)*(b-m),0)/(nums.length-1)}
+  if(fn==='QUARTILE1'||fn==='QUARTILE3'){if(!nums.length)return ERR.NUM;return quartileInc(nums,fn==='QUARTILE1'?1:3)}
+  if(fn==='MEDIAN'){if(!nums.length)return ERR.NUM;const s=nums.slice().sort((a,b)=>a-b),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2}
+  if(fn==='STDEV'){if(nums.length<2)return ERR.DIV;const m=nums.reduce((a,b)=>a+b,0)/nums.length;return Math.sqrt(nums.reduce((a,b)=>a+(b-m)*(b-m),0)/(nums.length-1))}
+  if(!nums.length) return fn==='AVERAGE'?ERR.DIV:0;
+  if(fn==='AVERAGE') return nums.reduce((a,b)=>a+b,0)/nums.length;
+  return fn==='MAX'?Math.max(...nums):Math.min(...nums);
+}
+function addedList(w){
+  const calc=w.cols.filter(c=>c.spec);
+  if(!calc.length&&!w.summary.length) return el('div');
+  const list=el('div',{class:'fxadded'},el('div',{class:'fxhead'},el('h3',{text:'Sırayla eklediklerin'}),el('button',{class:'btn line',type:'button',text:'Senaryo olarak kaydet',onclick:()=>{SC.prompt=true;setMode('scen')}})));
+  calc.forEach((c,i)=>{
+    list.append(el('div',{class:'fxrow'},
+      el('div',{class:'fxord',text:String(i+1)}),
+      el('div',null,el('b',{text:c.name}),el('span',{class:'finding',text:c.out?`  ${c.out} sayfasında`:'  tablonun sağında'}),el('code',{class:'fxcode',text:c.build.valueOnly?'Formül yok, değer olarak yazılır':formulaTr(formulaIn(w,c,2))})),
+      el('span',{class:'finding',text:countErrs(c)?`${fmtInt(countErrs(c))} hata`:''}),
+      el('div',{class:'fxbtns'},
+        el('button',{class:'btn',type:'button',text:'Yukarı','aria-label':`${c.name} yukarı`,disabled:i===0,onclick:()=>{const m=moveCalc(w,c,-1);FXS.note=m?{text:m}:null;renderFx()}}),
+        el('button',{class:'btn',type:'button',text:'Aşağı','aria-label':`${c.name} aşağı`,disabled:i===calc.length-1,onclick:()=>{const m=moveCalc(w,c,1);FXS.note=m?{text:m}:null;renderFx()}}),
+        el('button',{class:'btn',type:'button',text:'Düzenle',onclick:()=>{FXS.id=c.spec.id;FXS.p={...c.spec.p};FXS.edit=c.name;FXS.name=c.name;FXS.out=c.out?'sheet':'right';FXS.outName=c.out||'';FXS.note=null;renderFx();window.scrollTo(0,0)}}),
+        el('button',{class:'btn',type:'button',text:'Kaldır',onclick:()=>{
+          if(w.cols.some(o=>o.spec&&o!==c&&specDeps(o.spec).has(c.name))&&!confirm('Başka formüller bu sütunu kullanıyor. Yine de kaldırılsın mı?')) return;
+          w.cols.splice(w.cols.indexOf(c),1);w.log=(w.log||[]).filter(e=>e.col!==c);w.dirty=w.cols.some(x=>x.spec)||w.summary.length>0||w.edited;renderFx();
+        }}))));
+  });
+  w.summary.forEach((s,i)=>{
+    const c=wsOf(w,s.col);
+    list.append(el('div',{class:'fxrow'},
+      el('div'),el('div',null,el('b',{text:`${s.label}: ${s.col}`}),el('span',{class:'finding',text:' '+(c?fxShowCell(summaryValue(w,c,s.fn),c):'')})),el('span'),
+      el('div',{class:'fxbtns'},el('button',{class:'btn',type:'button',text:'Kaldır',onclick:()=>{const z=w.summary.splice(i,1)[0];w.log=(w.log||[]).filter(e=>e.sum!==z);renderFx()}}))));
+  });
+  return list;
+}
+let VALUES_ONLY=false;
+function fxDownloadControls(w){
+  const i=el('input',{type:'checkbox',onchange:e=>{VALUES_ONLY=e.target.checked}});i.checked=VALUES_ONLY;
+  return [el('label',{class:'toggle'},i,el('span',{text:'Formülleri değere çevir'})),
+    el('button',{class:'btn main',type:'button',text:"Excel'e aktar",onclick:()=>downloadXlsx()})];
+}
+
+/* ---------- Excel dosyası yazma ---------- */
+function cellFor(v,col){
+  if(isErr(v)) return {t:'e',v:v.code,w:v.err};
+  if(v===null||v===undefined) return null;
+  if(col.type==='date'&&typeof v==='number') return {t:'n',v:v/864e5+25569,z:'dd.mm.yyyy'};
+  if(typeof v==='number'){
+    const c={t:'n',v};
+    const f=col.numFmt||(col.build&&col.build.numFmt);
+    if(f) c.z=f; else if(col.unit==='%') c.z='#,##0.##"%"'; else if(col.unit) c.z=`#,##0.00 "${col.unit}"`;
+    return c;
+  }
+  return {t:'s',v:String(v)};
+}
+function buildWorkbook(){
+  const wb=XLSX.utils.book_new();
+  const put=(ws,r,c,cell)=>{ws[XLSX.utils.encode_cell({r,c})]=cell};
+  const widths=cols=>cols.map(c=>{
+    let m=c.name.length;
+    for(let i=0;i<Math.min(c.values.length,200);i++){const v=fxShowCell(c.values[i],c);if(v.length>m)m=v.length}
+    return {wch:Math.min(40,m+2)};
+  });
+  groupsOn().forEach(g=>{
+    const w=getWS(g);
+    const main=w.cols.filter(c=>!c.out);
+    const outs=[...new Set(w.cols.filter(c=>c.out).map(c=>c.out))];
+    const label=w.cols.find(c=>!c.out&&!c.source&&(c.type==='category'||c.type==='text'||c.type==='id'))||main[0];
+    const writeCol=(ws,c,x)=>{
+      put(ws,0,x,{t:'s',v:c.name});
+      for(let i=0;i<w.N;i++){
+        const cell=cellFor(c.values[i],c);
+        if(c.spec&&!VALUES_ONLY&&!c.build.valueOnly){
+          const out=cell||{t:'s',v:''};
+          out.f=formulaIn(w,c,i+2);
+          put(ws,i+1,x,out);
+        }else if(cell) put(ws,i+1,x,cell);
+      }
+    };
+    const finish=(ws,name,cols,extraWidth)=>{
+      /* Toplam satırları ilgili sütunun bulunduğu sayfaya yazılır */
+      let r=w.N+1;
+      const here=w.summary.filter(z=>{const c=wsOf(w,z.col);return c&&colSheet(w,c)===name});
+      [...new Set(here.map(z=>z.label))].forEach(lbl=>{
+        put(ws,r,0,{t:'s',v:lbl});
+        here.filter(z=>z.label===lbl).forEach(z=>{
+          const c=wsOf(w,z.col),x=idxOf(w,c),L=colLetter(x),val=summaryValue(w,c,z.fn);
+          const cell=cellFor(val,z.fn==='COUNT'||z.fn==='COUNTA'?{}:c)||{t:'n',v:0};
+          if(!VALUES_ONLY) cell.f=sumFormula(z.fn,`${L}2:${L}${w.N+1}`);
+          put(ws,r,x,cell);
+        });
+        r++;
+      });
+      const nC=cols.length+(extraWidth?1:0);
+      ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(r-1,w.N),c:Math.max(nC-1,0)}});
+      ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:w.N,c:Math.max(nC-1,0)}})};
+      XLSX.utils.book_append_sheet(wb,ws,name);
+    };
+    const ws={};
+    CURS=sheetNameOf(g);
+    main.forEach((c,x)=>writeCol(ws,c,x));
+    ws['!cols']=widths(main);
+    finish(ws,sheetNameOf(g),main,false);
+    outs.forEach(name=>{
+      const sh={},cols=w.cols.filter(c=>c.out===name);
+      CURS=name;
+      /* A sütunu: satırları tanımak için ana tablodan etiket */
+      put(sh,0,0,{t:'s',v:label.name});
+      for(let i=0;i<w.N;i++){
+        const cell=cellFor(label.values[i],label);
+        const out=cell||{t:'s',v:''};
+        if(!VALUES_ONLY) out.f=rowRef(w,label,i+2);
+        put(sh,i+1,0,out);
+      }
+      cols.forEach((c,k)=>writeCol(sh,c,k+1));
+      sh['!cols']=[{wch:Math.min(28,label.name.length+10)},...widths(cols)];
+      finish(sh,name,cols,true);
+    });
+  });
+  return wb;
+}
+function downloadXlsx(){
+  const wb=buildWorkbook();
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});
+  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const url=URL.createObjectURL(blob);
+  const a=el('a',{download:'Otopano-formullu.xlsx',href:url});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+/* ---------- Eşleşme teşhisi ---------- */
+const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null};
+const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
+const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
+const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
+const digitsIn=s=>s.replace(/\D/g,'');
+function editDistance(a,b,limit){
+  if(Math.abs(a.length-b.length)>limit) return limit+1;
+  const d=[];for(let i=0;i<=a.length;i++){d[i]=[i]}
+  for(let j=0;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++){
+    let best=limit+1;
+    for(let j=1;j<=b.length;j++){
+      const cost=a[i-1]===b[j-1]?0:1;
+      let v=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+cost);
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,d[i-2][j-2]+1);
+      d[i][j]=v;if(v<best)best=v;
+    }
+    if(best>limit) return limit+1;
+  }
+  return d[a.length][b.length];
+}
+function trScore(s){
+  let n=0;for(const ch of 'çğıöşüÇĞİÖŞÜ') if(s.includes(ch)) n+=2;
+  if(s!==s.toLocaleUpperCase('tr')&&s!==s.toLocaleLowerCase('tr')) n+=1;
+  return n;
+}
+function spaceProblem(s){
+  if(cleanInvisible(s)===s) return '';
+  if(s[0]===' '&&s.endsWith(' ')) return 'başında ve sonunda boşluk var';
+  if(s.endsWith(' ')) return 'sonunda boşluk var';
+  if(s[0]===' ') return 'başında boşluk var';
+  if(s.includes('  ')) return 'içinde fazladan boşluk var';
+  return 'görünmez karakter var';
+}
+const plainOf=(c,i)=>{const v=cellVal(c,i);if(v===null||v===''||isErr(v))return null;return v};
+function diagnose(keyCol,listCol){
+  const list=[],exact=new Set(),clean=new Map(),other=new Map(),byFold=new Map(),byAl=new Map();
+  for(let i=0;i<listCol.values.length;i++){
+    const v=plainOf(listCol,i);if(v===null) continue;
+    const isN=typeof v==='number',s=isN?excelStr(v):String(v),tag=(isN?'n:':'s:')+lowerTr(s);
+    if(exact.has(tag)) continue;
+    exact.add(tag);
+    const o={raw:s,isN,val:v,fold:foldKey(s)};
+    list.push(o);
+    if(!isN&&!clean.has(lowerTr(cleanInvisible(s)))) clean.set(lowerTr(cleanInvisible(s)),o);
+    other.set((isN?'n:':'s:')+cleanInvisible(s),other.get((isN?'n:':'s:')+cleanInvisible(s))||o);
+    if(!byFold.has(o.fold)) byFold.set(o.fold,o);
+    const al=alnumOnly(o.fold);if(al&&!byAl.has(al)) byAl.set(al,o);
+  }
+  const seen=new Map(),items=[];
+  for(let i=0;i<keyCol.values.length;i++){
+    const v=plainOf(keyCol,i);if(v===null) continue;
+    const isN=typeof v==='number',s=isN?excelStr(v):String(v);
+    if(exact.has((isN?'n:':'s:')+lowerTr(s))) continue;
+    const id=(isN?'n:':'s:')+s;
+    if(seen.has(id)){seen.get(id).cnt++;continue}
+    const it={id:items.length,keyRaw:s,keyVal:v,keyIsNum:isN,listRaw:'',listVal:null,cnt:1,reason:'Listede yok',detail:'Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer alanına yaz.',safe:false,fixKey:true};
+    classifyMis(it,s,isN,list,clean,other,byFold,byAl);
+    it.apply=it.safe;
+    it.side=it.fixKey?'key':'list';
+    it.newVal=it.fixKey?it.listVal:it.keyVal;
+    it.newText=it.reason==='Listede yok'?'':excelStr(it.newVal);
+    seen.set(id,it);items.push(it);
+  }
+  return items;
+}
+function classifyMis(it,s,isN,list,clean,other,byFold,byAl){
+  const hit=o=>{it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN};
+  let o=other.get((isN?'s:':'n:')+cleanInvisible(s));
+  if(o){hit(o);it.reason='Sayı metin olarak kayıtlı';it.fixKey=!isN;it.safe=true;it.detail=it.fixKey?'Bu tablodaki değer metin, listedeki sayı.':'Listedeki değer metin, bu tablodaki sayı.';if(!isN) it.listVal=o.val;else it.toNumList=true;return}
+  if(isN) return;
+  o=clean.get(lowerTr(cleanInvisible(s)));
+  if(o){
+    hit(o);it.reason='Boşluk veya görünmez karakter';it.safe=true;
+    const sp=spaceProblem(s);
+    if(sp){it.fixKey=true;it.detail=`Bu tablodaki değerin ${sp}.`}
+    else{it.fixKey=false;it.detail=`Listedeki değerin ${spaceProblem(o.raw)}.`}
+    return;
+  }
+  const f=foldKey(s);
+  o=byFold.get(f);
+  if(o){
+    hit(o);it.safe=true;
+    it.reason=lowerTr(cleanInvisible(s))===lowerTr(cleanInvisible(o.raw))?'Büyük/küçük harf farkı':'Türkçe karakter farkı';
+    if(trScore(s)>trScore(o.raw)){it.fixKey=false;it.detail=`Listedeki yazım eksik görünüyor: ${o.raw}`}
+    else{it.fixKey=true;it.detail=`Bu tablodaki yazım eksik görünüyor: ${s}`}
+    return;
+  }
+  const fa=alnumOnly(f);
+  if(fa&&byAl.has(fa)){
+    hit(byAl.get(fa));it.reason='Noktalama farkı';it.safe=true;it.fixKey=true;it.detail='Harfler aynı, nokta veya işaretler farklı.';
+    return;
+  }
+  if(fa.length>=4){
+    const limit=fa.length>=8?2:1;
+    let best=limit+1,bo=null,ties=0;
+    for(const x of list){
+      if(x.isN) continue;
+      const al=alnumOnly(x.fold);
+      const d=editDistance(fa,al,limit);
+      if(d<=limit&&digitsIn(fa)===digitsIn(al)){
+        if(d<best){best=d;bo=x;ties=1}else if(d===best)ties++;
+      }
+    }
+    if(bo){hit(bo);it.reason='Olası yazım hatası';it.fixKey=true;it.safe=false;it.detail=ties>1?'Birden fazla benzer değer var. Önerileni kontrol et.':`${best} harf farklı. Önerileni kontrol et.`}
+  }
+}
+function replaceIn(col,oldVal,newVal,log){
+  let n=0;
+  const oldIsDate=col.type==='date';
+  for(let i=0;i<col.values.length;i++){
+    const cv=cellVal(col,i);
+    if(cv===oldVal||(typeof cv===typeof oldVal&&excelStr(cv)===excelStr(oldVal))){
+      log.push([col,i,col.values[i]]);
+      col.values[i]=oldIsDate&&typeof newVal==='number'?(newVal-25569)*864e5:newVal;
+      n++;
+    }
+  }
+  return n;
+}
+function applyMatch(onlySafe){
+  const w=getWS(MODEL.active),o=getWS(MATCH.g),kc=wsOf(w,MATCH.key),lc=wsOf(o,MATCH.list);
+  const log=[];let total=0;
+  MATCH.items.forEach(it=>{
+    if(!(onlySafe?it.safe:it.apply)) return;
+    const txt=it.newText;
+    if(txt===''||txt===undefined) return;
+    if(it.side==='list'){
+      const nv=it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
+      total+=replaceIn(lc,it.listVal,nv,log);
+    }else{
+      const nv=(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
+      total+=replaceIn(kc,it.keyVal,nv,log);
+    }
+  });
+  if(log.length){
+    const fixed=MATCH.items.filter(it=>(onlySafe?it.safe:it.apply)&&it.newText);
+    const entry=onlySafe?{type:'autofix',key:MATCH.key,g:MATCH.g,list:MATCH.list}:{type:'fix',key:MATCH.key,g:MATCH.g,list:MATCH.list,pairs:fixed.map(it=>({side:it.side,from:it.side==='list'?it.listVal:it.keyVal,to:it.newText,reason:it.reason}))};
+    (w.log=w.log||[]).push(entry);
+    MATCH.undoEntry=entry;
+    MATCH.undo=log;
+    w.dirty=true;o.dirty=true;w.edited=true;o.edited=true;
+    recomputeAll();
+  }
+  const left=diagnose(kc,lc).reduce((a,x)=>a+x.cnt,0);
+  MATCH.msg=`${fmtInt(total)} hücre düzeltildi. `+(left?`${fmtInt(left)} satır hâlâ eşleşmiyor.`:'Tüm satırlar eşleşti.');
+  MATCH.items=diagnose(kc,lc);
+  renderMatch();
+}
+function undoMatch(){
+  if(!MATCH.undo) return;
+  for(let i=MATCH.undo.length-1;i>=0;i--){const [c,r,v]=MATCH.undo[i];c.values[r]=v}
+  MATCH.undo=null;recomputeAll();
+  const w=getWS(MODEL.active);
+  if(MATCH.undoEntry){w.log=(w.log||[]).filter(e=>e!==MATCH.undoEntry);MATCH.undoEntry=null}
+  MATCH.items=diagnose(wsOf(w,MATCH.key),wsOf(getWS(MATCH.g),MATCH.list));
+  MATCH.msg='Son düzeltme geri alındı.';
+  renderMatch();
+}
+function renderMatch(){
+  const box=$('matchPanel');box.textContent='';
+  const w=getWS(MODEL.active);
+  if(!wsOf(w,MATCH.key)) MATCH.key=(w.cols.find(c=>c.type==='category'&&!c.source)||w.cols[0]).name;
+  if(!groupsOn().includes(MATCH.g)) MATCH.g=groupsOn().find(g=>g!==w.g)||w.g;
+  const o=getWS(MATCH.g);
+  if(!wsOf(o,MATCH.list)){
+    const me=fold(MATCH.key);
+    MATCH.list=(o.cols.find(c=>fold(c.name)===me)||o.cols[0]).name;
+  }
+  const reset=()=>{MATCH.items=null;MATCH.msg=null;renderMatch()};
+  const pick=(label,opts,val,fn)=>{const s=el('select',{onchange:e=>{fn(e.target.value);reset()}},opts.map(([v,t])=>el('option',{value:v,text:t})));s.value=val;return el('label',{class:'fxf'},el('span',{text:label}),s)};
+  box.append(el('div',{class:'fxhead'},el('div',null,el('h2',{text:'Eşleşme kontrolü'}),el('p',{class:'finding',text:'İki sütun neden eşleşmiyor? Boşluk, Türkçe karakter, büyük/küçük harf, metin olarak kayıtlı sayı, noktalama ve olası yazım hatalarını bulur.'}))));
+  box.append(el('div',{class:'fxform'},
+    pick(`Kontrol edilecek sütun (${w.label})`,w.cols.map(c=>[c.name,c.name]),MATCH.key,v=>{MATCH.key=v}),
+    pick('Karşılaştırılacak liste',groupsOn().map(g=>[g,g===w.g?`Bu tablo (${getWS(g).label})`:getWS(g).label]),MATCH.g,v=>{MATCH.g=v;MATCH.list=null}),
+    pick('Listedeki sütun',o.cols.map(c=>[c.name,c.name]),MATCH.list,v=>{MATCH.list=v}),
+    el('div',{class:'fxf',style:'align-self:end'},el('button',{class:'btn main',type:'button',text:'Kontrol et',onclick:()=>{MATCH.items=diagnose(wsOf(w,MATCH.key),wsOf(o,MATCH.list));MATCH.msg=null;renderMatch()}}))));
+  if(MATCH.run){MATCH.items=diagnose(wsOf(w,MATCH.key),wsOf(o,MATCH.list));MATCH.run=false}
+  if(MATCH.msg) box.append(el('p',{class:'fxnote',text:MATCH.msg}));
+  if(MATCH.undo) box.append(el('button',{class:'btn line',type:'button',text:'Son düzeltmeyi geri al',onclick:undoMatch}));
+  if(!MATCH.items) return;
+  const items=MATCH.items;
+  if(!items.length){box.append(el('p',{class:'fxnote',text:'Tüm değerler listede bulundu.'}));return}
+  const rows=items.reduce((a,x)=>a+x.cnt,0);
+  const sum={};items.forEach(x=>{sum[x.reason]=(sum[x.reason]||0)+x.cnt});
+  box.append(el('div',{class:'mxsum'},el('b',{text:`${fmtInt(rows)} satır eşleşmedi`}),Object.entries(sum).map(([k,v])=>el('span',{text:`${k}: ${fmtInt(v)}`}))));
+  const safeN=items.filter(x=>x.safe).reduce((a,x)=>a+x.cnt,0);
+  const actions=el('div',{class:'fxactions'});
+  if(safeN) actions.append(el('button',{class:'btn main',type:'button',text:`Kesin olan ${fmtInt(safeN)} satırı düzelt`,onclick:()=>applyMatch(true)}));
+  actions.append(el('button',{class:'btn line',type:'button',text:'İşaretlileri uygula',onclick:()=>applyMatch(false)}));
+  box.append(actions);
+  const tb=el('table',{class:'t mx'},
+    el('thead',null,el('tr',null,['Düzelt','Bu tablodaki değer','Listedeki değer','Satır','Neden','Değişecek taraf','Yeni değer'].map(h=>el('th',{text:h})))),
+    el('tbody',null,items.map(it=>{
+      const c=el('input',{type:'checkbox','aria-label':`${it.keyRaw} düzeltilsin`,onchange:e=>{it.apply=e.target.checked}});c.checked=it.apply;
+      const side=el('select',{'aria-label':'Değişecek taraf',onchange:e=>{it.side=e.target.value;it.newText=excelStr(it.side==='key'?it.listVal:it.keyVal);renderMatch()}},[['key','Bu tablo'],['list','Liste']].map(([v,t])=>el('option',{value:v,text:t})));side.value=it.side;
+      const nv=el('input',{type:'text','aria-label':'Yeni değer',onchange:e=>{it.newText=e.target.value;if(e.target.value)it.apply=true;renderMatch()}});nv.value=it.newText||'';
+      return el('tr',null,el('td',null,c),el('td',{text:showSpaces(it.keyRaw)}),el('td',{text:showSpaces(it.listRaw)}),el('td',{class:'n',text:fmtInt(it.cnt)}),
+        el('td',null,el('div',{text:it.reason}),el('div',{class:'caption',text:it.detail})),el('td',null,side),el('td',null,nv));
+    })));
+  box.append(el('div',{class:'tw',style:'max-height:none'},tb));
+}
+const showSpaces=s=>String(s).replace(/ /g,(m,i,a)=>(i===0||i===a.length-1)?'␠':m).replace(/ /g,'␠');
+
+/* ---------- Sekmeler ---------- */
+/* Excel araçları: Formüller, Eşleşme kontrolü, Araçlar, Senaryolar tek sekmenin altında */
+const XL_MODES=['fx','match','tools','scen'];let XL_LAST='fx';
+function setMode(m){
+  if(m==='xl') m=XL_LAST;
+  const prev=MODE;
+  MODE=m;
+  const inXl=XL_MODES.includes(m);if(inXl) XL_LAST=m;
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m||(inXl&&b.dataset.m==='xl'))));
+  document.querySelectorAll('#submodes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));
+  $('submodes').hidden=!inXl;
+  $('kpis').hidden=$('sheet').hidden=$('askBar').hidden=m!=='pano';
+  $('filters').style.visibility=(m==='pano'||m==='ozet')?'':'hidden';
+  $('panoTools').style.display=m==='pano'?'':'none';
+  $('ddExport').hidden=m!=='pano';
+  ['addChart','resetLayout','exportCsv','exportPano','printBtn'].forEach(id=>{const e=$(id);if(m!=='pano')e.dataset.keep=e.hidden?'1':'';if(m!=='pano')e.hidden=true;else if(id!=='resetLayout')e.hidden=false});
+  $('fxPanel').hidden=m!=='fx';
+  $('matchPanel').hidden=m!=='match';
+  $('scenPanel').hidden=m!=='scen';
+  $('toolPanel').hidden=m!=='tools';
+  $('perfPanel').hidden=m!=='perf';
+  $('repPanel').hidden=m!=='rep';
+  $('ozetPanel').hidden=m!=='ozet';
+  closeDrill();
+  ['ixBar','bmBar','slicers'].forEach(id=>{const e=$(id);if(e&&m!=='pano')e.hidden=true});
+  if(m==='fx') renderFx();
+  if(m==='match') renderMatch();
+  if(m==='scen') renderScen();
+  if(m==='tools') renderTools();
+  if(m==='perf') renderPerf();
+  if(m==='rep') renderReports();
+  if(m==='ozet') renderOzet();
+  if(m==='pano'&&prev!=='pano') activate();
+}
+
+/* ---------- Senaryolar: yapılan işlemleri kaydet, başka dosyada yeniden çalıştır ---------- */
+const SC={prompt:false,plan:null,map:{},clear:false,msg:null,importErr:null};
+const SC_KEY='otopano.senaryolar';
+function scList(){try{const v=JSON.parse(store(SC_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function scSave(list){store(SC_KEY,JSON.stringify(list))}
+function groupRef(w,g,names){return g===w.g?{self:true}:{label:getWS(g).label,cols:names.filter(Boolean)}}
+function serializeSteps(w){
+  const steps=[];
+  (w.log||[]).forEach(e=>{
+    if(e.type==='calc'){
+      const c=e.col,def=FX[c.spec.id],p={...c.spec.p};
+      const gf=def.fields.filter(f=>f.t==='group');
+      gf.forEach(f=>{
+        const names=def.fields.filter(x=>x.t==='gcol'&&x.g===f.k&&(!x.show||x.show(p))).map(x=>p[x.k]);
+        p[f.k]=groupRef(w,p[f.k],names);
+      });
+      steps.push({type:'calc',id:c.spec.id,p,name:c.name,out:c.out?(c.out===defaultOut(w)?'@':c.out):null,fallback:c.spec.fallback});
+    }else if(e.type==='sum'){
+      steps.push({type:'sum',col:e.sum.col,fn:e.sum.fn,label:e.sum.label});
+    }else if(e.type==='autofix'||e.type==='fix'){
+      steps.push({type:e.type,key:e.key,g:groupRef(w,e.g,[e.list]),list:e.list,pairs:e.pairs});
+    }
+  });
+  return steps;
+}
+function stepTitle(st){
+  if(st.type==='calc') return `${(FX[st.id]||{label:st.id}).label.split(':')[0]} → ${st.name}`;
+  if(st.type==='sum') return `${st.label}: ${st.col}`;
+  if(st.type==='autofix') return `Eşleşme: kesin farkları düzelt (${st.key})`;
+  return `Eşleşme: onaylı ${st.pairs.length} düzeltme (${st.key})`;
+}
+/* Ad, büyük/küçük harf ve Türkçe karakter farkını yok sayarak sütun bulur */
+const findCol=(w,name,map)=>{
+  const target=map&&map[fold(name)]?map[fold(name)]:name;
+  return w.cols.find(c=>c.name===target)||w.cols.find(c=>fold(c.name)===fold(target))||null;
+};
+function resolveGroup(ref,w){
+  if(!ref||ref.self) return w.g;
+  const gs=groupsOn().filter(g=>g!==w.g);
+  const hasAll=g=>(ref.cols||[]).every(n=>findCol(getWS(g),n,SC.map));
+  return gs.find(g=>fold(getWS(g).label)===fold(ref.label||'')&&hasAll(g))||gs.find(hasAll)||null;
+}
+function planScenario(sc,w){
+  const virtual=new Map();
+  w.cols.forEach(c=>virtual.set(fold(c.name),c.name));
+  const has=(wsX,name)=>{
+    if(wsX===w&&virtual.has(fold(SC.map[fold(name)]||name))) return true;
+    return !!findCol(wsX,name,SC.map);
+  };
+  return sc.steps.map(st=>{
+    const miss=[];let listLabel=null;
+    if(st.type==='calc'){
+      const def=FX[st.id];
+      if(!def||!Array.isArray(def.fields)) return {st,ok:false,why:'Bu programda olmayan bir formül.',miss};
+      const gids={};
+      def.fields.filter(f=>f.t==='group').forEach(f=>{
+        gids[f.k]=resolveGroup(st.p[f.k],w);
+        if(!gids[f.k]) listLabel=(st.p[f.k]&&st.p[f.k].label)||'liste';
+      });
+      if(listLabel) return {st,ok:false,why:`${listLabel} listesi açık değil. Dosya ekle ile onu da yükle.`,miss};
+      def.fields.forEach(f=>{
+        if(f.show&&!f.show(st.p)) return;
+        const v=st.p[f.k];
+        if(['col','calc'].includes(f.t)||(f.t==='colopt'&&v)){
+          if(v&&!has(w,v)) miss.push({name:v,ws:w});
+        }else if(f.t==='gcol'&&v){
+          const o=getWS(gids[f.g]);
+          if(!has(o,v)) miss.push({name:v,ws:o});
+        }
+      });
+      if(!miss.length) virtual.set(fold(st.name),st.name);
+      return {st,ok:!miss.length,why:miss.length?'Sütun bulunamadı.':'',miss,gids};
+    }
+    if(st.type==='sum'){
+      if(!has(w,st.col)) miss.push({name:st.col,ws:w});
+      return {st,ok:!miss.length,why:miss.length?'Sütun bulunamadı.':'',miss};
+    }
+    const g=resolveGroup(st.g,w);
+    if(!g) return {st,ok:false,why:'Karşılaştırılacak liste açık değil.',miss};
+    if(!has(w,st.key)) miss.push({name:st.key,ws:w});
+    if(!has(getWS(g),st.list)) miss.push({name:st.list,ws:getWS(g)});
+    return {st,ok:!miss.length,why:miss.length?'Sütun bulunamadı.':'',miss,g};
+  });
+}
+function runScenario(sc,w){
+  if(SC.clear){
+    w.cols=w.cols.filter(c=>!c.spec);w.summary=[];w.log=[];
+  }
+  const plan=planScenario(sc,w);
+  const renamed={};
+  const nameOf=(wsX,n)=>{
+    if(wsX===w&&renamed[fold(n)]) return renamed[fold(n)];
+    const c=findCol(wsX,n,SC.map);return c?c.name:n;
+  };
+  let done=0,skipped=0,warn=0;
+  plan.forEach(pl=>{
+    if(!pl.ok){skipped++;return}
+    const st=pl.st;
+    if(st.type==='calc'){
+      const def=FX[st.id],p={...st.p};
+      def.fields.forEach(f=>{
+        if(f.t==='group') p[f.k]=pl.gids[f.k];
+      });
+      def.fields.forEach(f=>{
+        if(!p[f.k]) return;
+        if(['col','colopt','calc'].includes(f.t)) p[f.k]=nameOf(w,p[f.k]);
+        else if(f.t==='gcol') p[f.k]=nameOf(getWS(p[f.g]),p[f.k]);
+      });
+      const out=st.out==='@'?defaultOut(w):st.out;
+      const col=addCalc(w,{id:st.id,p,fallback:st.fallback},{name:st.name,out:out?safeSheet(out):undefined});
+      if(col.name!==st.name) renamed[fold(st.name)]=col.name;
+      warn+=countErrs(col);
+    }else if(st.type==='sum'){
+      const z={col:nameOf(w,st.col),fn:st.fn,label:st.label};
+      w.summary.push(z);(w.log=w.log||[]).push({type:'sum',sum:z});w.dirty=true;
+    }else{
+      const o=getWS(pl.g),kc=findCol(w,st.key,SC.map),lc=findCol(o,st.list,SC.map);
+      if(st.type==='autofix'){
+        const items=diagnose(kc,lc),lg=[];
+        items.filter(i=>i.safe).forEach(it=>{
+          if(it.side==='list') replaceIn(lc,it.listVal,it.keyVal,lg);
+          else replaceIn(kc,it.keyVal,it.listVal,lg);
+        });
+      }else{
+        const lg=[];
+        st.pairs.forEach(pr=>{
+          const col=pr.side==='list'?lc:kc;
+          const isN=typeof pr.from==='number';
+          replaceIn(col,pr.from,isN&&numberLiteral(pr.to)?numberLiteral(pr.to).val:pr.to,lg);
+        });
+      }
+      w.log=w.log||[];w.log.push({type:st.type,key:kc.name,g:pl.g,list:lc.name,pairs:st.pairs});
+      w.dirty=true;w.edited=true;o.dirty=true;o.edited=true;
+      recomputeAll();
+    }
+    done++;
+  });
+  recomputeAll();
+  SC.msg=`${done} adım çalıştı`+(skipped?`, ${skipped} adım atlandı`:'')+(warn?`. Formüllerde toplam ${fmtInt(warn)} hata var, Eşleşme kontrolüne bak.`:'.');
+  SC.plan=null;SC.clear=false;
+}
+function downloadJson(sc){
+  const blob=new Blob([JSON.stringify(sc,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=el('a',{download:safeName(sc.name)+'.otopano.json',href:url});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function validScenario(o){
+  return o&&typeof o.name==='string'&&Array.isArray(o.steps)&&o.steps.every(s=>s&&['calc','sum','autofix','fix'].includes(s.type)&&(s.type!=='calc'||(typeof s.id==='string'&&s.p&&typeof s.p==='object'&&typeof s.name==='string'))&&(s.type!=='fix'||Array.isArray(s.pairs)));
+}
+async function importScenario(file){
+  try{
+    if(file.size>1024*1024) throw new Error(tt('1 MB sınırını aşıyor','exceeds the 1 MB limit'));
+    const o=JSON.parse(await file.text());
+    if(!validScenario(o)) throw new Error('biçim uygun değil');
+    const list=scList().filter(x=>x.name!==o.name);list.unshift(o);scSave(list);
+    SC.msg=`${o.name} senaryosu eklendi.`;
+  }catch(e){SC.msg=`${file.name} okunamadı: ${e.message}`}
+  renderScen();
+}
+function renderScen(){
+  const box=$('scenPanel');box.textContent='';
+  const w=getWS(MODEL.active);
+  const steps=serializeSteps(w);
+  const imp=el('input',{type:'file',accept:'.json',hidden:true,onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)importScenario(f)}});
+  box.append(el('div',{class:'fxhead'},
+    el('div',null,el('h2',{text:'Senaryolar'}),el('p',{class:'finding',text:'Yaptığın formül, toplam ve eşleşme işlemlerini kaydet. Gelecek ay yeni dosyayı açıp tek düğmeyle aynı adımları çalıştır. Sütunlar adlarıyla bulunur, sıraları değişse de olur.'})),
+    el('div',{class:'fxtools'},imp,el('button',{class:'btn line',type:'button',text:'Dosyadan senaryo al',onclick:()=>imp.click()}))));
+  if(SC.msg) box.append(el('p',{class:'fxnote',text:SC.msg}));
+  /* Kaydet */
+  const save=el('div',{class:'scsave'});
+  save.append(el('h3',{text:`Şu anki işlemler: ${w.label}`}));
+  if(!steps.length) save.append(el('p',{class:'finding',text:'Henüz kaydedilecek işlem yok. Formüller sekmesinden adım ekle.'}));
+  else{
+    save.append(el('ol',{class:'scsteps'},steps.map(st=>el('li',{text:stepTitle(st)}))));
+    const nm=el('input',{type:'text','aria-label':'Senaryo adı',placeholder:'Örnek: Aylık satış raporu'});
+    const doSave=()=>{
+      const name=nm.value.trim();
+      if(!name){SC.msg='Senaryoya bir ad ver.';renderScen();return}
+      const list=scList().filter(x=>x.name!==name);
+      list.unshift({name,saved:new Date().toISOString().slice(0,10),source:w.label,steps});
+      scSave(list);SC.msg=`${name} kaydedildi.`;SC.prompt=false;renderScen();
+    };
+    save.append(el('div',{class:'fxactions'},nm,el('button',{class:'btn main',type:'button',text:'Senaryoyu kaydet',onclick:doSave})));
+    if(SC.prompt) setTimeout(()=>nm.focus(),0);
+  }
+  box.append(save);
+  /* Kayıtlı senaryolar */
+  const list=scList();
+  const wrap=el('div',{class:'scsave'},el('h3',{text:'Kayıtlı senaryolar'}));
+  if(!list.length) wrap.append(el('p',{class:'finding',text:'Kayıtlı senaryo yok.'}));
+  list.forEach(sc=>{
+    wrap.append(el('div',{class:'scrow'},
+      el('div',null,el('b',{text:sc.name}),el('span',{class:'finding',text:`  ${sc.steps.length} adım${sc.saved?', '+sc.saved:''}${sc.source?', kaynak: '+sc.source:''}`})),
+      el('div',{class:'fxbtns'},
+        el('button',{class:'btn main',type:'button',text:'Bu tabloda çalıştır',onclick:()=>{SC.plan=sc;SC.map={};SC.msg=null;renderScen()}}),
+        el('button',{class:'btn',type:'button',text:'Dosyaya indir',onclick:()=>downloadJson(sc)}),
+        el('button',{class:'btn',type:'button',text:'Sil',onclick:()=>{if(!confirm(`${sc.name} silinsin mi?`))return;scSave(scList().filter(x=>x.name!==sc.name));renderScen()}}))));
+  });
+  box.append(wrap);
+  /* Çalıştırma planı */
+  if(SC.plan){
+    const sc=SC.plan,plan=planScenario(sc,w);
+    const pb=el('div',{class:'scsave scplan'},el('h3',{text:`${sc.name}: ${w.label} üzerinde çalışacak`}));
+    pb.append(el('table',{class:'t'},el('thead',null,el('tr',null,['Adım','Durum'].map(h=>el('th',{text:h})))),
+      el('tbody',null,plan.map(pl=>el('tr',null,el('td',{text:stepTitle(pl.st)}),el('td',{class:pl.ok?'':'bad',text:pl.ok?'Hazır':pl.why}))))));
+    const missing=new Map();
+    plan.forEach(pl=>pl.miss.forEach(m=>{if(!missing.has(fold(m.name)))missing.set(fold(m.name),m)}));
+    if(missing.size){
+      pb.append(el('p',{class:'finding',text:'Bu sütunlar yeni dosyada başka bir adla olabilir. Karşılığını seç:'}));
+      const grid=el('div',{class:'fxform'});
+      missing.forEach((m,k)=>{
+        const s=el('select',{onchange:e=>{if(e.target.value)SC.map[k]=e.target.value;else delete SC.map[k];renderScen()}},[['','Seç'],...m.ws.cols.map(c=>[c.name,c.name])].map(([v,t])=>el('option',{value:v,text:t})));
+        s.value=SC.map[k]||'';
+        grid.append(el('label',{class:'fxf'},el('span',{text:m.name}),s));
+      });
+      pb.append(grid);
+    }
+    const hasCalc=w.cols.some(c=>c.spec)||w.summary.length;
+    const actions=el('div',{class:'fxactions'});
+    if(hasCalc){
+      const c=el('input',{type:'checkbox',onchange:e=>{SC.clear=e.target.checked}});c.checked=SC.clear;
+      actions.append(el('label',{class:'toggle'},c,el('span',{text:'Önce mevcut formülleri kaldır'})));
+    }
+    const okN=plan.filter(p=>p.ok).length;
+    actions.append(el('button',{class:'btn main',type:'button',text:okN===plan.length?'Çalıştır':`${okN} adımı çalıştır, gerisini atla`,disabled:okN===0,onclick:()=>{runScenario(sc,w);renderScen()}}),
+      el('button',{class:'btn',type:'button',text:'Vazgeç',onclick:()=>{SC.plan=null;renderScen()}}));
+    pb.append(actions);
+    box.append(pb);
+  }
+  /* Sonuç */
+  const calc=w.cols.filter(c=>c.spec);
+  if(calc.length&&!SC.plan) box.append(el('div',{class:'fxactions'},el('button',{class:'btn main',type:'button',text:"Excel'e aktar",onclick:()=>downloadXlsx()}),el('button',{class:'btn line',type:'button',text:'Formülleri gör',onclick:()=>setMode('fx')})));
+}

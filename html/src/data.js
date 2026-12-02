@@ -1,0 +1,679 @@
+'use strict';
+/* ---------- Metin yardımcıları ---------- */
+const fold = s => String(s).normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g')
+  .replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/̇/g,'').replace(/\s+/g,' ').trim();
+const tokens = s => fold(s).split(/[^a-z0-9%]+/).filter(Boolean);
+const MISSING = new Set(['','-','--','---','—','–','n/a','na','nan','null','none','nil','#n/a','#yok','#ref!','#value!','#deger!','#bos!','#sayi/0!','#div/0!','?','.','error','#error','unknown','undefined','missing']);
+const isMissing = v => v === null || v === undefined || (typeof v === 'string' && MISSING.has(fold(v)));
+const TR_MONTHS = ['ocak','subat','mart','nisan','mayis','haziran','temmuz','agustos','eylul','ekim','kasim','aralik'];
+const EN_MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const TR_DAYS = ['pazartesi','sali','carsamba','persembe','cuma','cumartesi','pazar'];
+const EN_DAYS = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const MONTH_LOOKUP = new Map();
+TR_MONTHS.forEach((m,i)=>{MONTH_LOOKUP.set(m,i);MONTH_LOOKUP.set(m.slice(0,3),i)});
+EN_MONTHS.forEach((m,i)=>{MONTH_LOOKUP.set(m,i);MONTH_LOOKUP.set(m.slice(0,3),i)});
+
+/* ---------- Dosya okuma ---------- */
+function decodeText(buf){
+  const u = new Uint8Array(buf);
+  if(u[0]===0xFF&&u[1]===0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if(u[0]===0xFE&&u[1]===0xFF) return new TextDecoder('utf-16be').decode(buf);
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(buf); }
+  catch(e){ return new TextDecoder('windows-1254').decode(buf); }
+}
+function detectDelimiter(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.trim()).slice(0,30);
+  let best=',',bestScore=-1;
+  for(const d of [';',',','\t','|']){
+    const counts = lines.map(l=>{let n=0,q=false;for(const c of l){if(c==='"')q=!q;else if(c===d&&!q)n++}return n});
+    const sorted=[...counts].sort((a,b)=>a-b), mode=sorted[sorted.length>>1];
+    if(!mode) continue;
+    const same=counts.filter(c=>c===mode).length/counts.length;
+    const score=same*Math.min(mode,20)+same*2;
+    if(score>bestScore){bestScore=score;best=d}
+  }
+  return best;
+}
+function parseDelimited(text){
+  text=text.replace(/^﻿/,'');
+  let forced=null;
+  const m=text.match(/^sep=(.)\r?\n/i);
+  if(m){forced=m[1];text=text.slice(m[0].length)}
+  const d=forced||detectDelimiter(text);
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++} else q=false }
+      else cell+=c;
+    }else if(c==='"'&&cell==='') q=true;
+    else if(c===d){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){
+      if(c==='\r'&&text[i+1]==='\n') i++;
+      row.push(cell);cell='';rows.push(row);row=[];
+    }else cell+=c;
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row)}
+  return {rows,delimiter:d};
+}
+function sheetRows(ws){
+  if(!ws||!ws['!ref']) return [];
+  const r=XLSX.utils.decode_range(ws['!ref']),out=[];
+  const pad=n=>String(n).padStart(2,'0');
+  for(let R=r.s.r;R<=r.e.r;R++){
+    const row=[];
+    for(let C=r.s.c;C<=r.e.c;C++){
+      const c=ws[XLSX.utils.encode_cell({r:R,c:C})];
+      let v=null;
+      if(c&&c.t!=='e'&&c.t!=='z'){
+        v=c.v;
+        if(c.t==='n'&&c.z&&XLSX.SSF.is_date(c.z)){
+          const p=XLSX.SSF.parse_date_code(c.v);
+          if(p) v=`${p.y}-${pad(p.m)}-${pad(p.d)}`;
+        }else if(c.t==='d'&&c.v instanceof Date){
+          v=`${c.v.getFullYear()}-${pad(c.v.getMonth()+1)}-${pad(c.v.getDate())}`;
+        }else if(c.t==='b') v=c.v?'Evet':'Hayır';
+      }
+      row.push(v);
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+/* Boş satır/sütunları at, başlık satırını bul */
+function shapeTable(rows){
+  rows=rows.filter(r=>r.some(v=>!isBlank(v)));
+  if(!rows.length) return null;
+  const width=Math.max(...rows.slice(0,200).map(r=>r.length));
+  const filled=r=>r.filter(v=>!isBlank(v)).length;
+  const isTextCell=v=>typeof v==='string'&&!/^[\s\d.,%₺$€£()-]+$/.test(v)&&!parseDateLoose(v);
+  let widest=0;
+  rows.slice(0,50).forEach(r=>{widest=Math.max(widest,filled(r))});
+  let h=-1;
+  for(let i=0;i<Math.min(rows.length,15);i++){
+    const r=rows[i];
+    if(filled(r)>=Math.max(1,widest*.6)&&r.filter(isTextCell).length>=filled(r)*.7){h=i;break}
+  }
+  const notes=[];
+  let header;
+  if(h<0){ header=Array.from({length:width},(_,i)=>`Sütun ${i+1}`); notes.push({k:'Başlık satırı bulunamadı.',t:'Sütunlar numaralandırıldı.'}); h=-1; }
+  else{
+    header=rows[h].slice();
+    if(h>0) notes.push({k:`Üstteki ${h} satır atlandı.`,t:'Başlık satırı olarak '+(h+1)+'. dolu satır seçildi.'});
+  }
+  const body=rows.slice(h+1);
+  const w=Math.max(width,header.length);
+  const keep=[];
+  for(let c=0;c<w;c++){
+    const hasHead=!isBlank(header[c]);
+    if(hasHead||body.some(r=>!isBlank(r[c]))) keep.push(c);
+  }
+  const seen=new Map();
+  const names=keep.map(c=>{
+    let n=isBlank(header[c])?`Sütun ${c+1}`:String(header[c]).replace(/\s+/g,' ').trim();
+    const k=fold(n);
+    if(seen.has(k)){seen.set(k,seen.get(k)+1);n=`${n} (${seen.get(k)})`}else seen.set(k,1);
+    return n;
+  });
+  const data=body.map(r=>keep.map(c=>{const v=r[c];return typeof v==='string'?v.replace(/\s+/g,' ').trim():(v===undefined?null:v)}));
+  return {names,data,notes};
+}
+const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
+
+/* ---------- Tarih ---------- */
+const utc=(y,m,d)=>{const t=Date.UTC(y,m,d);const D=new Date(t);return D.getUTCFullYear()===y&&D.getUTCMonth()===m&&D.getUTCDate()===d?t:null};
+function parseDateLoose(s,order){
+  if(typeof s!=='string') return null;
+  s=s.trim();let m;
+  if((m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ].*)?$/))) return utc(+m[1],+m[2]-1,+m[3]);
+  if((m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?:[T ].*)?$/))){
+    let y=+m[3];if(y<100)y+=y<70?2000:1900;
+    return order==='mdy'?utc(y,+m[1]-1,+m[2]):utc(y,+m[2]-1,+m[1]);
+  }
+  if((m=s.match(/^(\d{4})-(\d{1,2})$/))) return utc(+m[1],+m[2]-1,1);
+  if((m=s.match(/^(\d{1,2})\.?\s+([\p{L}]+)\.?,?\s+(\d{4})$/u))){const mo=MONTH_LOOKUP.get(fold(m[2]));return mo===undefined?null:utc(+m[3],mo,+m[1])}
+  if((m=s.match(/^([\p{L}]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/u))){const mo=MONTH_LOOKUP.get(fold(m[1]));return mo===undefined?null:utc(+m[3],mo,+m[2])}
+  if((m=s.match(/^([\p{L}]+)\.?[\s-]+(\d{4})$/u))){const mo=MONTH_LOOKUP.get(fold(m[1]));return mo===undefined?null:utc(+m[2],mo,1)}
+  return null;
+}
+function dateOrder(vals){
+  let dmy=0,mdy=0;
+  for(const s of vals){
+    if(typeof s!=='string') continue;
+    const m=s.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
+    if(!m) continue;
+    if(+m[1]>12) dmy++; else if(+m[2]>12) mdy++;
+  }
+  return {order:mdy>dmy?'mdy':'dmy',ambiguous:dmy===0&&mdy===0&&vals.some(s=>typeof s==='string'&&/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}/.test(s.trim()))};
+}
+
+/* ---------- Sayı ---------- */
+const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'');
+const looksNumeric=s=>{let t=stripNum(s);if(/^\(.*\)$/.test(t))t=t.slice(1,-1);return /^[+-]?(\d[\d.,]*\d|\d)(e[+-]?\d+)?$/i.test(t)||/^[+-]?[.,]\d+$/.test(t)||/^\d[\d.,]*\d?-$/.test(t)};
+function decimalVote(s){
+  const t=stripNum(s).replace(/[()+-]/g,'');
+  const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
+  if(c&&d) return t.lastIndexOf(',')>t.lastIndexOf('.')?',':'.';
+  if(c>1) return '.'; if(d>1) return ',';
+  if(c===1) return /^[1-9]\d{0,2},\d{3}$/.test(t)?'?,':',';
+  if(d===1) return /^[1-9]\d{0,2}\.\d{3}$/.test(t)?'?.':'.';
+  return null;
+}
+function parseNum(v,dec){
+  if(typeof v==='number') return Number.isFinite(v)?v:null;
+  let t=String(v).trim(),neg=false;
+  t=stripNum(t);
+  if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1)}
+  if(/-$/.test(t)){neg=true;t=t.slice(0,-1)}
+  /* Değerin kendisi ayracı belli ediyorsa sütun genelindeki tahmini geçersiz kılar */
+  const nComma=(t.match(/,/g)||[]).length,nDot=(t.match(/\./g)||[]).length;
+  if(nComma&&nDot) dec=t.lastIndexOf(',')>t.lastIndexOf('.')?',':'.';
+  else if(nComma>1) dec='.';
+  else if(nDot>1) dec=',';
+  if(dec===','){t=t.replace(/\./g,'').replace(',','.')}else{t=t.replace(/,/g,'')}
+  if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return null;
+  const n=parseFloat(t);
+  return Number.isFinite(n)?(neg?-n:n):null;
+}
+function detectUnit(vals){
+  const c={};let n=0;
+  for(const s of vals){
+    if(typeof s!=='string') continue; n++;
+    const m=s.match(/₺|\$|€|£|%|\b(tl|try|usd|eur|gbp)\b/i);
+    if(m){const k=m[0].toLowerCase();c[k]=(c[k]||0)+1}
+  }
+  const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+  if(!best||best[1]<n*.5) return '';
+  return {'tl':'₺','try':'₺','usd':'$','eur':'€','gbp':'£'}[best[0]]||best[0];
+}
+
+/* ---------- İsim ipuçları ---------- */
+const ID_TOKENS=new Set(['id','no','kod','kodu','code','numara','numarasi','number','nr','tc','tckn','telefon','tel','phone','sku','uuid','guid','barkod','barcode','posta','zip','plaka','eposta','email','mail','iban','key','anahtar']);
+const DIM_TOKENS=new Set(['yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
+const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
+const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','nps','yas','age'];
+const SUM_RANK=['ciro','gelir','revenue','satis','sales','tutar','amount','kar','profit','toplam','total','adet','miktar','quantity','qty'];
+const EXACT=new Set(['kar','yas','age','boy']);
+const hasPrefix=(toks,list)=>toks.some(t=>list.some(p=>EXACT.has(p)?t===p:t.startsWith(p)));
+
+/* ---------- Temizleme hattı ---------- */
+const STATE={};
+function ingestRaw(names,data,baseNotes,fileName,sheet,sheetNames,workbook){
+  if(typeof OZ!=='undefined') OZ.ov={};
+  Object.assign(STATE,{names,rawData:data,baseNotes,fileName,sheet,sheetNames,workbook,
+    opts:{dropTotals:true,dropDupes:false,mergeVariants:true},overrides:{},aggOverride:{},filters:{},dateFrom:null,dateTo:null,datePreset:'all',specs:[],customized:false,colorMap:new Map()});
+}
+function buildDataset(){
+  const {names,rawData,opts,overrides}=STATE;
+  const notes=[...STATE.baseNotes];
+  /* Toplam satırları */
+  const totalRe=/^(genel toplam|ara toplam|toplam|total|grand total|sub ?total|sum)$/;
+  let totals=0,working=[];
+  const nCore=names.length-(STATE.sourceNames||[]).length;
+  for(const r of rawData){
+    const core=r.slice(0,nCore);
+    if(!core.some(v=>!isMissing(v))) continue;
+    const firstTexts=core.filter(v=>typeof v==='string'&&v.trim()).slice(0,3);
+    const isTotal=firstTexts.some(v=>totalRe.test(fold(v)));
+    if(isTotal){totals++; if(opts.dropTotals) continue}
+    working.push(r);
+  }
+  /* Yinelenenler */
+  const seen=new Set();let dupes=0;const dedup=[];
+  for(const r of working){
+    const k=JSON.stringify(r.slice(0,nCore)); /* Kaynak sütunları hariç: dosyalar arası tekrar da yakalanır */
+    if(seen.has(k)){dupes++; if(opts.dropDupes) continue}
+    else seen.add(k);
+    dedup.push(r);
+  }
+  working=dedup;
+  const N=working.length;
+  /* Sayı ayracı için dosya genelinde oy */
+  let fileVote={',':0,'.':0};
+  for(let c=0;c<names.length;c++) for(let i=0;i<Math.min(N,2000);i++){
+    const v=working[i][c];if(typeof v==='string'&&looksNumeric(v)){const d=decimalVote(v);if(d===','||d==='.')fileVote[d]++}
+  }
+  const columns=names.map((name,c)=>buildColumn(name,c,working,fileVote,overrides[name]));
+  /* Bildirimler */
+  columns.forEach(col=>{
+    if(col.invalid) notes.push({k:col.name+':',t:tt(`${fmtInt(col.invalid)} değer ${col.type==='date'?'tarih':'sayı'} olarak okunamadı, boş sayıldı.`,`${fmtInt(col.invalid)} values could not be read as ${col.type==='date'?'dates':'numbers'} and were treated as blank.`),ex:col.invalidEx});
+    if(col.merged&&col.merged.length&&opts.mergeVariants){
+      const m=col.merged[0];
+      notes.push({k:col.name+':',t:`${col.merged.length} değerin farklı yazımları birleşti. Örnek: ${m.variants.slice(0,3).join(', ')} → ${m.to}`});
+    }
+    if(col.ambig) notes.push({k:col.name+':',t:col.ambig});
+    if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
+  });
+  const monthish=columns.filter(c=>c.type==='number'&&MONTH_LOOKUP.has(fold(c.name))).length;
+  if(monthish>=4) notes.push({k:'Geniş format:',t:'Aylar ayrı sütunlarda duruyor. Trend için her satırda bir tarih ve bir değer olan tablo gerekir.'});
+  const missingCols=columns.filter(c=>c.missing/Math.max(N,1)>.2);
+  if(missingCols.length) notes.push({k:'Çok boşluk:',t:missingCols.map(c=>`${c.name} (${pctS(Math.round(c.missing/N*100))})`).join(', ')});
+  Object.assign(STATE,{columns,N,totals,dupes,notes});
+  STATE.byName=new Map(columns.map(c=>[c.name,c]));
+  STATE.mask=null;
+}
+/* Başlık "yıl, ay, çeyrek..." diyorsa değerler de o döneme uymalı: "Kıdem (Yıl)" 0-30 bir dönem değil ölçüdür */
+function dimFits(toks,nums,u){
+  let mn=Infinity,mx=-Infinity;for(const v of nums){if(v<mn)mn=v;if(v>mx)mx=v}
+  const has=w=>toks.some(t=>w.includes(t));
+  if(has(['yil','year'])) return mn>=1900&&mx<=2100;
+  if(has(['ay','month'])) return mn>=1&&mx<=12;
+  if(has(['ceyrek','quarter'])) return mn>=1&&mx<=4;
+  if(has(['hafta','week'])) return mn>=1&&mx<=53;
+  if(has(['gun','day'])) return mn>=1&&mx<=31;
+  return u<=20;
+}
+function buildColumn(name,c,rows,fileVote,override){
+  const N=rows.length,raw=new Array(N);
+  let missing=0;const present=[];
+  for(let i=0;i<N;i++){
+    const v=rows[i][c];
+    if(isMissing(v)){raw[i]=null;missing++}else{raw[i]=v;present.push(v)}
+  }
+  const col={name,index:c,missing,invalid:0,uniq:0,type:'text',values:raw,unit:'',agg:'sum',ordered:false,merged:[],present:present.length};
+  const toks=tokens(name);
+  const nP=present.length;
+  /* tip tespiti */
+  const dInfo=dateOrder(present.slice(0,5000));
+  let dateHits=0,numHits=0,leadZero=0,allNumType=true;
+  for(const v of present){
+    if(typeof v==='number'){numHits++;continue}
+    allNumType=false;
+    if(parseDateLoose(v,dInfo.order)!==null) dateHits++;
+    if(looksNumeric(v)){numHits++; if(/^0\d+$/.test(v.trim())) leadZero++}
+  }
+  let type;
+  const idHint=toks.some(t=>ID_TOKENS.has(t));
+  const dimHint=toks.some(t=>DIM_TOKENS.has(t));
+  const measureHint=hasPrefix(toks,MEASURE_PREFIX);
+  let dec='.';
+  const strPres=present.filter(v=>typeof v==='string');
+  if(numHits){
+    let vc=0,vd=0,ambC=0,ambD=0;
+    for(const v of strPres){ if(!looksNumeric(v)) continue; const d=decimalVote(v); if(d===',')vc++; else if(d==='.')vd++; else if(d==='?,')ambC++; else if(d==='?.')ambD++; }
+    if(vc>vd) dec=','; else if(vd>vc) dec='.';
+    else if(ambD&&!ambC) dec=fileVote['.']>fileVote[',']?'.':',';
+    else if(ambC&&!ambD) dec=fileVote[',']>fileVote['.']?',':'.';
+    else dec=fileVote[',']>fileVote['.']?',':'.';
+    if((ambD||ambC)&&!vc&&!vd&&(fileVote[',']===fileVote['.'])){
+      col.ambig=`${ambD?'1.234':'1,234'} gibi değerler binlik ayraçlı kabul edildi. Yanlışsa sütun tipini değiştir veya dosyayı kontrol et.`;
+    }
+  }
+  if(!nP) type='text';
+  else if(dateHits/nP>=.85) type='date';
+  else if(numHits/nP>=.85){
+    if(leadZero/nP>.2) type='id';
+    else type='number';
+  }else{
+    const set=new Set(present.map(v=>fold(v)));
+    if(set.size>50&&set.size/nP>.5) type=idHint?'id':'text';
+    else if(set.size===nP&&nP>20) type=idHint?'id':'text';
+    else type='category';
+  }
+  let auto=type;
+  /* sayısal alt kurallar */
+  let nums=null;
+  if(type==='number'){
+    nums=present.map(v=>parseNum(v,dec)).filter(v=>v!==null);
+    const ints=nums.every(Number.isInteger);
+    const u=new Set(nums).size;
+    if(idHint&&ints) auto='id';
+    else if(ints&&nums.length>=5&&(()=>{const L=String(Math.abs(nums[0])).length;return L>=8&&nums.every(v=>String(Math.abs(v)).length===L)})()&&!measureHint) auto='id'; /* barkod, sicil gibi hep aynı uzunlukta uzun numara: tekrar etse de kimlik */
+    else if(ints&&u===nums.length&&nums.length>20&&!measureHint){
+      /* Değerden: sıralı/yoğun numara ya da hep aynı uzunlukta uzun numara ise kimlik */
+      let mn=Infinity,mx=-Infinity;for(const v of nums){if(v<mn)mn=v;if(v>mx)mx=v}
+      const lens=new Set(nums.map(v=>String(Math.abs(v)).length));
+      if(mx-mn+1<=3*u||(lens.size===1&&String(Math.abs(mx)).length>=7)) auto='id';
+    }
+    else if(ints&&dimHint&&!measureHint&&dimFits(toks,nums,u)) auto='category'; /* başlık dönem diyor ve değerler o döneme uyuyor */
+    else if(ints&&u<=6&&nums.length>=u*3&&!measureHint&&!MONTH_LOOKUP.has(fold(name))) auto='category';
+    if(auto==='category') col.ordered=true;
+  }
+  if((STATE.sourceNames||[]).includes(name)){auto='category';col.source=true;col.ordered=false}
+  col.autoType=auto;
+  col.type=override||auto;
+  /* dönüştürme */
+  const vals=new Array(N);
+  if(col.type==='number'){
+    let inv=0;const ex=[];
+    for(let i=0;i<N;i++){
+      const v=raw[i];
+      if(v===null){vals[i]=null;continue}
+      const n=parseNum(v,dec);
+      if(n===null){inv++;if(ex.length<3&&!ex.includes(String(v)))ex.push(String(v))}
+      vals[i]=n;
+    }
+    col.invalid=inv;col.invalidEx=ex;
+    col.unit=detectUnit(strPres);
+    const clean=vals.filter(v=>v!==null);
+    const means=hasPrefix(toks,MEAN_PREFIX)||col.unit==='%'||(clean.length>0&&clean.every(v=>v>=0&&v<=1)&&clean.some(v=>v>0&&v<1));
+    col.agg=STATE.aggOverride[name]||(means?'mean':'sum');
+    const sorted=[...clean].sort((a,b)=>a-b);
+    if(sorted.length>=20){
+      const q=p=>sorted[Math.floor(p*(sorted.length-1))];
+      const iqr=q(.75)-q(.25);
+      if(iqr>0){
+        const hi=q(.75)+10*iqr,lo=q(.25)-10*iqr;
+        const out=clean.filter(v=>v>hi||v<lo);
+        if(out.length&&out.length<clean.length*.01){col.outliers=out.length;col.outlierMax=out.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,out[0])}
+      }
+    }
+    col.hasNegative=clean.some(v=>v<0);
+    col.uniq=new Set(clean).size;
+    col.min=sorted[0];col.max=sorted[sorted.length-1];
+  }else if(col.type==='date'){
+    let inv=0;const ex=[];let mn=Infinity,mx=-Infinity;
+    for(let i=0;i<N;i++){
+      const v=raw[i];
+      if(v===null){vals[i]=null;continue}
+      const t=parseDateLoose(String(v),dInfo.order);
+      if(t===null){inv++;if(ex.length<3&&!ex.includes(String(v)))ex.push(String(v))}else{if(t<mn)mn=t;if(t>mx)mx=t}
+      vals[i]=t;
+    }
+    col.invalid=inv;col.invalidEx=ex;col.min=mn;col.max=mx;
+    col.uniq=new Set(vals.filter(v=>v!==null)).size;
+    if(dInfo.ambiguous) col.ambig='Gün ve ay ayırt edilemedi. Tarihler gün.ay.yıl sırasıyla okundu.';
+  }else{
+    /* kategori/metin: yazım birleştirme */
+    const spell=new Map();
+    for(const v of present){
+      const s=String(v),k=fold(s).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
+      if(!spell.has(k))spell.set(k,new Map());
+      const m=spell.get(k);m.set(s,(m.get(s)||0)+1);
+    }
+    const canon=new Map();
+    const isMixed=s=>s!==s.toLocaleUpperCase('tr')&&s!==s.toLocaleLowerCase('tr');
+    const trLetters=s=>(s.toLocaleLowerCase('tr').match(/[çğıöşü]/g)||[]).length+(/İ/.test(s)&&isMixed(s)?1:0);
+    for(const [k,m] of spell){
+      /* Önce düzgün büyük/küçük harf, sonra Türkçe karakter, sonra en sık yazım */
+      const arr=[...m.entries()].sort((a,b)=>(isMixed(b[0])-isMixed(a[0]))||(trLetters(b[0])-trLetters(a[0]))||(b[1]-a[1]));
+      const to=arr[0][0];
+      canon.set(k,to);
+      if(m.size>1) col.merged.push({to,variants:[...m.keys()].filter(x=>x!==to)});
+    }
+    const merge=STATE.opts.mergeVariants;
+    for(let i=0;i<N;i++){
+      const v=raw[i];
+      if(v===null){vals[i]=null;continue}
+      const s=String(v);
+      vals[i]=merge?canon.get(fold(s).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')):s;
+    }
+    const counts=new Map();
+    for(const v of vals){if(v!==null)counts.set(v,(counts.get(v)||0)+1)}
+    col.counts=counts;col.uniq=counts.size;
+    const keys=[...counts.keys()];
+    const allNum=keys.every(k=>/^-?\d+(\.\d+)?$/.test(k));
+    const f=keys.map(fold);
+    const allIn=list=>f.every(x=>list.includes(x));
+    if(allNum){col.ordered=true;col.sortOrder=k=>parseFloat(k)}
+    else if(allIn(TR_MONTHS)||allIn(TR_MONTHS.map(m=>m.slice(0,3)))||allIn(EN_MONTHS)||allIn(EN_MONTHS.map(m=>m.slice(0,3)))){col.ordered=true;col.sortOrder=k=>MONTH_LOOKUP.get(fold(k))}
+    else if(allIn(TR_DAYS)){col.ordered=true;col.sortOrder=k=>TR_DAYS.indexOf(fold(k))}
+    else if(allIn(EN_DAYS)){col.ordered=true;col.sortOrder=k=>EN_DAYS.indexOf(fold(k))}
+  }
+  col.values=vals;
+  col.dec=dec;
+  return col;
+}
+
+/* ---------- Biçimleme ---------- */
+let nfInt,nf2,nfC;
+const fmtInt=n=>nfInt.format(n);
+const fmtNum=n=>n===null||n===undefined||Number.isNaN(n)?'—':(Math.abs(n)>=100?nfInt:nf2).format(n);
+function withUnit(s,col){
+  if(!col||!col.unit) return s;
+  return col.unit==='%'?'%'+s:(col.unit==='₺'||col.unit==='$'||col.unit==='€'||col.unit==='£')?col.unit+s:s;
+}
+const fmtVal=(n,col)=>n===null||n===undefined||Number.isNaN(n)?'—':withUnit(fmtNum(n),col);
+const fmtCompact=(n,col)=>{
+  if(n===null||n===undefined||Number.isNaN(n)) return '—';
+  return withUnit(Math.abs(n)>=10000?nfC.format(n):fmtNum(n),col);
+};
+const MONTH_SHORT=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const MONTH_SHORT_TR=MONTH_SHORT.slice(),MONTH_SHORT_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad2=n=>String(n).padStart(2,'0');
+const fmtDate=t=>{const d=new Date(t);return LANG==='en'?`${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth()+1)}/${d.getUTCFullYear()}`:`${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth()+1)}.${d.getUTCFullYear()}`};
+const isoDate=t=>new Date(t).toISOString().slice(0,10);
+
+/* ---------- Toplama ---------- */
+const AGG_LABEL={sum:'Toplam',mean:'Ortalama',median:'Medyan',max:'En yüksek',min:'En düşük',count:'Kayıt sayısı'};
+const newAcc=()=>({n:0,rows:0,sum:0,min:Infinity,max:-Infinity,list:null});
+function addAcc(a,v,agg){
+  a.rows++;
+  if(v===null||v===undefined) return;
+  a.n++;a.sum+=v;if(v<a.min)a.min=v;if(v>a.max)a.max=v;
+  if(agg==='median')(a.list||(a.list=[])).push(v);
+}
+function finish(a,agg){
+  if(agg==='count') return a.rows;
+  if(!a.n) return null;
+  if(agg==='sum') return a.sum;
+  if(agg==='mean') return a.sum/a.n;
+  if(agg==='min') return a.min;
+  if(agg==='max') return a.max;
+  if(agg==='median'){const l=a.list.sort((x,y)=>x-y),m=l.length>>1;return l.length%2?l[m]:(l[m-1]+l[m])/2}
+  return a.sum;
+}
+function computeMask(excludeCol){
+  const {N,filters,columns}=STATE;
+  const mask=new Uint8Array(N).fill(1);
+  for(const [name,set] of Object.entries(filters)){
+    if(name===excludeCol||!set||!set.size) continue;
+    const col=STATE.byName.get(name);if(!col) continue;
+    const v=col.values;
+    for(let i=0;i<N;i++) if(mask[i]&&!set.has(v[i])) mask[i]=0;
+  }
+  const dc=dateColumn();
+  if(dc&&(STATE.dateFrom!==null||STATE.dateTo!==null)){
+    const v=dc.values,f=STATE.dateFrom,t=STATE.dateTo;
+    for(let i=0;i<N;i++){
+      if(!mask[i]) continue;
+      const x=v[i];
+      if(x===null||(f!==null&&x<f)||(t!==null&&x>t)) mask[i]=0;
+    }
+  }
+  return mask;
+}
+const dateColumn=()=>STATE.columns.find(c=>c.type==='date'&&c.uniq>1)||STATE.columns.find(c=>c.type==='date');
+function groupBy(mask,keyVals,measure,agg){
+  const out=new Map(),v=measure?measure.values:null,N=STATE.N;
+  for(let i=0;i<N;i++){
+    if(!mask[i]) continue;
+    const k=keyVals[i];
+    if(k===null||k===undefined) continue;
+    let a=out.get(k);
+    if(!a){a=newAcc();out.set(k,a)}
+    addAcc(a,v?v[i]:null,agg);
+  }
+  return out;
+}
+function overall(mask,measure,agg){
+  const a=newAcc(),v=measure?measure.values:null;
+  for(let i=0;i<STATE.N;i++) if(mask[i]) addAcc(a,v?v[i]:null,agg);
+  return finish(a,agg);
+}
+
+/* ---------- Zaman ---------- */
+const DAY=864e5;
+function periodStart(t,g){
+  const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();
+  if(g==='day') return t;
+  if(g==='week'){const w=(d.getUTCDay()+6)%7;return t-w*DAY}
+  if(g==='month') return Date.UTC(y,m,1);
+  if(g==='quarter') return Date.UTC(y,m-m%3,1);
+  return Date.UTC(y,0,1);
+}
+function periodNext(t,g){
+  const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();
+  if(g==='day') return t+DAY;
+  if(g==='week') return t+7*DAY;
+  if(g==='month') return Date.UTC(y,m+1,1);
+  if(g==='quarter') return Date.UTC(y,m+3,1);
+  return Date.UTC(y+1,0,1);
+}
+function periodLabel(t,g){
+  const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();
+  if(g==='day') return fmtDate(t);
+  if(g==='week') return `${pad2(d.getUTCDate())} ${MONTH_SHORT[m]} ${y}`;
+  if(g==='month') return `${MONTH_SHORT[m]} ${y}`;
+  if(g==='quarter') return `${y} ${LANG==='en'?'Q':'Ç'}${Math.floor(m/3)+1}`;
+  return String(y);
+}
+const GRAIN_LABEL={day:'Günlük',week:'Haftalık',month:'Aylık',quarter:'Çeyreklik',year:'Yıllık'};
+const GRAIN_PREV={day:'önceki güne',week:'önceki haftaya',month:'önceki aya',quarter:'önceki çeyreğe',year:'önceki yıla'};
+function autoGrain(min,max){
+  const span=(max-min)/DAY;
+  if(span<=62) return 'day';
+  if(span<=200) return 'week';
+  if(span<=1200) return 'month';
+  if(span<=3000) return 'quarter';
+  return 'year';
+}
+function maskedRange(mask,dc){
+  let mn=Infinity,mx=-Infinity;const v=dc.values;
+  for(let i=0;i<STATE.N;i++){ if(!mask[i])continue; const x=v[i]; if(x===null)continue; if(x<mn)mn=x; if(x>mx)mx=x; }
+  return mn===Infinity?null:{min:mn,max:mx};
+}
+function timeSeries(mask,dc,measure,agg,grain){
+  const r=maskedRange(mask,dc);
+  if(!r) return null;
+  let g=grain&&grain!=='auto'?grain:autoGrain(r.min,r.max);
+  /* çok fazla nokta olursa kaba taneye geç */
+  const order=['day','week','month','quarter','year'];
+  const estimate={day:1,week:7,month:30,quarter:91,year:365};
+  while((r.max-r.min)/DAY/estimate[g]>1500&&g!=='year') g=order[order.indexOf(g)+1];
+  const keys=dc.values.map(v=>v===null?null:periodStart(v,g));
+  /* Tarihler hep ayın 1'iyse veri aylık toplanmıştır: son ay tam sayılır (01.10 = Ekim'in tamamı) */
+  r.effMax=r.max;
+  {let all1=true;for(let i=0;i<STATE.N;i++){if(!mask[i])continue;const v=dc.values[i];if(v===null)continue;if(new Date(v).getUTCDate()!==1){all1=false;break}}
+   if(all1&&g!=='day'){const d=new Date(r.max);r.effMax=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)-DAY}}
+  const groups=groupBy(mask,keys,measure,agg);
+  const periods=[];
+  for(let t=periodStart(r.min,g);t<=r.max;t=periodNext(t,g)) periods.push(t);
+  return {grain:g,periods,keys,groups,range:r};
+}
+function seriesValues(ts,groups,agg){
+  return ts.periods.map(p=>{
+    const a=groups.get(p);
+    if(!a) return (agg==='sum'||agg==='count')?0:null;
+    return finish(a,agg);
+  });
+}
+function isPartial(ts){
+  if(ts.grain==='day'||ts.periods.length<2) return false;
+  const tol={week:1,month:3,quarter:7,year:14}[ts.grain];
+  const pe=periodNext(ts.periods[ts.periods.length-1],ts.grain)-DAY;
+  return (pe-(ts.range.effMax||ts.range.max))/DAY>tol;
+}
+function lastComparison(ts,values){
+  /* Son dönem eksikse kıyaslamaya katma */
+  let end=ts.periods.length-1,partial=false;
+  const tol={day:0,week:1,month:3,quarter:7,year:14}[ts.grain];
+  if(ts.grain!=='day'&&end>=0){
+    const pe=periodNext(ts.periods[end],ts.grain)-DAY;
+    if((pe-(ts.range.effMax||ts.range.max))/DAY>tol){end--;partial=true}
+  }
+  if(end<1) return null;
+  const cur=values[end],prev=values[end-1];
+  if(cur===null||prev===null) return null;
+  return {cur,prev,label:periodLabel(ts.periods[end],ts.grain),pct:prev===0?null:(cur-prev)/Math.abs(prev)*100,partial,grain:ts.grain,partialLabel:partial?periodLabel(ts.periods[ts.periods.length-1],ts.grain):null};
+}
+function pearson(a,b,mask){
+  let n=0,sa=0,sb=0,saa=0,sbb=0,sab=0;
+  for(let i=0;i<STATE.N;i++){
+    if(mask&&!mask[i]) continue;
+    const x=a[i],y=b[i];
+    if(x===null||y===null) continue;
+    n++;sa+=x;sb+=y;saa+=x*x;sbb+=y*y;sab+=x*y;
+  }
+  if(n<3) return {r:null,n};
+  const d=Math.sqrt((n*saa-sa*sa)*(n*sbb-sb*sb));
+  return {r:d?(n*sab-sa*sb)/d:null,n};
+}
+
+/* ---------- Otomatik pano kuralları ---------- */
+function rankColumns(){
+  const N=STATE.N,cols=STATE.columns;
+  /* Önce değer (ana ölçü, stok değeri, miktar; plan ve eşik geri), sonra büyüklük; başlık yalnız +3 ipucu */
+  const R=typeof rpRoles==='function'?rpRoles():null;
+  const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
+  const absSum=c=>{let t=0;for(const v of c.values)if(v!==null)t+=Math.abs(v);return t};
+  const bySize=nums.slice().sort((a,b)=>absSum(b)-absSum(a)),sizeRank=new Map(bySize.map((c,i)=>[c,Math.max(0,8-i*2)]));
+  const measures=nums.map(c=>{
+    const t=tokens(c.name);
+    let s=R?rpMeasureScore(c)+sizeRank.get(c):0;
+    const i=SUM_RANK.findIndex(p=>t.some(x=>p==='kar'?x==='kar':x.startsWith(p)));
+    if(i>=0) s+=R?3:30-i;
+    if(c.agg==='sum') s+=R?2:5;
+    s-=(c.missing/Math.max(N,1))*20;
+    return {c,s};
+  }).sort((a,b)=>b.s-a.s).map(x=>x.c);
+  const dimBonus=new Map(R&&R.dims?R.dims.map((d,i)=>[d,8-i*2]):[]);
+  const dims=cols.filter(c=>c.type==='category'&&c.uniq>=2&&!c.source).map(c=>{
+    let s=dimBonus.get(c)||0;
+    if(c.uniq<=8)s+=10;else if(c.uniq<=20)s+=6;else if(c.uniq<=50)s+=2;else s-=10;
+    s-=(c.missing/Math.max(N,1))*10;
+    return {c,s};
+  }).sort((a,b)=>b.s-a.s).map(x=>x.c);
+  return {measures,dims,date:dateColumn()};
+}
+let specSeq=0;
+const mkSpec=o=>({id:++specSeq,...o});
+function autoSpecs(){
+  const {measures:M,dims:D,date:T}=rankColumns();
+  const specs=[];
+  const m0=M[0],agg0=m0?m0.agg:'count',y0=m0?m0.name:null;
+  const hasT=T&&T.uniq>1;
+  if(hasT) specs.push(mkSpec({type:'line',x:T.name,y:y0,agg:agg0,grain:'auto',wide:true}));
+  const lowD=D.filter(d=>d.uniq>=2&&d.uniq<=8);
+  if(hasT&&lowD.length) specs.push(mkSpec({type:'line',x:T.name,y:y0,agg:agg0,split:lowD[0].name,grain:'auto',wide:true}));
+  D.slice(0,3).forEach(d=>{ if(d.uniq<=200) specs.push(mkSpec({type:'bar',x:d.name,y:y0,agg:agg0})) });
+  const sharable=(!m0||(agg0==='sum'&&!m0.hasNegative));
+  const shareDim=[...lowD].filter(d=>!d.ordered).sort((a,b)=>a.uniq-b.uniq)[0];
+  if(sharable&&shareDim) specs.push(mkSpec({type:'share',x:shareDim.name,y:y0,agg:m0?'sum':'count'}));
+  const heatD=D.filter(d=>d.uniq>=2&&d.uniq<=12);
+  if(heatD.length>=2) specs.push(mkSpec({type:'heat',x:heatD[0].name,x2:heatD[1].name,y:y0,agg:agg0,wide:true}));
+  if(hasT&&M[1]) specs.push(mkSpec({type:'line',x:T.name,y:M[1].name,agg:M[1].agg,grain:'auto'}));
+  /* En güçlü ilişki */
+  let best=null;
+  for(let i=0;i<Math.min(M.length,6);i++) for(let j=i+1;j<Math.min(M.length,6);j++){
+    const {r,n}=pearson(M[i].values,M[j].values);
+    if(r!==null&&n>=10&&Math.abs(r)>=.3&&(!best||Math.abs(r)>Math.abs(best.r))) best={r,a:M[i],b:M[j]};
+  }
+  if(best) specs.push(mkSpec({type:'scatter',x:best.a.name,y:best.b.name}));
+  const histM=M.find(c=>c.agg==='mean')||(M.length&&!hasT&&!D.length?M[0]:null)||M[1]||null;
+  if(histM) specs.push(mkSpec({type:'hist',x:histM.name}));
+  if(!specs.length&&M.length) M.slice(0,4).forEach(c=>specs.push(mkSpec({type:'hist',x:c.name})));
+  return specs.slice(0,9);
+}
+function specValid(s){
+  if(s.type==='k2') return k2Valid(s);
+  const c=n=>n?STATE.byName.get(n):null;
+  if(s.where&&s.where.cols&&Object.keys(s.where.cols).some(n=>!STATE.byName.get(n))) delete s.where;
+  const x=c(s.x);if(!x) return false;
+  const y=s.y?c(s.y):null;
+  if(s.y&&!y) return false;
+  const yNum=!y||y.type==='number';
+  if(s.type==='line') return x.type==='date'&&yNum&&(!s.split||(c(s.split)&&isDim(c(s.split))));
+  if(s.type==='bar'||s.type==='share') return isDim(x)&&yNum;
+  if(s.type==='heat') return isDim(x)&&c(s.x2)&&isDim(c(s.x2))&&yNum;
+  if(s.type==='scatter') return x.type==='number'&&y&&y.type==='number';
+  if(s.type==='hist') return x.type==='number';
+  if(s.type==='map') return isDim(x)&&yNum;
+  return false;
+}
+const isDim=c=>c&&(c.type==='category'||c.type==='text');
+
+/* Dil değişince biçimler ve sabit etiketler */
+const AGG_LABEL_TR={...AGG_LABEL},GRAIN_LABEL_TR={...GRAIN_LABEL},GRAIN_PREV_TR={...GRAIN_PREV};
+function i18nFormats(){
+  const loc=LANG==='en'?'en-GB':'tr-TR';
+  nfInt=new Intl.NumberFormat(loc,{maximumFractionDigits:0});
+  nf2=new Intl.NumberFormat(loc,{maximumFractionDigits:2});
+  nfC=new Intl.NumberFormat(loc,{notation:'compact',maximumFractionDigits:1});
+  MONTH_SHORT.splice(0,12,...(LANG==='en'?MONTH_SHORT_EN:MONTH_SHORT_TR));
+  Object.assign(AGG_LABEL,LANG==='en'?{sum:'Total',mean:'Average',median:'Median',max:'Highest',min:'Lowest',count:'Record count'}:AGG_LABEL_TR);
+  Object.assign(GRAIN_LABEL,LANG==='en'?{day:'Daily',week:'Weekly',month:'Monthly',quarter:'Quarterly',year:'Yearly'}:GRAIN_LABEL_TR);
+  Object.assign(GRAIN_PREV,LANG==='en'?{day:'the previous day',week:'the previous week',month:'the previous month',quarter:'the previous quarter',year:'the previous year'}:GRAIN_PREV_TR);
+}
+i18nFormats();

@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+__pycache__/
+*.xlam
+html/test/out/
+html/test/shots/
+html/test/oz/ux/
+html/test/oz/out/
+excel/test/out/
+*_out.xlsx
+# Gerçek veri depoya girmez
+veri/
+*.yedek
+html/test/oz/messy/
+html/test/oz/messy_cafe.csv

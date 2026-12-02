@@ -1,0 +1,167 @@
+"${tt('Toplam ','Total ')}${vn} "	"${tt('Toplam ','Total ')}${vn} "
+${B.col.name} kırılımı	${B.col.name} breakdown
+${FXS.also.size+1} sütun olarak ekle	Add as ${FXS.also.size+1} columns
+${GRAIN_LABEL[s.grain]||'Zamana göre'} ${measureName(s)}	${GRAIN_LABEL[s.grain]||'Over time'} ${measureName(s)}
+${R.expiry.name} 30 gün içinde	${R.expiry.name} within 30 days
+${R.expiry.name} geçti	${R.expiry.name} passed
+${R.minL.name} altında	Below ${R.minL.name}
+${R.move.name} 180 günden eski	${R.move.name} older than 180 days
+${R.qty.name} sıfır	${R.qty.name} at zero
+${R.target.name} ile fark	Gap to ${R.target.name}
+${STATE.fileName}. ${fmtDate(Date.now())} tarihinde oluşturuldu.	${STATE.fileName}. Created on ${fmtDate(Date.now())}.
+${Y-1} verisi olmayan aylar kıyaslanamadı: ${noP.join(', ')}.	Months without ${Y-1} data could not be compared: ${noP.join(', ')}.
+${ambD?'1.234':'1,234'} gibi değerler binlik ayraçlı kabul edildi. Yanlışsa sütun tipini değiştir veya dosyayı kontrol et.	Values like ${ambD?'1.234':'1,234'} were read with a thousands separator. If that is wrong, change the column type or check the file.
+${a} ve ${b}	${a} and ${b}
+${b.name} güncelle	Update ${b.name}
+${b.name} sil	Delete ${b.name}
+${b.title} grafiğini kaldır	Remove the ${b.title} chart
+${baseTitle}, ${s.split} bazında	${baseTitle}, by ${s.split}
+${best} harf farklı. Önerileni kontrol et.	${best} letters differ. Check the suggestion.
+${c.name} aşağı	${c.name} down
+${c.name} benzersiz	${c.name} unique
+${c.name} güncellendi.	${c.name} updated.
+${c.name} kırılımı	${c.name} breakdown
+${c.name} sütunundaki hatalar gizlendi.	Errors in the ${c.name} column were hidden.
+${c.name} yinelenenler	${c.name} duplicates
+${c.name} yukarı	${c.name} up
+${c.out} sayfasında	on the ${c.out} sheet
+${c.pct>=0?'▲':'▼'} %${nf2.format(Math.abs(c.pct))} ${c.label}, ${GRAIN_PREV[c.grain]} göre	${c.pct>=0?'▲':'▼'} ${nf2.format(Math.abs(c.pct))}% ${c.label}, vs ${GRAIN_PREV[c.grain]}
+${cap(size)} ${r>=0?'pozitif':'negatif'} doğrusal ilişki (r = ${nf2.format(r)}). Bu tek başına neden-sonuç göstermez.	${cap(size)} ${r>=0?'positive':'negative'} linear relationship (r = ${nf2.format(r)}). On its own this does not show cause and effect.
+${cmp.label}: ${GRAIN_PREV[cmp.grain]} göre ${cmp.pct>=0?'+':'-'}%${nf2.format(Math.abs(cmp.pct))}	${cmp.label}: vs ${GRAIN_PREV[cmp.grain]} ${cmp.pct>=0?'+':'-'}${nf2.format(Math.abs(cmp.pct))}%
+${cmp.partialLabel} eksik görünüyor	${cmp.partialLabel} looks incomplete
+${col.merged.length} değerin farklı yazımları birleşti. Örnek: ${m.variants.slice(0,3).join(', ')} → ${m.to}	Different spellings of ${col.merged.length} values were merged. Example: ${m.variants.slice(0,3).join(', ')} → ${m.to}
+${col.name} sütunu eklendi.	Column ${col.name} added.
+${col.name} sütunu eklendi. ${fmtInt(rows)} satır listede eşleşmedi.	Column ${col.name} added. ${fmtInt(rows)} rows did not match the list.
+${col.name}: ${set.size} seçili	${col.name}: ${set.size} selected
+${col.name}: Tümü	${col.name}: All
+${d.label} için uygun sütun bulunamadı.	No suitable column found for ${d.label}.
+${d.label} uygulandı.	${d.label} applied.
+${d.name} bazında hedef	Target by ${d.name}
+${d.name} kırılımı	${d.name} breakdown
+${d.name} sıralaması	${d.name} ranking
+${d.name} özeti	${d.name} summary
+${def.summary.rowLabel} satırı eklendi. İndirilen Excel'de tablonun altında yer alır.	${def.summary.rowLabel} row added. In the downloaded Excel it sits below the table.
+${dim.name} kırılımı	${dim.name} breakdown
+${done} adım çalıştı	${done} steps ran
+${d} bazında ${m}	${m} by ${d}
+${d} ve ${D[1].name} ${m}	${m} by ${d} and ${D[1].name}
+${file.name} içinde veri satırı bulunamadı. Dosyada en az bir başlık ve bir veri satırı olmalı.	No data rows found in ${file.name}. The file needs at least a header row and one data row.
+${file.name} okunamadı. Dosya bozuk veya parola korumalı olabilir. Ayrıntı: ${err.message||err}	${file.name} could not be read. The file may be damaged or password protected. Detail: ${err.message||err}
+${file.name} okunamadı: ${e.message}	${file.name} could not be read: ${e.message}
+${file.name} okunuyor…	Reading ${file.name}…
+${fmtInt(F)} kişi	${fmtInt(F)} people
+${fmtInt(M)} kişi	${fmtInt(M)} people
+${fmtInt(Math.round((r.e-r.s)/DAY))} gün	${fmtInt(Math.round((r.e-r.s)/DAY))} days
+${fmtInt(STATE.N)} satır, ${STATE.columns.length} sütun	${fmtInt(STATE.N)} rows, ${STATE.columns.length} columns
+${fmtInt(STATE.N)} satır, ${STATE.columns.length} sütun.	${fmtInt(STATE.N)} rows, ${STATE.columns.length} columns.
+${fmtInt(STATE.N)} satır. ${fparts.length?'Filtre: '+fparts.join('; '):'Filtre yok.'}	${fmtInt(STATE.N)} rows. ${fparts.length?'Filter: '+fparts.join('; '):'No filter.'}
+${fmtInt(STATE.N)} satırın %${nf2.format(cnt/STATE.N*100)} kadarı	${nf2.format(cnt/STATE.N*100)}% of ${fmtInt(STATE.N)} rows
+${fmtInt(c.uniq)} farklı değer	${fmtInt(c.uniq)} distinct values
+${fmtInt(col.invalid)} değer ${col.type==='date'?'tarih':'sayı'} olarak okunamadı, boş sayıldı.	${fmtInt(col.invalid)} values could not be read as ${col.type==='date'?'dates':'numbers'} and were treated as blank.
+${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.	${fmtInt(col.outliers)} values lie far outside the overall distribution. Most extreme: ${fmtNum(col.outlierMax)}. This may be a data entry error.
+${fmtInt(countErrs(c))} hata	${fmtInt(countErrs(c))} errors
+${fmtInt(idx.length)} noktadan ${fmtInt(sample.length)} tanesi çiziliyor, r tüm noktalardan hesaplandı.	${fmtInt(sample.length)} of ${fmtInt(idx.length)} points are drawn; r was computed from all points.
+${fmtInt(items.length)} / ${fmtInt(all.length)} grafik	${fmtInt(items.length)} / ${fmtInt(all.length)} charts
+${fmtInt(left)} satır hâlâ eşleşmiyor.	${fmtInt(left)} rows still do not match.
+${fmtInt(m.size)} farklı değer var. En çok 200 sayfaya bölünür.	There are ${fmtInt(m.size)} distinct values. At most 200 sheets can be made.
+${fmtInt(n)} satır.${fparts.length?' Filtre: '+fparts.join('; ')+'.':''}	${fmtInt(n)} rows.${fparts.length?' Filter: '+fparts.join('; ')+'.':''}
+${fmtInt(n)} satırda hata var.	${fmtInt(n)} rows have errors.
+${fmtInt(rows)} satır eşleşmedi	${fmtInt(rows)} rows did not match
+${fmtInt(rows.filter(r=>r[1]>0).length)} satır eşleşti.	${fmtInt(rows.filter(r=>r[1]>0).length)} rows matched.
+${fmtInt(rows.length)} farklı değer.	${fmtInt(rows.length)} distinct values.
+${fmtInt(rows.length)} grup.	${fmtInt(rows.length)} groups.
+${fmtInt(rows.length)} iş, ${fmtDate(Math.min(...rows.map(r=>r.s)))} ile ${fmtDate(Math.max(...rows.map(r=>r.e)))} arasında.	${fmtInt(rows.length)} tasks, between ${fmtDate(Math.min(...rows.map(r=>r.s)))} and ${fmtDate(Math.max(...rows.map(r=>r.e)))}.
+${fmtInt(rows.length)} satır oluştu.	${fmtInt(rows.length)} rows created.
+${fmtInt(rows.length)} satır.	${fmtInt(rows.length)} rows.
+${fmtInt(rows.length)} satırda yinelenen değer var. Formüllerdeki EĞERSAY aracı aynı bilgiyi sütun olarak ekler.	${fmtInt(rows.length)} rows have duplicate values. The COUNTIF tool in Formulas adds the same as a column.
+${fmtInt(t.data.length)} satır, ${t.names.length} sütun	${fmtInt(t.data.length)} rows, ${t.names.length} columns
+${fmtInt(total)} hücre düzeltildi.	${fmtInt(total)} cells fixed.
+${fmtVal(start+nb*step,col)} üzeri	over ${fmtVal(start+nb*step,col)}
+${fmtVal(v,y)} / hedef ${fmtVal(g,t)}.	${fmtVal(v,y)} / target ${fmtVal(g,t)}.
+${fmtVal(v,y)} / hedef ${fmtVal(goal,t)}. Çizgi %100 hedefidir.	${fmtVal(v,y)} / target ${fmtVal(goal,t)}. The line is the 100% target.
+${hs}, ${s.grain&&s.grain!=='auto'?GRAIN_LABEL[s.grain].toLocaleLowerCase('tr'):'zamana göre'}	${hs}, ${s.grain&&s.grain!=='auto'?GRAIN_LABEL[s.grain].toLocaleLowerCase('tr'):'over time'}
+${hs}, ${s.x} bazında	${hs}, by ${s.x}
+${hs}, ${s.x} haritası	${hs}, ${s.x} map
+${hs}, ${s.x} ve ${s.x2}	${hs}, ${s.x} and ${s.x2}
+${it.keyRaw} düzeltilsin	Fix ${it.keyRaw}
+${it.title} ekle	Add ${it.title}
+${it.title} panodan çıkar	Remove ${it.title} from the dashboard
+${k>=0?'+':''}${k} ay	${k>=0?'+':''}${k} months
+${label} haritası	${label} map
+${label} haritası: ${mn}, ${s.x}	${label} map: ${mn}, ${s.x}
+${label}: tümü	${label}: all
+${list.length} dosyada ${fmtInt(total)} formül, ${fmtInt(errs)} hatalı hücre.${lim?	${fmtInt(total)} formulas in ${list.length} files, ${fmtInt(errs)} cells with errors.${lim?
+${listLabel} listesi açık değil. Dosya ekle ile onu da yükle.	The ${listLabel} list is not open. Load it with Add file.
+${l} içinde	in ${l}
+${m.name} dağılımı	${m.name} distribution
+${m?s.y+' payı':'kayıt payı'}, ${s.x} bazında	${m?s.y+' share':'share of records'}, by ${s.x}
+${many.length+1} sütun eklendi.	${many.length+1} columns added.
+${measureName(s)}, ${s.x} bazında	${measureName(s)}, by ${s.x}
+${measureName(s)}, ${s.x} haritası	${measureName(s)}, ${s.x} map
+${measureName(s)}, ${s.x} ve ${s.x2}	${measureName(s)}, ${s.x} and ${s.x2}
+${mode==='top'?'En yüksek':'En düşük'} ${c.name}	${mode==='top'?'Highest':'Lowest'} ${c.name}
+${names.join(', ')} eklendi.${errs?	${names.join(', ')} added.${errs?
+${name} kaydedildi.	${name} saved.
+${name} tablosu eklendi ve seçildi.	Table ${name} added and selected.
+${nl}: sayı yaz.	${nl}: type a number.
+${n} dönem ortalaması	${n}-period average
+${n} seçimini temizle	Clear ${n} selection
+${n}. koşulu ekle	Add condition ${n}
+${n}. koşulun sütunu	Column for condition ${n}
+${n}. ölçüt	Criterion ${n}
+${o.name} senaryosu eklendi.	Scenario ${o.name} added.
+${okN} adımı çalıştır, gerisini atla	Run ${okN} steps, skip the rest
+${out} dönem kontrol sınırı dışında.	${out} periods are outside the control limits.
+${p.x} ${n} satır ortalaması	${p.x} ${n}-row average
+${p.x} ${p.g} içi birikimli	${p.x} cumulative within ${p.g}
+${p.x} ${p.g} içi pay	${p.x} share within ${p.g}
+${p.x} ${p.g} içi sıra	${p.x} rank within ${p.g}
+${p.x} (değişmiş)	${p.x} (changed)
+${p.x} (dolu)	${p.x} (filled)
+${p.x} (sıfırlı)	${p.x} (zero-padded)
+${p.x} aralıkta mı	${p.x} in range
+${p.x} aralığı	${p.x} band
+${p.x} aykırı mı	${p.x} outlier
+${p.x} birikimli	${p.x} cumulative
+${p.x} değişim	${p.x} change
+${p.x} en büyüğe oran	${p.x} ratio to max
+${p.x} eşlenmiş	${p.x} mapped
+${p.x} fark	${p.x} difference
+${p.x} içeriyor mu	${p.x} contains
+${p.x} kayıt sayısı	${p.x} record count
+${p.x} parça	${p.x} part
+${p.x} payı	${p.x} share
+${p.x} sonrası	${p.x} after
+${p.x} sırası	${p.x} rank
+${p.x} taksit	${p.x} instalment
+${p.x} tekrar sayısı	${p.x} repeat count
+${p.x} yüzdelik	${p.x} percentile
+${p.x} z puanı	${p.x} z-score
+${p.x} ölçekli	${p.x} scaled
+${p.x} öncesi	${p.x} before
+${qn} sıfır olan	${qn} at zero:
+${q}. çeyrek	Q${q}
+${r.key} ile ${r.label} ${r.list} ilişkisini kullan	Use the ${r.key} – ${r.label} ${r.list} relationship
+${r.label} tablosundan hangi sütunlar gelsin?	Which columns should come from the ${r.label} table?
+${r.many?'Çoktan':'Birden'} ${r.listUnique?'bire':'çoğa'}	${r.many?'Many':'One'} to ${r.listUnique?'one':'many'}
+${res.Y-1} Gider/Ciro	${res.Y-1} Cost/Revenue
+${res.Y-1} gerçekleşen	${res.Y-1} actual
+${res.Y} gerçekleşen	${res.Y} actual
+${s.asColumn?'':'Kesik çizgi: '}${labels[lastIdx]} henüz tamamlanmamış, veri ${fmtDate(ts.range.max)} tarihinde bitiyor.	${s.asColumn?'':'Dashed line: '}${labels[lastIdx]} is not complete yet; data ends on ${fmtDate(ts.range.max)}.
+${s.split} kırılımıyla	by ${s.split}
+${s.x} dağılımı	${s.x} distribution
+${s.x} ile ${s.y} ilişkisi	${s.x} vs ${s.y}
+${s.x} sütunu il veya bölge adı içermiyor.	The ${s.x} column does not contain province or region names.
+${s.x} ve ${s.y} ilişkisi	${s.x} vs ${s.y}
+${s.x} ve ${s.y}, eğilim çizgili	${s.x} vs ${s.y}, with trend line
+${s.x} ve ${s.y}, sıralı çizgi	${s.x} vs ${s.y}, connected line
+${s.x}: Diğer	${s.x}: Other
+${s.y?s.y+' payı':'kayıt payı'}, ${s.x} bazında	${s.y?s.y+' share':'share of records'}, by ${s.x}
+${s.y} ve ${s.y2} farkı, ${s.x} bazında	${s.y} minus ${s.y2}, by ${s.x}
+${s.y} ve ${s.y2}, zamana göre	${s.y} and ${s.y2} over time
+${s.y}, hedef ${s.y2}, ${s.x} bazında	${s.y}, target ${s.y2}, by ${s.x}
+${sc.name} silinsin mi?	Delete ${sc.name}?
+${sc.name}: ${w.label} üzerinde çalışacak	${sc.name}: will run on ${w.label}
+${sc.steps.length} adım${sc.saved?', '+sc.saved:''}${sc.source?', kaynak: '+sc.source:''}	${sc.steps.length} steps${sc.saved?', '+sc.saved:''}${sc.source?', source: '+sc.source:''}
+${second.name} sütunu ${first.name} sonucunu kullandığı için önüne alınamaz.	${second.name} uses the result of ${first.name}, so it cannot be moved before it.
+${sheetNameOf(w.g).slice(0,24)} hesap	${sheetNameOf(w.g).slice(0,24)} calc

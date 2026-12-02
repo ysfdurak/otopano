@@ -1,0 +1,185 @@
+(maskeli)	(masked)
+(otomatik)	(automatic)
+(taban)	(floor)
+(tavan)	(ceiling)
+(temiz)	(clean)
+(yok)	(none)
+ALTTOPLAM	SUBTOTAL
+AY	MONTH
+Alan	Area
+Alt	Bottom
+Aranan	Searched
+Ay	Month
+BUL	FIND
+Basit	Simple
+Benzersiz	Unique
+Birden	One
+Birikimli	Cumulative
+Bozuk ad	Broken name
+Cinsiyet	Gender
+Ciro	Revenue
+Cuma	Friday
+Cumartesi	Saturday
+Denetim	Audit
+Desenle bul	Find by pattern
+Detay	Detail
+Dilimleyiciler	Slicers
+Dolgulu radar	Filled radar
+Dolu	Filled
+Dosya	File
+Durum	Status
+Durum spektrumu	Status spectrum
+ELEMAN	CHOOSE
+ESAYIYSA	ISNUMBER
+Ekle	Add
+Ekleme	Insert
+En az	At least
+Enflasyon	Inflation
+Erkek	Man
+Etiket	Label
+Evet	Yes
+Fark	Difference
+Filtreler	Filters
+Finans	Finance
+Getir	Get
+Grafik	Chart
+HAFTASAY	WEEKNUM
+Hafta	Week
+Halka	Donut
+Harita	Map
+Hata	Error
+Hedef	Target
+Hepsi	All
+Hesap	Calculation
+Huni	Funnel
+KIRP	TRIM
+KUVVET	POWER
+Kalem	Item
+Kalemler	Items
+Kapat	Close
+Kat	Multiple
+Kategori	Category
+Kaynak	Source
+Kontrol et	Check
+Kullan	Use
+Kur	Build
+Kural	Rule
+Kutu	Box
+Liste	List
+Lolipop	Lollipop
+MAK	MAX
+MBUL	SEARCH
+Medyan	Median
+Metin	Text
+Miktar	Quantity
+Neden	Reason
+Nokta	Dot
+Notlar	Notes
+ORTALAMA	AVERAGE
+ORTANCA	MEDIAN
+Operasyon panosu	Operations dashboard
+Oran	Ratio
+Ortalama	Average
+Ortanca	Median
+Otomatik	Automatic
+Panoda	On dashboard
+Panoda olmayanlar	Not on dashboard
+Pasta	Pie
+Pay	Share
+Pay (A)	Numerator (A)
+Payda (B)	Denominator (B)
+Pazar	Sunday
+Pazarlama panosu	Marketing dashboard
+Pazartesi	Monday
+Proje panosu	Project dashboard
+Proje raporu	Project report
+Pzt	Mon
+QR kod	QR code
+Rapor	Report
+Renk	Colour
+Renkler	Colours
+SOLDAN	LEFT
+STDSAPMA	STDEV
+Sayfa	Sheet
+Senaryoyu kaydet	Save scenario
+Seyir	Trend
+Sil	Delete
+Sona	At end
+Sonraki	Next
+Standart sapma	Standard deviation
+Stok panosu	Inventory dashboard
+Stok raporu	Inventory report
+TABANAYUVARLA	FLOOR
+TAMSAYI	INT
+TAVANAYUVARLA	CEILING
+TOPLA	SUM
+Tablo	Table
+Tablolar	Tables
+Tahmin	Forecast
+Takvim	Calendar
+Tamam	OK
+Tarih	Date
+Tarihler	Dates
+Temizle	Clean
+Temizlenince	After cleaning
+Termometre	Thermometer
+Topla	Add
+Toplam	Total
+Toplamda	In total
+UZUNLUK	LEN
+Uygula	Apply
+Uzun	Long
+VE	AND
+Varyans	Variance
+Veri	Data
+YADA	OR
+YIL	YEAR
+YUKARIYUVARLA	ROUNDUP
+YUVARLA	ROUND
+Yatay eksen	Horizontal axis
+Yinelenenler	Duplicates
+Yok	None
+Zaman	Time
+Zamana göre	Over time
+Çoktan	Many
+Şablon	Template
+Kimlik	ID
+Plan	Plan
+Ocak	January
+Şubat	February
+Mart	March
+Nisan	April
+Mayıs	May
+Haziran	June
+Temmuz	July
+Ağustos	August
+Eylül	September
+Ekim	October
+Kasım	November
+Oca	Jan
+Nis	Apr
+Haz	Jun
+Tem	Jul
+Eyl	Sep
+Eki	Oct
+Kas	Nov
+#BÖL/0!	#DIV/0!
+#DEĞER!	#VALUE!
+#SAYI!	#NUM!
+(kıyas	(compared
+. Çubuğa tıklayınca sayfa o seçime göre süzülür.	. Click a bar to filter the page to it.
+Excel\'de böyle görünür	This is how it looks in Excel
+Sarı hücreleri değiştirirsen kartlar ve cümle yeniden hesaplanır. Dikkat listesi, ABC ve kalem listesi dosya indirildiği andaki veriye göredir.	Change the yellow cells and the cards and sentence recalculate. The watch list, ABC and item list reflect the data at download time.
+Özet kurulamadı:	Summary could not be built:
+Gün sayımı için tarih	Date for counting days
+${c.name} tipi	${c.name} type
+${c.name} hesabı	${c.name} calculation
+${def.label} tablosu	${def.label} table
+${title}. ${finding}	${title}. ${finding}
+Hazır panolar	Ready dashboards
+Excel araçları	Excel tools
+Excel'e aktar (formüllü)	Export to Excel (with formulas)
+Bölümler	Sections
+Pano düzenleri	Dashboard layouts
+Seçince Pano sekmesi bu düzene geçer. Yalnız verinde karşılığı olan grafikler eklenir. Beğenmezsen panonun üstünden tek tıkla geri dönersin. Sütunlar değerlerden seçilir; sütun adları yalnız eşit adaylar arasında ipucu olur. Tek sayfalık yönetici özeti için Özet sekmesindeki Şablondan kur düğmesini kullan.	Picking one switches the Dashboard tab to this layout. Only charts your data supports are added. If you don't like it, go back with one click above the dashboard. Columns are chosen from their values; column names only break ties between equal candidates. For a one-page executive summary, use Build from template on the Summary tab.
+Bu rapor için ana ölçüyle birlikte ilerleyen bir plan, hedef ya da bütçe sütunu gerekir. Program bunu değerlerden arar; sütunun adı Hedef ya da Bütçe ise daha gevşek bir kontrolle de kabul eder.	This report needs a plan, target or budget column that moves together with the main measure. The program looks for it in the values; if the column is named Target or Budget, a looser check is also accepted.

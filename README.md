@@ -1,0 +1,95 @@
+# Otopano
+
+Elindeki tablodan (Excel ya da CSV) hazır pano ve tek sayfalık yönetici özeti çıkarır. Önce değerlere bakar: hangi sütunun tarih, ölçü, plan, kırılım ya da kimlik olduğunu verinin kendisinden anlar. Sütun adı yalnız ipucudur: değeri aynı role uyan sütunlar arasında sırayı belirler ya da değer kontrolü tek başına yetmediğinde (ör. adı Hedef olan ama ilişkisi zayıf sütun) daha gevşek bir kontrolü yeterli kılar. Adı ne olursa olsun, değeri role uymayan sütun seçilmez; bu yüzden "Sütun1, Sütun2" gibi adlarla da aynı pano kurulur. İki biçimi var, ikisi de aynı işi yapar:
+
+| | Ne | Nasıl açılır |
+| --- | --- | --- |
+| **Tarayıcı** | `dist/Otopano.html`, tek dosya | Çift tıkla, dosyanı sürükle. Kurulum ve internet gerekmez. |
+| **Excel eklentisi** | `dist/Otopano.bas` → `Otopano.xlam` | Kurulum: `excel/kurulum/OKU-BENI.txt` |
+
+Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliğinden, elle de değiştirilebilir).
+
+Özet sayfasında:
+
+- **Tek sayfa çıktı:** tarayıcıda "Tek sayfa PDF" (A4'e sığar) ve "Görsel indir" (PNG); Excel'de özet sayfası tek sayfaya ayarlıdır, şeritte "PDF olarak kaydet".
+- **Bu sayı nereden geldi?** Karta tıklayınca hesap (hangi dönem, kaç satır, hangi sütunun toplamı) ve satırların kendisi görünür. Excel'de her kartın altında "Hesap" satırı, şeritte "Satırları göster" (veri sayfasını özetin dönemine göre süzer).
+- **Elle hedef:** veride plan sütunu yoksa bu dönemin hedefi girilir; kart ve cümle hedefe göre hesaplanır (Excel'de sarı hücre).
+- **Dağınık veri:** `ERROR`, `UNKNOWN`, `n/a`, `#YOK` gibi işaretler boş sayılır; sayı sütunundaki birkaç bozuk hücre sütunu bozmaz. Satış ya da işlem günlüğü (her satırda tekil kimlik, tarih günlerin çoğunu kapsıyor) kalem listesiyle karışmaz.
+- **Okunur grafik:** çubuklarda ve 13 noktaya kadar çizgide değer etiketleri; ay adları rapor dilinde yazılır (Windows dilinden bağımsız).
+- **Geçen sefer:** aynı sütun yapısındaki dosya yeniden açılınca önceki özetin ana sayısı yanında gösterilir ve özette yaptığın düzeltmeler yeniden uygulanır.
+
+## Verin nerede kalır
+
+- **Tarayıcı sürümü dışarıya hiçbir istek göndermez.** Dosya bilgisayarında okunur ve işlenir. Sayfanın içerik güvenlik politikası (CSP) dışarıya bağlantıyı tarayıcı düzeyinde yasaklar (`connect-src 'none'`, `default-src 'none'`); yalnız dosyanın kendi betikleri (SHA-256 özetleriyle) çalışır. Yazı tipi ve kitaplıklar dosyanın içindedir.
+- Kullanım ölçümü, analitik ya da telemetri **yoktur**.
+- Tarayıcıda yalnız ayarlar saklanır (`localStorage`, aynı bilgisayarda): pano düzeni, yer imleri, senaryolar, dil ve tema; özet için elle girdiğin hedefler ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, dosya adı). Veri satırları saklanmaz; ayarlarda sütun adları ve seçtiğin süzgeç değerleri (ör. bir şehir adı) bulunabilir.
+- Excel eklentisi internete bağlanmaz. Windows kayıt defterinde (`HKCU\Software\VB and VBA Program Settings\Otopano`) yalnız dil, eski Excel modu, şablon eşleştirmesi ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, kitap adı) tutulur; kaydettiğin senaryolar eklentinin yanındaki `%APPDATA%\Microsoft\AddIns\Otopano_Senaryolar` klasörüne dosya olarak yazılır.
+
+| Konu | Tarayıcı | Excel eklentisi |
+| --- | --- | --- |
+| Veri nerede işlenir | Bu bilgisayardaki tarayıcı | Bu bilgisayardaki Excel |
+| Dışarıya giden | Hiçbir şey | Hiçbir şey |
+| Saklanan | Ayarlar: düzen, yer imleri, senaryolar, elle hedefler, önceki özetin ana sayısı; içinde sütun adları ve süzgeç değerleri olabilir (tarayıcı kaydı) | Dil, eski Excel modu, şablon eşleştirmesi, önceki özetin ana sayısı (kayıt defteri); senaryo dosyaları (eklenti klasörü) |
+| Yönetici yetkisi | Gerekmez | Gerekmez (kullanıcı klasörüne kurulur) |
+
+## Güvenlik önlemleri
+
+- İçerik güvenlik politikası ve `no-referrer`; satır içi olay işleyicisi ve `eval` yok.
+- Dosya boyutu sınırı (200 MB) dosya okunmadan önce. Excel dosyası açılmadan önce her parçası akışla açılıp gerçekten çıkan bayt sayılır; 800 MB'ı ya da 20.000 parçayı aşan dosya reddedilir (zip bombası).
+- Kullanıcı metni ekrana yalnız `textContent` ile yazılır.
+- CSV dışa aktarımında `=`, `+`, `@`, `-` ile başlayan metinlere `'` eklenir (Excel formül enjeksiyonu).
+- Başkasından gelen senaryo dosyası en çok 1 MB, biçimi denetlenir. Excel eklentisinde senaryo yalnız izinli komutları çalıştırır ve hücreye `=C2` gibi basit başvuru dışında formül yazamaz.
+- Excel eklentisi kabuk komutu çalıştırmaz, internetten dosya indirmez; yalnız kendi geçici dosyalarını siler.
+
+Bir açık bulursanız: iletisim@ysfdurak.com
+
+## Geliştirme
+
+```bash
+# Tarayıcı sürümü
+cd html && npm ci --ignore-scripts && python3 build.py      # → html/dist/Otopano.html
+# Excel eklentisi
+cd excel && python3 build_vba.py                            # → excel/dist/Otopano.bas
+```
+
+Testler `html/test` (Playwright) ve `excel/test` (LibreOffice ile VBA) altındadır. Sınama betikleri geliştirme ortamındaki klasör yollarını kullanır; başka makinede çalıştırmadan önce `root` yollarını değiştir. Otomatik derleme (GitHub Actions) yalnız iki ürünü derler, CSP'yi ve dış adresleri denetler.
+
+## Lisans
+
+Bu proje [PolyForm Shield 1.0.0](LICENSE.md) lisansıyla yayınlanır. Kaynak kodu açıktır, ancak resmi anlamda bir "açık kaynak" lisansı değildir.
+
+- **Serbest:** Kişiler, okullar ve şirketler kendi işlerinde ücretsiz kullanabilir, değiştirebilir ve kendi bilgisayarlarına kurabilir. İzin almak gerekmez.
+- **Yazılı izin gerekir:** Yazılımı satmak, adını değiştirip ürün gibi sunmak ya da bununla (ücretsiz olsa bile) rakip bir ürün veya hizmet sunmak.
+- **Garanti yok:** Yazılım olduğu gibi sunulur. Bağlayıcı olan İngilizce lisans metnidir.
+- Üçüncü taraf bileşenler (SheetJS, Chart.js, Schibsted Grotesk yazı tipi, JsBarcode, qrcode-generator, TopoJSON, harita verileri) kendi lisanslarına tabidir.
+
+Kurumunuzda kullanıyorsanız haber verirseniz sevinirim: kurulumda yardımcı olabilir, kurumunuza özel ihtiyaçları birlikte değerlendirebiliriz. İletişim: iletisim@ysfdurak.com
+
+### Kurum içi kurulum
+
+Sunucu gerekmez. Tarayıcı sürümü tek dosyadır: ortak klasöre ya da intranete konabilir. Excel eklentisi için `excel/kurulum` klasöründeki `Kur.cmd` kullanıcı klasörüne kurar, yönetici yetkisi istemez; BT isterse `Otopano.xlam` dosyasını grup ilkesiyle dağıtabilir.
+
+---
+
+## English
+
+Otopano turns a table (Excel or CSV) into a ready dashboard and a one-page executive summary. It reads the values first; column names are only hints that break ties between columns whose values fit the same role. Two forms with the same features: a single HTML file (`dist/Otopano.html`, no install, no internet) and an Excel add-in (`dist/Otopano.bas`, setup in `excel/kurulum/OKU-BENI.txt`). Turkish and English.
+
+The summary page gives a one-page PDF and a PNG image, shows where each number comes from (the calculation and the rows behind it; in Excel a "Calc" line under each card and a "Show rows" command), takes a manual target when the data has no plan column, and, when a file with the same columns is opened again, shows last time's main number next to today's and reapplies your corrections.
+
+Messy data is handled: markers such as `ERROR`, `UNKNOWN`, `n/a` count as blanks, a few broken cells do not spoil a numeric column, and a sales or transaction log is not mistaken for an item list. Charts carry value labels, and month names follow the report language, not the Windows language.
+
+**Where your data stays:** the browser version sends nothing anywhere. Its Content Security Policy blocks all network connections at browser level; only the file's own hashed scripts run. No analytics or telemetry. Only settings are kept in the browser's local storage (layout, bookmarks, scenarios, language, theme, manual targets and the previous summary's main number); data rows are not, though settings may contain column names and chosen filter values. The Excel add-in never connects to the internet; it keeps language, old-Excel mode, template mapping and the previous summary's main number in the user's registry, and saved scenarios as files next to the add-in.
+
+**Security:** CSP and no-referrer; 200 MB file limit before reading; Excel files are stream-unpacked and counted before parsing (800 MB / 20,000 parts, zip-bomb guard); user text is written with `textContent`; CSV export guards against formula injection; imported scenarios are size- and schema-checked, and in the add-in may only run allow-listed commands and cannot write arbitrary formulas.
+
+### License (English)
+
+Released under [PolyForm Shield 1.0.0](LICENSE.md). The source is available, but this is not an OSI "open source" licence.
+
+- **Free:** individuals, schools and companies may use it in their own work, change it and run it on their own computers. No permission needed.
+- **Needs written permission:** selling it, rebranding it as a product, or providing a product or service that competes with it (even free of charge).
+- **No warranty:** provided as is. The English licence text is binding.
+- Third-party components keep their own licences.
+
+Using it in your organisation? I'd be glad to hear from you: I can help with setup and look at your organisation's needs together. Contact: contact@ysfdurak.com

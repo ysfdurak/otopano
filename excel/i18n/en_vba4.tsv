@@ -1,0 +1,184 @@
+0 = Başka bir dosya seç	0 = Choose another file
+1 = Bir sütundaki benzersiz değerler	1 = Unique values in a column
+1 = Endeks	1 = Index
+1 = Eşittir	1 = Equals
+1 = Gün	1 = Day
+1 = Otomatik anla	1 = Detect automatically
+1 = Panonun üstünde düğme olarak	1 = As buttons above the dashboard
+1 = Seçili alanın dolgusuna uygula	1 = Apply to the fill of the selection
+1 = Tablonun sağına, yeni sütun	1 = To the right of the table, new column
+1 = Tüm grafiklerde	1 = On all charts
+1 = Tüm grafiklerde, ayrıntılı (i işareti)	1 = On all charts, detailed (i icon)
+1 = Üstteki değerle	1 = With the value above
+1 = İkisi de doğru olsun (VE)	1 = Both must be true (AND)
+2 = 65 demek %65	2 = 65 means 65%
+2 = Ay	2 = Month
+2 = Ayrı sayfaya (sayfa adı: ... hesap)	2 = On a separate sheet (named ... hesap)
+2 = Biri doğru olsun yeter (YADA)	2 = One true is enough (OR)
+2 = Eşit değil	2 = Not equal
+2 = Hiçbirinde	2 = On none
+2 = Kendim yazayım (noktalı virgülle ayır)	2 = I will type them (separate with semicolons)
+2 = Seçili alanın yazısına uygula	2 = Apply to the font of the selection
+2 = Yalnız Excel'in değer ipucu	2 = Only Excel's value tooltip
+2 = Yalnız menüde	2 = Only in the menu
+2 = Yazacağım değerle	2 = With a value I type
+2 = Yıllık % değişim	2 = Yearly % change
+3 = 0,65 demek %65	3 = 0.65 means 65%
+3 = Aylık % değişim	3 = Monthly % change
+3 = Büyüktür	3 = Greater than
+3 = Grafik grafik seçeceğim	3 = I will choose chart by chart
+3 = Yalnız kodu göster	3 = Only show the code
+3 = Yıl	3 = Year
+4 = Büyük veya eşit	4 = Greater or equal
+4 = Tek oran yazacağım	4 = I will type a single rate
+5 = Küçüktür	5 = Less than
+6 = Küçük veya eşit	6 = Less or equal
+7 = İçerir	7 = Contains
+8 = Boş	8 = Empty
+9 = Dolu	9 = Not empty
+: tarih tek sütunda mı?	: is the date in one column?
+: yalnız belirli satırlar mı alınsın? Örnek: Tür sütununda Opex.	: take only certain rows? Example: Opex in the Type column.
+Aralık genişliği?	Band width?
+Aralık kuralı. Büyükten küçüğe yaz, sınır:sonuç biçiminde:	Band rule. Write from largest to smallest as limit:result:
+Aranan metin?	Text to find?
+Aylık faiz yüzdesi?	Monthly interest percentage?
+Aylık rapor	Monthly report
+Başa ne eklensin? (boş olabilir)	What to add at the start? (can be empty)
+Başlangıç işareti?	Start marker?
+Başlangıç tarihi?	Start date?
+Birikimli değer sıfırın altına indiği için şelalenin bazı çubukları tam ölçekli görünmeyebilir. Tablo doğrudur.	Because the cumulative value drops below zero, some waterfall bars may not be to scale. The table is correct.
+Bitiş işareti?	End marker?
+Bitiş tarihi?	End date?
+Boş hücreler neyle dolsun?	Fill empty cells with what?
+Bu Excel'de yok (Excel 365 gerekir)	Not in this Excel (needs Excel 365)
+Bu görünümün adı?	Name of this view?
+Bu hücre dolu. Üzerine yazılsın mı?	This cell is not empty. Overwrite?
+Bu panoda tooltip nerede olsun?	Where should tooltips show on this dashboard?
+Bu seçim için gösterilecek veri yok.	There is no data to show for this selection.
+Bu tablodaki hangi sütunun değeri aransın? Bir hücre seç.	Which column of this table should be looked up? Select a cell.
+Bu tabloya hangi sütunlar gelsin? (örnek: 2,3)	Which columns should come into this table? (e.g. 2,3)
+Bulunamazsa ne yazsın?	What to write if not found?
+Bulunamazsa ne yazsın? Boş bırakırsan #YOK görünür ve kaç satırın eşleşmediğini söylerim.	What to write if not found? If empty, #N/A shows and I will tell you how many rows did not match.
+Bulunan ilişkiler. Yüzde, bu tablodaki değerlerin kaçının listede bulunduğudur.	Relationships found. The percentage is how many values of this table are found in the list.
+Bütçe cirosu eklensin mi? (Bütçe Gider/Ciro için)	Add budget revenue? (for budget cost/revenue)
+Bütçe gideri eklensin mi?	Add budget cost?
+Ciro verisi eklensin mi? (Gider/Ciro oranı için)	Add revenue data? (for the cost/revenue ratio)
+Değer sütunu?	Value column?
+Değer?	Value?
+Değerler hangi işaretle ayrılmış?	Which character separates the values?
+Değerleri yaz. Örnek: Evet;Hayır;Belki	Type the values. Example: Yes;No;Maybe
+Değerlerin arasına ne konsun? Boşluk için boşluk yaz, hiçbir şey istemezsen sil.	What goes between the values? Type a space for a space; delete it for nothing.
+Değerlerin biçimi?	Format of the values?
+Değiştirilecek metin?	Text to replace?
+Dikey eksen?	Vertical axis?
+Dikkat: Listede aynı değer birden çok kez geçiyor. İlk eşleşen satır getirilir, sonuçlar yanıltıcı olabilir. Devam edilsin mi?	Note: the same value appears more than once in the list. The first match is returned, so results may mislead. Continue?
+Eklenecek sütundan bir hücre seç.	Select a cell in the column to add.
+En az?	Minimum?
+En çok?	Maximum?
+Enflasyon nasıl verili?	How is inflation given?
+Eski Excel modu açık. =OTO. formülleri eski Excel'de #AD? hatası verir. Yine de ekleyeyim mi?	Old Excel mode is on. =OTO. formulas give #NAME? in old Excel. Add them anyway?
+Evet: Panom sayfasına ekle.	Yes: add to the Panom sheet.
+Evet: tarih sütunu. Hayır: yıl ve ay ayrı sütunlarda.	Yes: a date column. No: year and month are in separate columns.
+Gizlemek veya geri açmak istediklerinin numarasını yaz (örnek: 2,4). Kalıcı silmek için grafiği seçip Delete'e bas.	Type the numbers to hide or show (e.g. 2,4). To delete for good, select the chart and press Delete.
+Görünüm 1	View 1
+Gün sütunundan bir hücre seç.	Select a cell in the day column.
+Hangi değerin detayı?	Detail of which value?
+Hangi değerle karşılaştırılsın?	Compare with which value?
+Hangi değerler? Birden çoksa ; ile ayır.	Which values? Separate several with ;.
+Hangi grafiğin detayı?	Detail of which chart?
+Hangi görünüm açılsın?	Which view to open?
+Hangi görünüm silinsin?	Which view to delete?
+Hangi kırılım?	Which breakdown?
+Hangi sayfalar alt alta birleşsin? (örnek: 1,2,3)	Which sheets to stack? (e.g. 1,2,3)
+Hangi sayı sütunu?	Which number column?
+Hangi senaryo çalışsın? Tablonda bir hücre seçili olmalı.	Which scenario to run? A cell in your table must be selected.
+Hangi sütuna göre gruplansın?	Group by which column?
+Hangi sütunlar için dilimleyici kurulsun? (örnek: 2,3)	Build slicers for which columns? (e.g. 2,3)
+Hata çıkan yerde ne yazsın? Boş bırakırsan boş görünür.	What to write where there is an error? If empty, it shows blank.
+Hayır: Yeniden yazayım.	No: let me retype.
+Hesap? 1 = Topla, 2 = Ortalama, 3 = En büyük, 4 = En küçük	Calculation? 1 = Sum, 2 = Average, 3 = Max, 4 = Min
+Hesap? 1 = Toplam, 2 = Ortalama	Calculation? 1 = Sum, 2 = Average
+KPI kartı için sütun numaraları (örnek: 3,4)	Column numbers for the KPI card (e.g. 3,4)
+Kadın ve Erkek değerli cinsiyet sütunu	a gender column with Kadın and Erkek values
+Kalıp: # rakam, ? harf, * herhangi bir karakter	Pattern: # digit, ? letter, * any character
+Karşılaştırılacak sütundan bir hücre seç.	Select a cell in the column to compare.
+Kategori sütunu?	Category column?
+Kaç ay?	How many months?
+Kaç günde bir?	Every how many days?
+Kaç karakter alınsın?	How many characters to take?
+Kaç satırlık ortalama?	Average over how many rows?
+Kaçıncı karakterden başlasın?	Start at which character?
+Koşul doğruysa ne yazsın?	What to write if the condition is true?
+Koşul yanlışsa ne yazsın?	What to write if the condition is false?
+Koşullar nasıl bağlansın?	How should the conditions combine?
+Kullanılacak numara:	Number to use:
+Kural: değer:sonuç biçiminde	Rule: in value:result form
+Liste nereden gelsin?	Where should the list come from?
+Listede olmayanlara ne yazılsın?	What to write for values not in the list?
+Nasıl bir grafik istiyorsun?	What kind of chart do you want?
+Otoformül şu klasöre eklenti olarak kaydedilip etkinleştirilecek:	Otoformül will be saved as an add-in in this folder and turned on:
+Otopano şu klasöre eklenti olarak kurulacak ve Excel'e kendi sekmesi eklenecek:	Otopano will be installed as an add-in in this folder and get its own Excel tab:
+Pivot kaynağı otomatik güncellenemedi. Yeni satırlar için grafikleri yeniden ekle.	The pivot source could not update by itself. Add the charts again to include new rows.
+Rapor filtresi	Report filter
+Renk kodu:	Colour code:
+Sabit sayılı formül	Formula with hard-coded number
+Satır en büyüğü	Row maximum
+Satır en küçüğü	Row minimum
+Satır ortalaması	Row average
+Satır sütunu?	Row column?
+Satır toplamı	Row total
+Sayı, metin veya =C2 gibi hücre yazabilirsin.	You can type a number, text or a cell like =C2.
+Soldan kaç sütun sabit kalsın? Geri kalanlar alt alta açılır.	How many columns from the left stay fixed? The rest are unpivoted below.
+Sona ne eklensin? (boş olabilir)	What to add at the end? (can be empty)
+Sonuna ne eklensin? (örnek: TL)	What to add at the end? (e.g. USD)
+Sonuç neyle verilsin?	How should the result be given?
+Sütun başlığı olacak sütun?	Column that becomes the headers?
+Sınamada çalışmadı	Failed the test
+Toplam kaç karakter olsun?	Total length in characters?
+Yatay eksen?	Horizontal axis?
+Yaş sütunu?	Age column?
+Yeni formüller nereye yazılsın?	Where should new formulas go?
+Yeni sütunun adı?	Name of the new column?
+Yenilenen formül	Volatile formula
+Yerine ne yazılsın?	Replace with what?
+Yüzde kaç eklensin? Düşmek için eksi yaz.	Add what percentage? Use minus to subtract.
+Yıllık enflasyon yüzdesi?	Yearly inflation percentage?
+Zaman? 1 = Gün, 2 = Hafta, 3 = Ay, 4 = Çeyrek, 5 = Yıl	Time? 1 = Day, 2 = Week, 3 = Month, 4 = Quarter, 5 = Year
+adım kaydedilecek. Senaryonun adı?	steps will be saved. Name of the scenario?
+başlangıç kabul edildi. Bitiş tarihi sütunundan bir hücre seç.	taken as the start. Select a cell in the end date column.
+bir kategori ve iki sayı sütunu	a category and two number columns
+bir kategori ve iki tarih sütunu	a category and two date columns
+bir tarih ve iki sayı sütunu	a date and two number columns
+bu haritanın bölge adlarıyla eşleşen sütun	a column matching this map's region names
+dış bağlantı kırılacak. Bu formüller değere dönecek ve geri alınamaz. Devam edilsin mi?	external links will be broken. These formulas become values and this cannot be undone. Continue?
+gerçekleşeni başka bir tabloda mı?	are the actuals in another table?
+grafik eklenecek. Devam edilsin mi?	charts will be added. Continue?
+göre değişim	change
+iki kategori sütunu	two category columns
+iki sayı sütunu	two number columns
+il adlarından oluşan sütun	a column of Turkish province names
+için koşul:	condition:
+kategori ve tarih sütunu	a category and a date column
+satır var. Resim sayısı çoksa dosya büyür ve yavaşlar. İlk 500 satır için devam edilsin mi?	rows. Many pictures make the file large and slow. Continue for the first 500 rows?
+sayfa oluşturulacak. Devam edilsin mi?	sheets will be created. Continue?
+silinsin mi? Bu işlem Ctrl+Z ile geri alınamaz.	be deleted? This cannot be undone with Ctrl+Z.
+sıfır olan	at zero
+tarih sütunu	date column
+tarih ve kategori sütunu	a date and a category column
+yeni değer kabul edildi. Eski değerin sütunundan bir hücre seç.	taken as the new value. Select a cell in the old value column.
+yıl kabul edildi. Ay sütunundan bir hücre seç.	taken as the year. Select a cell in the month column.
+Çok fazla sütun olduğu için ilk 20.000 grafik listelendi. Ara kutusuna yaz, Enter'a bas.	There are many columns, so the first 20,000 charts are listed. Type in the search box and press Enter.
+Ölçüt ne olsun?	What should the criterion be?
+Örnek: ##-??	Example: ##-??
+Örnek: Ege, >100, <>0, Ege* (Ege ile başlayan)	Example: Ege, >100, <>0, Ege* (starts with Ege)
+Örnek: Ege:Batı;Marmara:Kuzey	Example: Ege:West;Marmara:North
+Örnek: bölge bazında satış, yıllara göre ciro, 2024 aylık adet, Marmara kanal payı	Example: sales by region, revenue by year, 2024 monthly units, Marmara channel share
+Üçüncü sütun da eklensin mi?	Add a third column too?
+Üçüncü sütundan bir hücre seç.	Select a cell in the third column.
+İkinci bir koşul eklensin mi?	Add a second condition?
+İkinci koşulun sütunundan bir hücre seç.	Select a cell in the second condition's column.
+İkinci sütundan bir hücre seç.	Select a cell in the second column.
+İş veya görev sütunu?	Task column?
+İşaret?	Marker?
+İşlem? + - * /	Operation? + - * /
+Şu an:	Now:

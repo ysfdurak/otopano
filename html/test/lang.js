@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');const path=require('path');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({acceptDownloads:true,locale:'tr-TR'});const page=await ctx.newPage().then(async p=>{await p.addInitScript(()=>{window.OTO_TEST_PANO=1});return p});
+await page.goto('file://'+path.join(__dirname,'..','dist','Otopano.html')+'#tumformuller');
+const f=path.join(__dirname,'fixtures','dağınık.csv');fs.copyFileSync(path.join(__dirname,'fixtures','tr_dagnik.csv'),f);
+await page.setInputFiles('#file',{name:'dağınık.csv',mimeType:'text/csv',buffer:fs.readFileSync(f)});await page.waitForSelector('#app:not([hidden])');await page.waitForTimeout(800);
+console.log('dosya',await page.evaluate(()=>[STATE.fileName,STATE.N]));
+await page.evaluate(()=>{const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){window.__dl=this.download;o.call(this)}});
+const [d]=await Promise.all([page.waitForEvent('download'),page.locator('button:has-text("PNG")').first().click()]);
+console.log('png attr',await page.evaluate(()=>window.__dl),'reported',d.suggestedFilename());
+const fp=path.join(__dirname,'shots','dl.png');await d.saveAs(fp);console.log(fs.statSync(fp).size);
+fs.unlinkSync(f);await b.close()})();

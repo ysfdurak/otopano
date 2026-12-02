@@ -1,0 +1,140 @@
+{
+  "name": "Aylık rapor",
+  "saved": "2026-12-01",
+  "source": "satislar",
+  "steps": [
+    {
+      "type": "calc",
+      "id": "lookup",
+      "p": {
+        "x": "Ürün Kodu",
+        "g": {
+          "label": "urunler",
+          "cols": [
+            "Kod",
+            "Ad"
+          ]
+        },
+        "lk": "Kod",
+        "ret": "Ad"
+      },
+      "name": "Ad",
+      "out": null
+    },
+    {
+      "type": "calc",
+      "id": "if",
+      "p": {
+        "x": "Tutar",
+        "op": ">",
+        "link": "",
+        "yes": "Evet",
+        "no": "Hayır",
+        "name": "Durum",
+        "v": "1000"
+      },
+      "name": "Durum",
+      "out": null
+    },
+    {
+      "type": "calc",
+      "id": "round",
+      "p": {
+        "x": "Tutar",
+        "n": "0"
+      },
+      "name": "Tutar (yuvarlanmış)",
+      "out": "@"
+    },
+    {
+      "type": "calc",
+      "id": "concat",
+      "p": {
+        "x": "Ad",
+        "y": "Tutar (yuvarlanmış)",
+        "sep": " "
+      },
+      "name": "Ad + Tutar (yuvarlanmış)",
+      "out": "@"
+    },
+    {
+      "type": "calc",
+      "id": "round",
+      "p": {
+        "x": "Eski Tutar",
+        "n": "0"
+      },
+      "name": "Eski Tutar (yuvarlanmış)",
+      "out": "@"
+    },
+    {
+      "type": "calc",
+      "id": "sumifs",
+      "p": {
+        "g": {
+          "self": true
+        },
+        "s": "Tutar",
+        "c1": "Şehir",
+        "m1": "col",
+        "a1": "Şehir"
+      },
+      "name": "Toplam Tutar",
+      "out": "@"
+    },
+    {
+      "type": "sum",
+      "col": "Tutar",
+      "fn": "SUM",
+      "label": "Toplam"
+    },
+    {
+      "type": "calc",
+      "id": "lookup",
+      "p": {
+        "x": "Şehir",
+        "g": {
+          "label": "sehirler",
+          "cols": [
+            "Şehir",
+            "Bölge"
+          ]
+        },
+        "lk": "Şehir",
+        "ret": "Bölge"
+      },
+      "name": "Bölge",
+      "out": null
+    },
+    {
+      "type": "autofix",
+      "key": "Şehir",
+      "g": {
+        "label": "sehirler",
+        "cols": [
+          "Şehir"
+        ]
+      },
+      "list": "Şehir"
+    },
+    {
+      "type": "fix",
+      "key": "Şehir",
+      "g": {
+        "label": "sehirler",
+        "cols": [
+          "Şehir"
+        ]
+      },
+      "list": "Şehir",
+      "pairs": [
+        {
+          "side": "key",
+          "from": "Ankra",
+          "to": "Ankara",
+          "reason": "Olası yazım hatası"
+        }
+      ]
+    }
+  ]
+}

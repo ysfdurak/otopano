@@ -1,0 +1,276 @@
+Haritada bulunamayan: ${miss.slice(0,5).join(', ')}.	Not found on the map: ${miss.slice(0,5).join(', ')}.
+Haritada yeri bulunamayan ${miss.length} değer: ${miss.slice(0,4).join(', ')}${miss.length>4?' …':''}. Tablo görünümünde yer alır.	${miss.length} values not found on the map: ${miss.slice(0,4).join(', ')}${miss.length>4?' …':''}. They appear in the table view.
+Hata değeri	Error value
+Hata türü özeti	Error type summary
+Hata yerine ne yazsın	What to write instead of an error
+Hataları gizle	Hide errors
+Hatalı	Error
+Hatalı formül	Formula with error
+Hayır	No
+Hazır	Ready
+Hazırlanıyor…	Preparing…
+Hedef ${fmtCompact(g,t)}, ${seg} bölümden ${done} tamam (%${nf2.format((r||0)*100)})	Target ${fmtCompact(g,t)}, ${done} of ${seg} segments done (${nf2.format((r||0)*100)}%)
+Hedef ${fmtCompact(g,t)}, gerçekleşme ${p===null?'—':'%'+nf2.format(p*100)}	Target ${fmtCompact(g,t)}, achieved ${p===null?'—':nf2.format(p*100)+'%'}
+Hedef sütunu değer içermiyor.	The target column has no values.
+Hedef ve gerçekleşen	Target and actual
+Hedef ve gerçekleşen: ${s.y}, ${s.y2}, ${s.x}	Target and actual: ${s.y}, ${s.y2}, ${s.x}
+Hedef ve kıyas	Target and comparison
+Hedef çizgili çubuk	Bar with target line
+Henüz eklediğin formül yok.	You have not added any formulas yet.
+Henüz kaydedilecek işlem yok. Formüller sekmesinden adım ekle.	Nothing to save yet. Add steps from the Formulas tab.
+Hepsine uygula:	Apply to all:
+Her ${s.x} kendi içinde %100.	Each ${s.x} is 100% within itself.
+Her 10 kişiden ${nf} kadın, ${10-nf} erkek.	Out of every 10 people, ${nf} are women and ${10-nf} men.
+Her hesapta yenilenen formül	Volatile formula
+Her çubuk önceki dönemden bu döneme geçişi gösterir.	Each bar shows the change from the previous period to this one.
+Hesaplanacak sayı sütunları	Number columns to calculate
+Hesaplanacak sayı sütunu	Number column to calculate
+Hiçbirinde	In none
+Hiçbirini seçme	Select none
+Hücre	Cell
+Hücrede tekrarları kaldır	Remove duplicates within cell
+Isı tablosu	Heat table
+KAREKÖK	SQRT
+KAÇINCI	MATCH
+KDV dahil	VAT included
+KDV dahil tutar	Amount incl. VAT
+KDV hariç	VAT excluded
+KDV hariç tutar	Amount excl. VAT
+KIRP: fazla boşlukları sil	TRIM: remove extra spaces
+KPI kartları	KPI cards
+KPI kartı	KPI card
+KPI ve değişim	KPI and change
+KPI ve değişim: ${mn}	KPI and change: ${mn}
+KPI ve hedef	KPI and target
+KPI ve hedef: ${s.y} / ${s.y2}	KPI and target: ${s.y} / ${s.y2}
+KPI ve küçük çizgi	KPI and sparkline
+KPI ve mini sütunlar	KPI and mini columns
+KPI ve seyir: ${mn}	KPI and trend: ${mn}
+KPI şeridi	KPI strip
+Kabarcık	Bubble
+Kabarcık büyüklüğü kayıt sayısıdır.	Bubble size is the record count.
+Kabarcık haritası: ${mn}, ${s.x}	Bubble map: ${mn}, ${s.x}
+Kabarcık: ${s.y} ve ${s.y2}, ${s.x} bazında	Bubble: ${s.y} and ${s.y2}, by ${s.x}
+Kademeli fark	Step difference
+Kademeli fark: ${mn}	Step difference: ${mn}
+Kadın	Woman
+Kaldır	Remove
+Kaldırılan grafiği geri getir	Restore the removed chart
+Kalem bazında, ${res.Y}	By item, ${res.Y}
+Kalem detayı	Item detail
+Kalem detayı: işaretli kalemler önce (ilk 30)	Item detail: flagged items first (first 30)
+Kalem etkisi	Item impact
+Kalem kalem durum listesi	Item-by-item status list
+Kalem sayısı	Item count
+Kalem sayısı (geçmiş dahil)	Item count (incl. passed)
+Kalem: ${PERF.dim}	Item: ${PERF.dim}
+Kalemler büyüklüğe göre sıralandı: toplamın ilk %80’i A, sonraki %15’i B, kalanı C.	Items sorted by size: the first 80% of the total is A, the next 15% B, the rest C.
+Kalıp: # rakam, ? harf, * herhangi	Pattern: # digit, ? letter, * anything
+Kapalı	Off
+Kapanan ay	Closed month
+Karşılaştır	Compare
+Karşılaştırma	Comparison
+Karşılaştırma için en az iki yıl gerekir.	A comparison needs at least two years.
+Karşılaştırılacak liste	List to compare
+Karşılaştırılacak liste açık değil.	The list to compare is not open.
+Karşılaştırılacak sütun	Column to compare
+Karşılık sütunu	Match column
+Kasım	November
+Kategori sütunu yok.	No category column.
+Kaynak Dosya	Source File
+Kaynak Sayfa	Source Sheet
+Kaynaklar ve ayarlar	Sources and settings
+Kayıt	Records
+Kayıt sayısı	Record count
+Kayıt tarihi (yaş hesabı)	Record date (age)
+Kayıtlı eşleştirmeyi unut	Forget saved matching
+Kayıtlı senaryo yok.	No saved scenarios.
+Kayıtlı senaryolar	Saved scenarios
+Kaç ay	How many months
+Kaç günde bir	Every how many days
+Kaç iş günü	How many working days
+Kaç karakter	How many characters
+Kaç kez	How many times
+Kaç satır	How many rows
+Kaça bölünsün	Split into how many
+Kelime sayısı	Word count
+Kesin olan ${fmtInt(safeN)} satırı düzelt	Fix the ${fmtInt(safeN)} clear rows
+Kilometre taşları: ${s.x}, ${s.x2}	Milestones: ${s.x}, ${s.x2}
+Kilometre taşı yol haritası	Milestone roadmap
+Kimlik (grafikte yok)	ID (not charted)
+Kişi	People
+Kodlanacak sütun	Column to encode
+Kontrol edilecek sütun (${w.label})	Column to check (${w.label})
+Kontrol grafiği	Control chart
+Kontrol grafiği: ${mn}	Control chart: ${mn}
+Korelasyon matrisi	Correlation matrix
+Korelasyon matrisi: sayı sütunları	Correlation matrix: number columns
+Korumalı sayfa	Protected sheet
+Koyu tema	Dark theme
+Koşul	Condition
+Kullanamadığım kelimeler: ${r.unknown.join(', ')}.	Words I could not use: ${r.unknown.join(', ')}.
+Kural anlaşılamadı. Örnek: 90:A;70:B;0:C	Rule not understood. Example: 90:A;70:B;0:C
+Kural anlaşılamadı. Örnek: Ege:Batı;Marmara:Kuzey	Rule not understood. Example: Aegean:West;Marmara:North
+Kurla çevir (kuru sen yazarsın)	Convert at a rate (you type the rate)
+Kutu grafiği: ${s.y}, ${s.x} bazında	Box plot: ${s.y}, by ${s.x}
+KÜÇÜKHARF	LOWER
+Köprü	Hyperlink
+Kümelenmiş sütun	Clustered column
+Kümülatif	Cumulative
+Kümülatif %	Cumulative %
+Kümülatif dağılım	Cumulative distribution
+Kümülatif dağılım: ${s.y}	Cumulative distribution: ${s.y}
+Küçük veya eşit	Less or equal
+Küçük çizgili tablo	Table with sparklines
+Küçük çoklu grafikler	Small multiples
+Küçük çoklu: ${mn}, ${s.x2}	Small multiples: ${mn}, ${s.x2}
+Küçüktür	Less than
+Kırılım	Breakdown
+Kırılım (kalem)	Breakdown (item)
+Kırılım raporu	Breakdown report
+Kıyas	Comparison
+Kıyas başı	Comparison start
+Kıyas dönemi	Comparison period
+Kıyas sonu (hariç)	Comparison end (exclusive)
+Kıyasa göre	vs comparison
+Kıyaslanan dönem	Compared period
+Link ayıkla	Extract link
+Listede eşleşen sütun	Matching column in the list
+Listede yok	Not in list
+Listedeki değer	Value in the list
+Listedeki değer metin, bu tablodaki sayı.	The value in the list is text, the one in this table is a number.
+Listedeki değerin ${spaceProblem(o.raw)}.	${spaceProblem(o.raw)} of the value in the list.
+Listedeki sütun	Column in the list
+Listedeki yazım eksik görünüyor: ${o.raw}	The spelling in the list looks incomplete: ${o.raw}
+Listeyi kapat	Close the list
+Listeyi çıkar	Remove the list
+MAK: en büyük	MAX: largest
+Mantık	Logic
+Mayıs	May
+Medyan ${fmtVal(med,col)}, ortalama ${fmtVal(avg,col)}. Aralık ${fmtVal(mn,col)} ile ${fmtVal(mx,col)} arasında.	Median ${fmtVal(med,col)}, average ${fmtVal(avg,col)}. Range ${fmtVal(mn,col)} to ${fmtVal(mx,col)}.
+Metin içeriyor mu	Contains text
+Metin kayıtlı sayı	Number stored as text
+Mevsimsellik tablosu	Seasonality table
+Mevsimsellik: ${mn}	Seasonality: ${mn}
+Mini sütunlar: ${mn}	Mini columns: ${mn}
+Müşteri panosu	Customer dashboard
+MİN	MIN
+MİN: en küçük	MIN: smallest
+Ne değişti?	What changed?
+Ne değişti? (kıyas dönemine göre fark)	What changed? (difference vs comparison period)
+Ne değişti? Bu dönem ile kıyas dönemi arasındaki fark	What changed? Difference between this period and the comparison period
+Nedenini gör ve düzelt	See why and fix
+Negatif değer olduğu için bu grafik gösterilemez. Çubuk kullan.	This chart cannot show negative values. Use a bar chart.
+Negatif değer olduğu için pay gösterilemez. Çubuk grafik kullan.	Shares cannot be shown with negative values. Use a bar chart.
+Nerede olsun, seçeyim	Let me choose where
+Nereye yazılsın	Where to write
+Noktalama farkı	Punctuation difference
+Noktalar eşit aralıklı dizilir, tarih altında yazılıdır.	Points are evenly spaced; the date is written below.
+Nominal değişim	Nominal change
+Ok ${s.y2} değerinden ${s.y} değerine gider.	The arrow goes from ${s.y2} to ${s.y}.
+Olası yazım hatası	Possible typo
+Oluştur	Create
+Oluşturulamadı: ${e.message}	Could not create: ${e.message}
+Oran veya marj (A / B)	Ratio or margin (A / B)
+Ortalamada en yüksek ay: ${TR_MONTH_NAMES[bm]}.	Highest month on average: ${TR_MONTH_NAMES[bm]}.
+Otomatik anla	Detect automatically
+Otomatik düzene dön	Back to automatic layout
+Otomatik tasarla	Design automatically
+Otomatiğe dön	Back to automatic
+PARÇAAL	MID
+PDF yazdır	Print PDF
+Pano	Dashboard
+Pano ${g}: ${on.length} tablo	Dashboard ${g}: ${on.length} tables
+Pano: ${STATE.fileName}	Dashboard: ${STATE.fileName}
+Panoda göster	Show on dashboard
+Panonun üstünde düğme göster	Show a button above the dashboard
+Panonun üstünde düğme olarak	As a button above the dashboard
+Panoya dön	Back to dashboard
+Panoya ekle	Add to dashboard
+Pay ve parça	Share and part
+Perşembe	Thursday
+Piktogram cinsiyet	Gender pictogram
+Pivotu aç (uzun biçim)	Unpivot (long format)
+Plan / hedef	Plan / target
+Pozitif değer yok.	No positive values.
+Program bu veriyi şöyle okudu:	How the program read this data:
+Program kaynağı okunamadı.	Program source could not be read.
+Program şunları fark etti:	The program noticed:
+Programın önerisi seçili geliyor, yanında nedeni yazıyor. Yanlış olanı listeden değiştir. * zorunlu.	The program's suggestion is preselected, with the reason. Change any slot from its list. * required.
+Proje ve süreç	Project and process
+QR ve barkod etiketleri	QR and barcode labels
+Rapor tarihi	Report date
+Raporlar	Reports
+Raporlar ve şablonlar	Reports and templates
+Renge göre say ve topla	Count and sum by colour
+SAYIYAÇEVİR	NUMBERVALUE
+SAĞDAN	RIGHT
+SERİAY	EOMONTH
+SERİAY: ay sonu	EOMONTH: month end
+SERİTARİH	EDATE
+SERİTARİH: ay ekle	EDATE: add months
+Salı	Tuesday
+Sarı hücrelere başka bir tarih yazarsan kartlar, cümle ve tablolar o döneme göre yeniden hesaplanır.	Type another date in the yellow cells and the cards, sentence and tables recalculate for that period.
+Satın alma panosu	Purchasing dashboard
+Satır	Row
+Satır ${({SUM:'toplamı',AVERAGE:'ortalaması',MAX:'en büyüğü',MIN:'en küçüğü'})[fn]}	Row ${({SUM:'total',AVERAGE:'average',MAX:'max',MIN:'min'})[fn]}
+Satır (kalem)	Row (item)
+Satır hesabı: birden çok sütunu topla, ortala, en büyük, en küçük	Row calculation: sum, average, max or min of several columns
+Satır sayısı	Row count
+Satıra tıklayınca sayfa o seçime göre süzülür.	Click a row to filter the page to it.
+Satırlar	Rows
+Satırlar yıl içinde toplanır. Yılın tamamı veride yoksa son yıl eksik görünür.	Rows are added up within each year. If the whole year is not in the data, the last year looks incomplete.
+Satış panosu	Sales dashboard
+Satış raporu	Sales report
+Satış seyri	Sales trend
+Sayfa adı	Sheet name
+Sayı	Number
+Sayı adedi	Count of numbers
+Sayı ayıkla	Extract numbers
+Sayı metin olarak kayıtlı	Number stored as text
+Sayı mı (ESAYIYSA)	Is number (ISNUMBER)
+Sayı sütunları arasındaki ilişki	Relationship between number columns
+Sayı sütunu	Number column
+Sayı sütunu yok	No number column
+Sayı, metin veya tarih	Number, text or date
+Sayıların toplamı	Sum of numbers
+Sayıyı yazıya çevir	Number to words
+Sağdaki yüzde bir önceki adıma oranıdır. Sıralama değere göredir.	The percentage on the right is relative to the previous step. Sorted by value.
+Senaryo adı	Scenario name
+Senaryo olarak kaydet	Save as scenario
+Senaryolar	Scenarios
+Senaryoya bir ad ver.	Give the scenario a name.
+Serbest metin	Free text
+Seyir tablosu: ${mn}, ${s.x}	Trend table: ${mn}, ${s.x}
+Seç	Choose
+Seçilen sayfalarda veri satırı bulunamadı.	No data rows found in the selected sheets.
+Seçili bütün tablolar	All selected tables
+Seçili sayfalarda dolgu rengi olan hücre bulunamadı.	No cells with a fill colour were found in the selected sheets.
+Seçince pano bu düzene geçer. Yalnız verinde karşılığı olan grafikler eklenir. Beğenmezsen panonun üstünden tek tıkla geri dönersin.	Choosing it switches the dashboard to this layout. Only charts your data supports are added. If you don't like it, go back with one click above the dashboard.
+Seçtiğin sütundaki her değer için ayrı sayfası olan bir Excel dosyası indirilir.	An Excel file with a separate sheet for each value in the chosen column is downloaded.
+Seçtiğin sütundaki her değer için etiket oluşur. Yazdırabilir veya PDF olarak kaydedebilirsin. Excel dosyasına görsel yazılamadığı için çıktı bu sayfadır.	A label is created for each value in the chosen column. You can print it or save it as PDF. Images cannot be written into the Excel file, so the output is this page.
+Son ${n} dönemin ortalaması.	Average of the last ${n} periods.
+Son 12 ay	Last 12 months
+Son 12 dönem: ${fmtVal(last,t.m)}, bir yıl önceye göre ${last>=prev?'+':'-'}%${nf2.format(Math.abs(last/prev-1)*100)}.	Last 12 periods: ${fmtVal(last,t.m)}, vs a year earlier ${last>=prev?'+':'-'}${nf2.format(Math.abs(last/prev-1)*100)}%.
+Son 12 dönem: ${fmtVal(last,t.m)}.	Last 12 periods: ${fmtVal(last,t.m)}.
+Son 30 gün	Last 30 days
+Son 90 gün	Last 90 days
+Son değer	Last value
+Son dönem	Last period
+Son dönem henüz tamamlanmadığı için özet bir önceki dönem üzerinden.	The last period is not complete yet, so the summary uses the one before.
+Son düzeltme geri alındı.	Last fix undone.
+Son düzeltmeyi geri al	Undo last fix
+Son kelime	Last word
+Son yıl tamamlanmamışsa kıyas eksik dönemi içerir.	If the last year is incomplete, the comparison includes the missing period.
+Son yılın başından beri	Since the start of the last year
+Sonraki görünüm	Next view
+Sonrası	After
+Sonuna ne eklensin	What to add at the end
+Sonuç	Result
+Sonuç yok.	No result.
+Sorun bulunamadı.	No problems found.
+Sorun bulunmadı.	No problems found.
+Stok dağılımı	Stock distribution
+Stok seyri	Stock trend
+Süre	Duration
+Süreç ve darboğaz	Process and bottleneck

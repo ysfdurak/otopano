@@ -1,0 +1,225 @@
+${tabs.length} tablo birleşik	${tabs.length} tables combined
+${title}: 10 kişiden ${nf} kadın	${title}: ${nf} in 10 people are women
+${up?'▲':'▼'} %${nf2.format(Math.abs(cmp.pct))} ${cmp.label}, ${GRAIN_PREV[cmp.grain]} göre	${up?'▲':'▼'} ${nf2.format(Math.abs(cmp.pct))}% ${cmp.label}, vs ${GRAIN_PREV[cmp.grain]}
+${w.label} ile diğer tablolar arasında ortak değerli sütun bulunamadı.	No column with shared values was found between ${w.label} and the other tables.
+${w.label} profili	${w.label} profile
+${w.label} çoklu arama	${w.label} multi lookup
+${w.label} özet	${w.label} summary
+%${pct} dolu	${pct}% filled
+%100 yığılmış alan	100% stacked area
+%100 yığılmış sütun	100% stacked column
+%100 yığılmış çubuk	100% stacked bar
+(${cmp.partialLabel} eksik, kıyasa girmedi)	(${cmp.partialLabel} incomplete, left out of the comparison)
+(${r.count}/${r.need} ay)	(${r.count}/${r.need} months)
+(Tümü)	(All)
+(aşağı)	(down)
+(büyük)	(upper)
+(düzgün)	(proper)
+(ilk 6 / ${fmtInt(m.alertCount)})	(first 6 / ${fmtInt(m.alertCount)})
+(küçük)	(lower)
+(onarılmış)	(repaired)
+(pay, bu dönem)	(numerator, this period)
+(pay, kıyas)	(numerator, comparison)
+(payda, bu dönem)	(denominator, this period)
+(payda, kıyas)	(denominator, comparison)
+(sayı)	(number)
+(seç)	(choose)
+(yazıyla)	(in words)
+(yukarı)	(up)
+(yuvarlanmış)	(rounded)
+(çevrilmiş)	(converted)
++${k} iş günü	+${k} working days
+, ${s.split} bazında	, by ${s.split}
+, ${s.split} rengiyle	, coloured by ${s.split}
+, ${skipped} adım atlandı	, ${skipped} steps skipped
+, toplamı	, total
+. Filtre: ${whereLabel(s.where)}	. Filter: ${whereLabel(s.where)}
+. Formüllerde toplam ${fmtInt(warn)} hata var, Eşleşme kontrolüne bak.	. Formulas contain ${fmtInt(warn)} errors in total; see Match check.
+. dolu satır seçildi.	. filled rows selected.
+0 ile 1 arasına ölçekle	Scale between 0 and 1
+1. ile 3. çeyrek arası	Between Q1 and Q3
+1. çeyrek	1st quartile
+12 dönem kayan toplam	12-period rolling total
+12 dönem kayan toplam: ${mn}	12-period rolling total: ${mn}
+12 dönem toplamı	12-period total
+180 günden eski	Older than 180 days
+180 günden eski toplam	Total older than 180 days
+200 MB sınırını aşıyor	Exceeds the 200 MB limit
+3. çeyrek	3rd quartile
+30 gün içinde	Within 30 days
+:' Bütün satırlar eşleşti.'} Pano ve Formüller bu sütunları görür.	:' All rows matched.'} Dashboard and Formulas see these columns.
+A:Birinci;B:İkinci	A:First;B:Second
+ABC analizi	ABC analysis
+ABC sınıfları	ABC classes
+ALTTOPLAM: süzgece duyarlı toplam	SUBTOTAL: filter-aware total
+Adlandırılmış aralık	Named range
+Adım	Step
+Adım en az 1 olmalı.	Step must be at least 1.
+Alan trendi kartı	Area trend card
+Alan trendi: ${mn}	Area trend: ${mn}
+Alanlar (${tipChosen.size})	Fields (${tipChosen.size})
+Alanlar: otomatik	Fields: automatic
+Alt sınır	Lower bound
+Altına yazılacak sütun	Column to write below
+Altında kalan	Below
+Ana kırılım	Main breakdown
+Ana ölçü	Main measure
+Analiz	Analysis
+Analiz ${res.Y}	Analysis ${res.Y}
+Analiz ${res.Y}.xlsx	Analysis ${res.Y}.xlsx
+Analiz sekmesi	Analysis tab
+Anapara sütunu	Principal column
+Anladığım:	What I understood:
+Aralık	Range
+Aralık genişliği	Band width
+Aralık grubu (0-10, 10-20)	Band group (0-10, 10-20)
+Aralığa göre not ver (iç içe EĞER)	Grade by range (nested IF)
+Arama ve koşullu hesap	Lookup and conditional
+Aranacak değer	Lookup value
+Aranacak sütun	Lookup column
+Aranan metin	Search text
+Araç çalışmadı: ${e.message}	The tool did not run: ${e.message}
+Araçlar	Tools
+Ay adı	Month name
+Ay başı	Month start
+Ay sütunu	Month column
+Aykırı	Outlier
+Aykırı değer (3 standart sapma)	Outlier (3 standard deviations)
+Aylar ayrı sütunlarda duruyor. Trend için her satırda bir tarih ve bir değer olan tablo gerekir.	Months are in separate columns. A trend needs a table with one date and one value per row.
+Aylık	Monthly
+Aylık % değişim	Monthly % change
+Aylık faiz %	Monthly interest %
+Aylık kıyas	Monthly comparison
+Aylık performans	Monthly performance
+Aylık seyir	Monthly trend
+Aylık tablo	Monthly table
+Aynı	Same
+Aynı biçimdeki seçili sayfaları alt alta birleştir	Stack the selected sheets with the same layout
+Aynı formülü başka sütunlara da uygula	Apply the same formula to other columns
+Aynı harfteki tablolar alt alta birleşir. Harfi değiştirerek grupları elle de birleştirebilirsin.	Tables with the same letter are stacked. Change the letter to group them yourself.
+Aynı mı?	Same?
+Aynı tablo	Same table
+Ayraç	Separator
+Ayrı sayfaya	To a separate sheet
+Ayrıntı	Detail
+Ayrıntılı	Detailed
+Ayıklama ve maskeleme	Extract and mask
+Aç	Open
+Açan kişi ne yapabilsin	What can the viewer do
+Açık	Light
+Açık tema	Light theme
+Ağaç haritası	Treemap
+Ağu	Aug
+Ağustos	August
+AŞAĞIYUVARLA	ROUNDDOWN
+Aşağı	Down
+BAĞ_DEĞ_DOLU_SAY	COUNTA
+BAĞ_DEĞ_DOLU_SAY: dolu hücre	COUNTA: non-empty cells
+BAĞ_DEĞ_SAY	COUNT
+BAĞ_DEĞ_SAY: sayı adedi	COUNT: number of numbers
+BUGÜN	TODAY
+BUGÜN: üzerinden geçen gün	TODAY: days since
+BUL: metnin kaçıncı karakterde olduğu	FIND: position of the text
+Bakılacak sütun	Column to check
+Başa	At start
+Başa veya sona ekle	Add to start or end
+Başka formüller bu sütunu kullanıyor. Yine de kaldırılsın mı?	Other formulas use this column. Remove it anyway?
+Başka şablon	Other templates
+Başlangıç	Start
+Başlangıç işareti	Start marker
+Başlangıç karakteri	Start character
+Başlangıç tarihi	Start date
+Başlık	Title
+Başlık satırı bulunamadı.	No header row found.
+Başlık satırı olarak	As header row
+Baştaki sıfırı tamamla	Pad leading zeros
+Belirgin artış	Marked rise
+Belirgin düşüş	Marked fall
+Benzersiz liste	Unique list
+Bilgi kutusu ve detaya gitme bütün grafiklerde açık.	Tooltip and drill-through are on for all charts.
+Bir sayfa seç	Choose a sheet
+Birden fazla benzer değer var. Önerileni kontrol et.	There is more than one similar value. Check the suggestion.
+Birikimli toplam	Running total
+Birim (değer = miktar × birim)	Unit (value = quantity × unit)
+Birinci sütun	First column
+Birleşik sütun ve çizgi	Combined column and line
+Birleştirilmiş hücre	Merged cell
+Bitiş	End
+Bitiş işareti	End marker
+Bitiş tarihi	End date
+Bitiş, başlangıçtan önce olamaz.	End cannot be before start.
+Bozuk Türkçe karakter onar	Repair broken Turkish characters
+Boş	Blank
+Boş %	Blank %
+Boş bırakırsan #YOK	Leave empty for #N/A
+Boş bırakırsan aynı tablodan alınır.	Leave empty to take it from the same table.
+Boş bırakırsan boş görünür	Leave empty to show blank
+Boş bırakırsan otomatik	Leave empty for automatic
+Boş mu	Is blank
+Boş oranı	Blank share
+Boşları üstteki değerle doldur	Fill blanks with the value above
+Boşluk veya görünmez karakter	Space or invisible character
+Bu araç, seçili Excel sayfalarındaki hücre renklerine bakar. Yüklenmiş Excel sayfası yok.	This tool looks at cell colours in the selected Excel sheets. No Excel sheet is loaded.
+Bu bölüm için uygun sütun yok.	No suitable column for this section.
+Bu cümleden bir sütun çıkaramadım. Sütun adlarını kullanmayı dene veya üretilebilir grafikler listesine bak.	I could not find a column in that sentence. Try using column names or look at the list of possible charts.
+Bu dönem	This period
+Bu eşleştirme aynı sütunlu dosyalar için kaydedilmişti, kendiliğinden uygulandı.	This matching was saved for files with the same columns and applied automatically.
+Bu filtrelerle gösterilecek veri kalmadı. Bir filtreyi kaldır.	No data left with these filters. Remove a filter.
+Bu grafik için en az iki yıl gerekir.	This chart needs at least two years.
+Bu grafik çizilemedi	This chart could not be drawn
+Bu panoda etkileşimler nerede olsun?	Where should interactions be on this dashboard?
+Bu programda olmayan bir formül.	A formula this program does not have.
+Bu rapor için adında hedef, bütçe veya plan geçen bir sayı sütunu gerekir.	This report needs a number column whose name contains target, budget or plan.
+Bu rapor için kategori sütunu gerekir.	This report needs a category column.
+Bu rapor için tarih sütunu gerekir.	This report needs a date column.
+Bu seçim için uygun grafik bulamadım. Bir kırılım veya tarih ekle.	I could not find a suitable chart for this selection. Add a breakdown or a date.
+Bu seçimde satır yok.	No rows in this selection.
+Bu seçimle gösterilecek veri yok.	No data to show for this selection.
+Bu sütunlar yeni dosyada başka bir adla olabilir. Karşılığını seç:	These columns may have another name in the new file. Choose the match:
+Bu süzgeçlere uyan grafik yok. Liste sütun, grafik türü ve hesap adlarıyla süzülür. "Marmara" gibi bir değer için Grafik getir düğmesini kullan.	No chart matches these filters. The list filters by column, chart type and calculation names. For a value such as "Marmara", use the Get chart button.
+Bu tablo	This table
+Bu tablo (${getWS(g).label})	This table (${getWS(g).label})
+Bu tabloda olmayan sütunlar boş kaldı: ${missing.join(', ')}.	Columns missing in this table stayed blank: ${missing.join(', ')}.
+Bu tabloda çalıştır	Run on this table
+Bu tablodaki değer	Value in this table
+Bu tablodaki değer metin, listedeki sayı.	The value in this table is text, the one in the list is a number.
+Bu tablodaki değerin ${sp}.	${sp} of the value in this table.
+Bu tablodaki sütun	Column in this table
+Bu tablodaki sütundan, her satıra ayrı	From a column in this table, per row
+Bu tablodaki yazım eksik görünüyor: ${s}	The spelling in this table looks incomplete: ${s}
+Bu veriyle üretilebilen ${fmtInt(all.length)} grafik	${fmtInt(all.length)} charts possible with this data
+Bu yıl	This year
+Bu yılın gerçekleşeni (maliyet)	This year's actual (cost)
+Bu özeti canlı formüllerle .xlsx olarak indirir; makro gerekmez.	Downloads this summary as .xlsx with live formulas; no macros needed.
+Bulunamazsa ne yazsın	What to write if not found
+Bunun için en az iki tablo gerekir.	This needs at least two tables.
+Bununla filtrele	Filter by this
+BÜYÜKHARF	UPPER
+Böl	Split
+Bölge panosu	Region dashboard
+Bölümler	Sections
+Bölümlü hedef	Segmented target
+Bölümlü hedef: ${s.y} / ${s.y2}	Segmented target: ${s.y} / ${s.y2}
+Bölüp indir	Split and download
+Bütçe	Budget
+Bütçe Gider/Ciro	Budget Cost/Revenue
+Bütçe ciro var	Budget revenue present
+Bütçe cirosu	Budget revenue
+Bütçe gideri	Budget cost
+Bütçe sapması	Budget variance
+Bütçe sapması = gerçekleşen − bütçe. Eksi değer bütçenin altında kalındığını gösterir.	Budget variance = actual − budget. A negative value means below budget.
+Bütçeye fark (puan)	Gap to budget (points)
+Bütün dönemler kontrol sınırları içinde.	All periods are within control limits.
+Bütün satırlar	All rows
+Büyük veya eşit	Greater or equal
+Büyük/küçük harf farkı	Upper/lower case difference
+Büyükten küçüğe yaz, sınır:sonuç biçiminde. Örnek: 90:A;70:B;0:C	Write from largest to smallest as limit:result. Example: 90:A;70:B;0:C
+Büyüktür	Greater than
+CSV veya Excel dosyalarını buraya sürükle. Aynı biçimdekileri birleştirir, veriyi temizler, panoyu kurar. Formül ekler, eşleşmeyen değerleri bulup düzeltir. Her şey bu bilgisayarda çalışır, veri hiçbir yere gönderilmez.	Drag CSV or Excel files here. It combines files with the same layout, cleans the data and builds the dashboard. It adds formulas and finds and fixes values that do not match. Everything runs on this computer; data is never sent anywhere.
+Cinsiyet dağılımı	Gender distribution
+Cinsiyet oran kartı	Gender ratio card
+Cinsiyet oranı	Gender ratio
+Cinsiyet piktogramı	Gender pictogram
+Cinsiyet ve yaş	Gender and age
+Cinsiyet ve yaş: ${s.y}	Gender and age: ${s.y}
+Ciro var	Revenue present

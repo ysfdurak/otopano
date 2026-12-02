@@ -1,0 +1,234 @@
+Sütun	Column
+Sütun ${c+1}	Column ${c+1}
+Sütun ${i+1}	Column ${i+1}
+Sütun adı	Column name
+Sütun bulunamadı.	Column not found.
+Sütun genişliği ${s.x} toplamını, yükseklik içindeki payları gösterir.	Column width shows the ${s.x} total; height shows the shares within it.
+Sütun numarası saymana gerek yok. Getirilecek sütun soldaysa İNDİS + KAÇINCI yazılır.	No need to count column numbers. If the column to return is on the left, INDEX + MATCH is written.
+Sütun olarak ekle	Add as column
+Sütun ve çubuk	Column and bar
+Sütunlar	Columns
+Sütunlar (${cols.length}/${STATE.columns.length})	Columns (${cols.length}/${STATE.columns.length})
+Sütunlar numaralandırıldı.	Columns were numbered.
+Sütunları birleştir	Combine columns
+Sütunları eşleştir:	Match columns:
+Sütunları getir	Bring columns
+Süzgeçler: sarı listeden seçince kartlar, cümle, grafikler ve tablolar o seçime göre hesaplanır.	Filters: choose from the yellow list and the cards, sentence, charts and tables recalculate for that choice.
+Süzgeçleri temizle	Clear filters
+Süzgeçlerle	With filters
+Sıfır	Zero
+Sıfırın üstü: maliyet enflasyonun altında kaldı.	Above zero: cost stayed below inflation.
+Sınıf	Class
+Sıra	Rank
+Sıra: büyükten küçüğe	Rank: largest to smallest
+Sıralama	Ranking
+Sıralama değişimi	Rank change
+Sıralama değişimi: ${mn}, ${s.x2}	Rank change: ${mn}, ${s.x2}
+Sırayla eklediklerin	What you added in order
+TABANAYUVARLA: katına aşağı yuvarla	FLOOR: round down to a multiple
+TAMİŞGÜNÜ	NETWORKDAYS
+TAMİŞGÜNÜ: iş günü farkı	NETWORKDAYS: working days between
+TARİH	DATE
+TARİH: yıl, ay, gün sütunlarından tarih yap	DATE: build a date from year, month, day columns
+TAVANAYUVARLA: katına yukarı yuvarla	CEILING: round up to a multiple
+TEMİZ	CLEAN
+TEMİZ + KIRP	CLEAN + TRIM
+Tablo içeren bölüm yok.	No section contains a table.
+Tablo oluşturulamadı.	The table could not be created.
+Tablodaki bütün kalemler	All items in the table
+Tablodaki satır	Rows in the table
+Tablolar arası ilişki	Relationship between tables
+Tablonun sağına, yeni sütun	To the right of the table, new column
+Tahmin için en az 3 dönem gerekir.	A forecast needs at least 3 periods.
+Tahmin konisi	Forecast cone
+Tahmin konisi: ${mn}	Forecast cone: ${mn}
+Takvim ısı haritası	Calendar heatmap
+Takvim: ${mn}, günlük	Calendar: ${mn}, daily
+Tarih aralığı	Date range
+Tarih aralığı oluştur	Create date range
+Tarih değil	Not a date
+Tarih geçti	Date passed
+Tarih kontrolü	Date check
+Tarih sütunu olmadığı için kıyas yapılamadı.	No comparison without a date column.
+Tarih sütunu olmadığı için seyir gösterilemedi.	No trend without a date column.
+Tarih sütunu yok, yıl ve ay kullanılacak	No date column; year and month will be used
+Tarih yakın	Date near
+Tarih: ${STATE.dateFrom?fmtDate(STATE.dateFrom):'başlangıç'} – ${STATE.dateTo?fmtDate(STATE.dateTo):'son'}	Date: ${STATE.dateFrom?fmtDate(STATE.dateFrom):'start'} – ${STATE.dateTo?fmtDate(STATE.dateTo):'end'}
+Tarihe göre toplam	Total by date
+Tarihleri 31.01.2026 biçiminde yaz.	Write dates as 31.01.2026.
+Tasarım yolu	Design approach
+Tek bir sayı olduğu için grafik gerekmiyor. Grafik için kırılım ekle: "bölge bazında" veya "aylık" gibi.	It is a single number, so no chart is needed. For a chart, add a breakdown such as "by region" or "monthly".
+Tek dosya oluşur: pano, veri, filtreler, tooltip, drillthrough ve yer imleri içindedir. Başka programa veya internete gerek kalmadan açılır.	A single file is created with the dashboard, data, filters, tooltip, drill-through and bookmarks. It opens without any other program or internet.
+Tek oran yazacağım	I'll type a single rate
+Telefon ayıkla	Extract phone
+Temiz veriyi indir	Download clean data
+Tooltip nerede olsun?	Where should the tooltip be?
+Toplam ${vn}	Total ${vn}
+Toplam fark: ${fmtVal(en-st,a)}. En büyük ${fmtInt(rows.length)} kategori hesaba katıldı.	Total difference: ${fmtVal(en-st,a)}. The largest ${fmtInt(rows.length)} categories were included.
+Toplam içindeki pay	Share of total
+Toplam karakter	Total characters
+Toplam satırlarını çıkar (${fmtInt(STATE.totals)} satır)	Remove total rows (${fmtInt(STATE.totals)} rows)
+Toplam satırı	Total row
+Toplam satırına ekle	Add to total row
+Toplam: ${fmtVal(run,r.c.m)}.	Total: ${fmtVal(run,r.c.m)}.
+Toplamın	Share of total
+Tutar sütunu	Amount column
+Tutarsız formül	Inconsistent formula
+Tüm değerler ${fmtVal(mn,col)}.	All values are ${fmtVal(mn,col)}.
+Tüm değerler listede bulundu.	All values were found in the list.
+Tüm grafikler	All charts
+Tüm grafiklerde	In all charts
+Tüm grafiklerde, ayrıntılı	In all charts, detailed
+Tüm grafiklerde, yalnız değer	In all charts, value only
+Tüm kalemler	All items
+Tüm satırlar eşleşti.	All rows matched.
+Tüm tarihler	All dates
+Tümünü seç	Select all
+Tür	Type
+Türkiye haritası	Türkiye map
+Türkçe karakter farkı	Turkish character difference
+Tıkla: filtrele veya detaya git	Click: filter or drill through
+Uyarı	Warning
+Uzun biçim	Long format
+Uç değer	Outlier
+VAR: varyans	VAR: variance
+VE: ikisi de doğru olsun	AND: both must be true
+Vazgeç	Cancel
+Veri dosyası seç	Choose a data file
+Veri kalitesi	Data quality
+Veri kontrolü	Data check
+Veri profili	Data profile
+Veri sayfalarından biri Pano adını kullanıyor.	One of the data sheets already uses the Dashboard name.
+Veri türü	Data type
+Veriyi maskele	Mask data
+Virgülden sonra basamak	Decimal places
+YADA: biri doğru olsun yeter	OR: one being true is enough
+YANLIŞ	FALSE
+YAZIM.DÜZENİ	PROPER
+YERİNEKOY	SUBSTITUTE
+Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer alanına yaz.	No close value was found. If you know the right one, type it in New value.
+Yalnız Yer imleri menüsünde	Only in the Bookmarks menu
+Yalnız bu listede	Only in this list
+Yalnız bu listede ${fmtInt(onlyA.length)}, yalnız diğer listede ${fmtInt(onlyB.length)}, ikisinde de ${fmtInt(both.length)} değer.	${fmtInt(onlyA.length)} values only in this list, ${fmtInt(onlyB.length)} only in the other list, ${fmtInt(both.length)} in both.
+Yalnız bu pano	This dashboard only
+Yalnız diğer listede	Only in the other list
+Yalnız görüntülesin ve filtrelesin	View and filter only
+Yalnız işaretlediklerin okunur, birleştirilir ve panoya girer. Diğerlerine dokunulmaz.	Only the ones you tick are read, combined and added to the dashboard. The others are left alone.
+Yalnız şu anki filtreye uyanlar	Only those matching the current filter
+Yalnız şu satırlar	Only these rows
+Yalnızca: ${whereLabel(s.where)}	Only: ${whereLabel(s.where)}
+Yanlışsa ne yazsın	What to write if false
+Yaptığın formül, toplam ve eşleşme işlemlerini kaydet. Gelecek ay yeni dosyayı açıp tek düğmeyle aynı adımları çalıştır. Sütunlar adlarıyla bulunur, sıraları değişse de olur.	Save your formula, total and matching steps. Next month open the new file and run the same steps with one button. Columns are found by name, even if their order changes.
+Yazacağım değer	Value I'll type
+Yazdır veya PDF kaydet	Print or save as PDF
+Yaş	Age
+Yaş sütunu	Age column
+Yaş veya kıdem (yıl)	Age or tenure (years)
+Yeni değer	New value
+Yeni dosya	New file
+Yeni sütunun adı	Name of the new column
+Yeni tablo olarak ekle	Add as a new table
+Yer imi	Bookmark
+Yer imi ${marks.length+1}	Bookmark ${marks.length+1}
+Yer imi adı	Bookmark name
+Yer imi eklemek, güncellemek ve silmek için üstteki Yer imleri menüsünü kullan.	Use the Bookmarks menu above to add, update and delete bookmarks.
+Yer imi neyi hatırlasın:	What the bookmark should remember:
+Yer imine dahil	Included in bookmark
+Yer imleri	Bookmarks
+Yer imleri (${marks.length})	Bookmarks (${marks.length})
+Yer imleri nerede olsun?	Where should bookmarks be?
+Yerine ne yazılsın	What to write instead
+Yinelenen değer yok.	No duplicate values.
+Yinelenen değerler	Duplicate values
+Yinelenen satırları çıkar (${fmtInt(STATE.dupes)} satır)	Remove duplicate rows (${fmtInt(STATE.dupes)} rows)
+Yinelenenleri bul	Find duplicates
+Yoğunlaşma	Concentration
+Yoğunluk	Density
+Yoğunluk eğrisi	Density curve
+Yoğunluk eğrisi: ${s.y}	Density curve: ${s.y}
+Yukarı	Up
+Yönetici özeti	Executive summary
+Yönetim panosu	Management dashboard
+Yönetim özeti	Management summary
+Yükseklik ${s.y}, genişlik ${s.y2} değerini gösterir.	Height shows ${s.y}, width shows ${s.y2}.
+Yüzde (düşmek için eksi)	Percentage (negative to subtract)
+Yüzde değişim	Percentage change
+Yüzde ekle veya düş	Add or subtract a percentage
+Yüzde, bu tablodaki değerlerin kaçının listede bulunduğudur. Temizlenince oranı yüksekse Eşleşme kontrolü farkları düzeltebilir.	The percentage is how many values in this table are found in the list. If it is high after cleaning, Match check can fix the differences.
+Yüzdelik sıra	Percentile rank
+YİNELE	REPT
+Yıl	Year
+Yıl sütunu	Year column
+Yıl ve ay (2024-03)	Year and month (2024-03)
+Yıl ve ay ayrı sütunlarda	Year and month in separate columns
+Yıl ve çeyrek (2024-Ç1)	Year and quarter (2024-Q1)
+Yılbaşından beri	Year to date
+Yıllara göre	By year
+Yıllara göre aylar	Months by year
+Yıllara göre aylık kıyas	Monthly comparison by year
+Yıllara göre aylık kıyas: ${mn}	Monthly comparison by year: ${mn}
+Yıllık	Yearly
+Yıllık % değişim	Yearly % change
+Yıllık (yalnız kapanan aylar)	Yearly (closed months only)
+Yıllık enflasyon %	Yearly inflation %
+Yıllık enflasyon yüzdesi	Yearly inflation percentage
+Yığılmış alan	Stacked area
+Yığılmış sütun	Stacked column
+Yığılmış çubuk	Stacked bar
+Z puanı	Z-score
+Zaman sütunu	Time column
+Zaman çizgisi	Timeline
+Zamana yayılan kayıtlar	Records over time
+altında	below
+ana ölçüyle birlikte artan küçük sayım	small count that rises with the main measure
+ana ölçüyle birlikte gidiyor, daha yuvarlak sayılar	moves with the main measure and uses rounder numbers
+ana ölçüyü en iyi açıklıyor	explains the main measure best
+ara toplam	subtotal
+arası	between
+ay adı	month name
+ay başı	month start
+ay sonu	month end
+aynı biçimdekilerle birleşir	joins files with the same layout
+az sayıda farklı değer	few distinct values
+az sayıda tarih, her tarihte aynı kalemler	few dates, same items repeat on each
+başka bir tarih sütunu	another date column
+başında boşluk var	has a leading space
+başında ve sonunda boşluk var	has leading and trailing spaces
+belirgin arttı	rose markedly
+belirgin düştü	fell markedly
+biçim uygun değil	format is not suitable
+boş mu	is blank
+cümle düzeni	sentence case
+değer	value
+dönem	period
+eklenmiş	appended
+en büyük toplam	largest total
+en yüksek ${labels[best[1]]} (${fmtVal(best[0],m)})	highest ${labels[best[1]]} (${fmtVal(best[0],m)})
+eşik	threshold
+genel toplam	grand total
+geçen yılın aynı dönemine	the same period last year
+geçen yılın aynı dönemine göre	vs the same period last year
+geçti	passed
+gizli sayfa	hidden sheet
+göre	vs
+görünmez karakter var	has an invisible character
+gün	day
+gün adı	day name
+güçlü	strong
+haftanın günü	day of week
+hesabı	calculation
+ileri tarih:	forward date:
+ileriye uzanan tarihler	dates reaching into the future
+ilk ${s.top}	top ${s.top}
+ilk kelime	first word
+itibarıyla	as of
+içinde ara	search inside
+içinde fazladan boşluk var	has extra spaces inside
+kategori sütunu	category column
+kayıt	records
+kayıt sayısı	record count
+kayıt tarihi	record date
+kayıt tarihi (yaş hesabı)	record date (age)
+kayıt.	records.
+kayıtların tarihi	date of the records
+kelime sayısı	word count

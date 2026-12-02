@@ -1,0 +1,34 @@
+name: Derleme ve güvenlik kontrolü
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: HTML'yi derle
+        working-directory: html
+        run: |
+          npm ci --ignore-scripts
+          npm audit --omit=dev --audit-level=high
+          python3 build.py
+      - name: Derlenen dosya depodakiyle aynı mı, CSP ve dış adres denetimi
+        run: |
+          cmp html/dist/Otopano.html dist/Otopano.html
+          grep -q 'http-equiv="Content-Security-Policy"' dist/Otopano.html
+          if grep -Eo '(src|href)="https?://' dist/Otopano.html; then echo "Dış kaynak bulundu"; exit 1; fi
+      - name: Excel eklentisini derle
+        working-directory: excel
+        run: |
+          python3 build_vba.py
+          cmp dist/Otopano.bas ../dist/Otopano.bas

@@ -1,0 +1,185 @@
+Analiz	Analysis
+Arama ve koşullu hesap	Lookup and conditional calc
+Arama: ek	Lookup: more
+Ayıklama ve maskeleme	Extract and mask
+Etkileşimler	Interactions
+Finans	Finance
+Formül denetimi	Formula audit
+Grafik ve pano	Charts and dashboard
+Karşılaştırma ve renk	Compare and colour
+Mantık	Logic
+Mantık: ek	Logic: more
+Metin	Text
+Metin: ek	Text: more
+Metin: kelime ve işaret	Text: words and markers
+Pano kur (dosyalardan)	Build dashboard (from files)
+Sayı	Number
+Sayı: ek	Number: more
+Sayı: sütun hesabı	Number: column calc
+Sırayla ekle ve senaryo	Step by step and scenario
+Tarih	Date
+Tarih: ad ve iş günü	Date: names and workdays
+Tarih: ek	Date: more
+Temizleme (seçim)	Cleaning (selection)
+Toplam satırı	Total row
+Toplam satırı: ek	Total row: more
+Özet ve dönüştürme	Summarise and reshape
+İstatistik satırı	Statistics row
+Pano	Dashboard
+Grafik	Chart
+Denetim	Audit
+Formüller	Formulas
+Özet	Summary
+Otomatik tasarla	Auto design
+Şablondan kur	Build from template
+Tüm grafikler	All charts
+Formülleri değere çevir	Convert formulas to values
+Temel grafikler	Basic charts
+Sütun ve çubuk	Column and bar
+Çizgi ve alan	Line and area
+Pay ve parça	Share and part
+İlişki	Relationship
+Hedef ve kıyas	Target and comparison
+Tablo	Table
+Proje ve süreç	Project and process
+İnsan kaynakları	Human resources
+Harita	Map
+Dashboard şablonları	Dashboard templates
+Raporlar	Reports
+Karşılaştır	Compare
+Birleştir ve özetle	Combine and summarise
+Ayıkla ve maskele	Extract and mask
+Denetim araçları	Audit tools
+Vurgula	Highlight
+Listele ve özetle	List and summarise
+Hızlı	Quick
+ABD haritası	US map
+ALTTOPLAM: süzgece duyarlı	SUBTOTAL: filter-aware
+Adlandırılmış aralıklar ve bozuklar	Named ranges and broken ones
+Almanya haritası	Germany map
+Aralık grubu	Range group
+Ardılları izle	Trace dependents
+Avrupa haritası	Europe map
+Avustralya haritası	Australia map
+Açılır liste ekle	Add drop-down list
+BUGÜN: geçen gün	TODAY: days passed
+BUL: metnin konumu	FIND: position of text
+Barkod ekle (Code 128)	Add barcode (Code 128)
+Başlıkları temizle	Clean headers
+Benzersiz liste çıkar	Extract unique list
+Benzersizleri vurgula	Highlight unique values
+Birleşik Krallık haritası	United Kingdom map
+Birleştirilmiş hücreleri seç	Select merged cells
+Birleştirilmişleri çöz, aşağı doldur	Unmerge and fill down
+Boş hücreleri seç	Select empty cells
+Boş hücreleri vurgula	Highlight empty cells
+Boş satırları sil	Delete empty rows
+Boş sütunları sil	Delete empty columns
+Boşlukları doldur	Fill blanks
+Brezilya haritası	Brazil map
+Detaya git (drillthrough)	Drill through
+Dilimleyici ekle	Add slicer
+Doğrulama kuralına uymayanlar	Cells breaking validation rules
+Doğrulamalı hücreleri vurgula	Highlight cells with validation
+Döngüsel başvuruları bul	Find circular references
+Dış bağlantıları kır	Break external links
+Dış bağlantıları listele	List external links
+Dış bağlantılı formülleri vurgula	Highlight formulas with external links
+En uzun formüller	Longest formulas
+Enflasyon, ciro ve bütçe analizi	Inflation, revenue and budget analysis
+Eski Excel uyumluluk denetimi	Old Excel compatibility check
+Excel sürümü ve eski Excel modu	Excel version and old Excel mode
+EĞERHATA: seçili formülleri sar	IFERROR: wrap selected formulas
+Eğim (ilk ve son yıl)	Slope (first and last year)
+Eşleşme düzeltmelerini uygula	Apply match fixes
+Eşleşme kontrolü: neden eşleşmiyor?	Match check: why no match?
+Filtre panelini kur veya yenile	Build or refresh filter panel
+Filtreleri uygula ve güncelle	Apply filters and update
+Formül haritası özeti	Formula map summary
+Formül paketini bu kitaba ekle (=OTO.)	Add the formula pack to this workbook (=OTO.)
+Formülleri göster veya gizle	Show or hide formulas
+Formülleri metin olarak çıkar	Export formulas as text
+Formülleri vurgula	Highlight formulas
+Formüllü hücreleri seç	Select formula cells
+Fransa haritası	France map
+Gizli satır ve sütunları listele	List hidden rows and columns
+Gizli sayfaları aç	Unhide hidden sheets
+Gizli sayfaları listele	List hidden sheets
+Grafik listesi (hepsi, süzülebilir)	Chart list (all, filterable)
+Grafikleri gizle veya aç	Hide or show charts
+Görünür hücreleri seç	Select visible cells
+Hatalı formülleri seç	Select formulas with errors
+Hatalı hücreleri vurgula	Highlight error cells
+Hatalı satırları vurgula	Highlight rows with errors
+Her hesapta yenilenen formüller	Volatile formulas
+Hindistan haritası	India map
+Hızlı tablo biçimlendir	Quick table format
+Japonya haritası	Japan map
+KPI kartı ekle	Add KPI card
+Kanada haritası	Canada map
+Kaydı sıfırla	Reset recording
+Kilitli hücreleri vurgula	Highlight locked cells
+Kilitsiz hücreleri vurgula	Highlight unlocked cells
+Koşullu biçimli hücreleri vurgula	Highlight cells with conditional formats
+Köprüleri listele	List hyperlinks
+MOD: kalan	MOD: remainder
+MUTLAK	ABS
+Madde işareti ekle	Add bullet
+Makrosuz formül dosyası oluştur	Create macro-free formula file
+Meksika haritası	Mexico map
+Metin kayıtlı sayıları seç	Select numbers stored as text
+Ne yapmak istiyorsun? (komut ara)	What do you want to do? (search commands)
+Onay kutusu ekle	Add checkbox
+Otomatik sığdır	AutoFit
+Panoyu yenile	Refresh dashboard
+QR kod ekle	Add QR code
+Renk seçici: rengi uygula veya kodunu al	Colour picker: apply a colour or get its code
+Resimli doğrulama	Picture validation
+Sabit değerleri seç	Select constants
+Sabit değerleri vurgula	Highlight constants
+Satır hesabı: topla, ortalama, en büyük, en küçük	Row calc: sum, average, max, min
+Satırları sırayla renklendir	Band rows
+Sayfa içindekiler listesi	Sheet table of contents
+Sayfa koruma özeti	Sheet protection summary
+Sayfaları alt alta birleştir	Stack sheets
+Sayfaları listele	List sheets
+Sayfayı PDF yap	Save sheet as PDF
+Senaryo çalıştır	Run scenario
+Seçili tabloları alt alta birleştir	Stack selected tables
+Seçimde Türkçe karakter onar	Repair Turkish characters in selection
+Seçimde boşlukları sil	Remove spaces in selection
+Seçimde metni sayıya çevir	Convert text to numbers in selection
+Seçimde metni tarihe çevir	Convert text to dates in selection
+Son işlemi geri al	Undo last action
+Sırayla formül ekle	Add formulas step by step
+TARİH: yıl, ay, günden tarih	DATE: date from year, month, day
+Tarih hiyerarşisi oluştur	Create date hierarchy
+Tarih onar	Fix dates
+Tarih seçici (takvimden seç)	Date picker (pick from calendar)
+Tekrar sayısı (EĞERSAY)	Repeat count (COUNTIF)
+Tooltip, drillthrough, yer imi: nerede olsun	Tooltip, drillthrough, bookmark: where to show
+Tutarsız formülleri seç	Select inconsistent formulas
+Tutarsız formülleri vurgula	Highlight inconsistent formulas
+Türkiye il ve bölge haritası	Turkey province and region map
+Türkçe büyük harf	Turkish upper case
+Türkçe kelime başı büyük	Turkish title case
+Türkçe küçük harf	Turkish lower case
+Vurguları temizle	Clear highlights
+Yer imi aç	Open bookmark
+Yer imi kaydet	Save bookmark
+Yer imi sil	Delete bookmark
+Yinelenenleri renkle vurgula	Highlight duplicates
+Yorum ve notları listele	List comments and notes
+Yönetici özeti (veriye göre otomatik)	Executive summary (automatic from data)
+Yıl ve ay	Year and month
+Yıl ve çeyrek etiketi	Year and quarter label
+Çıktı yeri: sağa veya ayrı sayfa	Output place: to the right or a new sheet
+Öncülleri izle	Trace precedents
+İspanya haritası	Spain map
+İtalya haritası	Italy map
+İz oklarını temizle	Remove trace arrows
+İçinde sabit sayı olan formüller	Formulas with hard-coded numbers
+İşaretten sonrası	Text after marker
+İşaretten öncesi	Text before marker
+Şablondan kur (hazır dashboard şablonu)	Build from template (ready dashboard template)
+Seçili alanın değerlerini getir	Get values of the selected field

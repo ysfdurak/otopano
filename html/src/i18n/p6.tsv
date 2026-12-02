@@ -1,0 +1,190 @@
+kesirli birim değer (değer = miktar × birim)	decimal unit value (value = quantity × unit)
+kesirli, dar dağılımlı ölçüm (ortalaması alınır)	decimal measurement with a narrow spread (averaged)
+kırılım	breakdown
+kıyas	comparison
+miktar bazı satırlarda bunun altında	quantity falls below it in some rows
+miktar × birim ile aynı	equals quantity × unit
+neredeyse her satırda farklı	different on almost every row
+oran ya da puan gibi	looks like a rate or score
+ortalaması	average
+otomatik okumada ana ölçü	main measure in automatic reading
+otomatik okumada miktar	quantity in automatic reading
+rapor tarihi:	report date:
+sayı	number
+sayı mı	is number
+sayı sütunu	number column
+sayısı	count
+senin seçimin	chosen by you
+son ${w.last.n} ${({day:'gün',week:'hafta',month:'ay',quarter:'çeyrek',year:'yıl'})[w.last.unit]}	last ${w.last.n} ${({day:'days',week:'weeks',month:'months',quarter:'quarters',year:'years'})[w.last.unit]}
+son kelime	last word
+sonunda boşluk var	has a trailing space
+sıfır	zero
+sıfır veya altı	at or below zero
+sınıfı	class
+tablo bulunamadı	table not found
+tablonun sağında	to the right of the table
+tam sayı, ana ölçüden çok küçük	whole numbers, much smaller than the main measure
+tam sayı, toplanabilir	whole numbers, can be added up
+tekrarsız	unique
+toplam ${vn}	total ${vn}
+toplamı ana ölçüye yakın	total close to the main measure
+virgül	comma
+yaklaşık ${fmtInt(Math.max(0,s.rows-1))} satır, ${s.head.length} sütun	about ${fmtInt(Math.max(0,s.rows-1))} rows, ${s.head.length} columns
+yıl	year
+yıl-ay	year-month
+yıllara göre ${m}	${m} by year
+zayıf	weak
+· eşitliği başlık bozdu	· header hint broke the tie
+· önerilen	· recommended
+ÇAPRAZARA	XLOOKUP
+ÇAPRAZARA (Excel 365 ve 2021)	XLOOKUP (Excel 365 and 2021)
+ÇOKETOPLA	SUMIFS
+ÇOKETOPLA: koşullu toplam	SUMIFS: conditional sum
+ÇOKEĞERORTALAMA	AVERAGEIFS
+ÇOKEĞERORTALAMA: koşullu ortalama	AVERAGEIFS: conditional average
+ÇOKEĞERSAY	COUNTIFS
+ÇOKEĞERSAY: koşullu sayım	COUNTIFS: conditional count
+Çalıştır	Run
+Çalışılan tablo: ${w.label}. ${fmtInt(w.N)} satır, temizlenmiş veri üzerinde. Soldan tablo değiştirebilirsin.	Working table: ${w.label}. ${fmtInt(w.N)} rows, on cleaned data. You can switch tables on the left.
+Çalışılan tablo: ${w.label}. ${fmtInt(w.N)} satır. Soldan tablo değiştirebilirsin.	Working table: ${w.label}. ${fmtInt(w.N)} rows. You can switch tables on the left.
+Çapraz kırılım	Cross breakdown
+Çar	Wed
+Çarp	Multiply
+Çarşamba	Wednesday
+Çeyrek	Quarter
+Çeyreklik	Quarterly
+Çeyreklik (yalnız kapanan aylar)	Quarterly (closed months only)
+Çift yönlü çubuk	Butterfly bar
+Çift yönlü: ${s.y} ve ${s.y2}, ${s.x}	Butterfly: ${s.y} and ${s.y2}, ${s.x}
+Çizgi	Line
+Çizgi (zaman)	Line (time)
+Çizgi hedefi gösterir (${s.y2}).	The line shows the target (${s.y2}).
+Çizgi ve alan	Line and area
+Çizgili dağılım	Scatter with lines
+Çok boşluk	Many blanks
+Çok boşluk:	Many blanks:
+Çok fazla sütun olduğu için ilk ${fmtInt(CAND_LIMIT)} grafik listelendi. Süzgeçler bu liste üzerinde çalışır.	There are too many columns, so the first ${fmtInt(CAND_LIMIT)} charts are listed. Filters work on this list.
+Çok gizli sayfa	Very hidden sheet
+Çok seri çizgi	Multi-series line
+Çoklu arama	Multi lookup
+Çubuk	Bar
+Çıkar	Subtract
+ÖZDEŞ	EXACT
+Ölçü	Measure
+Önce mevcut formülleri kaldır	Remove the current formulas first
+Önce ve sonra oku	Before and after arrow
+Önce ve sonra: ${s.y2} → ${s.y}, ${s.x}	Before and after: ${s.y2} → ${s.y}, ${s.x}
+Önceki	Previous
+Önceki aya	the previous month
+Önceki aya göre	vs the previous month
+Önceki düzene dön	Back to previous layout
+Önceki görünüm	Previous view
+Önceki güne	the previous day
+Önceki haftaya	the previous week
+Önceki rapor tarihi	Previous report date
+Önceki rapor tarihine göre	vs the previous report date
+Önceki rapor toplamı	Previous report total
+Önceki satırdan fark	Difference from previous row
+Önizle	Preview
+Önizleme yapılamadı: ${err&&err.message}	Preview failed: ${err&&err.message}
+Örnek mağaza satışları (kurgusal)	Sample store sales (fictional)
+Örnek veriyle dene	Try with sample data
+Örnek: ${n.ex.join(', ')}	Example: ${n.ex.join(', ')}
+Örnek: Aylık satış raporu	Example: Monthly sales report
+Örnek: Ege:Batı;Marmara:Kuzey. Listede olmayanlara Diğer yazılır.	Example: Aegean:West;Marmara:North. Values not in the list get Other.
+Örnekler:	Examples:
+Özel aralık. Veri ${fmtDate(dc.min)} ile ${fmtDate(dc.max)} arasında.	Custom range. Data runs from ${fmtDate(dc.min)} to ${fmtDate(dc.max)}.
+Özet	Summary
+Özet tablo	Summary table
+Özet ve dönüştürme	Summarise and reshape
+Özetle	Summarise
+Üretim panosu	Production dashboard
+Üs	Exponent
+Üst	Top
+Üst sınır	Upper bound
+Üstteki ${h} satır atlandı.	The top ${h} rows were skipped.
+Üçüncü sütun	Third column
+çeyrek	quarter
+çeyrek etiketi	quarter label
+çok zayıf	very weak
+ölçü	measure
+önceki aya	the previous month
+önceki güne	the previous day
+önceki haftaya	the previous week
+önceki rapor tarihine göre	vs the previous report date
+önceki yıla	the previous year
+önceki çeyreğe	the previous quarter
+üssü ${n}	to the power ${n}
+üzerinden geçen gün	days since
+İNDİS	INDEX
+İki değer arasında mı	Between two values
+İki işaret arasını al	Text between two markers
+İki liste de boş.	Both lists are empty.
+İki listeyi karşılaştır	Compare two lists
+İki seri aynı eksende çizilir, karşılaştırma için aynı birimde olmalıdır.	Both series share one axis, so they should be in the same unit.
+İki sütun aynı mı (ÖZDEŞ)	Are two columns the same (EXACT)
+İki sütun neden eşleşmiyor? Boşluk, Türkçe karakter, büyük/küçük harf, metin olarak kayıtlı sayı, noktalama ve olası yazım hatalarını bulur.	Why don't two columns match? Finds spaces, Turkish characters, upper/lower case, numbers stored as text, punctuation and likely typos.
+İki sütun: topla, çıkar, çarp, böl	Two columns: add, subtract, multiply, divide
+İkili karşılaştırma	Side-by-side comparison
+İkili karşılaştırma: ${s.y} ve ${s.y2}	Side-by-side comparison: ${s.y} and ${s.y2}
+İkinci değer	Second value
+İkinci kategori	Second category
+İkinci koşul	Second condition
+İkinci sütun	Second column
+İkisinde de	In both
+İl kabarcık haritası	Province bubble map
+İl veya bölge	Province or region
+İleri tarih (yaklaşan / geçen)	Forward date (upcoming / passed)
+İleri tarih 30 gün	Forward date 30 days
+İleri tarih geçmiş	Forward date passed
+İlerleme halkası	Progress ring
+İlerleme halkası: ${s.y} / ${s.y2}	Progress ring: ${s.y} / ${s.y2}
+İlerleme çubuğu	Progress bar
+İlerleme: ${s.y} / ${s.y2}	Progress: ${s.y} / ${s.y2}
+İlişki	Relationship
+İlişki hesaplanamadı.	The relationship could not be calculated.
+İlişki için ikinci bir tablo gerekli. Farklı biçimdeki bir dosyayı ekle.	A relationship needs a second table. Add a file with a different layout.
+İlk ${n80} değer toplamın %80'ini oluşturuyor.	The first ${n80} values make up 80% of the total.
+İlk ${s.top||10} gösteriliyor, ${rest.count} değer Diğer içinde.	Showing the top ${s.top||10}; ${rest.count} values are in Other.
+İlk ${t.rows.length} satır gösteriliyor, ${fmtInt(t.more)} satır daha var.	Showing the first ${t.rows.length} rows; ${fmtInt(t.more)} more rows.
+İlk 10 sıralaması	Top 10 ranking
+İlk 10: ${mn}, ${s.x}	Top 10: ${mn}, ${s.x}
+İlk kelime	First word
+İlk tarih	First date
+İnsan kaynakları	Human resources
+İnsan kaynakları panosu	HR dashboard
+İnsan kaynakları raporu	HR report
+İpucu alanları (${chosen.size})	Tooltip fields (${chosen.size})
+İpucu alanları: otomatik	Tooltip fields: automatic
+İstatistik	Statistics
+İstediğin grafiği yaz	Type the chart you want
+İstediğin grafiği yaz. Örnek: bölge bazında satış	Type the chart you want. Example: sales by region
+İyileşme oranı	Improvement rate
+İyileşme oranı = (enflasyonla genişletilmiş geçen yıl − bu yıl) / enflasyonla genişletilmiş geçen yıl. Pozitifse maliyet enflasyonun altında kalmıştır. Çeyrek ve yılda yalnız gerçekleşeni olan aylar kıyaslanır.	Improvement rate = (last year grown by inflation − this year) / last year grown by inflation. If positive, cost stayed below inflation. Quarter and year compare only months with actuals.
+İyileşme oranı = (enflasyonlu geçen yıl - bu yıl) / enflasyonlu geçen yıl. Gri sütunlar yardımcıdır.	Improvement rate = (last year with inflation - this year) / last year with inflation. Grey columns are helpers.
+İyileşme tutarı	Improvement amount
+İç halka ${s.x}, dış halka ${s.x2}.	Inner ring ${s.x}, outer ring ${s.x2}.
+İçerir	Contains
+İçindeyse	If inside
+İŞGÜNÜ	WORKDAY
+İŞGÜNÜ: iş günü ekle	WORKDAY: add working days
+İş günü	Working day
+İşaret	Marker
+İşaretli kalemler önce, sonra büyüklüğe göre. İlk 30 kalem.	Flagged items first, then by size. First 30 items.
+İşaretli sütunlar sabit kalır, geri kalanlar alt alta açılır. Aylar ayrı sütunlardaysa işe yarar.	Ticked columns stay fixed; the rest are stacked below each other. Useful when months are in separate columns.
+İşaretli çizgi	Line with markers
+İşaretlileri uygula	Apply ticked
+İşaretten sonrasını al	Text after marker
+İşaretten öncesini al	Text before marker
+İşlem	Operation
+Şablon seç	Choose a template
+Şablon:	Template:
+Şablondan kur	Build from template
+Şelale	Waterfall
+Şimdi	Now
+Şimdilik geç	Skip for now
+Şu an ${countErrs(c)} satırda hata var.	${countErrs(c)} rows have errors now.
+Şu anki işlemler: ${w.label}	Current operations: ${w.label}
+Şu sütunlara da uygula (${FXS.also.size})	Also apply to these columns (${FXS.also.size})
+Şub	Feb
+Şubat	February

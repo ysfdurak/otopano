@@ -1,0 +1,295 @@
+(All)
+(it looks like a threshold).
+0 = Başka bir dosya seç
+1 = Bir sütundaki benzersiz değerler
+1 = Endeks
+1 = Eşittir
+1 = Gün
+1 = Otomatik anla
+1 = Panonun üstünde düğme olarak
+1 = Seçili alanın dolgusuna uygula
+1 = Tablonun sağına, yeni sütun
+1 = Tüm grafiklerde
+1 = Tüm grafiklerde, ayrıntılı (i işareti)
+1 = Üstteki değerle
+1 = İkisi de doğru olsun (VE)
+2 = 65 demek %65
+2 = Ay
+2 = Ayrı sayfaya (sayfa adı: ... hesap)
+2 = Biri doğru olsun yeter (YADA)
+2 = Eşit değil
+2 = Hiçbirinde
+2 = Kendim yazayım (noktalı virgülle ayır)
+2 = Seçili alanın yazısına uygula
+2 = Yalnız Excel'in değer ipucu
+2 = Yalnız menüde
+2 = Yazacağım değerle
+2 = Yıllık % değişim
+3 = 0,65 demek %65
+3 = Aylık % değişim
+3 = Büyüktür
+3 = Grafik grafik seçeceğim
+3 = Yalnız kodu göster
+3 = Yıl
+4 = Büyük veya eşit
+4 = Tek oran yazacağım
+5 = Küçüktür
+6 = Küçük veya eşit
+7 = İçerir
+8 = Boş
+9 = Dolu
+: gap to
+: tarih tek sütunda mı?
+: yalnız belirli satırlar mı alınsın? Örnek: Tür sütununda Opex.
+; the ratio is shown.
+All items in the table
+Aralık genişliği?
+Aralık kuralı. Büyükten küçüğe yaz, sınır:sonuç biçiminde:
+Aranan metin?
+Average
+Aylık faiz yüzdesi?
+Aylık rapor
+Başa ne eklensin? (boş olabilir)
+Başlangıç işareti?
+Başlangıç tarihi?
+Biggest source of change:
+Birikimli değer sıfırın altına indiği için şelalenin bazı çubukları tam ölçekli görünmeyebilir. Tablo doğrudur.
+Bitiş işareti?
+Bitiş tarihi?
+Boş hücreler neyle dolsun?
+Bu Excel'de yok (Excel 365 gerekir)
+Bu görünümün adı?
+Bu hücre dolu. Üzerine yazılsın mı?
+Bu panoda tooltip nerede olsun?
+Bu seçim için gösterilecek veri yok.
+Bu tablodaki hangi sütunun değeri aransın? Bir hücre seç.
+Bu tabloya hangi sütunlar gelsin? (örnek: 2,3)
+Bulunamazsa ne yazsın?
+Bulunamazsa ne yazsın? Boş bırakırsan #YOK görünür ve kaç satırın eşleşmediğini söylerim.
+Bulunan ilişkiler. Yüzde, bu tablodaki değerlerin kaçının listede bulunduğudur.
+Bütçe cirosu eklensin mi? (Bütçe Gider/Ciro için)
+Bütçe gideri eklensin mi?
+Change vs
+Changed most:
+Ciro verisi eklensin mi? (Gider/Ciro oranı için)
+Class
+Count of
+Değer sütunu?
+Değer?
+Değerler hangi işaretle ayrılmış?
+Değerleri yaz. Örnek: Evet;Hayır;Belki
+Değerlerin arasına ne konsun? Boşluk için boşluk yaz, hiçbir şey istemezsen sil.
+Değerlerin biçimi?
+Değiştirilecek metin?
+Dikey eksen?
+Dikkat: Listede aynı değer birden çok kez geçiyor. İlk eşleşen satır getirilir, sonuçlar yanıltıcı olabilir. Devam edilsin mi?
+Eklenecek sütundan bir hücre seç.
+En az?
+En çok?
+Enflasyon nasıl verili?
+Eski Excel modu açık. =OTO. formülleri eski Excel'de #AD? hatası verir. Yine de ekleyeyim mi?
+Evet: Panom sayfasına ekle.
+Evet: tarih sütunu. Hayır: yıl ve ay ayrı sütunlarda.
+FIXED(
+Found the relationship
+Gizlemek veya geri açmak istediklerinin numarasını yaz (örnek: 2,4). Kalıcı silmek için grafiği seçip Delete'e bas.
+Görünüm 1
+Gün sütunundan bir hücre seç.
+Hangi değerin detayı?
+Hangi değerle karşılaştırılsın?
+Hangi değerler? Birden çoksa ; ile ayır.
+Hangi grafiğin detayı?
+Hangi görünüm açılsın?
+Hangi görünüm silinsin?
+Hangi kırılım?
+Hangi sayfalar alt alta birleşsin? (örnek: 1,2,3)
+Hangi sayı sütunu?
+Hangi senaryo çalışsın? Tablonda bir hücre seçili olmalı.
+Hangi sütuna göre gruplansın?
+Hangi sütunlar için dilimleyici kurulsun? (örnek: 2,3)
+Hangi yıl analiz edilsin?
+Hata çıkan yerde ne yazsın? Boş bırakırsan boş görünür.
+Hayır: Yeniden yazayım.
+Hesap? 1 = Topla, 2 = Ortalama, 3 = En büyük, 4 = En küçük
+Hesap? 1 = Toplam, 2 = Ortalama
+Histogram
+ISNUMBER(SEARCH(
+Item count
+Item count (incl. passed)
+Item-by-item status list
+Items
+January
+KPI kartı için sütun numaraları (örnek: 3,4)
+Kadın ve Erkek değerli cinsiyet sütunu
+Kalıp: # rakam, ? harf, * herhangi bir karakter
+Karşılaştırılacak sütundan bir hücre seç.
+Kategori sütunu?
+Kaç ay?
+Kaç günde bir?
+Kaç karakter alınsın?
+Kaç satırlık ortalama?
+Kaçıncı karakterden başlasın?
+Koşul doğruysa ne yazsın?
+Koşul yanlışsa ne yazsın?
+Koşullar nasıl bağlansın?
+Kullanılacak numara:
+Kural: değer:sonuç biçiminde
+List
+Liste nereden gelsin?
+Listede olmayanlara ne yazılsın?
+Mapping
+Nasıl bir grafik istiyorsun?
+Otoformül şu klasöre eklenti olarak kaydedilip etkinleştirilecek:
+Otopano şu klasöre eklenti olarak kurulacak ve Excel'e kendi sekmesi eklenecek:
+Passed
+Pivot kaynağı otomatik güncellenemedi. Yeni satırlar için grafikleri yeniden ekle.
+Rapor filtresi
+Records
+Records over time
+Renk kodu:
+Row count
+Rows in the table
+Sabit sayılı formül
+Satır en büyüğü
+Satır en küçüğü
+Satır ortalaması
+Satır sütunu?
+Satır toplamı
+Sayı, metin veya =C2 gibi hücre yazabilirsin.
+Share
+Share of total
+Soldan kaç sütun sabit kalsın? Geri kalanlar alt alta açılır.
+Sona ne eklensin? (boş olabilir)
+Sonuna ne eklensin? (örnek: TL)
+Sonuç neyle verilsin?
+Sütun başlığı olacak sütun?
+Sınamada çalışmadı
+Toplam kaç karakter olsun?
+Total
+TranslateMenu
+Value
+Yatay eksen?
+Yaş sütunu?
+Yeni formüller nereye yazılsın?
+Yeni sütunun adı?
+Yenilenen formül
+Yerine ne yazılsın?
+Yüzde kaç eklensin? Düşmek için eksi yaz.
+Yıllık enflasyon yüzdesi?
+Zaman? 1 = Gün, 2 = Hafta, 3 = Ay, 4 = Çeyrek, 5 = Yıl
+adım kaydedilecek. Senaryonun adı?
+and has rounder numbers; read as a plan or target.
+arasından ayıkla iki işaret arası
+at zero:
+başlangıç kabul edildi. Bitiş tarihi sütunundan bir hücre seç.
+below
+bir kategori ve iki sayı sütunu
+bir kategori ve iki tarih sütunu
+bir tarih ve iki sayı sütunu
+bozuk karakter düzelt
+bu haritanın bölge adlarıyla eşleşen sütun
+butce,maliyet,sure,ilerleme
+ciro,satis,gelir,tutar
+cizgi zaman trend gelisim
+cubuk karsilastirma
+dagilim iliski korelasyon
+dashboard oluştur özet otomatik tasarla
+dashboard şablon hazır rapor
+dd/mm/yyyy
+departman,birim,unvan
+dış bağlantı kırılacak. Bu formüller değere dönecek ve geri alınamaz. Devam edilsin mi?
+eksi
+filter)
+gerçekleşeni başka bir tabloda mı?
+gider,maliyet,opex,kar,tutar
+grafik eklenecek. Devam edilsin mi?
+göre değişim
+harita turkiye il
+histogram dagilim frekans
+iki kategori sütunu
+iki sayı sütunu
+il adlarından oluşan sütun
+ilk harfleri büyük kelime başı büyük
+in the last three periods,
+isi capraz matris
+için koşul:
+kalem,hesap,departman,birim
+kategori ve tarih sütunu
+kolonları satıra çevir sütunları satıra unpivot
+kırp temizle boşluk sil
+lookup getir çoklu arama
+maas,ucret,kidem,yas
+moves very closely with
+older than 180 days
+ortadan al parça al
+otoB
+otoDil
+otoG
+otoGoz
+pay oran yuzde pasta
+proje,gorev,durum,sorumlu
+pts
+records.
+rises together with
+satır satır karşılaştır aynı mı
+satır var. Resim sayısı çoksa dosya büyür ve yavaşlar. İlk 500 satır için devam edilsin mi?
+sayfa oluşturulacak. Devam edilsin mi?
+sağdan al sondan karakter
+silinsin mi? Bu işlem Ctrl+Z ile geri alınamaz.
+soldan al baştan karakter
+stok,adet,miktar,deger
+sutun zaman
+sıfır olan
+tarih seç takvim
+tarih sütunu
+tarih ve kategori sütunu
+tek tırnaklı sayılar metin sayı çevir
+tekrar sayısı ekle kaç kez
+tekrarları vurgula
+the previous day
+the previous month
+the previous week
+the same month last year
+total (excluding the
+url ayıkla web adresi bağlantı
+urun,kategori,depo
+urun,kategori,musteri,bolge,sehir
+var
+veriyi böl sayfalara ayır
+vs
+vs the previous report date
+vs the same period last year
+was compared with
+within 30 days
+words=;dims=;kpiStrip,trend,bar,share,heat
+words=adet,miktar,fire,sure;dims=hat,makine,vardiya,urun;kpiStrip,control,bar,box,bottleneck
+words=adet,miktar,sure,sevk;dims=depo,sube,magaza,hat;kpiStrip,trend,bar,box,heat
+words=butce,maliyet,sure,ilerleme;dims=proje,gorev,durum,sorumlu;kpiStrip,gantt,spectrum,bar,trend
+words=ciro,gelir,satis,tutar;dims=bolge,kategori;kpiStrip,trend,yoy,bar,pareto
+words=ciro,satis,gelir,tutar;dims=urun,kategori,musteri,bolge;kpiStrip,trend,bar,bar2,pareto,map
+words=ciro,satis,tutar;dims=bolge,sehir,il;kpiStrip,map,bar,stack,trend
+words=ciro,tutar,siparis,puan;dims=musteri,segment,sehir;kpiStrip,pareto,treemap,bar,trend
+words=gelir,donusum,tiklama,harcama,butce;dims=kanal,kampanya,kaynak;kpiStrip,trend,bar,pareto,regScatter
+words=gider,maliyet,opex,kar,tutar;dims=kalem,hesap,departman,birim;kpiStrip,trend,waterfall,variance,cumul
+words=maas,ucret,yas,kidem;dims=departman,birim,unvan,cinsiyet;kpiStrip,bar,box,hist,share
+words=stok,adet,miktar,deger;dims=urun,kategori,depo;kpiStrip,treemap,pareto,bar,trend
+words=tutar,maliyet,fiyat,adet;dims=tedarikci,kategori,urun;kpiStrip,pareto,trend,bar,variance
+yeni değer kabul edildi. Eski değerin sütunundan bir hücre seç.
+yok
+yıl kabul edildi. Ay sütunundan bir hücre seç.
+Çok fazla sütun olduğu için ilk 20.000 grafik listelendi. Ara kutusuna yaz, Enter'a bas.
+Ölçüt ne olsun?
+Örnek: ##-??
+Örnek: Ege, >100, <>0, Ege* (Ege ile başlayan)
+Örnek: Ege:Batı;Marmara:Kuzey
+Örnek: bölge bazında satış, yıllara göre ciro, 2024 aylık adet, Marmara kanal payı
+Üçüncü sütun da eklensin mi?
+Üçüncü sütundan bir hücre seç.
+çöz ve doldur birleştirilmiş
+İkinci bir koşul eklensin mi?
+İkinci koşulun sütunundan bir hücre seç.
+İkinci sütundan bir hücre seç.
+İş veya görev sütunu?
+İşaret?
+İşlem? + - * /
+Şu an:

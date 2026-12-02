@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch();const p=await b.newPage().then(async p=>{await p.addInitScript(()=>{window.OTO_TEST_PANO=1});return p});await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));
+console.log(await p.evaluate(()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.append(s);TR_MAP.forEach(m=>{const a=document.createElementNS('http://www.w3.org/2000/svg','path');a.setAttribute('d',m.path);s.append(a)});const r=s.getBBox();return [r.x,r.y,r.width,r.height].map(Math.round).join(' ')}));await b.close()})();

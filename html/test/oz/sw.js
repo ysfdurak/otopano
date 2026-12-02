@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({locale:'tr-TR'});const page=await ctx.newPage().then(async p=>{await p.addInitScript(()=>{window.OTO_TEST_PANO=1});return p});const errs=[];page.on('pageerror',e=>errs.push(e.message));
+await page.goto('file://'+path.join(__dirname,'..','..','dist','Otopano.html'));
+await page.setInputFiles('#file',path.join(__dirname,'1_satis.csv'));await page.waitForSelector('#app:not([hidden])');await page.waitForTimeout(400);
+await page.click('#modes button[data-m="ozet"]');await page.waitForTimeout(300);
+const g=()=>page.evaluate(()=>[document.querySelector('#modes button[data-m="pano"]').innerText,document.querySelector('.oz-lead').innerText.slice(0,60)]);
+console.log('TR',await g());
+await page.click('.navrow .langsw button[data-l="en"]');await page.waitForTimeout(500);console.log('EN',await g());
+await page.click('.navrow .langsw button[data-l="tr"]');await page.waitForTimeout(500);console.log('TR2',await g());
+console.log(errs);await b.close()})();

@@ -1,0 +1,2820 @@
+Attribute VB_Name = "Otopano"
+Option Explicit
+Private mScanSkipped As Long
+
+' Otopano: aynı biçimdeki Excel/CSV dosyalarını birleştirir, temizler, pano kurar.
+' Excel 2010 ve sonrası (Windows). Harici kütüphane veya Power Query gerektirmez.
+' Kaynak dosyalar salt okunur açılır ve asla değiştirilmez.
+
+Private Const HAS_RIBBON As Boolean = True
+Private Const SH_CTRL As String = "Otopano"
+Private Const SH_FILTER As String = "Filtre"
+Private Const SH_COLS As String = "Sutunlar"
+Private Const SH_REPORT As String = "Rapor"
+Private Const SH_LISTS As String = "Listeler"
+Private Const CTRL_FIRST As Long = 10
+Private Const FILTER_FIRST As Long = 4
+Private Const FILTER_ROWS As Long = 30
+Private Const MENU_TAG As String = "OtopanoMenu"
+Private Const MAX_ROWS As Long = 1048000
+
+Private Const K_NUM As Long = 1
+Private Const K_DATE As Long = 2
+Private Const K_CAT As Long = 3
+Private Const K_TEXT As Long = 4
+Private Const K_ID As Long = 5
+
+Private Type ColInfo
+    Nm As String
+    Kind As Long
+    AutoKind As Long
+    AggSum As Boolean
+    Missing As Long
+    Invalid As Long
+    Uniq As Long
+    Unit As String
+    MergedKeys As Long
+    Ordered As Boolean
+    Dec As String
+    MinV As Double
+    MaxV As Double
+End Type
+
+Private mMissing As String
+Private mWasCalc As Long
+Private mWasScreen As Boolean
+Private mWasEvents As Boolean
+Private mWasAlerts As Boolean
+Private mWasSec As Long
+Private mBusy As Boolean
+Private mChartErrors As Long
+
+' ---------- Metin ---------
+
+Public Function TX(ByVal s As String) As String
+    ' Kaynak kod ASCII kalsın diye Türkçe harfler \uXXXX olarak saklanır.
+    Dim p As Long, r As String
+    p = InStr(s, "\u")
+    If p = 0 Then
+        TX = s
+        Exit Function
+    End If
+    r = ""
+    Do While p > 0
+        r = r & Left$(s, p - 1) & ChrW$(CLng("&H" & Mid$(s, p + 2, 4)))
+        s = Mid$(s, p + 6)
+        p = InStr(s, "\u")
+    Loop
+    TX = r & s
+End Function
+
+Public Function Fold(ByVal s As String) As String
+    Dim r As String
+    r = s
+    r = Replace(r, ChrW$(304), "i")
+    r = Replace(r, ChrW$(305), "i")
+    r = Replace(r, ChrW$(350), "s")
+    r = Replace(r, ChrW$(351), "s")
+    r = Replace(r, ChrW$(286), "g")
+    r = Replace(r, ChrW$(287), "g")
+    r = Replace(r, ChrW$(220), "u")
+    r = Replace(r, ChrW$(252), "u")
+    r = Replace(r, ChrW$(214), "o")
+    r = Replace(r, ChrW$(246), "o")
+    r = Replace(r, ChrW$(199), "c")
+    r = Replace(r, ChrW$(231), "c")
+    r = Replace(r, ChrW$(775), "")
+    Fold = LCase$(CleanSpaces(r))
+End Function
+
+Public Function CleanSpaces(ByVal s As String) As String
+    Dim r As String
+    r = s
+    r = Replace(r, ChrW$(160), " ")
+    r = Replace(r, ChrW$(8239), " ")
+    r = Replace(r, vbTab, " ")
+    r = Replace(r, vbCr, " ")
+    r = Replace(r, vbLf, " ")
+    r = Trim$(r)
+    Do While InStr(r, "  ") > 0
+        r = Replace(r, "  ", " ")
+    Loop
+    CleanSpaces = r
+End Function
+
+Public Function IsMissingToken(ByVal s As String) As Boolean
+    If Len(s) = 0 Then
+        IsMissingToken = True
+        Exit Function
+    End If
+    If Len(s) > 10 Then Exit Function
+    If Len(mMissing) = 0 Then
+        mMissing = "|-|--|---|n/a|na|nan|null|none|nil|#n/a|#yok|#ref!|#value!|#deger!|#bos!|#sayi/0!|#div/0!|?|.|error|#error|unknown|undefined|missing|" & ChrW$(8212) & "|" & ChrW$(8211) & "|"
+    End If
+    If InStr(s, "|") > 0 Then Exit Function
+    IsMissingToken = InStr(mMissing, "|" & Fold(s) & "|") > 0
+End Function
+
+' Hücre değerini ortak biçime getirir: Empty, String, Double veya Date
+Public Function NormCell(ByVal v As Variant) As Variant
+    Select Case VarType(v)
+        Case vbEmpty, vbNull, vbError
+            NormCell = Empty
+        Case vbString
+            Dim s As String
+            s = CleanSpaces(CStr(v))
+            If IsMissingToken(s) Then
+                NormCell = Empty
+            Else
+                NormCell = s
+            End If
+        Case vbDate
+            NormCell = v
+        Case vbBoolean
+            If v Then
+                NormCell = "Evet"
+            Else
+                NormCell = "Hayır"
+            End If
+        Case vbDouble, vbSingle, vbInteger, vbLong, vbCurrency, vbDecimal, vbByte
+            NormCell = CDbl(v)
+        Case Else
+            NormCell = Empty
+    End Select
+End Function
+
+' ---------- Hızlı arama: Windows'ta sözlük, diğerlerinde Collection ----------
+
+Private Function NewMap() As Object
+    Dim d As Object
+    On Error Resume Next
+    Set d = CreateObject("Scripting.Dictionary")
+    On Error GoTo 0
+    If d Is Nothing Then
+        Set NewMap = New Collection
+    Else
+        Set NewMap = d
+    End If
+End Function
+
+Private Function MapGet(ByVal m As Object, ByVal k As String) As Long
+    ' Bulunamazsa 0 döner. Değerler 1 ve üstü tamsayıdır.
+    If TypeName(m) = "Dictionary" Then
+        If m.Exists(k) Then MapGet = m.Item(k)
+    Else
+        On Error Resume Next
+        MapGet = m.Item("k" & k)
+        If Err.Number <> 0 Then
+            Err.Clear
+            MapGet = 0
+        End If
+        On Error GoTo 0
+    End If
+End Function
+
+Private Sub MapSet(ByVal m As Object, ByVal k As String, ByVal v As Long)
+    If TypeName(m) = "Dictionary" Then
+        m.Item(k) = v
+    Else
+        On Error Resume Next
+        m.Remove "k" & k
+        Err.Clear
+        On Error GoTo 0
+        m.Add v, "k" & k
+    End If
+End Sub
+
+' ---------- Sayı ----------
+
+Private Function StripPrefix(ByVal s As String, ByVal token As String) As String
+    If LCase$(Left$(s, Len(token))) = token Then
+        StripPrefix = Mid$(s, Len(token) + 1)
+    Else
+        StripPrefix = s
+    End If
+End Function
+
+Private Function StripSuffix(ByVal s As String, ByVal token As String) As String
+    If LCase$(Right$(s, Len(token))) = token Then
+        StripSuffix = Left$(s, Len(s) - Len(token))
+    Else
+        StripSuffix = s
+    End If
+End Function
+
+Private Function StripNum(ByVal v As String) As String
+    Dim s As String, i As Long, toks As Variant
+    s = v
+    s = Replace(s, " ", "")
+    s = Replace(s, ChrW$(160), "")
+    s = Replace(s, ChrW$(8239), "")
+    toks = Array(ChrW$(8378), "$", ChrW$(8364), ChrW$(163), "%", "tl", "try", "usd", "eur", "gbp")
+    For i = LBound(toks) To UBound(toks)
+        s = StripPrefix(s, CStr(toks(i)))
+        s = StripSuffix(s, CStr(toks(i)))
+    Next i
+    StripNum = s
+End Function
+
+Private Function OnlyDigits(ByVal s As String) As Boolean
+    Dim i As Long, c As Long
+    If Len(s) = 0 Then Exit Function
+    For i = 1 To Len(s)
+        c = AscW(Mid$(s, i, 1))
+        If c < 48 Or c > 57 Then Exit Function
+    Next i
+    OnlyDigits = True
+End Function
+
+Public Function LooksNumeric(ByVal v As String) As Boolean
+    Dim s As String, i As Long, ch As String, p As Long, e As String
+    s = StripNum(v)
+    If Left$(s, 1) = "(" And Right$(s, 1) = ")" Then s = Mid$(s, 2, Len(s) - 2)
+    If Right$(s, 1) = "-" Then s = Left$(s, Len(s) - 1)
+    If Left$(s, 1) = "-" Or Left$(s, 1) = "+" Then s = Mid$(s, 2)
+    p = InStr(1, s, "e", vbTextCompare)
+    If p > 1 Then
+        e = Mid$(s, p + 1)
+        If Left$(e, 1) = "-" Or Left$(e, 1) = "+" Then e = Mid$(e, 2)
+        If Not OnlyDigits(e) Then Exit Function
+        s = Left$(s, p - 1)
+    End If
+    If Len(s) = 0 Then Exit Function
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If InStr("0123456789.,", ch) = 0 Then Exit Function
+    Next i
+    If Not OnlyDigits(Right$(s, 1)) Then Exit Function
+    If Not OnlyDigits(Replace(Replace(s, ".", ""), ",", "")) Then Exit Function
+    LooksNumeric = True
+End Function
+
+Private Function CountChar(ByVal s As String, ByVal ch As String) As Long
+    CountChar = Len(s) - Len(Replace(s, ch, ""))
+End Function
+
+Private Function GroupedThree(ByVal s As String, ByVal sep As String) As Boolean
+    ' 1.234 veya 12,500 kalıbı: ayraçtan sonra tam üç rakam, başta 1-9
+    Dim p As Long
+    p = InStr(s, sep)
+    If p < 2 Or p > 4 Then Exit Function
+    If Left$(s, 1) = "0" Then Exit Function
+    If Len(s) - p <> 3 Then Exit Function
+    GroupedThree = OnlyDigits(Left$(s, p - 1)) And OnlyDigits(Mid$(s, p + 1))
+End Function
+
+Public Function DecimalVote(ByVal v As String) As String
+    Dim t As String, c As Long, d As Long
+    t = StripNum(v)
+    t = Replace(Replace(Replace(Replace(t, "(", ""), ")", ""), "+", ""), "-", "")
+    c = CountChar(t, ",")
+    d = CountChar(t, ".")
+    If c > 0 And d > 0 Then
+        If InStrRev(t, ",") > InStrRev(t, ".") Then DecimalVote = "," Else DecimalVote = "."
+    ElseIf c > 1 Then
+        DecimalVote = "."
+    ElseIf d > 1 Then
+        DecimalVote = ","
+    ElseIf c = 1 Then
+        If GroupedThree(t, ",") Then DecimalVote = "?," Else DecimalVote = ","
+    ElseIf d = 1 Then
+        If GroupedThree(t, ".") Then DecimalVote = "?." Else DecimalVote = "."
+    End If
+End Function
+
+Public Function ParseNum(ByVal v As Variant, ByVal decSep As String) As Variant
+    Dim t As String, neg As Boolean
+    ParseNum = Empty
+    If VarType(v) = vbDouble Then
+        ParseNum = v
+        Exit Function
+    End If
+    If VarType(v) <> vbString Then Exit Function
+    If Not LooksNumeric(CStr(v)) Then Exit Function
+    t = StripNum(CStr(v))
+    If Left$(t, 1) = "(" And Right$(t, 1) = ")" Then
+        neg = True
+        t = Mid$(t, 2, Len(t) - 2)
+    End If
+    If Right$(t, 1) = "-" Then
+        neg = True
+        t = Left$(t, Len(t) - 1)
+    End If
+    ' Değerin kendisi ayracı belli ediyorsa sütun genelindeki tahmini geçersiz kılar
+    If CountChar(t, ",") > 0 And CountChar(t, ".") > 0 Then
+        If InStrRev(t, ",") > InStrRev(t, ".") Then decSep = "," Else decSep = "."
+    ElseIf CountChar(t, ",") > 1 Then
+        decSep = "."
+    ElseIf CountChar(t, ".") > 1 Then
+        decSep = ","
+    End If
+    If decSep = "," Then
+        t = Replace(t, ".", "")
+        t = Replace(t, ",", ".")
+    Else
+        t = Replace(t, ",", "")
+    End If
+    If CountChar(t, ".") > 1 Then Exit Function
+    If neg Then ParseNum = -Val(t) Else ParseNum = Val(t)
+End Function
+
+Private Function DetectUnit(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long) As String
+    Dim counts(0 To 4) As Long, r As Long, s As String, n As Long, i As Long, best As Long
+    For r = 1 To nRows
+        If VarType(data(r, c)) = vbString Then
+            s = LCase$(CStr(data(r, c)))
+            n = n + 1
+            If InStr(s, ChrW$(8378)) > 0 Or Right$(s, 2) = "tl" Or Right$(s, 3) = "try" Or Left$(s, 2) = "tl" Then
+                counts(0) = counts(0) + 1
+            ElseIf InStr(s, "$") > 0 Or InStr(s, "usd") > 0 Then
+                counts(1) = counts(1) + 1
+            ElseIf InStr(s, ChrW$(8364)) > 0 Or InStr(s, "eur") > 0 Then
+                counts(2) = counts(2) + 1
+            ElseIf InStr(s, ChrW$(163)) > 0 Or InStr(s, "gbp") > 0 Then
+                counts(3) = counts(3) + 1
+            ElseIf InStr(s, "%") > 0 Then
+                counts(4) = counts(4) + 1
+            End If
+        End If
+    Next r
+    best = 0
+    For i = 1 To 4
+        If counts(i) > counts(best) Then best = i
+    Next i
+    If n = 0 Or counts(best) < n * 0.5 Then Exit Function
+    DetectUnit = Array(ChrW$(8378), "$", ChrW$(8364), ChrW$(163), "%")(best)
+End Function
+
+' ---------- Tarih ----------
+
+Private Function SafeSerial(ByVal y As Long, ByVal m As Long, ByVal d As Long) As Variant
+    SafeSerial = Empty
+    If y < 1900 Or y > 2100 Or m < 1 Or m > 12 Or d < 1 Or d > 31 Then Exit Function
+    Dim x As Date
+    x = DateSerial(y, m, d)
+    If Month(x) <> m Or Day(x) <> d Then Exit Function
+    SafeSerial = CDbl(x)
+End Function
+
+Private Function MonthIndex(ByVal w As String) As Long
+    Dim names As Variant, i As Long, f As String
+    f = Fold(w)
+    If Right$(f, 1) = "." Then f = Left$(f, Len(f) - 1)
+    If Len(f) < 3 Then Exit Function
+    names = Array("ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik")
+    For i = 0 To 11
+        If f = names(i) Or f = Left$(names(i), 3) Then
+            MonthIndex = i + 1
+            Exit Function
+        End If
+    Next i
+    names = Array("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+    For i = 0 To 11
+        If f = names(i) Or f = Left$(names(i), 3) Then
+            MonthIndex = i + 1
+            Exit Function
+        End If
+    Next i
+End Function
+
+Private Function DatePart3(ByVal s As String, ByRef a As String, ByRef b As String, ByRef c As String) As Boolean
+    ' a.b.c, a/b/c veya a-b-c parçalarına ayırır (ayraçlar aynı olmak zorunda değil)
+    Dim t As String, parts As Variant
+    t = Replace(Replace(s, "/", "."), "-", ".")
+    parts = Split(t, ".")
+    If UBound(parts) <> 2 Then Exit Function
+    a = parts(0)
+    b = parts(1)
+    c = parts(2)
+    DatePart3 = OnlyDigits(a) And OnlyDigits(b) And OnlyDigits(c)
+End Function
+
+Public Function ParseDateText(ByVal raw As String, ByVal order As String) As Variant
+    Dim s As String, head As String, p As Long, a As String, b As String, c As String, y As Long
+    Dim words As Variant, m As Long
+    ParseDateText = Empty
+    s = Trim$(raw)
+    If Len(s) < 6 Or Len(s) > 30 Then Exit Function
+    head = s
+    p = InStr(head, "T")
+    If p = 11 Then head = Left$(head, 10)
+    p = InStr(head, " ")
+    If p > 0 And OnlyDigits(Left$(head, 1)) And (InStr(Left$(head, p), ".") > 0 Or InStr(Left$(head, p), "-") > 0 Or InStr(Left$(head, p), "/") > 0) Then head = Left$(head, p - 1)
+    If DatePart3(head, a, b, c) Then
+        If Len(a) = 4 Then
+            ParseDateText = SafeSerial(CLng(a), CLng(b), CLng(c))
+        ElseIf Len(c) = 4 Or Len(c) = 2 Then
+            y = CLng(c)
+            If y < 100 Then
+                If y < 70 Then y = y + 2000 Else y = y + 1900
+            End If
+            If order = "mdy" Then
+                ParseDateText = SafeSerial(y, CLng(a), CLng(b))
+            Else
+                ParseDateText = SafeSerial(y, CLng(b), CLng(a))
+            End If
+        End If
+        Exit Function
+    End If
+    If Len(s) = 7 And Mid$(s, 5, 1) = "-" Then
+        If OnlyDigits(Left$(s, 4)) And OnlyDigits(Right$(s, 2)) Then ParseDateText = SafeSerial(CLng(Left$(s, 4)), CLng(Right$(s, 2)), 1)
+        Exit Function
+    End If
+    s = Replace(Replace(CleanSpaces(s), ",", " "), "  ", " ")
+    words = Split(s, " ")
+    If UBound(words) = 2 Then
+        If OnlyDigits(Replace(CStr(words(0)), ".", "")) And OnlyDigits(CStr(words(2))) Then
+            m = MonthIndex(CStr(words(1)))
+            If m > 0 Then ParseDateText = SafeSerial(CLng(words(2)), m, CLng(Replace(CStr(words(0)), ".", "")))
+        ElseIf OnlyDigits(CStr(words(1))) And OnlyDigits(CStr(words(2))) Then
+            m = MonthIndex(CStr(words(0)))
+            If m > 0 Then ParseDateText = SafeSerial(CLng(words(2)), m, CLng(words(1)))
+        End If
+    ElseIf UBound(words) = 1 Then
+        If OnlyDigits(CStr(words(1))) And Len(words(1)) = 4 Then
+            m = MonthIndex(CStr(words(0)))
+            If m > 0 Then ParseDateText = SafeSerial(CLng(words(1)), m, 1)
+        End If
+    End If
+End Function
+
+Private Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long) As String
+    Dim r As Long, dmy As Long, mdy As Long, a As String, b As String, x As String, s As String, lim As Long
+    lim = nRows
+    If lim > 5000 Then lim = 5000
+    For r = 1 To lim
+        If VarType(data(r, c)) = vbString Then
+            s = CStr(data(r, c))
+            If InStr(s, " ") > 0 Then s = Left$(s, InStr(s, " ") - 1)
+            If DatePart3(s, a, b, x) Then
+                If Len(a) <= 2 Then
+                    If CLng(a) > 12 Then
+                        dmy = dmy + 1
+                    ElseIf CLng(b) > 12 Then
+                        mdy = mdy + 1
+                    End If
+                End If
+            End If
+        End If
+    Next r
+    If mdy > dmy Then DateOrderOf = "mdy" Else DateOrderOf = "dmy"
+End Function
+
+' ---------- Sütun adı ipuçları ----------
+
+Private Function NameTokens(ByVal s As String) As Variant
+    Dim f As String, i As Long, ch As String, r As String
+    f = Fold(s)
+    For i = 1 To Len(f)
+        ch = Mid$(f, i, 1)
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", ch) > 0 Then
+            r = r & ch
+        Else
+            r = r & " "
+        End If
+    Next i
+    NameTokens = Split(CleanSpaces(r), " ")
+End Function
+
+Private Function TokenHit(ByVal toks As Variant, ByVal exact As String, ByVal prefixes As String) As Boolean
+    Dim i As Long, j As Long, pre As Variant, t1 As String
+    pre = Split(prefixes, " ")
+    For i = LBound(toks) To UBound(toks)
+        t1 = CStr(toks(i))
+        If Len(t1) > 0 Then
+            If InStr(" " & exact & " ", " " & t1 & " ") > 0 Then
+                TokenHit = True
+                Exit Function
+            End If
+            For j = LBound(pre) To UBound(pre)
+                If Len(pre(j)) > 0 Then
+                    If Left$(t1, Len(pre(j))) = pre(j) Then
+                        TokenHit = True
+                        Exit Function
+                    End If
+                End If
+            Next j
+        End If
+    Next i
+End Function
+
+Private Function IsIdName(ByVal toks As Variant) As Boolean
+    IsIdName = TokenHit(toks, "id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid barkod barcode posta zip plaka eposta email mail iban key anahtar", "")
+End Function
+
+Private Function IsDimName(ByVal toks As Variant) As Boolean
+    IsDimName = TokenHit(toks, "yil year ay month ceyrek quarter hafta week gun day donem period sinif grade kat", "")
+End Function
+
+Private Function IsMeasureName(ByVal toks As Variant) As Boolean
+    IsMeasureName = TokenHit(toks, "kar yas age boy", "stok mevcut eldeki envanter deger hedef butce kota koli palet emniyet kritik maks ciro gelir satis tutar revenue sales amount profit toplam total adet aded miktar quantity qty gider maliyet cost harcama expense bakiye balance sayi count fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight hacim volume")
+End Function
+
+Private Function IsMeanName(ByVal toks As Variant) As Boolean
+    IsMeanName = TokenHit(toks, "yas age boy nps", "fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight")
+End Function
+
+Private Function SumRank(ByVal nm As String) As Long
+    Dim toks As Variant, list As Variant, i As Long
+    toks = NameTokens(nm)
+    list = Array("ciro", "gelir", "revenue", "satis", "sales", "tutar", "amount", "kar", "profit", "toplam", "total", "adet", "miktar", "quantity", "qty")
+    For i = 0 To UBound(list)
+        If list(i) = "kar" Then
+            If TokenHit(toks, "kar", "") Then
+                SumRank = 30 - i
+                Exit Function
+            End If
+        ElseIf TokenHit(toks, "", CStr(list(i))) Then
+            SumRank = 30 - i
+            Exit Function
+        End If
+    Next i
+End Function
+
+' ---------- Sütun tipi ve dönüştürme ----------
+
+Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long, ByRef info As ColInfo, ByVal voteComma As Long, ByVal voteDot As Long, ByVal mergeVariants As Boolean, ByVal forceKind As Long)
+    Dim r As Long, v As Variant, nP As Long, dateHits As Long, numHits As Long, leadZero As Long
+    Dim vc As Long, vd As Long, ambC As Long, ambD As Long, s As String, order As String, vote As String
+    Dim decSep As String, toks As Variant, auto As Long, allInt As Boolean, seen As Object, u As Long, nNum As Long
+    Dim parsed As Variant, nMin As Double, nMax As Double, lenA As Long, lenOk As Boolean
+
+    toks = NameTokens(info.Nm)
+    order = DateOrderOf(data, c, nRows)
+    For r = 1 To nRows
+        v = data(r, c)
+        Select Case VarType(v)
+            Case vbEmpty
+                info.Missing = info.Missing + 1
+            Case vbDate
+                nP = nP + 1
+                dateHits = dateHits + 1
+            Case vbDouble
+                nP = nP + 1
+                numHits = numHits + 1
+            Case vbString
+                nP = nP + 1
+                s = CStr(v)
+                If Not IsEmpty(ParseDateText(s, order)) Then dateHits = dateHits + 1
+                If LooksNumeric(s) Then
+                    numHits = numHits + 1
+                    If Len(s) > 1 And Left$(s, 1) = "0" And OnlyDigits(s) Then leadZero = leadZero + 1
+                    vote = DecimalVote(s)
+                    If vote = "," Then
+                        vc = vc + 1
+                    ElseIf vote = "." Then
+                        vd = vd + 1
+                    ElseIf vote = "?," Then
+                        ambC = ambC + 1
+                    ElseIf vote = "?." Then
+                        ambD = ambD + 1
+                    End If
+                End If
+        End Select
+    Next r
+
+    If vc > vd Then
+        decSep = ","
+    ElseIf vd > vc Then
+        decSep = "."
+    ElseIf ambD > 0 And ambC = 0 Then
+        If voteDot > voteComma Then decSep = "." Else decSep = ","
+    ElseIf ambC > 0 And ambD = 0 Then
+        If voteComma > voteDot Then decSep = "," Else decSep = "."
+    ElseIf voteComma > voteDot Then
+        decSep = ","
+    Else
+        decSep = "."
+    End If
+    info.Dec = decSep
+
+    If nP = 0 Then
+        auto = K_TEXT
+    ElseIf dateHits / nP >= 0.85 Then
+        auto = K_DATE
+    ElseIf numHits / nP >= 0.85 Then
+        If leadZero / nP > 0.2 Then auto = K_ID Else auto = K_NUM
+    Else
+        auto = K_CAT
+    End If
+
+    If auto = K_NUM Then
+        allInt = True
+        Set seen = NewMap()
+        For r = 1 To nRows
+            If Not IsEmpty(data(r, c)) Then
+                parsed = ParseNum(data(r, c), decSep)
+                If Not IsEmpty(parsed) Then
+                    nNum = nNum + 1
+                    If CDbl(parsed) <> Int(CDbl(parsed)) Then allInt = False
+                    If nNum = 1 Then
+                        nMin = CDbl(parsed)
+                        nMax = CDbl(parsed)
+                        lenA = Len(CStr(Abs(CDbl(parsed))))
+                        lenOk = True
+                    Else
+                        If CDbl(parsed) < nMin Then nMin = CDbl(parsed)
+                        If CDbl(parsed) > nMax Then nMax = CDbl(parsed)
+                        If Len(CStr(Abs(CDbl(parsed)))) <> lenA Then lenOk = False
+                    End If
+                    s = CStr(parsed)
+                    If MapGet(seen, s) = 0 Then
+                        u = u + 1
+                        MapSet seen, s, 1
+                    End If
+                End If
+            End If
+        Next r
+        If IsIdName(toks) And allInt Then
+            auto = K_ID
+        ElseIf allInt And nNum >= 5 And lenOk And lenA >= 8 And Not IsMeasureName(toks) Then
+            ' Barkod, sicil gibi hep aynı uzunlukta uzun numara: tekrar etse de kimlik
+            auto = K_ID
+        ElseIf allInt And u = nNum And nNum > 20 And Not IsMeasureName(toks) And (nMax - nMin + 1 <= 3 * u Or (lenOk And lenA >= 7)) Then
+            ' Değerden: sıralı/yoğun numara ya da hep aynı uzunlukta uzun numara ise kimlik
+            auto = K_ID
+        ElseIf allInt And IsDimName(toks) And Not IsMeasureName(toks) Then
+            auto = K_CAT
+            info.Ordered = True
+        ElseIf allInt And u <= 6 And nNum >= u * 3 And Not IsMeasureName(toks) And MonthIndex(info.Nm) = 0 Then
+            auto = K_CAT
+            info.Ordered = True
+        End If
+    End If
+
+    info.AutoKind = auto
+    If forceKind > 0 Then info.Kind = forceKind Else info.Kind = auto
+
+    Select Case info.Kind
+        Case K_NUM
+            ConvertNumber data, c, nRows, info, decSep, toks
+        Case K_DATE
+            ConvertDate data, c, nRows, info, order
+        Case K_CAT
+            If info.Ordered And numHits = nP Then
+                For r = 1 To nRows
+                    If Not IsEmpty(data(r, c)) Then data(r, c) = ParseNum(data(r, c), decSep)
+                Next r
+                info.Uniq = u
+            Else
+                ConvertText data, c, nRows, info, mergeVariants
+                If forceKind = 0 Then
+                    ' Çok farklı değer varsa kategori değil serbest metindir
+                    If nP > 0 Then
+                        If (info.Uniq > 50 And info.Uniq / nP > 0.5) Or (info.Uniq = nP And nP > 20) Then
+                            If IsIdName(toks) Then info.Kind = K_ID Else info.Kind = K_TEXT
+                            info.AutoKind = info.Kind
+                        End If
+                    End If
+                End If
+            End If
+        Case Else
+            ConvertText data, c, nRows, info, False
+    End Select
+End Sub
+
+Private Sub ConvertNumber(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long, ByRef info As ColInfo, ByVal decSep As String, ByVal toks As Variant)
+    Dim r As Long, p As Variant, seen As Object, s As String, allUnit As Boolean, n As Long, between01 As Boolean, anyFrac As Boolean, x As Double
+    info.Unit = DetectUnit(data, c, nRows)
+    Set seen = NewMap()
+    between01 = True
+    For r = 1 To nRows
+        If Not IsEmpty(data(r, c)) Then
+            p = ParseNum(data(r, c), decSep)
+            If IsEmpty(p) Then
+                info.Invalid = info.Invalid + 1
+                data(r, c) = Empty
+            Else
+                x = CDbl(p)
+                data(r, c) = x
+                If n = 0 Then
+                    info.MinV = x
+                    info.MaxV = x
+                Else
+                    If x < info.MinV Then info.MinV = x
+                    If x > info.MaxV Then info.MaxV = x
+                End If
+                n = n + 1
+                If x < 0 Or x > 1 Then between01 = False
+                If x > 0 And x < 1 Then anyFrac = True
+                s = CStr(x)
+                If MapGet(seen, s) = 0 Then
+                    info.Uniq = info.Uniq + 1
+                    MapSet seen, s, 1
+                End If
+            End If
+        End If
+    Next r
+    info.AggSum = Not (IsMeanName(toks) Or info.Unit = "%" Or (between01 And anyFrac))
+End Sub
+
+Private Sub ConvertDate(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long, ByRef info As ColInfo, ByVal order As String)
+    Dim r As Long, v As Variant, p As Variant, x As Double, seen As Object, s As String, n As Long
+    Set seen = NewMap()
+    For r = 1 To nRows
+        v = data(r, c)
+        If Not IsEmpty(v) Then
+            p = Empty
+            If VarType(v) = vbDate Then
+                p = CDbl(CDate(v))
+            ElseIf VarType(v) = vbString Then
+                p = ParseDateText(CStr(v), order)
+            End If
+            If IsEmpty(p) Then
+                info.Invalid = info.Invalid + 1
+                data(r, c) = Empty
+            Else
+                x = Int(CDbl(p))
+                data(r, c) = x
+                If n = 0 Then
+                    info.MinV = x
+                    info.MaxV = x
+                Else
+                    If x < info.MinV Then info.MinV = x
+                    If x > info.MaxV Then info.MaxV = x
+                End If
+                n = n + 1
+                s = CStr(x)
+                If MapGet(seen, s) = 0 Then
+                    info.Uniq = info.Uniq + 1
+                    MapSet seen, s, 1
+                End If
+            End If
+        End If
+    Next r
+End Sub
+
+Private Function HasMixedCase(ByVal s As String) As Boolean
+    HasMixedCase = (s <> UCase$(s)) And (s <> LCase$(s))
+End Function
+
+Private Function TurkishScore(ByVal s As String) As Long
+    Dim codes As Variant, i As Long
+    codes = Array(231, 287, 305, 246, 351, 252, 199, 286, 214, 350, 220)
+    For i = 0 To UBound(codes)
+        If InStr(s, ChrW$(codes(i))) > 0 Then TurkishScore = TurkishScore + 1
+    Next i
+    If InStr(s, ChrW$(304)) > 0 And HasMixedCase(s) Then TurkishScore = TurkishScore + 1
+End Function
+
+Private Function KeyOf(ByVal s As String) As String
+    ' Yazım karşılaştırma anahtarı: Türkçe katlama ve kenar noktalama temizliği
+    Dim f As String
+    f = Fold(s)
+    Do While Len(f) > 1 And InStr(".,;:-_'""!?()", Left$(f, 1)) > 0
+        f = Mid$(f, 2)
+    Loop
+    Do While Len(f) > 1 And InStr(".,;:-_'""!?()", Right$(f, 1)) > 0
+        f = Left$(f, Len(f) - 1)
+    Loop
+    KeyOf = f
+End Function
+
+Private Sub ConvertText(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long, ByRef info As ColInfo, ByVal mergeVariants As Boolean)
+    Dim r As Long, s As String, k As String, keyMap As Object, varMap As Object, nKeys As Long, nVar As Long
+    Dim keyIdx As Long, varIdx As Long, vKey() As Long, vStr() As String, vCnt() As Long, best() As Long, varCount() As Long
+    Dim i As Long, b As Long, better As Boolean, rowKey() As Long, vk As String
+    ReDim vKey(1 To 64)
+    ReDim vStr(1 To 64)
+    ReDim vCnt(1 To 64)
+    ReDim rowKey(1 To nRows)
+    Set keyMap = NewMap()
+    Set varMap = NewMap()
+    For r = 1 To nRows
+        If Not IsEmpty(data(r, c)) Then
+            If VarType(data(r, c)) = vbDate Then
+                s = DateIso(CDbl(CDate(data(r, c))))
+            ElseIf VarType(data(r, c)) = vbDouble Then
+                s = NumToPlain(CDbl(data(r, c)))
+            Else
+                s = CStr(data(r, c))
+            End If
+            data(r, c) = s
+            k = KeyOf(s)
+            keyIdx = MapGet(keyMap, k)
+            If keyIdx = 0 Then
+                nKeys = nKeys + 1
+                keyIdx = nKeys
+                MapSet keyMap, k, keyIdx
+            End If
+            rowKey(r) = keyIdx
+            If TypeName(varMap) = "Dictionary" Then vk = s Else vk = CaseCode(s)
+            varIdx = MapGet(varMap, vk)
+            If varIdx = 0 Then
+                nVar = nVar + 1
+                If nVar > UBound(vKey) Then
+                    ReDim Preserve vKey(1 To nVar * 2)
+                    ReDim Preserve vStr(1 To nVar * 2)
+                    ReDim Preserve vCnt(1 To nVar * 2)
+                End If
+                varIdx = nVar
+                vKey(nVar) = keyIdx
+                vStr(nVar) = s
+                MapSet varMap, vk, nVar
+            End If
+            vCnt(varIdx) = vCnt(varIdx) + 1
+        End If
+    Next r
+    If nKeys = 0 Then Exit Sub
+    If Not mergeVariants Then
+        info.Uniq = nVar
+        Exit Sub
+    End If
+    ReDim best(1 To nKeys)
+    ReDim varCount(1 To nKeys)
+    For i = 1 To nVar
+        keyIdx = vKey(i)
+        varCount(keyIdx) = varCount(keyIdx) + 1
+        b = best(keyIdx)
+        If b = 0 Then
+            best(keyIdx) = i
+        Else
+            better = False
+            If HasMixedCase(vStr(i)) <> HasMixedCase(vStr(b)) Then
+                better = HasMixedCase(vStr(i))
+            ElseIf TurkishScore(vStr(i)) <> TurkishScore(vStr(b)) Then
+                better = TurkishScore(vStr(i)) > TurkishScore(vStr(b))
+            Else
+                better = vCnt(i) > vCnt(b)
+            End If
+            If better Then best(keyIdx) = i
+        End If
+    Next i
+    For i = 1 To nKeys
+        If varCount(i) > 1 Then info.MergedKeys = info.MergedKeys + 1
+    Next i
+    For r = 1 To nRows
+        If rowKey(r) > 0 Then data(r, c) = vStr(best(rowKey(r)))
+    Next r
+    info.Uniq = nKeys
+End Sub
+
+Private Function CaseCode(ByVal s As String) As String
+    ' Collection büyük/küçük harfe duyarsız olduğu için harf düzenini de anahtara katar
+    Dim i As Long, r As String, ch As String
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If ch <> LCase$(ch) Then r = r & "1" Else r = r & "0"
+    Next i
+    CaseCode = s & Chr$(1) & r
+End Function
+
+Private Function NumToPlain(ByVal x As Double) As String
+    NumToPlain = Replace(CStr(x), ",", ".")
+End Function
+
+Private Function DateIso(ByVal x As Double) As String
+    DateIso = Year(x) & "-" & Right$("0" & Month(x), 2) & "-" & Right$("0" & Day(x), 2)
+End Function
+
+' ---------- Tablo şekli ----------
+
+Private Function IsTextHeaderCell(ByVal v As Variant) As Boolean
+    Dim s As String
+    If VarType(v) <> vbString Then Exit Function
+    s = CStr(v)
+    If Len(s) = 0 Then Exit Function
+    If LooksNumeric(s) Then Exit Function
+    If Not IsEmpty(ParseDateText(s, "dmy")) Then Exit Function
+    IsTextHeaderCell = True
+End Function
+
+Private Function CellFilled(ByVal v As Variant) As Boolean
+    If IsError(v) Then Exit Function
+    If IsEmpty(v) Then Exit Function
+    If VarType(v) = vbString Then
+        CellFilled = Len(CleanSpaces(CStr(v))) > 0
+    Else
+        CellFilled = True
+    End If
+End Function
+
+' Başlık satırını bulur. 0 dönerse başlık yoktur veya sayfa boştur.
+Public Function FindHeaderRow(ByRef arr As Variant) As Long
+    Dim nR As Long, nC As Long, r As Long, c As Long, filled As Long, widest As Long, txt As Long, lim As Long
+    nR = UBound(arr, 1)
+    nC = UBound(arr, 2)
+    lim = nR
+    If lim > 50 Then lim = 50
+    For r = 1 To lim
+        filled = 0
+        For c = 1 To nC
+            If CellFilled(arr(r, c)) Then filled = filled + 1
+        Next c
+        If filled > widest Then widest = filled
+    Next r
+    If widest = 0 Then Exit Function
+    lim = nR
+    If lim > 15 Then lim = 15
+    For r = 1 To lim
+        filled = 0
+        txt = 0
+        For c = 1 To nC
+            If CellFilled(arr(r, c)) Then
+                filled = filled + 1
+                If Not IsError(arr(r, c)) Then
+                    If IsTextHeaderCell(CleanSpaces(CStr(arr(r, c)))) And VarType(arr(r, c)) = vbString Then txt = txt + 1
+                End If
+            End If
+        Next c
+        If filled >= widest * 0.6 And filled > 0 And txt >= filled * 0.7 Then
+            FindHeaderRow = r
+            Exit Function
+        End If
+    Next r
+End Function
+
+Private Function IsTotalRow(ByRef arr As Variant, ByVal r As Long, ByVal nC As Long) As Boolean
+    Dim c As Long, seenText As Long, f As String
+    For c = 1 To nC
+        If VarType(arr(r, c)) = vbString Then
+            f = Fold(CStr(arr(r, c)))
+            If Len(f) > 0 Then
+                seenText = seenText + 1
+                If f = "toplam" Or f = "genel toplam" Or f = "ara toplam" Or f = "total" Or f = "grand total" Or f = "subtotal" Or f = "sub total" Or f = "sum" Then
+                    IsTotalRow = True
+                    Exit Function
+                End If
+                If seenText >= 3 Then Exit Function
+            End If
+        End If
+    Next c
+End Function
+
+' Sütun adlarını başlık satırından okur; boşsa "Sutun N" verir.
+Private Function HeaderName(ByRef arr As Variant, ByVal hdr As Long, ByVal c As Long) As String
+    Dim s As String
+    If hdr > 0 Then
+        If Not IsError(arr(hdr, c)) Then s = CleanSpaces(CStr(arr(hdr, c)))
+    End If
+    If Len(s) = 0 Then s = "Sütun " & c
+    HeaderName = s
+End Function
+
+' ---------- Birleştirme (Excel'e dokunmayan saf hesap) ----------
+
+' srcs(i): 2B dizi, hdrs(i): başlık satırı (0 = başlıksız)
+Public Sub CombineSources(ByRef srcs As Variant, ByRef hdrs As Variant, ByRef files As Variant, ByRef sheetsIn As Variant, ByVal nSrc As Long, _
+    ByVal dropTotals As Boolean, ByRef outData As Variant, ByRef names() As String, ByRef nRows As Long, ByRef nCols As Long, ByRef statRead() As Long, ByRef statTotals() As Long)
+
+    Dim i As Long, r As Long, c As Long, nameMap As Object, arr As Variant, k As String, idx As Long, hdr As Long
+    Dim nR As Long, nC As Long, total As Long, mapCols() As Variant, m As Variant, anyVal As Boolean, keep() As Variant, flags As Variant, sumCols As Long
+    Dim seenNames As Object, baseName As String, n As Long
+
+    For i = 1 To nSrc
+        sumCols = sumCols + UBound(srcs(i), 2)
+    Next i
+    ReDim names(1 To sumCols + 1)
+    ReDim statRead(1 To nSrc)
+    ReDim statTotals(1 To nSrc)
+    ReDim mapCols(1 To nSrc)
+    ReDim keep(1 To nSrc)
+    Set nameMap = NewMap()
+    nCols = 0
+
+    For i = 1 To nSrc
+        arr = srcs(i)
+        nC = UBound(arr, 2)
+        hdr = hdrs(i)
+        m = NewLongArray(nC)
+        For c = 1 To nC
+            If hdr > 0 Then
+                If CellFilled(arr(hdr, c)) Then
+                    k = Fold(HeaderName(arr, hdr, c))
+                Else
+                    k = ""
+                End If
+            Else
+                k = Fold("Sütun " & c)
+            End If
+            If Len(k) = 0 Then
+                If ColumnHasData(arr, hdr, c) Then k = Fold("Sütun " & c)
+            End If
+            If Len(k) > 0 Then
+                ' Aynı dosyada aynı adlı iki sütun varsa ikincisi ayrı tutulur
+                baseName = k
+                n = 1
+                Do While ColumnKeyTaken(m, c, nameMap, k)
+                    n = n + 1
+                    k = baseName & " (" & n & ")"
+                Loop
+                idx = MapGet(nameMap, k)
+                If idx = 0 Then
+                    nCols = nCols + 1
+                    idx = nCols
+                    MapSet nameMap, k, idx
+                    names(nCols) = HeaderName(arr, hdr, c)
+                    If n > 1 Then names(nCols) = names(nCols) & " (" & n & ")"
+                End If
+                m(c) = idx
+            End If
+        Next c
+        mapCols(i) = m
+
+        nR = UBound(arr, 1)
+        flags = NewLongArray(nR)
+        For r = hdr + 1 To nR
+            anyVal = False
+            For c = 1 To nC
+                If m(c) > 0 Then
+                    If Not IsEmpty(NormCell(arr(r, c))) Then
+                        anyVal = True
+                        Exit For
+                    End If
+                End If
+            Next c
+            If anyVal Then
+                If IsTotalRow(arr, r, nC) Then
+                    statTotals(i) = statTotals(i) + 1
+                    If Not dropTotals Then flags(r) = 1
+                Else
+                    flags(r) = 1
+                End If
+                If flags(r) = 1 Then
+                    statRead(i) = statRead(i) + 1
+                    total = total + 1
+                End If
+            End If
+        Next r
+        keep(i) = flags
+    Next i
+
+    nRows = total
+    If total = 0 Then Exit Sub
+    ReDim outData(1 To total, 1 To nCols + 2)
+    Dim o As Long, fl As Variant, mm As Variant
+    For i = 1 To nSrc
+        arr = srcs(i)
+        fl = keep(i)
+        mm = mapCols(i)
+        nR = UBound(arr, 1)
+        nC = UBound(arr, 2)
+        For r = hdrs(i) + 1 To nR
+            If fl(r) = 1 Then
+                o = o + 1
+                For c = 1 To nC
+                    If mm(c) > 0 Then outData(o, mm(c)) = NormCell(arr(r, c))
+                Next c
+                outData(o, nCols + 1) = files(i)
+                outData(o, nCols + 2) = sheetsIn(i)
+            End If
+        Next r
+    Next i
+End Sub
+
+Private Function NewLongArray(ByVal n As Long) As Variant
+    ' Her çağrı ayrı bir dizi üretir
+    Dim a() As Long
+    ReDim a(1 To n)
+    NewLongArray = a
+End Function
+
+Private Function ColumnHasData(ByRef arr As Variant, ByVal hdr As Long, ByVal c As Long) As Boolean
+    Dim r As Long
+    For r = hdr + 1 To UBound(arr, 1)
+        If CellFilled(arr(r, c)) Then
+            ColumnHasData = True
+            Exit Function
+        End If
+    Next r
+End Function
+
+Private Function ColumnKeyTaken(ByRef m As Variant, ByVal c As Long, ByVal nameMap As Object, ByVal k As String) As Boolean
+    Dim j As Long, idx As Long
+    idx = MapGet(nameMap, k)
+    If idx = 0 Then Exit Function
+    For j = 1 To c - 1
+        If m(j) = idx Then
+            ColumnKeyTaken = True
+            Exit Function
+        End If
+    Next j
+End Function
+
+Private Sub GroupVotes(ByRef data As Variant, ByVal nRows As Long, ByVal nCols As Long, ByRef voteComma As Long, ByRef voteDot As Long)
+    Dim r As Long, c As Long, lim As Long, s As String, vote As String
+    lim = nRows
+    If lim > 2000 Then lim = 2000
+    For c = 1 To nCols
+        For r = 1 To lim
+            If VarType(data(r, c)) = vbString Then
+                s = CStr(data(r, c))
+                If LooksNumeric(s) Then
+                    vote = DecimalVote(s)
+                    If vote = "," Then
+                        voteComma = voteComma + 1
+                    ElseIf vote = "." Then
+                        voteDot = voteDot + 1
+                    End If
+                End If
+            End If
+        Next r
+    Next c
+End Sub
+
+' Filtre: fCols sütun no, fConds katlanmış koşul, fV1/fV2 ham değerler
+Private Function RowPasses(ByRef data As Variant, ByVal r As Long, ByRef infos() As ColInfo, ByVal nF As Long, ByRef fCols() As Long, ByRef fConds() As String, ByRef fV1 As Variant, ByRef fV2 As Variant) As Boolean
+    Dim i As Long, c As Long, v As Variant
+    RowPasses = True
+    For i = 1 To nF
+        c = fCols(i)
+        v = data(r, c)
+        If Not CondHolds(v, infos(c).Kind, fConds(i), fV1(i), fV2(i)) Then
+            RowPasses = False
+            Exit Function
+        End If
+    Next i
+End Function
+
+Public Function FilterNumber(ByVal v As Variant, ByVal kind As Long) As Variant
+    ' Filtrede yazılan değeri sütunun türüne çevirir
+    FilterNumber = Empty
+    If IsEmpty(v) Then Exit Function
+    If VarType(v) = vbDate Then
+        FilterNumber = CDbl(CDate(v))
+    ElseIf VarType(v) = vbString Then
+        If kind = K_DATE Then
+            FilterNumber = ParseDateText(CStr(v), "dmy")
+        Else
+            Dim dv As String
+            dv = DecimalVote(CStr(v))
+            If dv = "." Then
+                FilterNumber = ParseNum(CStr(v), ".")
+            Else
+                FilterNumber = ParseNum(CStr(v), ",")
+            End If
+        End If
+    ElseIf IsNumeric(v) Then
+        FilterNumber = CDbl(v)
+    End If
+End Function
+
+Public Function CondHolds(ByVal v As Variant, ByVal kind As Long, ByVal cond As String, ByVal a As Variant, ByVal b As Variant) As Boolean
+    Dim isNum As Boolean, x As Double, na As Variant, nb As Variant, sv As String, parts As Variant, i As Long
+    If IsEmpty(v) Then
+        CondHolds = (cond = "esit degil")
+        Exit Function
+    End If
+    isNum = (kind = K_NUM Or kind = K_DATE) And VarType(v) = vbDouble
+    If isNum Then
+        x = CDbl(v)
+        na = FilterNumber(a, kind)
+        nb = FilterNumber(b, kind)
+    Else
+        If VarType(v) = vbDouble Then sv = Fold(NumToPlain(CDbl(v))) Else sv = Fold(CStr(v))
+    End If
+    Select Case cond
+        Case "esittir", "esit degil"
+            Dim hit As Boolean
+            If isNum And VarType(a) <> vbString Then
+                If Not IsEmpty(na) Then hit = (x = CDbl(na))
+                If cond = "esittir" Then CondHolds = hit Else CondHolds = Not hit
+                Exit Function
+            End If
+            parts = Split(CStr(a), ";")
+            For i = LBound(parts) To UBound(parts)
+                If isNum Then
+                    Dim np As Variant
+                    np = FilterNumber(CleanSpaces(CStr(parts(i))), kind)
+                    If Not IsEmpty(np) Then
+                        If x = CDbl(np) Then hit = True
+                    End If
+                ElseIf sv = Fold(CStr(parts(i))) Then
+                    hit = True
+                End If
+            Next i
+            If cond = "esittir" Then CondHolds = hit Else CondHolds = Not hit
+        Case "icerir"
+            If isNum Then
+                CondHolds = InStr(NumToPlain(x), CStr(a)) > 0
+            Else
+                CondHolds = InStr(sv, Fold(CStr(a))) > 0
+            End If
+        Case "buyuktur"
+            If isNum And Not IsEmpty(na) Then CondHolds = x > CDbl(na)
+        Case "kucuktur"
+            If isNum And Not IsEmpty(na) Then CondHolds = x < CDbl(na)
+        Case "arasinda"
+            If isNum And Not IsEmpty(na) And Not IsEmpty(nb) Then CondHolds = (x >= CDbl(na) And x <= CDbl(nb))
+        Case Else
+            CondHolds = True
+    End Select
+End Function
+
+Private Function RowKey(ByRef data As Variant, ByVal r As Long, ByVal nCols As Long) As String
+    Dim c As Long, s As String
+    For c = 1 To nCols
+        If Not IsEmpty(data(r, c)) Then s = s & CStr(data(r, c))
+        s = s & Chr$(31)
+    Next c
+    RowKey = s
+End Function
+
+' Dönem etiketi: tarih aralığına göre gün, ay, çeyrek veya yıl
+Public Function PeriodLabel(ByVal x As Double, ByVal grain As String) As String
+    Select Case grain
+        Case "day"
+            PeriodLabel = DateIso(x)
+        Case "month"
+            PeriodLabel = Year(x) & "-" & Right$("0" & Month(x), 2)
+        Case "quarter"
+            PeriodLabel = Year(x) & " Ç" & (Int((Month(x) - 1) / 3) + 1)
+        Case Else
+            PeriodLabel = CStr(Year(x))
+    End Select
+End Function
+
+Public Function GrainFor(ByVal minV As Double, ByVal maxV As Double) As String
+    Dim span As Double
+    span = maxV - minV
+    If span <= 62 Then
+        GrainFor = "day"
+    ElseIf span <= 1200 Then
+        GrainFor = "month"
+    ElseIf span <= 3000 Then
+        GrainFor = "quarter"
+    Else
+        GrainFor = "year"
+    End If
+End Function
+
+' ---------- Excel durumu ----------
+
+Private Sub BeginWork()
+    mBusy = True
+    mWasScreen = Application.ScreenUpdating
+    mWasEvents = Application.EnableEvents
+    mWasAlerts = Application.DisplayAlerts
+    On Error Resume Next
+    mWasCalc = Application.Calculation
+    mWasSec = Application.AutomationSecurity
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    Application.DisplayAlerts = False
+    Application.Calculation = -4135
+    Application.AutomationSecurity = 3
+    On Error GoTo 0
+End Sub
+
+Private Sub EndWork()
+    On Error Resume Next
+    Application.Calculation = mWasCalc
+    Application.AutomationSecurity = mWasSec
+    Application.ScreenUpdating = mWasScreen
+    Application.EnableEvents = mWasEvents
+    Application.DisplayAlerts = mWasAlerts
+    Application.StatusBar = False
+    mBusy = False
+    On Error GoTo 0
+End Sub
+
+Private Sub Progress(ByVal msg As String)
+    On Error Resume Next
+    Application.StatusBar = "Otopano: " & msg
+    DoEvents
+    On Error GoTo 0
+End Sub
+
+Private Function LastRowOf(ByVal ws As Object, ByVal col As Long) As Long
+    Dim r As Long
+    r = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
+    Do While r > 1
+        If Len(CStr(ws.Cells(r, col).Value)) > 0 Then Exit Do
+        r = r - 1
+    Loop
+    LastRowOf = r
+End Function
+
+Private Function FileNameOf(ByVal path As String) As String
+    Dim p As Long
+    p = InStrRev(path, "\")
+    If InStrRev(path, "/") > p Then p = InStrRev(path, "/")
+    FileNameOf = Mid$(path, p + 1)
+End Function
+
+Private Function SheetByName(ByVal wb As Object, ByVal nm As String) As Object
+    Dim ws As Object
+    For Each ws In wb.Worksheets
+        If StrComp(ws.Name, nm, vbTextCompare) = 0 Then
+            Set SheetByName = ws
+            Exit Function
+        End If
+    Next ws
+End Function
+
+Private Function ExistingBook(ByVal path As String) As Object
+    Dim wb As Object
+    For Each wb In Application.Workbooks
+        If StrComp(wb.FullName, path, vbTextCompare) = 0 Or StrComp(wb.Name, path, vbTextCompare) = 0 Then
+            Set ExistingBook = wb
+            Exit Function
+        End If
+    Next wb
+End Function
+
+Private Function IsTextFile(ByVal path As String) As Boolean
+    Dim e As String
+    e = LCase$(Mid$(path, InStrRev(path, ".") + 1))
+    IsTextFile = (e = "csv" Or e = "txt" Or e = "tsv")
+End Function
+
+' Metin dosyasının ayracını ve kodlamasını bulur
+Private Sub SniffText(ByVal path As String, ByRef delim As String, ByRef origin As Long)
+    Dim f As Integer, n As Long, b() As Byte, i As Long, cSemi As Long, cComma As Long, cTab As Long, inQ As Boolean, ch As Long, good As Boolean, need As Long, seenHigh As Boolean
+    f = FreeFile
+    Open path For Binary Access Read As #f
+    n = LOF(f)
+    If n > 262144 Then n = 262144
+    If n = 0 Then
+        Close #f
+        delim = ","
+        origin = 65001
+        Exit Sub
+    End If
+    ReDim b(0 To n - 1)
+    Get #f, 1, b
+    Close #f
+    good = True
+    i = 0
+    Do While i < n
+        ch = b(i)
+        If ch >= 128 Then
+            seenHigh = True
+            If ch >= 194 And ch <= 223 Then
+                need = 1
+            ElseIf ch >= 224 And ch <= 239 Then
+                need = 2
+            ElseIf ch >= 240 And ch <= 244 Then
+                need = 3
+            Else
+                good = False
+                Exit Do
+            End If
+            Dim j As Long
+            For j = 1 To need
+                If i + j < n Then
+                    If b(i + j) < 128 Or b(i + j) > 191 Then
+                        good = False
+                        Exit For
+                    End If
+                End If
+            Next j
+            If Not good Then Exit Do
+            i = i + need
+        End If
+        i = i + 1
+    Loop
+    If good Then origin = 65001 Else origin = 1254
+    For i = 0 To n - 1
+        ch = b(i)
+        If ch = 34 Then
+            inQ = Not inQ
+        ElseIf Not inQ Then
+            If ch = 59 Then cSemi = cSemi + 1
+            If ch = 44 Then cComma = cComma + 1
+            If ch = 9 Then cTab = cTab + 1
+        End If
+    Next i
+    If cTab > cSemi And cTab > cComma Then
+        delim = vbTab
+    ElseIf cSemi >= cComma And cSemi > 0 Then
+        delim = ";"
+    Else
+        delim = ","
+    End If
+End Sub
+
+Private Function OpenSource(ByVal path As String, ByRef wasOpen As Boolean, ByRef errMsg As String) As Object
+    Dim wb As Object, delim As String, origin As Long, fi(1 To 256) As Variant, i As Long
+    Set wb = ExistingBook(path)
+    If Not wb Is Nothing Then
+        wasOpen = True
+        Set OpenSource = wb
+        Exit Function
+    End If
+    wasOpen = False
+    Set wb = ExistingBook(FileNameOf(path))
+    If Not wb Is Nothing Then
+        errMsg = "Aynı adlı başka bir dosya açık. Önce onu kapat."
+        Exit Function
+    End If
+    On Error GoTo Fail
+    If IsTextFile(path) Then
+        SniffText path, delim, origin
+        For i = 1 To 256
+            fi(i) = Array(i, 2)
+        Next i
+        Application.Workbooks.OpenText Filename:=path, Origin:=origin, DataType:=1, TextQualifier:=1, _
+            Tab:=(delim = vbTab), Semicolon:=(delim = ";"), Comma:=(delim = ","), Space:=False, Other:=False, FieldInfo:=fi
+        Set OpenSource = Application.ActiveWorkbook
+    Else
+        Set OpenSource = Application.Workbooks.Open(Filename:=path, UpdateLinks:=0, ReadOnly:=True, Password:="otopano-parola-yok", WriteResPassword:="otopano-parola-yok", IgnoreReadOnlyRecommended:=True, AddToMru:=False, Notify:=False)
+    End If
+    Exit Function
+Fail:
+    errMsg = "Açılamadı: " & Err.Description
+    Err.Clear
+End Function
+
+Private Sub CloseSource(ByVal wb As Object, ByVal wasOpen As Boolean)
+    If wb Is Nothing Then Exit Sub
+    If Not wasOpen Then
+        On Error Resume Next
+        wb.Close SaveChanges:=False
+        On Error GoTo 0
+    End If
+End Sub
+
+' Kullanılan alanı 2B diziye alır, bölgenin üst satır numarasını döndürür
+Private Function ReadUsed(ByVal ws As Object, ByRef arr As Variant) As Long
+    Dim rng As Object, cell1(1 To 1, 1 To 1) As Variant
+    Set rng = ws.UsedRange
+    ReadUsed = rng.Row
+    If rng.Cells.Count = 1 Then
+        cell1(1, 1) = rng.Value
+        arr = cell1
+    Else
+        arr = rng.Value
+    End If
+End Function
+
+' ---------- 1. adım: Tara ----------
+
+Public Sub Otopano_Tara()
+    Dim choice As Variant, files As Variant, wbOut As Object, useCurrent As Boolean, srcBook As Object
+    Set srcBook = Application.ActiveWorkbook
+    choice = vbYes
+    If Not srcBook Is Nothing Then
+        If Not srcBook.IsAddin Then
+            choice = MsgBox("Hangi tablolar taransın?" & vbCrLf & vbCrLf & "Evet: Dosya seçeceğim (birden çok seçebilirsin)" & vbCrLf & "Hayır: Açık dosyadaki sayfalar (" & srcBook.Name & ")", vbYesNoCancel + vbQuestion, "Otopano")
+        End If
+    End If
+    If choice = vbCancel Then Exit Sub
+    useCurrent = (choice = vbNo)
+    If useCurrent Then
+        files = Array(IIf(Len(srcBook.Path) > 0, srcBook.FullName, srcBook.Name))
+    Else
+        files = Application.GetOpenFilename(FileFilter:="Excel ve CSV,*.xlsx;*.xlsm;*.xlsb;*.xls;*.csv;*.txt;*.tsv", Title:="Birleştirilecek dosyaları seç (Ctrl ile birden çok)", MultiSelect:=True)
+        If Not IsArray(files) Then Exit Sub
+    End If
+    BeginWork
+    On Error GoTo Fail
+    Set wbOut = Application.Workbooks.Add
+    ScanFiles files, wbOut
+    EndWork
+    wbOut.Activate
+    SheetByName(wbOut, SH_CTRL).Activate
+    MsgBox "Tarama bitti." & IIf(mScanSkipped > 0, " Her dosyanın yalnız ilk sayfası seçili geldi, " & mScanSkipped & " sayfa seçilmedi.", "") & vbCrLf & "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", vbInformation, "Otopano"
+    Exit Sub
+Fail:
+    Dim m As String
+    m = Err.Description
+    EndWork
+    MsgBox "Tarama durdu: " & m, vbExclamation, "Otopano"
+End Sub
+
+Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
+    Dim i As Long, wb As Object, wasOpen As Boolean, errMsg As String, ws As Object, arr As Variant, top As Long, hdr As Long
+    Dim wsC As Object, row As Long, sig As String, sigMap As Object, grp As String, nGroups As Long, c As Long, nC As Long, nameList As String, dataRows As Long, r As Long
+    Dim allNames As Object, nAll As Long, wsL As Object, nm As String, k As String
+
+    Dim firstInFile As Boolean
+    mScanSkipped = 0
+    Set wsC = PrepareControlSheet(wbOut)
+    Set wsL = SheetByName(wbOut, SH_LISTS)
+    Set sigMap = NewMap()
+    Set allNames = NewMap()
+    row = CTRL_FIRST
+    For i = LBound(files) To UBound(files)
+        Progress "taranıyor: " & FileNameOf(CStr(files(i)))
+        errMsg = ""
+        Set wb = Nothing
+        Set wb = OpenSource(CStr(files(i)), wasOpen, errMsg)
+        If wb Is Nothing Then
+            wsC.Cells(row, 1).Value = "Hayır"
+            wsC.Cells(row, 3).Value = FileNameOf(CStr(files(i)))
+            wsC.Cells(row, 8).Value = errMsg
+            wsC.Cells(row, 9).Value = files(i)
+            row = row + 1
+        Else
+            firstInFile = True
+            For Each ws In wb.Worksheets
+                If ws.Visible = -1 And Application.WorksheetFunction.CountA(ws.UsedRange) > 0 Then
+                    top = ReadUsed(ws, arr)
+                    hdr = FindHeaderRow(arr)
+                    nC = UBound(arr, 2)
+                    dataRows = 0
+                    For r = hdr + 1 To UBound(arr, 1)
+                        For c = 1 To nC
+                            If CellFilled(arr(r, c)) Then
+                                dataRows = dataRows + 1
+                                Exit For
+                            End If
+                        Next c
+                    Next r
+                    If dataRows > 0 Then
+                        sig = ""
+                        nameList = ""
+                        Dim toSort() As String, n As Long
+                        ReDim toSort(1 To nC)
+                        n = 0
+                        For c = 1 To nC
+                            If hdr = 0 Then
+                                nm = "Sütun " & c
+                            ElseIf CellFilled(arr(hdr, c)) Then
+                                nm = HeaderName(arr, hdr, c)
+                            Else
+                                nm = ""
+                            End If
+                            If Len(nm) > 0 Then
+                                n = n + 1
+                                toSort(n) = Fold(nm)
+                                nameList = nameList & IIf(Len(nameList) > 0, ", ", "") & nm
+                                k = Fold(nm)
+                                If MapGet(allNames, k) = 0 Then
+                                    nAll = nAll + 1
+                                    MapSet allNames, k, nAll
+                                    wsL.Cells(nAll, 3).Value = nm
+                                End If
+                            End If
+                        Next c
+                        sig = SortedJoin(toSort, n)
+                        If MapGet(sigMap, sig) = 0 Then
+                            nGroups = nGroups + 1
+                            MapSet sigMap, sig, nGroups
+                        End If
+                        grp = GroupLabel(MapGet(sigMap, sig))
+                        ' Dosyanın yalnız ilk sayfası işaretli gelir; diğerlerini kullanıcı seçer
+                        wsC.Cells(row, 1).Value = IIf(firstInFile, "Evet", "Hayır")
+                        If Not firstInFile Then mScanSkipped = mScanSkipped + 1
+                        firstInFile = False
+                        wsC.Cells(row, 2).Value = grp
+                        wsC.Cells(row, 3).Value = FileNameOf(CStr(files(i)))
+                        wsC.Cells(row, 4).Value = ws.Name
+                        wsC.Cells(row, 5).Value = IIf(hdr > 0, top + hdr - 1, 0)
+                        wsC.Cells(row, 6).Value = dataRows
+                        wsC.Cells(row, 7).Value = n
+                        wsC.Cells(row, 8).Value = "'" & nameList
+                        wsC.Cells(row, 9).Value = files(i)
+                        row = row + 1
+                    End If
+                End If
+            Next ws
+            CloseSource wb, wasOpen
+        End If
+    Next i
+    If nAll > 0 Then ApplyColumnValidation wbOut, nAll
+    FormatControlRows wsC, row - 1
+End Sub
+
+Private Function GroupLabel(ByVal n As Long) As String
+    If n <= 26 Then
+        GroupLabel = Chr$(64 + n)
+    Else
+        GroupLabel = "G" & n
+    End If
+End Function
+
+Public Function SortedJoin(ByRef items() As String, ByVal n As Long) As String
+    Dim i As Long, j As Long, tmp As String, r As String
+    For i = 2 To n
+        tmp = items(i)
+        j = i - 1
+        Do While j >= 1
+            If StrComp(items(j), tmp, vbBinaryCompare) <= 0 Then Exit Do
+            items(j + 1) = items(j)
+            j = j - 1
+        Loop
+        items(j + 1) = tmp
+    Next i
+    For i = 1 To n
+        r = r & items(i) & "|"
+    Next i
+    SortedJoin = r
+End Function
+
+Private Function PrepareControlSheet(ByVal wb As Object) As Object
+    Dim ws As Object, wsF As Object, wsL As Object, i As Long, heads As Variant, conds As Variant
+    Do While wb.Worksheets.Count < 3
+        wb.Worksheets.Add
+    Loop
+    Set ws = wb.Worksheets(1)
+    ws.Name = SH_CTRL
+    Set wsF = wb.Worksheets(2)
+    wsF.Name = SH_FILTER
+    Set wsL = wb.Worksheets(3)
+    wsL.Name = SH_LISTS
+
+    wsL.Range("A1").Value = "Evet"
+    wsL.Range("A2").Value = "Hayır"
+    conds = Array("eşittir", "eşit değil", "içerir", "büyüktür", "küçüktür", "arasında")
+    For i = 0 To 5
+        wsL.Cells(i + 1, 2).Value = conds(i)
+    Next i
+    wsL.Visible = 0
+
+    ws.Range("A1").Value = "Otopano"
+    ws.Range("A1").Font.Size = 18
+    ws.Range("A1").Font.Bold = True
+    ws.Range("A2").Value = "Aynı Grup harfini taşıyan tablolar alt alta birleşir. Farklı harfler ayrı pano olur. Harfi değiştirerek grupları elle de birleştirebilirsin."
+    ws.Range("A4").Value = "Toplam satırlarını çıkar"
+    ws.Range("B4").Value = "Evet"
+    ws.Range("A5").Value = "Yinelenen satırları çıkar"
+    ws.Range("B5").Value = "Hayır"
+    ws.Range("A6").Value = "Farklı yazımları birleştir"
+    ws.Range("B6").Value = "Evet"
+    AddListValidation ws.Range("B4:B6"), "=" & SH_LISTS & "!$A$1:$A$2"
+    ws.Range("B4:B6").Interior.Color = RGB(255, 242, 204)
+
+    heads = Array("Dahil", "Grup", "Dosya", "Sayfa", "Başlık satırı", "Veri satırı", "Sütun", "Sütunlar", "Tam yol")
+    For i = 0 To 8
+        ws.Cells(CTRL_FIRST - 1, i + 1).Value = heads(i)
+    Next i
+    StyleHeader ws.Range(ws.Cells(CTRL_FIRST - 1, 1), ws.Cells(CTRL_FIRST - 1, 9))
+
+    wsF.Range("A1").Value = "İsteğe bağlı filtre: yalnızca koşula uyan satırlar birleşir. Boş bırakırsan tüm satırlar alınır. Birden çok satır VE ile çalışır."
+    wsF.Range("A2").Value = "eşittir için birden çok değeri noktalı virgülle yaz: Marmara;Ege. Grup boşsa filtre, o sütunu içeren tüm gruplara uygulanır."
+    heads = Array("Grup", "Sütun", "Koşul", "Değer", "İkinci değer (arasında)")
+    For i = 0 To 4
+        wsF.Cells(FILTER_FIRST - 1, i + 1).Value = heads(i)
+    Next i
+    StyleHeader wsF.Range(wsF.Cells(FILTER_FIRST - 1, 1), wsF.Cells(FILTER_FIRST - 1, 5))
+    AddListValidation wsF.Range(wsF.Cells(FILTER_FIRST, 3), wsF.Cells(FILTER_FIRST + FILTER_ROWS - 1, 3)), "=" & SH_LISTS & "!$B$1:$B$6"
+    wsF.Columns(1).ColumnWidth = 8
+    wsF.Columns(2).ColumnWidth = 26
+    wsF.Columns(3).ColumnWidth = 14
+    wsF.Columns(4).ColumnWidth = 24
+    wsF.Columns(5).ColumnWidth = 24
+    Set PrepareControlSheet = ws
+End Function
+
+Private Sub ApplyColumnValidation(ByVal wb As Object, ByVal nAll As Long)
+    Dim wsF As Object
+    Set wsF = SheetByName(wb, SH_FILTER)
+    AddListValidation wsF.Range(wsF.Cells(FILTER_FIRST, 2), wsF.Cells(FILTER_FIRST + FILTER_ROWS - 1, 2)), "=" & SH_LISTS & "!$C$1:$C$" & nAll
+End Sub
+
+Private Sub AddListValidation(ByVal rng As Object, ByVal source As String)
+    On Error Resume Next
+    rng.Validation.Delete
+    rng.Validation.Add Type:=3, AlertStyle:=2, Formula1:=source
+    On Error GoTo 0
+End Sub
+
+Private Sub StyleHeader(ByVal rng As Object)
+    On Error Resume Next
+    rng.Font.Bold = True
+    rng.Font.Color = RGB(255, 255, 255)
+    rng.Interior.Color = RGB(22, 32, 44)
+    On Error GoTo 0
+End Sub
+
+Private Sub FormatControlRows(ByVal ws As Object, ByVal lastRow As Long)
+    On Error Resume Next
+    If lastRow >= CTRL_FIRST Then
+        AddListValidation ws.Range(ws.Cells(CTRL_FIRST, 1), ws.Cells(lastRow, 1)), "=" & SH_LISTS & "!$A$1:$A$2"
+        ws.Range(ws.Cells(CTRL_FIRST, 1), ws.Cells(lastRow, 2)).Interior.Color = RGB(255, 242, 204)
+    End If
+    ws.Columns(1).ColumnWidth = 26
+    ws.Columns(2).ColumnWidth = 8
+    ws.Columns(3).ColumnWidth = 30
+    ws.Columns(4).ColumnWidth = 18
+    ws.Columns(5).ColumnWidth = 12
+    ws.Columns(6).ColumnWidth = 10
+    ws.Columns(7).ColumnWidth = 8
+    ws.Columns(8).ColumnWidth = 60
+    ws.Columns(9).ColumnWidth = 40
+    On Error GoTo 0
+End Sub
+
+' ---------- 2. adım: Birleştir ----------
+
+Public Sub Otopano_Birlestir()
+    Dim wb As Object
+    Set wb = Application.ActiveWorkbook
+    If Not RequireControl(wb) Then Exit Sub
+    If Not ConfirmRebuild(wb) Then Exit Sub
+    BeginWork
+    On Error GoTo Fail
+    MergeAll wb
+    EndWork
+    SheetByName(wb, SH_REPORT).Activate
+    Exit Sub
+Fail:
+    Dim m As String
+    m = Err.Description
+    EndWork
+    MsgBox "Birleştirme durdu: " & m, vbExclamation, "Otopano"
+End Sub
+
+Public Sub Otopano_BirlestirVePano()
+    Dim wb As Object
+    Set wb = Application.ActiveWorkbook
+    If Not RequireControl(wb) Then Exit Sub
+    If Not ConfirmRebuild(wb) Then Exit Sub
+    BeginWork
+    On Error GoTo Fail
+    MergeAll wb
+    BuildAllDashboards wb
+    EndWork
+    ActivateFirstPano wb
+    Exit Sub
+Fail:
+    Dim m As String
+    m = Err.Description
+    EndWork
+    MsgBox "İşlem durdu: " & m, vbExclamation, "Otopano"
+End Sub
+
+Public Sub Otopano_Pano()
+    Dim wb As Object
+    Set wb = Application.ActiveWorkbook
+    If Not RequireControl(wb) Then Exit Sub
+    If SheetByName(wb, SH_COLS) Is Nothing Then
+        MsgBox "Önce birleştirme yapılmalı.", vbInformation, "Otopano"
+        Exit Sub
+    End If
+    If Not ConfirmRebuild(wb) Then Exit Sub
+    BeginWork
+    On Error GoTo Fail
+    BuildAllDashboards wb
+    EndWork
+    ActivateFirstPano wb
+    Exit Sub
+Fail:
+    Dim m As String
+    m = Err.Description
+    EndWork
+    MsgBox "Pano kurulamadı: " & m, vbExclamation, "Otopano"
+End Sub
+
+Private Function RequireControl(ByVal wb As Object) As Boolean
+    If wb Is Nothing Then
+        MsgBox "Önce Dosyaları tara düğmesini kullan.", vbInformation, "Otopano"
+        Exit Function
+    End If
+    If SheetByName(wb, SH_CTRL) Is Nothing Then
+        MsgBox "Bu dosyada Otopano sayfası yok. Önce Dosyaları tara düğmesini kullan.", vbInformation, "Otopano"
+        Exit Function
+    End If
+    RequireControl = True
+End Function
+
+Private Function ConfirmRebuild(ByVal wb As Object) As Boolean
+    Dim ws As Object, found As Boolean
+    For Each ws In wb.Worksheets
+        If Left$(ws.Name, 5) = "Pano_" Then found = True
+    Next ws
+    If found Then
+        ConfirmRebuild = (MsgBox("Mevcut pano sayfaları silinip yeniden kurulacak. Elle yaptığın değişiklikler gider. Devam edilsin mi?", vbOKCancel + vbExclamation, "Otopano") = vbOK)
+    Else
+        ConfirmRebuild = True
+    End If
+End Function
+
+Private Sub ActivateFirstPano(ByVal wb As Object)
+    Dim ws As Object
+    If mChartErrors > 0 Then MsgBox mChartErrors & " grafik veya dilimleyici kurulamadı. Tablolar ve diğer grafikler hazır.", vbExclamation, "Otopano"
+    For Each ws In wb.Worksheets
+        If Left$(ws.Name, 5) = "Pano_" Then
+            ws.Activate
+            Exit Sub
+        End If
+    Next ws
+End Sub
+
+Private Function SafeGroup(ByVal g As String) As String
+    Dim i As Long, ch As String, r As String, f As String
+    f = Fold(g)
+    For i = 1 To Len(f)
+        ch = Mid$(f, i, 1)
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", ch) > 0 Then r = r & ch
+    Next i
+    If Len(r) = 0 Then r = "x"
+    SafeGroup = UCase$(Left$(r, 12))
+End Function
+
+Private Sub DeleteSheetIfAny(ByVal wb As Object, ByVal nm As String)
+    Dim ws As Object
+    Set ws = SheetByName(wb, nm)
+    If Not ws Is Nothing Then ws.Delete
+End Sub
+
+Private Sub RemoveOutputs(ByVal wb As Object)
+    Dim i As Long, ws As Object, n As String
+    For i = wb.Worksheets.Count To 1 Step -1
+        Set ws = wb.Worksheets(i)
+        n = ws.Name
+        If Left$(n, 5) = "Pano_" Or Left$(n, 6) = "Hesap_" Or Left$(n, 5) = "Veri_" Then ws.Delete
+    Next i
+    CleanSlicers wb
+End Sub
+
+Private Sub CleanSlicers(ByVal wb As Object)
+    Dim i As Long
+    On Error Resume Next
+    For i = wb.SlicerCaches.Count To 1 Step -1
+        wb.SlicerCaches(i).Delete
+    Next i
+    On Error GoTo 0
+End Sub
+
+Private Sub MergeAll(ByVal wb As Object)
+    Dim wsC As Object, row As Long, lastRow As Long, groups As Object, order() As String, nG As Long, g As String, i As Long
+    Dim wsR As Object, wsS As Object, saved As Object, savedKinds() As String, savedAggs() As String, nSaved As Long, reportRow As Long, colRow As Long
+
+    Set wsC = SheetByName(wb, SH_CTRL)
+    lastRow = LastRowOf(wsC, 3)
+    Set groups = NewMap()
+    ReDim order(1 To 16)
+    For row = CTRL_FIRST To lastRow
+        If Fold(CStr(wsC.Cells(row, 1).Value)) = "evet" Then
+            g = CStr(wsC.Cells(row, 2).Value)
+            If Len(g) > 0 Then
+                If MapGet(groups, Fold(g)) = 0 Then
+                    nG = nG + 1
+                    MapSet groups, Fold(g), nG
+                    If nG > UBound(order) Then ReDim Preserve order(1 To nG * 2)
+                    order(nG) = g
+                End If
+            End If
+        End If
+    Next row
+    If nG = 0 Then Err.Raise 513, , "Dahil edilen tablo yok."
+
+    ' Kullanıcının elle değiştirdiği tipleri ve hesapları koru
+    Set saved = NewMap()
+    Set wsS = SheetByName(wb, SH_COLS)
+    If Not wsS Is Nothing Then
+        Dim lr As Long
+        lr = LastRowOf(wsS, 1)
+        ReDim savedKinds(1 To lr + 1)
+        ReDim savedAggs(1 To lr + 1)
+        For i = 4 To lr
+            nSaved = nSaved + 1
+            MapSet saved, Fold(CStr(wsS.Cells(i, 1).Value)) & "|" & Fold(CStr(wsS.Cells(i, 2).Value)), nSaved
+            If CStr(wsS.Cells(i, 3).Value) <> CStr(wsS.Cells(i, 8).Value) Then savedKinds(nSaved) = CStr(wsS.Cells(i, 3).Value)
+            savedAggs(nSaved) = CStr(wsS.Cells(i, 4).Value)
+        Next i
+    Else
+        ReDim savedKinds(1 To 1)
+        ReDim savedAggs(1 To 1)
+    End If
+
+    RemoveOutputs wb
+    DeleteSheetIfAny wb, SH_REPORT
+    DeleteSheetIfAny wb, SH_COLS
+    Set wsR = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+    wsR.Name = SH_REPORT
+    Set wsS = wb.Worksheets.Add(After:=wsR)
+    wsS.Name = SH_COLS
+    PrepareReport wsR, wsS
+    reportRow = 4
+    colRow = 4
+    For i = 1 To nG
+        MergeGroup wb, order(i), reportRow, colRow, wsR, wsS, saved, savedKinds, savedAggs
+    Next i
+    FinishColumnsSheet wb, wsS, colRow - 1
+    On Error Resume Next
+    wsR.Columns.AutoFit
+    wsR.Columns(1).ColumnWidth = 10
+    On Error GoTo 0
+End Sub
+
+Private Sub PrepareReport(ByVal wsR As Object, ByVal wsS As Object)
+    Dim heads As Variant, i As Long
+    wsR.Range("A1").Value = "Birleştirme raporu"
+    wsR.Range("A1").Font.Size = 16
+    wsR.Range("A1").Font.Bold = True
+    heads = Array("Grup", "Kaynak veya konu", "Sayfa", "Eklenen satır", "Çıkarılan toplam satırı", "Not")
+    For i = 0 To 5
+        wsR.Cells(3, i + 1).Value = heads(i)
+    Next i
+    StyleHeader wsR.Range("A3:F3")
+    wsS.Range("A1").Value = "Tip veya Hesap yanlışsa buradan değiştir, sonra Birleştir ve pano kur düğmesine yeniden bas."
+    wsS.Range("A1").Font.Bold = True
+    heads = Array("Grup", "Sütun", "Tip", "Hesap", "Dolu oran", "Okunamayan", "Farklı değer", "Otomatik tip")
+    For i = 0 To 7
+        wsS.Cells(3, i + 1).Value = heads(i)
+    Next i
+    StyleHeader wsS.Range("A3:H3")
+End Sub
+
+Private Function KindName(ByVal k As Long) As String
+    Select Case k
+        Case K_NUM: KindName = "Sayı"
+        Case K_DATE: KindName = "Tarih"
+        Case K_CAT: KindName = "Kategori"
+        Case K_TEXT: KindName = "Metin"
+        Case Else: KindName = "Kimlik"
+    End Select
+End Function
+
+Private Function KindFromName(ByVal s As String) As Long
+    Select Case Fold(s)
+        Case "sayi": KindFromName = K_NUM
+        Case "tarih": KindFromName = K_DATE
+        Case "kategori": KindFromName = K_CAT
+        Case "metin": KindFromName = K_TEXT
+        Case "kimlik": KindFromName = K_ID
+    End Select
+End Function
+
+Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As Long, ByRef colRow As Long, ByVal wsR As Object, ByVal wsS As Object, ByVal saved As Object, ByRef savedKinds() As String, ByRef savedAggs() As String)
+    Dim wsC As Object, row As Long, lastRow As Long, nSrc As Long, srcs() As Variant, hdrs() As Variant, files() As Variant, sheetsIn() As Variant, notes() As String, cap As Long
+    Dim wb2 As Object, wasOpen As Boolean, errMsg As String, ws As Object, arr As Variant, top As Long, hdrAbs As Long, path As String, shName As String
+    Set wsC = SheetByName(wb, SH_CTRL)
+    lastRow = LastRowOf(wsC, 3)
+    cap = lastRow - CTRL_FIRST + 1
+    ReDim srcs(1 To cap)
+    ReDim hdrs(1 To cap)
+    ReDim files(1 To cap)
+    ReDim sheetsIn(1 To cap)
+    For row = CTRL_FIRST To lastRow
+        If Fold(CStr(wsC.Cells(row, 1).Value)) = "evet" And Fold(CStr(wsC.Cells(row, 2).Value)) = Fold(g) Then
+            path = CStr(wsC.Cells(row, 9).Value)
+            shName = CStr(wsC.Cells(row, 4).Value)
+            Progress "okunuyor: " & FileNameOf(path) & " / " & shName
+            errMsg = ""
+            Set wb2 = Nothing
+            Set wb2 = OpenSource(path, wasOpen, errMsg)
+            If wb2 Is Nothing Then
+                AddReport wsR, reportRow, g, FileNameOf(path), shName, 0, 0, errMsg
+            Else
+                Set ws = SheetByName(wb2, shName)
+                If IsTextFile(path) And ws Is Nothing Then Set ws = wb2.Worksheets(1)
+                If ws Is Nothing Then
+                    AddReport wsR, reportRow, g, FileNameOf(path), shName, 0, 0, "Sayfa bulunamadı."
+                Else
+                    top = ReadUsed(ws, arr)
+                    nSrc = nSrc + 1
+                    srcs(nSrc) = arr
+                    hdrAbs = 0
+                    If IsNumeric(wsC.Cells(row, 5).Value) Then hdrAbs = CLng(wsC.Cells(row, 5).Value)
+                    If hdrAbs > 0 Then hdrs(nSrc) = hdrAbs - top + 1 Else hdrs(nSrc) = 0
+                    files(nSrc) = FileNameOf(path)
+                    sheetsIn(nSrc) = shName
+                End If
+                CloseSource wb2, wasOpen
+            End If
+        End If
+    Next row
+    If nSrc = 0 Then Exit Sub
+
+    Dim dropTot As Boolean, dropDup As Boolean, mergeVar As Boolean
+    dropTot = Fold(CStr(wsC.Range("B4").Value)) <> "hayir"
+    dropDup = Fold(CStr(wsC.Range("B5").Value)) = "evet"
+    mergeVar = Fold(CStr(wsC.Range("B6").Value)) <> "hayir"
+
+    Dim outData As Variant, names() As String, nRows As Long, nCols As Long, statRead() As Long, statTot() As Long, i As Long
+    Progress "birleştiriliyor: grup " & g
+    CombineSources srcs, hdrs, files, sheetsIn, nSrc, dropTot, outData, names, nRows, nCols, statRead, statTot
+    For i = 1 To nSrc
+        AddReport wsR, reportRow, g, CStr(files(i)), CStr(sheetsIn(i)), statRead(i), statTot(i), ""
+        srcs(i) = Empty
+    Next i
+    If nRows = 0 Then
+        AddReport wsR, reportRow, g, "Grup", "", 0, 0, "Veri satırı kalmadı."
+        Exit Sub
+    End If
+
+    ' Sütunlar: tip tespiti, dönüştürme, kullanıcı tercihleri
+    Dim infos() As ColInfo, voteC As Long, voteD As Long, c As Long, idx As Long, force As Long
+    ReDim infos(1 To nCols)
+    GroupVotes outData, nRows, nCols, voteC, voteD
+    For c = 1 To nCols
+        Progress "temizleniyor: " & names(c)
+        infos(c).Nm = names(c)
+        force = 0
+        idx = MapGet(saved, Fold(g) & "|" & Fold(names(c)))
+        If idx > 0 Then force = KindFromName(savedKinds(idx))
+        ConvertColumn outData, c, nRows, infos(c), voteC, voteD, mergeVar, force
+        If idx > 0 Then
+            If infos(c).Kind = K_NUM And Len(savedAggs(idx)) > 0 Then infos(c).AggSum = (Fold(savedAggs(idx)) = "toplam")
+        End If
+    Next c
+
+    ' Filtre
+    Dim nF As Long, fCols() As Long, fConds() As String, fV1() As Variant, fV2() As Variant
+    ReadFilters wb, g, infos, nCols, nF, fCols, fConds, fV1, fV2, wsR, reportRow
+    Dim keepFlag() As Byte, r As Long, nKeep As Long, nFiltered As Long, nDup As Long, dupMap As Object, k As String
+    ReDim keepFlag(1 To nRows)
+    Set dupMap = NewMap()
+    For r = 1 To nRows
+        If RowPasses(outData, r, infos, nF, fCols, fConds, fV1, fV2) Then
+            k = RowKey(outData, r, nCols)
+            If MapGet(dupMap, k) > 0 Then
+                nDup = nDup + 1
+                If Not dropDup Then
+                    keepFlag(r) = 1
+                    nKeep = nKeep + 1
+                End If
+            Else
+                MapSet dupMap, k, 1
+                keepFlag(r) = 1
+                nKeep = nKeep + 1
+            End If
+        Else
+            nFiltered = nFiltered + 1
+        End If
+    Next r
+    Set dupMap = Nothing
+
+    If nKeep > MAX_ROWS Then Err.Raise 513, , "Grup " & g & " Excel satır sınırını aşıyor (" & nKeep & " satır)."
+    AddReport wsR, reportRow, g, "Grup özeti", "", nKeep, 0, "Filtreyle çıkan: " & nFiltered & ". Yinelenen: " & nDup & IIf(dropDup, " (çıkarıldı).", " (tutuldu, istersen Otopano sayfasından çıkar).")
+    For c = 1 To nCols
+        If infos(c).MergedKeys > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).MergedKeys & " değerin farklı yazımları birleşti."
+        If infos(c).Invalid > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).Invalid & " değer okunamadı, boş sayıldı."
+    Next c
+
+    ' Yardımcı dönem sütunları
+    Dim dateCol As Long, grain As String, addCols As Long
+    For c = 1 To nCols
+        If infos(c).Kind = K_DATE And infos(c).Uniq > 1 Then
+            dateCol = c
+            Exit For
+        End If
+    Next c
+    If dateCol > 0 Then
+        grain = GrainFor(infos(dateCol).MinV, infos(dateCol).MaxV)
+        addCols = 2
+    End If
+
+    ' Çıktı dizisi
+    Dim out2 As Variant, o As Long, tc As Long
+    tc = nCols + 2 + addCols
+    ReDim out2(1 To nKeep + 1, 1 To tc)
+    Dim labels() As String
+    ReDim labels(1 To tc)
+    For c = 1 To nCols
+        labels(c) = names(c)
+    Next c
+    labels(nCols + 1) = UniqueLabel("Kaynak Dosya", labels, nCols)
+    labels(nCols + 2) = UniqueLabel("Kaynak Sayfa", labels, nCols + 1)
+    If addCols > 0 Then
+        labels(nCols + 3) = UniqueLabel("Yıl", labels, nCols + 2)
+        labels(nCols + 4) = UniqueLabel("Dönem", labels, nCols + 3)
+    End If
+    For c = 1 To tc
+        out2(1, c) = labels(c)
+    Next c
+    For r = 1 To nRows
+        If keepFlag(r) = 1 Then
+            o = o + 1
+            For c = 1 To nCols + 2
+                out2(o + 1, c) = outData(r, c)
+            Next c
+            If addCols > 0 Then
+                If Not IsEmpty(outData(r, dateCol)) Then
+                    out2(o + 1, nCols + 3) = CDbl(Year(CDbl(outData(r, dateCol))))
+                    out2(o + 1, nCols + 4) = PeriodLabel(CDbl(outData(r, dateCol)), grain)
+                End If
+            End If
+        End If
+    Next r
+    outData = Empty
+
+    ' Sayfaya yaz
+    Dim wsD As Object, rng As Object, lo As Object, sg As String
+    sg = SafeGroup(g)
+    Set wsD = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+    wsD.Name = "Veri_" & sg
+    For c = 1 To tc
+        If c <= nCols Then
+            Select Case infos(c).Kind
+                Case K_NUM
+                    wsD.Columns(c).NumberFormat = NumFormatFor(infos(c))
+                Case K_DATE
+                    wsD.Columns(c).NumberFormat = "dd.mm.yyyy"
+                Case K_CAT
+                    If Not infos(c).Ordered Then wsD.Columns(c).NumberFormat = "@"
+                Case Else
+                    wsD.Columns(c).NumberFormat = "@"
+            End Select
+        ElseIf c <> nCols + 3 Then
+            wsD.Columns(c).NumberFormat = "@"
+        End If
+    Next c
+    Set rng = wsD.Range(wsD.Cells(1, 1), wsD.Cells(nKeep + 1, tc))
+    rng.Value = out2
+    If nKeep > 0 Then
+        Set lo = wsD.ListObjects.Add(1, rng, , 1)
+        lo.Name = "tbl" & sg
+        On Error Resume Next
+        lo.TableStyle = "TableStyleLight1"
+        wsD.Rows(1).Font.Bold = True
+        wsD.Range(wsD.Cells(1, 1), wsD.Cells(1, tc)).EntireColumn.AutoFit
+        On Error GoTo 0
+    End If
+
+    ' Sütunlar sayfası
+    For c = 1 To nCols
+        wsS.Cells(colRow, 1).Value = "'" & g
+        wsS.Cells(colRow, 2).Value = "'" & names(c)
+        wsS.Cells(colRow, 3).Value = KindName(infos(c).Kind)
+        wsS.Cells(colRow, 4).Value = IIf(infos(c).Kind = K_NUM, IIf(infos(c).AggSum, "Toplam", "Ortalama"), "")
+        wsS.Cells(colRow, 5).Value = (nRows - infos(c).Missing - infos(c).Invalid) / nRows
+        wsS.Cells(colRow, 5).NumberFormat = "0%"
+        wsS.Cells(colRow, 6).Value = infos(c).Invalid
+        wsS.Cells(colRow, 7).Value = infos(c).Uniq
+        wsS.Cells(colRow, 8).Value = KindName(infos(c).AutoKind)
+        colRow = colRow + 1
+    Next c
+End Sub
+
+Private Function UniqueLabel(ByVal baseName As String, ByRef labels() As String, ByVal n As Long) As String
+    Dim i As Long, cand As String, k As Long, found As Boolean
+    cand = baseName
+    k = 1
+    Do
+        found = False
+        For i = 1 To n
+            If Fold(labels(i)) = Fold(cand) Then
+                found = True
+                Exit For
+            End If
+        Next i
+        If Not found Then Exit Do
+        k = k + 1
+        cand = baseName & " " & k
+    Loop
+    UniqueLabel = cand
+End Function
+
+Private Function NumFormatFor(ByRef info As ColInfo) As String
+    If info.Unit = "%" Then
+        NumFormatFor = "#,##0.##""%"""
+    ElseIf Len(info.Unit) > 0 Then
+        NumFormatFor = "#,##0.00 """ & info.Unit & """"
+    Else
+        NumFormatFor = "#,##0.##"
+    End If
+End Function
+
+Private Sub AddReport(ByVal wsR As Object, ByRef rowN As Long, ByVal g As String, ByVal a As String, ByVal b As String, ByVal n1 As Long, ByVal n2 As Long, ByVal note As String)
+    wsR.Cells(rowN, 1).Value = "'" & g
+    wsR.Cells(rowN, 2).Value = "'" & a
+    wsR.Cells(rowN, 3).Value = "'" & b
+    If n1 > 0 Then wsR.Cells(rowN, 4).Value = n1
+    If n2 > 0 Then wsR.Cells(rowN, 5).Value = n2
+    wsR.Cells(rowN, 6).Value = "'" & note
+    rowN = rowN + 1
+End Sub
+
+Private Sub ReadFilters(ByVal wb As Object, ByVal g As String, ByRef infos() As ColInfo, ByVal nCols As Long, ByRef nF As Long, ByRef fCols() As Long, ByRef fConds() As String, ByRef fV1() As Variant, ByRef fV2() As Variant, ByVal wsR As Object, ByRef reportRow As Long)
+    Dim wsF As Object, r As Long, grp As String, nm As String, cond As String, c As Long, hit As Long
+    ReDim fCols(1 To FILTER_ROWS)
+    ReDim fConds(1 To FILTER_ROWS)
+    ReDim fV1(1 To FILTER_ROWS)
+    ReDim fV2(1 To FILTER_ROWS)
+    nF = 0
+    Set wsF = SheetByName(wb, SH_FILTER)
+    If wsF Is Nothing Then Exit Sub
+    For r = FILTER_FIRST To FILTER_FIRST + FILTER_ROWS - 1
+        nm = CStr(wsF.Cells(r, 2).Value)
+        cond = Fold(CStr(wsF.Cells(r, 3).Value))
+        If Len(nm) > 0 And Len(cond) > 0 Then
+            grp = CStr(wsF.Cells(r, 1).Value)
+            If Len(grp) = 0 Or Fold(grp) = Fold(g) Then
+                hit = 0
+                For c = 1 To nCols
+                    If Fold(infos(c).Nm) = Fold(nm) Then
+                        hit = c
+                        Exit For
+                    End If
+                Next c
+                If hit > 0 Then
+                    nF = nF + 1
+                    fCols(nF) = hit
+                    fConds(nF) = cond
+                    fV1(nF) = wsF.Cells(r, 4).Value
+                    fV2(nF) = wsF.Cells(r, 5).Value
+                ElseIf Len(grp) > 0 Then
+                    AddReport wsR, reportRow, g, "Filtre", "", 0, 0, nm & " sütunu bu grupta yok, filtre atlandı."
+                End If
+            End If
+        End If
+    Next r
+End Sub
+
+Private Sub FinishColumnsSheet(ByVal wb As Object, ByVal wsS As Object, ByVal lastRow As Long)
+    Dim wsL As Object, i As Long, kinds As Variant
+    On Error Resume Next
+    Set wsL = SheetByName(wb, SH_LISTS)
+    kinds = Array("Sayı", "Tarih", "Kategori", "Metin", "Kimlik")
+    For i = 0 To 4
+        wsL.Cells(i + 1, 4).Value = kinds(i)
+    Next i
+    wsL.Range("E1").Value = "Toplam"
+    wsL.Range("E2").Value = "Ortalama"
+    If lastRow >= 4 Then
+        AddListValidation wsS.Range(wsS.Cells(4, 3), wsS.Cells(lastRow, 3)), "=" & SH_LISTS & "!$D$1:$D$5"
+        AddListValidation wsS.Range(wsS.Cells(4, 4), wsS.Cells(lastRow, 4)), "=" & SH_LISTS & "!$E$1:$E$2"
+        wsS.Range(wsS.Cells(4, 3), wsS.Cells(lastRow, 4)).Interior.Color = RGB(255, 242, 204)
+    End If
+    wsS.Columns(1).ColumnWidth = 8
+    wsS.Columns(2).ColumnWidth = 30
+    wsS.Columns(3).ColumnWidth = 12
+    wsS.Columns(4).ColumnWidth = 12
+    wsS.Columns(5).ColumnWidth = 10
+    wsS.Columns(6).ColumnWidth = 12
+    wsS.Columns(7).ColumnWidth = 12
+    wsS.Columns(8).ColumnWidth = 12
+    On Error GoTo 0
+End Sub
+
+' ---------- 3. adım: Pano ----------
+
+Private Sub BuildAllDashboards(ByVal wb As Object)
+    Dim wsS As Object, r As Long, lastRow As Long, seen As Object, g As String, order() As String, nG As Long, i As Long, ws As Object, j As Long
+    Set wsS = SheetByName(wb, SH_COLS)
+    lastRow = LastRowOf(wsS, 1)
+    Set seen = NewMap()
+    ReDim order(1 To lastRow + 1)
+    For r = 4 To lastRow
+        g = CStr(wsS.Cells(r, 1).Value)
+        If MapGet(seen, Fold(g)) = 0 Then
+            nG = nG + 1
+            MapSet seen, Fold(g), nG
+            order(nG) = g
+        End If
+    Next r
+    For j = wb.Worksheets.Count To 1 Step -1
+        Set ws = wb.Worksheets(j)
+        If Left$(ws.Name, 5) = "Pano_" Or Left$(ws.Name, 6) = "Hesap_" Then ws.Delete
+    Next j
+    CleanSlicers wb
+    mChartErrors = 0
+    For i = 1 To nG
+        If Not SheetByName(wb, "Veri_" & SafeGroup(order(i))) Is Nothing Then
+            Progress "pano kuruluyor: grup " & order(i)
+            BuildDashboard wb, order(i), wsS, lastRow
+        End If
+    Next i
+End Sub
+
+Private Function ColIndexInTable(ByVal lo As Object, ByVal nm As String) As Long
+    Dim i As Long
+    For i = 1 To lo.ListColumns.Count
+        If Fold(lo.ListColumns(i).Name) = Fold(nm) Then
+            ColIndexInTable = i
+            Exit Function
+        End If
+    Next i
+End Function
+
+Private Sub BuildDashboard(ByVal wb As Object, ByVal g As String, ByVal wsS As Object, ByVal lastRow As Long)
+    Dim sg As String, wsD As Object, lo As Object, wsP As Object, wsH As Object, pc As Object, r As Long
+    Dim mNames(1 To 40) As String, mSum(1 To 40) As Boolean, mScore(1 To 40) As Double, nM As Long
+    Dim dNames(1 To 40) As String, dUniq(1 To 40) As Long, dOrd(1 To 40) As Boolean, nD As Long
+    Dim kind As Long, colNm As String, uniqN As Long, fillRate As Double, mAbs(1 To 40) As Double, ii As Long, jj As Long, bigger As Long
+
+    sg = SafeGroup(g)
+    Set wsD = SheetByName(wb, "Veri_" & sg)
+    If wsD.ListObjects.Count = 0 Then Exit Sub
+    Set lo = wsD.ListObjects(1)
+
+    For r = 4 To lastRow
+        If Fold(CStr(wsS.Cells(r, 1).Value)) = Fold(g) Then
+            colNm = CStr(wsS.Cells(r, 2).Value)
+            kind = KindFromName(CStr(wsS.Cells(r, 3).Value))
+            uniqN = CLng(wsS.Cells(r, 7).Value)
+            fillRate = CDbl(wsS.Cells(r, 5).Value)
+            If ColIndexInTable(lo, colNm) > 0 Then
+                If kind = K_NUM And uniqN > 1 And nM < 40 Then
+                    nM = nM + 1
+                    mNames(nM) = colNm
+                    mSum(nM) = Fold(CStr(wsS.Cells(r, 4).Value)) <> "ortalama"
+                    ' Önce değer (büyüklük, aşağıda), başlık yalnız +3 ipucu
+                    mScore(nM) = IIf(SumRank(colNm) > 0, 3, 0) + IIf(mSum(nM), 2, 0) + fillRate * 20
+                    On Error Resume Next
+                    mAbs(nM) = 0
+                    mAbs(nM) = CDbl(wsD.Evaluate("SUMPRODUCT(ABS(N(+" & lo.ListColumns(colNm).DataBodyRange.Address & ")))"))
+                    On Error GoTo 0
+                ElseIf kind = K_CAT And uniqN >= 2 And uniqN <= 200 And nD < 40 Then
+                    nD = nD + 1
+                    dNames(nD) = colNm
+                    dUniq(nD) = uniqN
+                End If
+            End If
+        End If
+    Next r
+    For ii = 1 To nM
+        bigger = 0
+        For jj = 1 To nM
+            If mAbs(jj) > mAbs(ii) Then bigger = bigger + 1
+        Next jj
+        If bigger < 4 Then mScore(ii) = mScore(ii) + 8 - bigger * 2
+    Next ii
+    SortMeasures mNames, mSum, mScore, nM
+    SortDims dNames, dUniq, nD
+
+    Dim hasDate As Boolean, yilName As String, donemName As String, cn As Long
+    cn = lo.ListColumns.Count
+    If cn >= 4 Then
+        If Left$(Fold(lo.ListColumns(cn).Name), 5) = "donem" Then
+            hasDate = True
+            donemName = lo.ListColumns(cn).Name
+            yilName = lo.ListColumns(cn - 1).Name
+        End If
+    End If
+    Dim countField As String
+    countField = lo.ListColumns(IIf(hasDate, cn - 3, cn - 1)).Name
+
+    Set wsP = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+    wsP.Name = "Pano_" & sg
+    Set wsH = wb.Worksheets.Add(After:=wsP)
+    wsH.Name = "Hesap_" & sg
+    Set pc = wb.PivotCaches.Create(SourceType:=1, SourceData:=lo.Name)
+
+    Dim pts() As Object, nPt As Long, nextCol As Long, chartTop As Double, cW As Double, cH As Double, leftX As Double, slot As Long
+    ReDim pts(1 To 30)
+    nextCol = 1
+    leftX = 190
+    cW = 440
+    cH = 250
+    FormatPanoSheet wb, wsP, g, leftX
+
+    ' KPI satırı
+    Dim kpiCol As Long, i As Long, pt As Object, cap As String
+    kpiCol = 4
+    For i = 1 To nM
+        If i > 3 Then Exit For
+        cap = AggCaption(mSum(i), mNames(i))
+        Set pt = NewPivot(pc, wsH, nextCol, "ptK" & i & sg, 3)
+        nPt = nPt + 1
+        Set pts(nPt) = pt
+        AddValue pt, mNames(i), mSum(i), cap, MeasureFormat(wsD, lo, mNames(i))
+        PlaceKpi wsP, wsH, pt, kpiCol, cap, i = 1
+        kpiCol = kpiCol + 4
+    Next i
+    cap = "Kayıt sayısı"
+    Set pt = NewPivot(pc, wsH, nextCol, "ptKN" & sg, 3)
+    nPt = nPt + 1
+    Set pts(nPt) = pt
+    AddCount pt, countField, cap
+    PlaceKpi wsP, wsH, pt, kpiCol, cap, nM = 0
+
+    chartTop = 118
+    Dim m1 As String, m1Sum As Boolean, m1Cap As String, m1Fmt As String
+    If nM > 0 Then
+        m1 = mNames(1)
+        m1Sum = mSum(1)
+        m1Cap = AggCaption(m1Sum, m1)
+        m1Fmt = MeasureFormat(wsD, lo, m1)
+    Else
+        m1Cap = "Kayıt sayısı"
+    End If
+    Dim wide As Double
+    wide = cW * 2 + 8
+
+    ' Trend
+    If hasDate Then
+        Set pt = NewPivot(pc, wsH, nextCol, "ptT" & sg, 3)
+        nPt = nPt + 1
+        Set pts(nPt) = pt
+        pt.PivotFields(donemName).Orientation = 1
+        AddFirstValue pt, nM, m1, m1Sum, m1Cap, m1Fmt, countField
+        AddPivotChart wsP, pt, 4, leftX, chartTop, wide, cH, m1Cap & ", dönem bazında", False
+        chartTop = chartTop + cH + 8
+        Dim d1 As Long
+        d1 = 0
+        For i = 1 To nD
+            If dUniq(i) <= 8 Then
+                d1 = i
+                Exit For
+            End If
+        Next i
+        If d1 > 0 Then
+            Set pt = NewPivot(pc, wsH, nextCol, "ptTS" & sg, dUniq(d1) + 3)
+            nPt = nPt + 1
+            Set pts(nPt) = pt
+            pt.PivotFields(donemName).Orientation = 1
+            pt.PivotFields(dNames(d1)).Orientation = 2
+            AddFirstValue pt, nM, m1, m1Sum, m1Cap, m1Fmt, countField
+            AddPivotChart wsP, pt, 4, leftX, chartTop, wide, cH, m1Cap & ", " & dNames(d1) & " bazında", True
+            chartTop = chartTop + cH + 8
+        End If
+    End If
+
+    ' Kırılım çubukları
+    Dim col2 As Long, drawn As Long
+    col2 = 0
+    For i = 1 To nD
+        If drawn >= 4 Then Exit For
+        Set pt = NewPivot(pc, wsH, nextCol, "ptB" & i & sg, 3)
+        nPt = nPt + 1
+        Set pts(nPt) = pt
+        pt.PivotFields(dNames(i)).Orientation = 1
+        AddFirstValue pt, nM, m1, m1Sum, m1Cap, m1Fmt, countField
+        SortTop pt, dNames(i), m1Cap, dUniq(i)
+        AddPivotChart wsP, pt, 57, leftX + col2 * (cW + 8), chartTop, cW, cH, m1Cap & ", " & dNames(i) & " bazında", False
+        drawn = drawn + 1
+        col2 = col2 + 1
+        If col2 = 2 Then
+            col2 = 0
+            chartTop = chartTop + cH + 8
+        End If
+    Next i
+
+    ' İkinci ölçü
+    If hasDate And nM >= 2 Then
+        Dim cap2 As String
+        cap2 = AggCaption(mSum(2), mNames(2))
+        Set pt = NewPivot(pc, wsH, nextCol, "ptT2" & sg, 3)
+        nPt = nPt + 1
+        Set pts(nPt) = pt
+        pt.PivotFields(donemName).Orientation = 1
+        AddValue pt, mNames(2), mSum(2), cap2, MeasureFormat(wsD, lo, mNames(2))
+        AddPivotChart wsP, pt, 4, leftX + col2 * (cW + 8), chartTop, cW, cH, cap2 & ", dönem bazında", False
+        col2 = col2 + 1
+        If col2 = 2 Then
+            col2 = 0
+            chartTop = chartTop + cH + 8
+        End If
+    End If
+    If col2 <> 0 Then chartTop = chartTop + cH + 8
+
+    ' Isı tablosu (iki kategori)
+    Dim h1 As Long, h2 As Long
+    For i = 1 To nD
+        If dUniq(i) <= 12 Then
+            If h1 = 0 Then
+                h1 = i
+            ElseIf h2 = 0 Then
+                h2 = i
+            End If
+        End If
+    Next i
+    If h1 > 0 And h2 > 0 Then
+        Dim heatRow As Long
+        heatRow = RowAtTop(wsP, chartTop) + 1
+        wsP.Cells(heatRow, 4).Value = m1Cap & ", " & dNames(h1) & " ve " & dNames(h2)
+        wsP.Cells(heatRow, 4).Font.Bold = True
+        Set pt = pc.CreatePivotTable(TableDestination:=wsP.Cells(heatRow + 1, 4), TableName:="ptH" & sg)
+        nPt = nPt + 1
+        Set pts(nPt) = pt
+        pt.PivotFields(dNames(h1)).Orientation = 1
+        pt.PivotFields(dNames(h2)).Orientation = 2
+        AddFirstValue pt, nM, m1, m1Sum, m1Cap, m1Fmt, countField
+        On Error Resume Next
+        pt.ColumnGrand = False
+        pt.RowGrand = False
+        pt.TableStyle2 = "PivotStyleLight1"
+        Dim cs As Object
+        Set cs = pt.DataBodyRange.FormatConditions.AddColorScale(2)
+        cs.ColorScaleCriteria(1).FormatColor.Color = RGB(205, 226, 251)
+        cs.ColorScaleCriteria(2).FormatColor.Color = RGB(37, 106, 191)
+        On Error GoTo 0
+    End If
+
+    ' Dilimleyiciler: panodaki isteğe bağlı filtreler
+    Dim slTop As Double, sn As Long
+    slTop = 118
+    If hasDate Then AddSlicer wb, wsP, pts, nPt, yilName, sg, sn, slTop
+    For i = 1 To nD
+        If sn >= 5 Then Exit For
+        If dUniq(i) <= 60 Then AddSlicer wb, wsP, pts, nPt, dNames(i), sg, sn, slTop
+    Next i
+
+    wsH.Visible = 0
+    wsP.Activate
+    On Error Resume Next
+    Application.ActiveWindow.DisplayGridlines = False
+    Application.ActiveWindow.Zoom = 90
+    wsP.Range("A1").Select
+    On Error GoTo 0
+End Sub
+
+Private Function RowAtTop(ByVal ws As Object, ByVal y As Double) As Long
+    Dim r As Long
+    r = 1
+    Do While ws.Cells(r + 1, 1).Top < y And r < 1000
+        r = r + 1
+    Loop
+    RowAtTop = r + 1
+End Function
+
+Private Sub SortMeasures(ByRef names() As String, ByRef sums() As Boolean, ByRef scores() As Double, ByVal n As Long)
+    Dim i As Long, j As Long, a As String, b As Boolean, s As Double
+    For i = 2 To n
+        a = names(i)
+        b = sums(i)
+        s = scores(i)
+        j = i - 1
+        Do While j >= 1
+            If scores(j) >= s Then Exit Do
+            names(j + 1) = names(j)
+            sums(j + 1) = sums(j)
+            scores(j + 1) = scores(j)
+            j = j - 1
+        Loop
+        names(j + 1) = a
+        sums(j + 1) = b
+        scores(j + 1) = s
+    Next i
+End Sub
+
+Private Function DimScore(ByVal u As Long) As Long
+    If u <= 8 Then
+        DimScore = 3
+    ElseIf u <= 20 Then
+        DimScore = 2
+    ElseIf u <= 50 Then
+        DimScore = 1
+    End If
+End Function
+
+Private Sub SortDims(ByRef names() As String, ByRef uniqs() As Long, ByVal n As Long)
+    Dim i As Long, j As Long, a As String, u As Long
+    For i = 2 To n
+        a = names(i)
+        u = uniqs(i)
+        j = i - 1
+        Do While j >= 1
+            If DimScore(uniqs(j)) >= DimScore(u) Then Exit Do
+            names(j + 1) = names(j)
+            uniqs(j + 1) = uniqs(j)
+            j = j - 1
+        Loop
+        names(j + 1) = a
+        uniqs(j + 1) = u
+    Next i
+End Sub
+
+Private Function AggCaption(ByVal isSum As Boolean, ByVal nm As String) As String
+    If isSum Then
+        AggCaption = "Toplam " & nm
+    Else
+        AggCaption = "Ortalama " & nm
+    End If
+End Function
+
+Private Function MeasureFormat(ByVal wsD As Object, ByVal lo As Object, ByVal nm As String) As String
+    Dim idx As Long
+    idx = ColIndexInTable(lo, nm)
+    MeasureFormat = "#,##0"
+    If idx > 0 Then
+        On Error Resume Next
+        Dim f As String
+        f = lo.ListColumns(idx).DataBodyRange.Cells(1, 1).NumberFormat
+        If InStr(f, "%") > 0 Then
+            MeasureFormat = "#,##0.0""%"""
+        ElseIf InStr(f, """") > 0 Then
+            MeasureFormat = "#,##0" & Mid$(f, InStr(f, " """))
+        End If
+        On Error GoTo 0
+    End If
+End Function
+
+Private Sub AddFirstValue(ByVal pt As Object, ByVal nMeasures As Long, ByVal m1 As String, ByVal m1Sum As Boolean, ByVal m1Cap As String, ByVal m1Fmt As String, ByVal countField As String)
+    If nMeasures > 0 Then
+        AddValue pt, m1, m1Sum, m1Cap, m1Fmt
+    Else
+        AddCount pt, countField, m1Cap
+    End If
+End Sub
+
+Private Function NewPivot(ByVal pc As Object, ByVal wsH As Object, ByRef nextCol As Long, ByVal nm As String, ByVal widthCols As Long) As Object
+    Dim pt As Object
+    Set pt = pc.CreatePivotTable(TableDestination:=wsH.Cells(3, nextCol), TableName:=nm)
+    nextCol = nextCol + widthCols + 2
+    On Error Resume Next
+    pt.ColumnGrand = False
+    pt.RowGrand = False
+    On Error GoTo 0
+    Set NewPivot = pt
+End Function
+
+Private Sub AddValue(ByVal pt As Object, ByVal fieldName As String, ByVal isSum As Boolean, ByVal cap As String, ByVal fmt As String)
+    Dim pf As Object
+    Set pf = pt.AddDataField(pt.PivotFields(fieldName), cap, IIf(isSum, -4157, -4106))
+    On Error Resume Next
+    pf.NumberFormat = fmt
+    On Error GoTo 0
+End Sub
+
+Private Sub AddCount(ByVal pt As Object, ByVal fieldName As String, ByVal cap As String)
+    Dim pf As Object
+    Set pf = pt.AddDataField(pt.PivotFields(fieldName), cap, -4112)
+    On Error Resume Next
+    pf.NumberFormat = "#,##0"
+    On Error GoTo 0
+End Sub
+
+Private Sub SortTop(ByVal pt As Object, ByVal fieldName As String, ByVal dataCap As String, ByVal uniqN As Long)
+    Dim pf As Object
+    On Error Resume Next
+    Set pf = pt.PivotFields(fieldName)
+    pf.AutoSort 2, dataCap
+    If uniqN > 10 Then pf.PivotFilters.Add Type:=1, DataField:=pt.DataFields(1), Value1:=10
+    On Error GoTo 0
+End Sub
+
+Private Sub PlaceKpi(ByVal wsP As Object, ByVal wsH As Object, ByVal pt As Object, ByVal col As Long, ByVal cap As String, ByVal isHero As Boolean)
+    Dim src As Object, cellV As Object
+    Set src = pt.DataBodyRange.Cells(1, 1)
+    wsP.Cells(3, col).Value = "'" & cap
+    wsP.Cells(3, col).Font.Size = 10
+    wsP.Cells(3, col).Font.Color = RGB(82, 81, 78)
+    Set cellV = wsP.Cells(4, col)
+    cellV.Formula = "='" & wsH.Name & "'!" & src.Address
+    cellV.NumberFormat = src.NumberFormat
+    cellV.Font.Bold = True
+    cellV.Font.Size = IIf(isHero, 28, 20)
+    cellV.HorizontalAlignment = -4131
+End Sub
+
+Private Sub FormatPanoSheet(ByVal wb As Object, ByVal wsP As Object, ByVal g As String, ByVal leftX As Double)
+    wsP.Cells.Interior.Color = RGB(252, 252, 251)
+    wsP.Columns(1).ColumnWidth = 1
+    wsP.Columns(2).ColumnWidth = 12
+    wsP.Columns(3).ColumnWidth = 12
+    wsP.Range("D1").Value = "Pano: grup " & g
+    wsP.Range("D1").Font.Size = 16
+    wsP.Range("D1").Font.Bold = True
+    wsP.Rows(4).RowHeight = 38
+    Dim x As Long
+    x = 2
+    Do While wsP.Cells(1, 4).Left < leftX And x < 200
+        wsP.Columns(2).ColumnWidth = wsP.Columns(2).ColumnWidth + 1
+        x = x + 1
+    Loop
+End Sub
+
+Private Sub AddPivotChart(ByVal wsP As Object, ByVal pt As Object, ByVal chartType As Long, ByVal x As Double, ByVal y As Double, ByVal w As Double, ByVal h As Double, ByVal title As String, ByVal multi As Boolean)
+    Dim sh As Object, ch As Object, i As Long, pal As Variant, s As Object
+    On Error GoTo ChartFail
+    Set sh = wsP.Shapes.AddChart(chartType, x, y, w, h)
+    Set ch = sh.Chart
+    ch.SetSourceData pt.TableRange1
+    On Error Resume Next
+    ch.ChartType = chartType
+    ch.HasTitle = True
+    ch.ChartTitle.Text = title
+    ch.ChartTitle.Font.Size = 12
+    ch.ChartTitle.Font.Bold = True
+    ch.ShowAllFieldButtons = False
+    ch.HasLegend = multi
+    If multi Then ch.Legend.Position = -4160
+    pal = Array(RGB(42, 120, 214), RGB(235, 104, 52), RGB(27, 175, 122), RGB(237, 161, 0), RGB(232, 123, 164), RGB(0, 131, 0), RGB(98, 80, 214), RGB(227, 73, 72))
+    For i = 1 To ch.SeriesCollection.Count
+        Set s = ch.SeriesCollection(i)
+        If chartType = 4 Then
+            s.Format.Line.ForeColor.RGB = pal((i - 1) Mod 8)
+            s.Format.Line.Weight = 2
+            s.MarkerStyle = -4142
+        Else
+            s.Format.Fill.ForeColor.RGB = pal(0)
+        End If
+    Next i
+    If chartType = 57 Then
+        ch.Axes(1).ReversePlotOrder = True
+        ch.ChartGroups(1).GapWidth = 45
+        ch.SeriesCollection(1).HasDataLabels = True
+        ch.HasAxis(2) = False
+        ch.Axes(2).HasMajorGridlines = False
+    Else
+        ch.Axes(2).MajorGridlines.Format.Line.ForeColor.RGB = RGB(225, 224, 217)
+    End If
+    ch.ChartArea.Format.Line.Visible = False
+    On Error GoTo 0
+    Exit Sub
+ChartFail:
+    mChartErrors = mChartErrors + 1
+    Err.Clear
+End Sub
+
+Private Sub AddSlicer(ByVal wb As Object, ByVal wsP As Object, ByRef pts() As Object, ByVal nPt As Long, ByVal fieldName As String, ByVal sg As String, ByRef sn As Long, ByRef slTop As Double)
+    Dim sc As Object, sl As Object, i As Long, h As Double
+    On Error Resume Next
+    Set sc = wb.SlicerCaches.Add2(pts(1), fieldName)
+    Err.Clear
+    On Error GoTo Skip
+    If sc Is Nothing Then Set sc = wb.SlicerCaches.Add(pts(1), fieldName)
+    For i = 2 To nPt
+        sc.PivotTables.AddPivotTable pts(i)
+    Next i
+    sn = sn + 1
+    h = 170
+    Set sl = sc.Slicers.Add(wsP, , "sl" & sg & sn, fieldName, slTop, 6, 172, h)
+    slTop = slTop + h + 6
+    Exit Sub
+Skip:
+    ' Eski sürümde dilimleyici yoksa pano yine kullanılabilir
+    mChartErrors = mChartErrors + 1
+    Err.Clear
+End Sub
+
+' ---------- Şerit ve menü ----------
+
+Public Sub OtopanoRibbon(control As Object)
+    Select Case control.ID
+        Case "otopanoTara": Otopano_Tara
+        Case "otopanoBirlestir": Otopano_BirlestirVePano
+        Case "otopanoPano": Otopano_Pano
+    End Select
+End Sub
+
+Public Sub Auto_Open()
+    If Not HAS_RIBBON Then BuildMenu
+End Sub
+
+Public Sub Auto_Close()
+    RemoveMenu
+End Sub
+
+Private Sub RemoveMenu()
+    Dim b As Object
+    On Error Resume Next
+    Set b = Application.CommandBars("Worksheet Menu Bar").FindControl(Tag:=MENU_TAG)
+    Do While Not b Is Nothing
+        b.Delete
+        Set b = Nothing
+        Set b = Application.CommandBars("Worksheet Menu Bar").FindControl(Tag:=MENU_TAG)
+    Loop
+    On Error GoTo 0
+End Sub
+
+Private Function TempFolder() As String
+    Dim s As String
+    s = Environ$("TEMP")
+    If Len(s) = 0 Then s = Environ$("TMP")
+    If Len(s) = 0 Then s = CurDir$
+    If Right$(s, 1) <> Application.PathSeparator Then s = s & Application.PathSeparator
+    TempFolder = s
+End Function
+
+Private Sub BuildMenu()
+    Dim m As Object, pre As String
+    RemoveMenu
+    On Error Resume Next
+    pre = "'" & ThisWorkbook.Name & "'!"
+    Set m = Application.CommandBars("Worksheet Menu Bar").Controls.Add(Type:=10, Temporary:=True)
+    m.Caption = "Otopano"
+    m.Tag = MENU_TAG
+    AddMenuItem m, "1. Dosyaları tara", pre & "Otopano_Tara"
+    AddMenuItem m, "2. Birleştir ve pano kur", pre & "Otopano_BirlestirVePano"
+    AddMenuItem m, "Yalnızca panoyu yenile", pre & "Otopano_Pano"
+    On Error GoTo 0
+End Sub
+
+Private Sub AddMenuItem(ByVal m As Object, ByVal cap As String, ByVal act As String)
+    Dim b As Object
+    Set b = m.Controls.Add(Type:=1, Temporary:=True)
+    b.Caption = cap
+    b.OnAction = act
+    b.Style = 2
+End Sub
+
+' Kod içe aktarıldıysa tek seferlik kurulum: kendini eklenti olarak kaydeder ve etkinleştirir.
+Public Sub Otopano_Kur()
+    Dim target As String, a As Object, tmp As String, tmp2 As String, ok As Boolean, stamp As String
+    target = Application.UserLibraryPath & "Otopano.xlam"
+    If MsgBox("Otopano şu klasöre eklenti olarak kurulacak ve Excel'e kendi sekmesi eklenecek:" & vbCrLf & target, vbOKCancel + vbQuestion, "Otopano") <> vbOK Then Exit Sub
+    On Error GoTo Fail
+    Application.DisplayAlerts = False
+    On Error Resume Next
+    ' Eski sürüm yüklüyse önce kapatılır (dosya kilitli kalmasın); ad Excel sürümüne göre "Otopano" ya da "Otopano.xlam"
+    For Each a In Application.AddIns
+        If LCase$(a.Name) = "otopano.xlam" Then a.Installed = False
+    Next a
+    Set a = Nothing
+    Err.Clear
+    On Error GoTo Fail
+    stamp = Format$(Now, "hhmmss")
+    tmp = TempFolder() & "Otopano_kur_" & stamp & ".xlam"
+    tmp2 = TempFolder() & "Otopano_kopya_" & stamp & ".xlam"
+    ThisWorkbook.SaveAs Filename:=tmp, FileFormat:=55
+    ' Bazı Excel sürümlerinde SaveAs .xlam dosyasını yazar ama açık kitap eski biçimde kalır;
+    ' o durumda kopya kitaptan değil, yazılan .xlam dosyasından alınır (makrolar korunur)
+    If StrComp(ThisWorkbook.FullName, tmp, vbTextCompare) = 0 Then
+        ThisWorkbook.SaveCopyAs tmp2
+    Else
+        FileCopy tmp, tmp2
+    End If
+    On Error Resume Next
+    ok = ZipInjectRibbon(tmp2, target)
+    If Err.Number <> 0 Then ok = False
+    Err.Clear
+    On Error GoTo Fail
+    If Not ok Then FileCopy tmp2, target
+    On Error Resume Next
+    Kill tmp2
+    On Error GoTo Fail
+    Set a = Application.AddIns.Add(Filename:=target, CopyFile:=False)
+    a.Installed = True
+    Application.DisplayAlerts = True
+    If ok Then
+        MsgBox "Kurulum bitti. Şeritte Otopano sekmesi açıldı. Görünmezse Excel'i kapatıp aç." & vbCrLf & vbCrLf & "Başkasına vermek için bu dosyayı paylaşabilirsin:" & vbCrLf & target, vbInformation, "Otopano"
+        ThisWorkbook.Close SaveChanges:=False
+    Else
+        BuildMenu
+        MsgBox "Eklenti kuruldu ama sekme eklenemedi. Düğmeler Eklentiler sekmesinde, Otopano menüsünde.", vbExclamation, "Otopano"
+    End If
+    Exit Sub
+Fail:
+    Application.DisplayAlerts = True
+    stamp = Err.Description & " (" & Err.Number & ")"
+    MsgBox "Kurulum olmadı: " & stamp, vbExclamation, "Otopano"
+End Sub
