@@ -20,7 +20,7 @@ def shake(code,tests):
             if k in body and k not in seen:
                 seen.add(k);st.append(body[k])
     out=head+''.join(body[k] for k in body if k in seen)
-    return lxtrim(out,tests)
+    return lxtrim(drop_ars(out),tests)
 
 
 def lxtrim(out,tests=''):
@@ -31,3 +31,9 @@ def lxtrim(out,tests=''):
         out='\n'.join(l for l in out.split('\n') if not l.lstrip().startswith('LxAdd ') or keep(l))
     else: out=re.sub(r'(?ms)^(Private Sub LxLoad\d+\(\)\n).*?^(End Sub)',r'\1\2',out)
     return out
+
+
+def drop_ars(code):
+    # Küp arşivi modülünün bildirimleri: sınamada arşiv yordamı yoksa çıkar (LibreOffice ad/metin havuzu sınırı)
+    if re.search(r'(?m)^(?:Public |Private )(?:Sub|Function) (?:G_)?Ars',code): return code
+    return re.sub(r'(?m)^Private ar[A-Za-z]+(?:\(\))? As \w+\n','',code)

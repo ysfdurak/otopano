@@ -95,15 +95,16 @@ def merged():
     d4=[l for l in d4 if not l.startswith('Attribute') and not l.startswith('Option Explicit')]
     def _load(*names):
         txt='\n'.join(pathlib.Path('src/%s.vba'%n).read_text(encoding='utf-8') for n in names).replace('Otoformül','Otopano')
-        d,pr,_=split('\r\n'.join(conv_line(l,not any(x.startswith('Otodil') for x in names)) for l in txt.splitlines())+'\r\n')
+        d,pr,_=split('\r\n'.join(conv_line(l,not any(x.startswith('Otodil') or x=='Otoarsiv' for x in names)) for l in txt.splitlines())+'\r\n')
         return [l for l in d if not l.startswith('Attribute') and not l.startswith('Option Explicit')],pr
     d5,p5=_load('Otokat','Otokat_gen')
     d6,p6=_load('Otokat2')
     d7,p7=_load('Otolam','Otolam_gen')
     d8,p8=_load('Otooz','Otooz_tdef','Otooz_tpl','Otorol')
     d9,p9=_load('Otodil','Otodil_gen')
-    p2=p2+p4+p5+p6+p7+p8+p9
-    d2=d2+d4+d5+d6+d7+d8+d9
+    d10,p10=_load('Otoarsiv')
+    p2=p2+p4+p5+p6+p7+p8+p9+p10
+    d2=d2+d4+d5+d6+d7+d8+d9+d10
     d1=[l for l in d1 if 'MENU_TAG' not in l]
     d2=[l for l in d2 if not l.startswith('Attribute') and not l.startswith('Option Explicit') and 'MENU_TAG' not in l]
     drop1={'Auto_Open','Auto_Close','RemoveMenu','BuildMenu','Otopano_Kur'}

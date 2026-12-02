@@ -42,7 +42,7 @@ while _st:
         if k in _body and k not in _seen:
             _seen.add(k);_st.append(_body[k][1])
 code=code[:_ms[0].start()]+''.join(_body[k][1] for k in _body if k in _seen)
-sys.path.insert(0,str(root/'test'));from shake import lxtrim;code=lxtrim(code,_txt)
+sys.path.insert(0,str(root/'test'));from shake import lxtrim,drop_ars;code=lxtrim(drop_ars(code),_txt)
 # LibreOffice Basic metin havuzu sınırı (~62K): bu sınamada kullanılmayan yazıdan grafik durak listesi kısaltılır (yalnız sınama kopyası)
 code=re.sub(r'(?m)^(\s*stopWords = )".*"$',r'\1" ve "',code)
 # Bu sınamanın kullanmadığı şerit simgesi ve yeni eksik değer işaretleri de sınama kopyasından çıkar (havuz sınırı)

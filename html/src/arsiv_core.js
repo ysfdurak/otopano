@@ -254,7 +254,7 @@ const ARS_DEMO_STEPS=[
     run:(st,c)=>{c.layout='yil';const y=arsYearArchive(st,c,'Ay',2024,i=>'2026-12-31 18:'+String(30+i).padStart(2,'0')+':00');c.layout='ana';return {year:y}}},
   {id:4,zaman:'2027-01-02 09:00:00',ad:['Yılbaşı: küp 2024\'ü sildi, Ocak 2027 geldi','New year: the cube dropped 2024, January 2027 arrived'],
     run:(st,c)=>{c.from=2025;c.to=2027;c.lastMonth=1;return {res:st.apply(c.pull(),'2027-01-02 09:00:00','guncelle')}}},
-  {id:5,zaman:'2027-01-02 09:05:00',ad:['Rapor: 2024 arşivden geri gelir','Report: 2024 comes back from the archive'],
+  {id:5,yaz:false,zaman:'2027-01-02 09:05:00',ad:['Rapor: 2024 arşivden geri gelir','Report: 2024 comes back from the archive'],
     run:(st)=>({rep:arsReport(st,'Satış küpü (demo)')})}
 ];
 if(typeof module!=='undefined')module.exports={ARS_SCHEMA,arsKey,arsLayout,arsYearOf,arsRowYear,arsNormalize,arsDiff,ArsStore,arsReport,arsYearArchive,ARS_QUERIES,arsRunQuery,arsPeriodField,ArsDemoCube,ARS_DEMO_STEPS,arsDemoCell,ARS_SEP_F,ARS_SEP_R};

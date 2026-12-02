@@ -4302,7 +4302,7 @@ Private Function ExtraCommands() As Variant
         "F_IkiSutun|İki sütun: topla, çıkar, çarp, böl", "F_SatirHesap|Satır hesabı: topla, ortalama, en büyük, en küçük", "F_Karekok|KAREKÖK", "F_Kuvvet|KUVVET", "F_Tavan|TAVANAYUVARLA", "F_Taban|TABANAYUVARLA", _
         "F_AyAdi|Ay adı", "F_GunAdi|Gün adı", "F_YilAy|Yıl ve ay", "F_IsGunuEkle|İŞGÜNÜ: iş günü ekle", "F_TarihYap|TARİH: yıl, ay, günden tarih", "F_Yas|Yaş veya kıdem (yıl)", _
         "F_Kur|Kurla çevir (kuru sen yazarsın)", "F_KdvDahil|KDV dahil tutar", "F_KdvHaric|KDV hariç tutar", "F_Taksit|DEVRESEL_ÖDEME: aylık taksit", _
-        "F_EnCok|ENÇOK_OLAN", "F_Varyans|VAR: varyans", "F_Ceyrek1|DÖRTTEBİRLİK: birinci çeyrek", "F_Ceyrek3|DÖRTTEBİRLİK: üçüncü çeyrek", "G_Analiz|Enflasyon, ciro ve bütçe analizi", "G_KupPanel|Filtre panelini kur veya yenile", "G_KupUygula|Filtreleri uygula ve güncelle", "G_KupDegerler|Seçili alanın değerlerini getir")
+        "F_EnCok|ENÇOK_OLAN", "F_Varyans|VAR: varyans", "F_Ceyrek1|DÖRTTEBİRLİK: birinci çeyrek", "F_Ceyrek3|DÖRTTEBİRLİK: üçüncü çeyrek", "G_Analiz|Enflasyon, ciro ve bütçe analizi", "G_KupPanel|Filtre panelini kur veya yenile", "G_KupUygula|Filtreleri uygula ve güncelle", "G_KupDegerler|Seçili alanın değerlerini getir", "G_ArsYil|Yılı arşivle", "G_ArsRapor|Arşiv raporu", "G_ArsAnaliz|Arşiv analizi", "G_ArsKlasor|Arşiv klasörü", "G_ArsDemo|Arşiv demosu")
 End Function
 
 Public Function PairsFormula(ByVal ref As String, ByVal rule As String, ByVal other As String) As String
@@ -5074,7 +5074,7 @@ Private Sub KupPanelFormat(ByVal ws As Object, ByVal r As Long)
     ws.Range("A1").Value = "Küp filtreleri"
     ws.Range("A1").Font.Size = 16
     ws.Range("A1").Font.Bold = True
-    ws.Range("A2").Value = "Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz."
+    ws.Range("A2").Value = "Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz. Güncellenen veri arşive de yazılır."
     ws.Columns(1).ColumnWidth = 28
     ws.Columns(2).ColumnWidth = 30
     ws.Columns(3).ColumnWidth = 34
@@ -5091,6 +5091,8 @@ Private Sub KupPanelFormat(ByVal ws As Object, ByVal r As Long)
     AddActionButton ws, "dugme_uygula", "Uygula ve güncelle", ws.Range("A3").Left + 4, ws.Range("A3").Top, 150, "G_KupUygula"
     AddActionButton ws, "dugme_deger", "Seçili alanın değerlerini getir", ws.Range("B3").Left + 4, ws.Range("B3").Top, 190, "G_KupDegerler"
     AddActionButton ws, "dugme_oku", "Alanları yeniden oku", ws.Range("C3").Left + 4, ws.Range("C3").Top, 150, "G_KupPanel"
+    AddActionButton ws, "dugme_yil", "Yılı arşivle", ws.Range("E3").Left + 4, ws.Range("E3").Top, 120, "G_ArsYil"
+    AddActionButton ws, "dugme_rapor", "Arşiv raporu", ws.Range("F3").Left + 4, ws.Range("F3").Top, 120, "G_ArsRapor"
     ws.Rows(3).RowHeight = 26
     ws.Activate
     Application.ActiveWindow.FreezePanes = False
@@ -5192,7 +5194,7 @@ Fail:
 End Function
 
 Public Sub G_KupUygula()
-    Dim wb As Object, ws As Object, sh As Object, pt As Object, r As Long, last As Long, conn As String, tech As String, txt As String, msg As String, nOk As Long, nBad As Long, nPt As Long, one As String, conns As String, p As Variant, i As Long, sum As String, nRef As Long, cf As Object
+    Dim arc As String, wb As Object, ws As Object, sh As Object, pt As Object, r As Long, last As Long, conn As String, tech As String, txt As String, msg As String, nOk As Long, nBad As Long, nPt As Long, one As String, conns As String, p As Variant, i As Long, sum As String, nRef As Long, cf As Object
     On Error GoTo Fail
     Set wb = Application.ActiveWorkbook
     Set ws = FindInBook(wb.Worksheets(1), "Kup_Panel")
@@ -5280,7 +5282,9 @@ NextRow:
     Application.Cursor = -4143
     Application.ScreenUpdating = True
     ws.Activate
-    Say nOk & " filtre uygulandı, " & nBad & " filtre uygulanamadı. " & nRef & " küp yenilendi." & sum
+    ' Çekilen veri arşive yazılır (önce yedek); arşiv hatası filtre sonucunu bozmaz
+    arc = ArsAfterApply(wb, conns)
+    Say nOk & " filtre uygulandı, " & nBad & " filtre uygulanamadı. " & nRef & " küp yenilendi." & sum & IIf(Len(arc) > 0, vbCrLf & arc, "")
     Exit Sub
 Fail:
     Application.Cursor = -4143

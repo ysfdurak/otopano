@@ -2,3 +2,10 @@ PDF olarak kaydet	Save as PDF
 Satırları göster	Show rows
 Özet: tek sayfa PDF olarak kaydet	Summary: save as one-page PDF
 Özet: sayının dayandığı satırları göster	Summary: show the rows behind the numbers
+Küp ve arşiv	Cube and archive
+Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz. Güncellenen veri arşive de yazılır.	Type values in the yellow column. Separate several values with ;. Type Tümü to clear a filter. Empty rows are left alone. Updated data is also written to the archive.
+Yılı arşivle	Archive a year
+Arşiv raporu	Archive report
+Arşiv analizi	Archive analyses
+Arşiv klasörü	Archive folder
+Arşiv demosu	Archive demo

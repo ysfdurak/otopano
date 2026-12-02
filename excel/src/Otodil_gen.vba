@@ -178,10 +178,14 @@ Private Sub LxLoad1()
     LxAdd "Aranan metin?", "Text to find?"
     LxAdd "Ardılları izle", "Trace dependents"
     LxAdd "Artış", "Increase"
-    LxAdd "Atlanan:", "Skipped:"
-    LxAdd "Avrupa haritası", "Europe map"
+    LxAdd "Arşiv analizi", "Archive analyses"
+    LxAdd "Arşiv demosu", "Archive demo"
 End Sub
 Private Sub LxLoad2()
+    LxAdd "Arşiv klasörü", "Archive folder"
+    LxAdd "Arşiv raporu", "Archive report"
+    LxAdd "Atlanan:", "Skipped:"
+    LxAdd "Avrupa haritası", "Europe map"
     LxAdd "Avustralya haritası", "Australia map"
     LxAdd "Ay", "Month"
     LxAdd "Ay adı", "Month name"
@@ -358,12 +362,12 @@ Private Sub LxLoad2()
     LxAdd "Denetim raporu", "Audit report"
     LxAdd "Desen fonksiyonları (REGEX):", "Pattern functions (REGEX):"
     LxAdd "Desenle bul", "Find by pattern"
+End Sub
+Private Sub LxLoad3()
     LxAdd "Detay", "Detail"
     LxAdd "Detaya git (drillthrough)", "Drill through"
     LxAdd "Değer", "Value"
     LxAdd "Değer =", "Value ="
-End Sub
-Private Sub LxLoad3()
     LxAdd "Değer altı mini sütunlar", "Mini columns under value"
     LxAdd "Değer belirtmedin,", "You gave no value,"
     LxAdd "Değer bulunamadı:", "Value not found:"
@@ -540,12 +544,12 @@ Private Sub LxLoad3()
     LxAdd "Gizli satır ve sütunları listele", "List hidden rows and columns"
     LxAdd "Gizli sayfa", "Hidden sheet"
     LxAdd "Gizli sayfa yok.", "No hidden sheets."
+End Sub
+Private Sub LxLoad4()
     LxAdd "Gizli sayfalar", "Hidden sheets"
     LxAdd "Gizli sayfaları aç", "Unhide hidden sheets"
     LxAdd "Gizli sayfaları listele", "List hidden sheets"
     LxAdd "Grafik", "Chart"
-End Sub
-Private Sub LxLoad4()
     LxAdd "Grafik için kırılım ekle: bölge bazında, aylık gibi.", "Add a breakdown for the chart, such as by region or monthly."
     LxAdd "Grafik listesi", "Chart list"
     LxAdd "Grafik listesi (hepsi, süzülebilir)", "Chart list (all, filterable)"
@@ -722,12 +726,12 @@ Private Sub LxLoad4()
     LxAdd "Kullanım", "Usage"
     LxAdd "Kur?", "Rate?"
     LxAdd "Kural anlaşılamadı. Örnek: 90:A;70:B;0:C", "Rule not understood. Example: 90:A;70:B;0:C"
+End Sub
+Private Sub LxLoad5()
     LxAdd "Kural anlaşılamadı. Örnek: Ege:Batı;Marmara:Kuzey", "Rule not understood. Example: Aegean:West;Marmara:North"
     LxAdd "Kural: değer:sonuç biçiminde", "Rule: in value:result form"
     LxAdd "Kurala uymayan hücre yok.", "No cells break the rule."
     LxAdd "Kurla çevir (kuru sen yazarsın)", "Convert at a rate (you type the rate)"
-End Sub
-Private Sub LxLoad5()
     LxAdd "Kurulum bitti. Düğmeler Eklentiler sekmesinde, Otopano menüsünde. Kısayol: Ctrl+Shift+Q.", "Setup finished. The buttons are on the Add-ins tab, in the Otopano menu. Shortcut: Ctrl+Shift+Q."
     LxAdd "Kurulum bitti. Şeritte Otopano sekmesi açıldı. Görünmezse Excel'i kapatıp aç.", "Setup finished. The Otopano tab is on the ribbon. If you do not see it, restart Excel."
     LxAdd "Kurulum olmadı:", "Setup failed:"
@@ -741,6 +745,7 @@ Private Sub LxLoad5()
     LxAdd "Kümülatif dağılım", "Cumulative distribution"
     LxAdd "Küp", "Cube"
     LxAdd "Küp filtreleri", "Cube filters"
+    LxAdd "Küp ve arşiv", "Cube and archive"
     LxAdd "Küçük çizgili tablo", "Table with sparklines"
     LxAdd "Küçük çoklu grafikler", "Small multiples"
     LxAdd "Kırılım", "Breakdown"
@@ -880,7 +885,7 @@ Private Sub LxLoad5()
     LxAdd "Sabit sayı adedi", "Constant number count"
     LxAdd "Sabit sayılı formül", "Formula with hard-coded number"
     LxAdd "Sapma %", "Deviation %"
-    LxAdd "Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz.", "Type values in the yellow column. Separate several values with ;. Type Tümü to clear a filter. Empty rows are left alone."
+    LxAdd "Sarı sütuna değer yaz. Birden çok değeri ; ile ayır. Filtreyi kaldırmak için Tümü yaz. Boş satıra dokunulmaz. Güncellenen veri arşive de yazılır.", "Type values in the yellow column. Separate several values with ;. Type Tümü to clear a filter. Empty rows are left alone. Updated data is also written to the archive."
     LxAdd "Satın alma panosu", "Purchasing dashboard"
     LxAdd "Satır", "Row"
     LxAdd "Satır en büyüğü", "Row maximum"
@@ -903,13 +908,13 @@ Private Sub LxLoad5()
     LxAdd "Sayfa koruma özeti", "Sheet protection summary"
     LxAdd "Sayfa korumalı veya hücreler birleştirilmiş olabilir.", "The sheet may be protected or cells may be merged."
     LxAdd "Sayfalar", "Sheets"
+End Sub
+Private Sub LxLoad6()
     LxAdd "Sayfaları alt alta birleştir", "Stack sheets"
     LxAdd "Sayfaları listele", "List sheets"
     LxAdd "Sayfayı PDF yap", "Save sheet as PDF"
     LxAdd "Sayı", "Number"
     LxAdd "Sayı adedi", "Count of numbers"
-End Sub
-Private Sub LxLoad6()
     LxAdd "Sayı ayıkla", "Extract numbers"
     LxAdd "Sayı metin olarak kayıtlı", "Number stored as text"
     LxAdd "Sayı mı (ESAYIYSA)", "Is number (ISNUMBER)"
@@ -1085,13 +1090,13 @@ Private Sub LxLoad6()
     LxAdd "Yalnız şu adlar yeni fonksiyon içeriyor (kullanılmıyorsa sorun yok):", "Only these names use new functions (fine if unused):"
     LxAdd "Yalnızca panoyu yenile", "Refresh dashboard only"
     LxAdd "Yardımcı", "Helper"
+End Sub
+Private Sub LxLoad7()
     LxAdd "Yardımcı: binlik gruplar", "Helper: thousand groups"
     LxAdd "Yardımcı: rakamı yazıyla", "Helper: digit in words"
     LxAdd "Yardımcı: üç haneyi yazıyla", "Helper: three digits in words"
     LxAdd "Yatay eksen?", "Horizontal axis?"
     LxAdd "Yazan", "Author"
-End Sub
-Private Sub LxLoad7()
     LxAdd "Yazarak grafik iste", "Ask for a chart in words"
     LxAdd "Yazı", "Text"
     LxAdd "Yaş", "Age"
@@ -1137,6 +1142,7 @@ Private Sub LxLoad7()
     LxAdd "Yıllık", "Yearly"
     LxAdd "Yıllık (yalnız kapanan aylar)", "Yearly (closed months only)"
     LxAdd "Yıllık enflasyon yüzdesi?", "Yearly inflation percentage?"
+    LxAdd "Yılı arşivle", "Archive a year"
     LxAdd "Yığılmış alan", "Stacked area"
     LxAdd "Yığılmış sütun", "Stacked column"
     LxAdd "Yığılmış çubuk", "Stacked bar"
@@ -1266,14 +1272,14 @@ Private Sub LxLoad7()
     LxAdd "kesirli, dar dağılımlı ölçüm (ortalaması alınır)", "decimal measurement with a narrow spread (averaged)"
     LxAdd "kesirli:", "fractional:"
     LxAdd "kilitli hücre", "locked cell"
+End Sub
+Private Sub LxLoad8()
     LxAdd "kilitsiz hücre", "unlocked cell"
     LxAdd "kontrol edilecek. Karşılaştırılacak listede, eşleşen sütundan bir hücre seç. Başka sayfa da olabilir.", "will be checked. In the list to compare with, select a cell in the matching column. It can be on another sheet."
     LxAdd "koşullu biçimli hücre", "cell with conditional format"
     LxAdd "köprü listelendi.", "hyperlinks listed."
     LxAdd "küp yenilendi.", "cubes refreshed."
     LxAdd "kırılımı", "breakdown"
-End Sub
-Private Sub LxLoad8()
     LxAdd "kıyas", "comparison"
     LxAdd "miktar bazı satırlarda bunun altında", "quantity falls below it in some rows"
     LxAdd "miktar × birim ile aynı", "equals quantity × unit"
@@ -1448,14 +1454,14 @@ Private Sub LxLoad8()
     LxAdd "Çeyrekler açıklığına göre aykırı değer", "Outlier by interquartile range"
     LxAdd "Çeyreklik", "Quarterly"
     LxAdd "Çeyreklik (yalnız kapanan aylar)", "Quarterly (closed months only)"
+End Sub
+Private Sub LxLoad9()
     LxAdd "Çift yönlü çubuk", "Butterfly bar"
     LxAdd "Çizgi", "Line"
     LxAdd "Çizgi ve alan", "Line and area"
     LxAdd "Çizgili dağılım", "Scatter with lines"
     LxAdd "Çok fazla sütun olduğu için ilk 20.000 grafik listelendi. Ara kutusuna yaz, Enter'a bas.", "There are many columns, so the first 20,000 charts are listed. Type in the search box and press Enter."
     LxAdd "Çok gizli", "Very hidden"
-End Sub
-Private Sub LxLoad9()
     LxAdd "Çok seri çizgi", "Multi-series line"
     LxAdd "Çoklu arama", "Multi lookup"
     LxAdd "Çubuk", "Bar"

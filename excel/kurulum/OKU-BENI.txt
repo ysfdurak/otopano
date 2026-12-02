@@ -82,3 +82,13 @@ On the summary sheet
 Language: Excel in Turkish opens the add-in in Turkish, any other language in
 English. The "Türkçe / English" button in Otopano > Summary switches it.
 
+
+
+KÜP ARŞİVİ / CUBE ARCHIVE
+Küp panelinde "Uygula ve güncelle" sonrası çekilen veri Belgeler\Otopano Arşiv
+klasörüne yazılır (her seferinde önce Yedek\ altına kopya). SQLite için
+"SQLite3 ODBC Driver" gerekir: http://www.ch-werner.de/sqliteodbc/
+(Office 64 bit ise sqliteodbc_w64.exe). Yoksa Access motoru kullanılır.
+Önce dene: Otopano > Küp ve arşiv > Arşiv demosu (sentetik veri).
+After "Apply and update" on the cube panel, pulled data is written to
+Documents\Otopano Arşiv (backup first). Try: Otopano > Cube and archive > Archive demo.

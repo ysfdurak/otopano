@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-OlPYesTN9LaX5+ETqHGH8oKIHI08smGD+eX+PT2L5Ag=' 'sha256-7IJMkFdPeqeuPTDT1fVBJv0koDDpoEktsX7koZtrnys=' 'sha256-MjjT48x+TyX+zbM70vAFhwgUULbfFjptuuKAU/CrJdY=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-KTMVPqY7XiS7ouZEQjEe4aifRcya2gakrXKbirBbpZ0=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-BU6Cz92K402XyZyJSxDHZAWSSNZfD3/IJOzVcdAf6Sg=' 'sha256-n+cdyMZg9RiTsvDPUXU2R3HXrjtUz66o9vnvttkQMR8=' 'sha256-dc7Si3IK3MVpbjD4pJh4rUPfAXXd9DUz4TFHs+l+mZM=' 'sha256-Q8Pfs/02Laz+acI0Crewb8tYyMxyFrYTIxuqRUgr2wk='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-OlPYesTN9LaX5+ETqHGH8oKIHI08smGD+eX+PT2L5Ag=' 'sha256-7IJMkFdPeqeuPTDT1fVBJv0koDDpoEktsX7koZtrnys=' 'sha256-MjjT48x+TyX+zbM70vAFhwgUULbfFjptuuKAU/CrJdY=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-KTMVPqY7XiS7ouZEQjEe4aifRcya2gakrXKbirBbpZ0=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-BU6Cz92K402XyZyJSxDHZAWSSNZfD3/IJOzVcdAf6Sg=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-dc7Si3IK3MVpbjD4pJh4rUPfAXXd9DUz4TFHs+l+mZM=' 'sha256-Q8Pfs/02Laz+acI0Crewb8tYyMxyFrYTIxuqRUgr2wk='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano</title>
@@ -10496,17 +10496,17 @@ const ARS_DEMO_STEPS=[
     run:(st,c)=>{c.layout='yil';const y=arsYearArchive(st,c,'Ay',2024,i=>'2026-12-31 18:'+String(30+i).padStart(2,'0')+':00');c.layout='ana';return {year:y}}},
   {id:4,zaman:'2027-01-02 09:00:00',ad:['Yılbaşı: küp 2024\'ü sildi, Ocak 2027 geldi','New year: the cube dropped 2024, January 2027 arrived'],
     run:(st,c)=>{c.from=2025;c.to=2027;c.lastMonth=1;return {res:st.apply(c.pull(),'2027-01-02 09:00:00','guncelle')}}},
-  {id:5,zaman:'2027-01-02 09:05:00',ad:['Rapor: 2024 arşivden geri gelir','Report: 2024 comes back from the archive'],
+  {id:5,yaz:false,zaman:'2027-01-02 09:05:00',ad:['Rapor: 2024 arşivden geri gelir','Report: 2024 comes back from the archive'],
     run:(st)=>({rep:arsReport(st,'Satış küpü (demo)')})}
 ];
 if(typeof module!=='undefined')module.exports={ARS_SCHEMA,arsKey,arsLayout,arsYearOf,arsRowYear,arsNormalize,arsDiff,ArsStore,arsReport,arsYearArchive,ARS_QUERIES,arsRunQuery,arsPeriodField,ArsDemoCube,ARS_DEMO_STEPS,arsDemoCell,ARS_SEP_F,ARS_SEP_R};
 
 /* Küp arşivi: arayüz, saklama ve yedek. Kurallar arsiv_core.js'de (eklentideki Otoarsiv.vba ile aynı).
    Saklama: varsayılan bu tarayıcı (IndexedDB). İstenirse bir klasöre bağlanır: arşiv otopano_arsiv.sqlite,
-   her çalıştırmadan önce Yedek/ altına zaman damgalı kopya. Klasör bağlanamazsa yedekler tarayıcıda tutulur (son 10). */
+   her çalıştırmadan önce Yedek/ altına zaman damgalı kopya. Klasör bağlanamazsa yedekler tarayıcıda tutulur (son 20). */
 'use strict';
 const ARSV={SQL:null,mine:null,demo:null,cube:null,step:0,results:[],src:'demo',dir:null,dirName:'',note:'',backups:[],demoBackups:0,qOut:{}};
-const ARS_FILE='otopano_arsiv.sqlite',ARS_KEEP=10;
+const ARS_FILE='otopano_arsiv.sqlite',ARS_KEEP=20;
 function arsWasm(){const b=atob(SQLJS_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function arsSql(){if(!ARSV.SQL)ARSV.SQL=await initSqlJs({wasmBinary:arsWasm()});return ARSV.SQL}
 /* IndexedDB: anahtar-değer */
@@ -10570,8 +10570,8 @@ async function arsDemoReset(){const SQL=await arsSql();ARSV.demo=new ArsStore(ne
 async function arsDemoNext(){
   if(!ARSV.demo)await arsDemoReset();
   const s=ARS_DEMO_STEPS[ARSV.step];if(!s)return;
-  if((ARSV.demo.one("SELECT COUNT(*) n FROM arsiv_calisma")||{n:0}).n>0)ARSV.demoBackups++;   /* demoda da önce yedek: bellekte kopya */
-  ARSV.results.push({s,r:s.run(ARSV.demo,ARSV.cube),yedek:ARSV.demoBackups});ARSV.step++;
+  if(s.yaz!==false&&(ARSV.demo.one("SELECT COUNT(*) n FROM arsiv_calisma")||{n:0}).n>0)ARSV.demoBackups++;   /* yazan adımdan önce yedek (eklentide dosya kopyası) */
+  ARSV.results.push({s,r:s.run(ARSV.demo,ARSV.cube),yedek:s.yaz!==false&&ARSV.step>0?ARSV.demoBackups:0});ARSV.step++;
 }
 
 /* ---------- Görünüm ---------- */
@@ -10643,7 +10643,7 @@ async function renderArsiv(){
         el('button',{class:'btn line',type:'button',text:tt('Baştan başla','Start over'),onclick:async()=>{await arsDemoReset();renderArsiv()}}))));
   }else{
     const S=mine.stats();
-    const where=ARSV.dir?tt(`Klasör: ${ARSV.dirName} (${ARS_FILE}, yedekler Yedek/ altında)`,`Folder: ${ARSV.dirName} (${ARS_FILE}, backups in Yedek/)`):tt('Bu tarayıcı (yedekler de burada, son 10)','This browser (backups here too, last 10)');
+    const where=ARSV.dir?tt(`Klasör: ${ARSV.dirName} (${ARS_FILE}, yedekler Yedek/ altında)`,`Folder: ${ARSV.dirName} (${ARS_FILE}, backups in Yedek/)`):tt('Bu tarayıcı (yedekler de burada, son 20)','This browser (backups here too, last 20)');
     const kup=el('input',{type:'text',id:'arsKup',value:(MODEL&&MODEL.tables&&MODEL.tables[0]&&String(MODEL.tables[0].file||'').replace(/\.[a-z0-9]+$/i,''))||tt('Küp','Cube'),'aria-label':tt('Küp adı','Cube name')});
     const flt=el('input',{type:'text',id:'arsFlt',placeholder:tt('Filtreler: Yıl=2026; Bölge=Ege','Filters: Year=2026; Region=Aegean'),'aria-label':tt('Filtreler','Filters')});
     box.append(el('section',{class:'ars-card'},el('h3',{text:tt('Arşivin','Your archive')}),

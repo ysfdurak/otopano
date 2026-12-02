@@ -1,9 +1,9 @@
 /* Küp arşivi: arayüz, saklama ve yedek. Kurallar arsiv_core.js'de (eklentideki Otoarsiv.vba ile aynı).
    Saklama: varsayılan bu tarayıcı (IndexedDB). İstenirse bir klasöre bağlanır: arşiv otopano_arsiv.sqlite,
-   her çalıştırmadan önce Yedek/ altına zaman damgalı kopya. Klasör bağlanamazsa yedekler tarayıcıda tutulur (son 10). */
+   her çalıştırmadan önce Yedek/ altına zaman damgalı kopya. Klasör bağlanamazsa yedekler tarayıcıda tutulur (son 20). */
 'use strict';
 const ARSV={SQL:null,mine:null,demo:null,cube:null,step:0,results:[],src:'demo',dir:null,dirName:'',note:'',backups:[],demoBackups:0,qOut:{}};
-const ARS_FILE='otopano_arsiv.sqlite',ARS_KEEP=10;
+const ARS_FILE='otopano_arsiv.sqlite',ARS_KEEP=20;
 function arsWasm(){const b=atob(SQLJS_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function arsSql(){if(!ARSV.SQL)ARSV.SQL=await initSqlJs({wasmBinary:arsWasm()});return ARSV.SQL}
 /* IndexedDB: anahtar-değer */
@@ -67,8 +67,8 @@ async function arsDemoReset(){const SQL=await arsSql();ARSV.demo=new ArsStore(ne
 async function arsDemoNext(){
   if(!ARSV.demo)await arsDemoReset();
   const s=ARS_DEMO_STEPS[ARSV.step];if(!s)return;
-  if((ARSV.demo.one("SELECT COUNT(*) n FROM arsiv_calisma")||{n:0}).n>0)ARSV.demoBackups++;   /* demoda da önce yedek: bellekte kopya */
-  ARSV.results.push({s,r:s.run(ARSV.demo,ARSV.cube),yedek:ARSV.demoBackups});ARSV.step++;
+  if(s.yaz!==false&&(ARSV.demo.one("SELECT COUNT(*) n FROM arsiv_calisma")||{n:0}).n>0)ARSV.demoBackups++;   /* yazan adımdan önce yedek (eklentide dosya kopyası) */
+  ARSV.results.push({s,r:s.run(ARSV.demo,ARSV.cube),yedek:s.yaz!==false&&ARSV.step>0?ARSV.demoBackups:0});ARSV.step++;
 }
 
 /* ---------- Görünüm ---------- */
@@ -140,7 +140,7 @@ async function renderArsiv(){
         el('button',{class:'btn line',type:'button',text:tt('Baştan başla','Start over'),onclick:async()=>{await arsDemoReset();renderArsiv()}}))));
   }else{
     const S=mine.stats();
-    const where=ARSV.dir?tt(`Klasör: ${ARSV.dirName} (${ARS_FILE}, yedekler Yedek/ altında)`,`Folder: ${ARSV.dirName} (${ARS_FILE}, backups in Yedek/)`):tt('Bu tarayıcı (yedekler de burada, son 10)','This browser (backups here too, last 10)');
+    const where=ARSV.dir?tt(`Klasör: ${ARSV.dirName} (${ARS_FILE}, yedekler Yedek/ altında)`,`Folder: ${ARSV.dirName} (${ARS_FILE}, backups in Yedek/)`):tt('Bu tarayıcı (yedekler de burada, son 20)','This browser (backups here too, last 20)');
     const kup=el('input',{type:'text',id:'arsKup',value:(MODEL&&MODEL.tables&&MODEL.tables[0]&&String(MODEL.tables[0].file||'').replace(/\.[a-z0-9]+$/i,''))||tt('Küp','Cube'),'aria-label':tt('Küp adı','Cube name')});
     const flt=el('input',{type:'text',id:'arsFlt',placeholder:tt('Filtreler: Yıl=2026; Bölge=Ege','Filters: Year=2026; Region=Aegean'),'aria-label':tt('Filtreler','Filters')});
     box.append(el('section',{class:'ars-card'},el('h3',{text:tt('Arşivin','Your archive')}),

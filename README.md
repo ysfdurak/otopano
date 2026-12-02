@@ -18,10 +18,15 @@ Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliği
 - **Okunur grafik:** çubuklarda ve 13 noktaya kadar çizgide değer etiketleri; ay adları rapor dilinde yazılır (Windows dilinden bağımsız).
 - **Geçen sefer:** aynı sütun yapısındaki dosya yeniden açılınca önceki özetin ana sayısı yanında gösterilir ve özette yaptığın düzeltmeler yeniden uygulanır.
 
+## Küp arşivi
+
+Şirket küpü yalnız son yılları tutuyorsa eski yıl yılbaşında küpten düşer. Küp arşivi her çekimi bilgisayardaki bir SQLite dosyasına yazar. Yeni satırlar eklenir, değişen değerler eski ve yeni hâliyle günlüğe yazılır, küpten kalkan satırlar silinmez, işaretlenir. Rapor küpteki yıllarla arşivdeki eski yılları birleştirir ve her satırda kaynağı yazar. Her işlemden önce arşivin yedeği alınır. Tarayıcıda ve eklentide kurallar aynıdır. Ayrıntılar, demo, analiz sorguları ve denenmeyen adımlar: [docs/ARSIV.md](docs/ARSIV.md).
+
 ## Verin nerede kalır
 
 - **Tarayıcı sürümü dışarıya hiçbir istek göndermez.** Dosya bilgisayarında okunur ve işlenir. Sayfanın içerik güvenlik politikası (CSP) dışarıya bağlantıyı tarayıcı düzeyinde yasaklar (`connect-src 'none'`, `default-src 'none'`); yalnız dosyanın kendi betikleri (SHA-256 özetleriyle) çalışır. Yazı tipi ve kitaplıklar dosyanın içindedir.
 - Kullanım ölçümü, analitik ya da telemetri **yoktur**.
+- **Küp arşivi:** Tarayıcıda arşiv bu tarayıcıda (IndexedDB) ya da senin bağladığın klasörde `otopano_arsiv.sqlite` olarak durur; yedekler `Yedek/` altına yazılır. Eklentide arşiv `Belgeler\Otopano Arşiv` klasöründedir (SQLite, sürücü yoksa Access), yedekler `Yedek\` altına yazılır (son 20). Arşivde küpten çekilen alanlar ve değerler bulunur; bu klasörü şirket verisi gibi koru.
 - Tarayıcıda yalnız ayarlar saklanır (`localStorage`, aynı bilgisayarda): pano düzeni, yer imleri, senaryolar, dil ve tema; özet için elle girdiğin hedefler ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, dosya adı). Veri satırları saklanmaz; ayarlarda sütun adları ve seçtiğin süzgeç değerleri (ör. bir şehir adı) bulunabilir.
 - Excel eklentisi internete bağlanmaz. Windows kayıt defterinde (`HKCU\Software\VB and VBA Program Settings\Otopano`) yalnız dil, eski Excel modu, şablon eşleştirmesi ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, kitap adı) tutulur; kaydettiğin senaryolar eklentinin yanındaki `%APPDATA%\Microsoft\AddIns\Otopano_Senaryolar` klasörüne dosya olarak yazılır.
 
@@ -29,17 +34,18 @@ Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliği
 | --- | --- | --- |
 | Veri nerede işlenir | Bu bilgisayardaki tarayıcı | Bu bilgisayardaki Excel |
 | Dışarıya giden | Hiçbir şey | Hiçbir şey |
-| Saklanan | Ayarlar: düzen, yer imleri, senaryolar, elle hedefler, önceki özetin ana sayısı; içinde sütun adları ve süzgeç değerleri olabilir (tarayıcı kaydı) | Dil, eski Excel modu, şablon eşleştirmesi, önceki özetin ana sayısı (kayıt defteri); senaryo dosyaları (eklenti klasörü) |
+| Saklanan | Ayarlar: düzen, yer imleri, senaryolar, elle hedefler, önceki özetin ana sayısı; içinde sütun adları ve süzgeç değerleri olabilir (tarayıcı kaydı). Küp arşivi kullanılırsa arşiv ve yedekleri (IndexedDB ya da seçilen klasör) | Dil, eski Excel modu, şablon eşleştirmesi, önceki özetin ana sayısı (kayıt defteri); senaryo dosyaları (eklenti klasörü); küp arşivi kullanılırsa `Belgeler\Otopano Arşiv` |
 | Yönetici yetkisi | Gerekmez | Gerekmez (kullanıcı klasörüne kurulur) |
 
 ## Güvenlik önlemleri
 
-- İçerik güvenlik politikası ve `no-referrer`; satır içi olay işleyicisi ve `eval` yok.
+- İçerik güvenlik politikası ve `no-referrer`; satır içi olay işleyicisi ve `eval` yok. Gömülü SQLite (WebAssembly) için yalnız `'wasm-unsafe-eval'` açık; dış bağlantı yine kapalı.
+- Arşiv SQL'i parametrelidir (tarayıcıda sql.js bağlama, eklentide ADO parametreleri); yazım tek işlemde (transaction) yapılır.
 - Dosya boyutu sınırı (200 MB) dosya okunmadan önce. Excel dosyası açılmadan önce her parçası akışla açılıp gerçekten çıkan bayt sayılır; 800 MB'ı ya da 20.000 parçayı aşan dosya reddedilir (zip bombası).
 - Kullanıcı metni ekrana yalnız `textContent` ile yazılır.
 - CSV dışa aktarımında `=`, `+`, `@`, `-` ile başlayan metinlere `'` eklenir (Excel formül enjeksiyonu).
 - Başkasından gelen senaryo dosyası en çok 1 MB, biçimi denetlenir. Excel eklentisinde senaryo yalnız izinli komutları çalıştırır ve hücreye `=C2` gibi basit başvuru dışında formül yazamaz.
-- Excel eklentisi kabuk komutu çalıştırmaz, internetten dosya indirmez; yalnız kendi geçici dosyalarını siler.
+- Excel eklentisi kabuk komutu çalıştırmaz, internetten dosya indirmez; yalnız kendi geçici dosyalarını, arşivin 20'den eski yedeklerini ve demo arşivini siler.
 
 Bir açık bulursanız: iletisim@ysfdurak.com
 
@@ -74,6 +80,8 @@ Sunucu gerekmez. Tarayıcı sürümü tek dosyadır: ortak klasöre ya da intran
 ## English
 
 Otopano turns a table (Excel or CSV) into a ready dashboard and a one-page executive summary. It reads the values first; column names are only hints that break ties between columns whose values fit the same role. Two forms with the same features: a single HTML file (`dist/Otopano.html`, no install, no internet) and an Excel add-in (`dist/Otopano.bas`, setup in `excel/kurulum/OKU-BENI.txt`). Turkish and English.
+
+**Cube archive:** every pull from an OLAP cube is written to a local SQLite file (Access as a fallback in the add-in). New rows are added, changed values are logged with old and new values, rows that leave the cube are flagged, never deleted. A backup is taken before every write. The report merges the cube's years with older years kept only in the archive and labels each row's source. See [docs/ARSIV.md](docs/ARSIV.md) (Turkish).
 
 The summary page gives a one-page PDF and a PNG image, shows where each number comes from (the calculation and the rows behind it; in Excel a "Calc" line under each card and a "Show rows" command), takes a manual target when the data has no plan column, and, when a file with the same columns is opened again, shows last time's main number next to today's and reapplies your corrections.
 

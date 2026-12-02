@@ -2223,7 +2223,7 @@ Private Function MenuGroups() As Variant
 End Function
 
 Private Function MenuGroupsBase() As Variant
-    MenuGroupsBase = Array("Grafik ve pano|43|51", "Etkileşimler|113|115", "Analiz|146|146", "Küp filtreleri|147|149", "Finans|138|141", "Pano kur (dosyalardan)|35|37", "Sırayla ekle ve senaryo|38|42", _
+    MenuGroupsBase = Array("Grafik ve pano|43|51", "Etkileşimler|113|115", "Analiz|146|146", "Küp ve arşiv|147|154", "Finans|138|141", "Pano kur (dosyalardan)|35|37", "Sırayla ekle ve senaryo|38|42", _
         "Arama ve koşullu hesap|0|5", "Arama: ek|67|70", "Mantık|6|7", "Toplam satırı|8|13", "Toplam satırı: ek|83|85", _
         "Metin|14|23", "Metin: ek|58|66", "Ayıklama ve maskeleme|52|57", _
         "Tarih|24|28", "Tarih: ek|71|76", "Sayı|29|33", "Sayı: ek|77|82", _
