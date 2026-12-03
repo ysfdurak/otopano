@@ -185,7 +185,7 @@ function renderExportBar(){
       sel('rows','Hangi satırlar',[['all','Bütün satırlar'],['filtered','Yalnız şu anki filtreye uyanlar']]),
       EXPORT_UI.rows==='all'&&multi?sel('scope','Hangi tablolar',[['active','Yalnız bu pano'],['all','Seçili bütün tablolar']]):null,
       sel('mode','Açan kişi ne yapabilsin',[['viewer','Yalnız görüntülesin ve filtrelesin'],['edit','Düzenleyebilsin']])),
-    PERF.cfg&&EXPORT_UI.rows==='all'?el('div',{class:'fxform'},sel('perf','Analiz sekmesi',[['yes','Dosyaya ekle, kullandığı tablolarla birlikte'],['no','Ekleme']])):null,
+    PERF.cfg&&EXPORT_UI.rows==='all'?el('div',{class:'fxform'},sel('perf','Enflasyon ve bütçe analizi',[['yes','Dosyaya ekle, kullandığı tablolarla birlikte'],['no','Ekleme']])):null,
     el('p',{class:'fxnote',text:tt(`Dosyayı alan herkes içindeki ${nRows===null?'bütün satırları':fmtInt(nRows)+' satırı'} görebilir.`,`Anyone who gets the file can see ${nRows===null?'all rows':fmtInt(nRows)+' rows'} in it.`)}),
     el('div',{class:'fxactions'},el('button',{class:'btn main',type:'button',text:'Dosyayı oluştur',onclick:()=>{
       try{
@@ -379,7 +379,7 @@ Object.assign(FX,{
   q3:summaryDef('QUARTILE3','DÖRTTEBİRLİK: üçüncü çeyrek','3. çeyrek')
 });
 /* ---------- Ek araçlar ---------- */
-TOOL_LIST.push(['Etiket ve renk',[['labels','QR ve barkod etiketleri'],['colors','Renge göre say ve topla']]]);
+TOOL_LIST.push(['Diğer araçlar',[['labels','QR ve barkod etiketleri'],['colors','Renge göre say ve topla']]]);
 function qrSvg(text){
   const q=qrcode(0,'M');
   q.addData(unescape(encodeURIComponent(String(text))),'Byte');

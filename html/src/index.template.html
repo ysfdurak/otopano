@@ -35,8 +35,10 @@
     <nav id="modes" role="tablist" aria-label="Bölümler">
       <button type="button" role="tab" data-m="pano" aria-selected="true">Pano</button>
       <button type="button" role="tab" data-m="ozet" aria-selected="false">Özet</button>
-      <button type="button" role="tab" data-m="perf" aria-selected="false">Analiz</button>
-      <button type="button" role="tab" data-m="xl" aria-selected="false" aria-controls="submodes">Excel araçları</button>
+      <button type="button" role="tab" data-m="duzelt" aria-selected="false" aria-controls="submodes">Veriyi düzelt</button>
+      <button type="button" role="tab" data-m="arac" aria-selected="false" aria-controls="submodes">Formül ve araçlar</button>
+      <button type="button" role="tab" data-m="arsiv" aria-selected="false">Küp arşivi</button>
+      <button type="button" role="tab" data-m="perf" aria-selected="false" class="vonly">Enflasyon ve bütçe</button>
     </nav>
       <div class="acts">
         <button class="btn" id="addFile" type="button">Dosya ekle</button>
@@ -55,13 +57,7 @@
         </div></details>
       </div>
     </div>
-    <nav id="submodes" role="tablist" aria-label="Excel araçları" hidden>
-      <button type="button" role="tab" data-m="fx" aria-selected="false">Formüller</button>
-      <button type="button" role="tab" data-m="match" aria-selected="false">Eşleşme kontrolü</button>
-      <button type="button" role="tab" data-m="tools" aria-selected="false">Araçlar</button>
-      <button type="button" role="tab" data-m="scen" aria-selected="false">Senaryolar</button>
-      <button type="button" role="tab" data-m="arsiv" aria-selected="false">Küp arşivi</button>
-    </nav>
+    <nav id="submodes" aria-label="Alt bölümler" hidden></nav>
     <div id="topbar">
       <div id="filters"></div>
       <div id="panoTools"></div>
@@ -75,6 +71,7 @@
     <div id="kpis"></div>
     <div id="sheet"></div>
     <section id="fxPanel" hidden></section>
+    <section id="checkPanel" hidden></section>
     <section id="matchPanel" hidden></section>
     <section id="perfPanel" hidden></section>
     <section id="repPanel" hidden></section>

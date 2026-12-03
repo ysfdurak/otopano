@@ -228,20 +228,12 @@ function renderRail(){
   ));
   if(MODEL.tables.length>1||MODEL.errors.length) r.append(tablesSection());
   if(MODEL.tables.length<=1&&Object.values(MODEL.books||{}).some(b=>b.sheets.filter(s=>s.usable).length>1)) r.append(el('button',{class:'btn line',type:'button',text:'Excel sayfalarını seç',onclick:()=>openPicker('app')}));
-  const chk=el('div',null,el('h2',{text:'Veri kontrolü'}));
-  const toggles=[
-    ['mergeVariants','Farklı yazımları birleştir',STATE.columns.some(c=>c.merged&&c.merged.length)],
-    ['dropTotals',`Toplam satırlarını çıkar (${fmtInt(STATE.totals)} satır)`,STATE.totals>0],
-    ['dropDupes',`Yinelenen satırları çıkar (${fmtInt(STATE.dupes)} satır)`,STATE.dupes>0]
-  ];
-  toggles.forEach(([k,lab,show])=>{ if(!show) return;
-    const i=el('input',{type:'checkbox',onchange:e=>{STATE.opts[k]=e.target.checked;rebuild()}});i.checked=STATE.opts[k];
-    chk.append(el('label',{class:'toggle'},i,el('span',{text:lab})));
-  });
-  if(!STATE.notes.length) chk.append(el('div',{class:'note',text:'Sorun bulunmadı.'}));
-  STATE.notes.forEach(n=>chk.append(el('div',{class:'note'},el('b',{text:n.k+' '}),n.t,n.ex&&n.ex.length?` Örnek: ${n.ex.join(', ')}`:'')));
-  r.append(chk);
-  const cl=el('div',null,el('h2',{text:'Sütunlar'}));
+  /* Veri kontrolünün kendisi Veriyi düzelt sekmesinde; burada yalnız kısa durum ve oraya götüren düğme */
+  const fixes=['mergeVariants','dropTotals','dropDupes'].filter(k=>STATE.opts[k]&&checkToggles().some(t=>t[0]===k&&t[2])).length;
+  r.append(el('div',{class:'railchk'},el('h2',{text:'Veri kontrolü'}),
+    el('div',{class:'note',text:STATE.notes.length?tt(`${fmtInt(STATE.notes.length)} bulgu, ${fixes} düzeltme açık.`,`${fmtInt(STATE.notes.length)} findings, ${fixes} fixes on.`):tt('Sorun bulunmadı.','No issues found.')}),
+    el('button',{class:'btn line',type:'button',text:tt('Gör ve düzelt','Review and fix'),onclick:()=>setMode('check')})));
+  const cl=el('details',{class:'railcols',open:!!STATE.railColsOpen,ontoggle:e=>{STATE.railColsOpen=e.target.open}},el('summary',null,el('h2',{text:tt(`Program sütunları nasıl okudu (${STATE.columns.length})`,`How the columns were read (${STATE.columns.length})`)})));
   STATE.columns.forEach(c=>{
     const sel=el('select',{'aria-label':c.name+' tipi',onchange:e=>{
       const v=e.target.value;
@@ -266,6 +258,28 @@ function renderRail(){
     ));
   });
   r.append(cl);
+  if(typeof MODE!=='undefined'&&MODE==='check') renderCheck();
+}
+function checkToggles(){return [
+    ['mergeVariants','Farklı yazımları birleştir',STATE.columns.some(c=>c.merged&&c.merged.length)],
+    ['dropTotals',`Toplam satırlarını çıkar (${fmtInt(STATE.totals)} satır)`,STATE.totals>0],
+    ['dropDupes',`Yinelenen satırları çıkar (${fmtInt(STATE.dupes)} satır)`,STATE.dupes>0]
+  ]}
+/* Veriyi düzelt > Veri kontrolü: program ne buldu, neyi düzeltti; tek tıkla aç/kapat */
+function renderCheck(){
+  const box=$('checkPanel');if(!box) return;box.textContent='';
+  box.append(el('div',{class:'fxhead'},el('div',null,el('h2',{text:'Veri kontrolü'}),el('p',{class:'finding',text:tt('Program dosyayı açarken şunları buldu. Düzeltmeyi aç ya da kapat; pano ve özet hemen güncellenir. Dosyanın kendisi değişmez.','The program found these while opening the file. Turn a fix on or off; the dashboard and summary update at once. The file itself is not changed.')}))));
+  const chk=el('div',{class:'checkbox'});
+  checkToggles().forEach(([k,lab,show])=>{ if(!show) return;
+    const i=el('input',{type:'checkbox',onchange:e=>{STATE.opts[k]=e.target.checked;rebuild()}});i.checked=STATE.opts[k];
+    chk.append(el('label',{class:'toggle'},i,el('span',{text:lab})));
+  });
+  if(!STATE.notes.length) chk.append(el('div',{class:'note',text:'Sorun bulunmadı.'}));
+  STATE.notes.forEach(n=>chk.append(el('div',{class:'note'},el('b',{text:n.k+' '}),n.t,n.ex&&n.ex.length?` Örnek: ${n.ex.join(', ')}`:'')));
+  box.append(chk);
+  box.append(el('h3',{text:tt('Sonraki adım','Next step')}),el('div',{class:'fxactions'},
+    el('button',{class:'btn line',type:'button',text:tt('Başka listeyle eşleşmiyor mu? Eşleşme kontrolü','Not matching another list? Match check'),onclick:()=>setMode('match')}),
+    el('button',{class:'btn line',type:'button',text:tt('Tekrarları ve farkları bul','Find duplicates and differences'),onclick:()=>setMode('compare')})));
 }
 function tablesSection(){
   const box=el('div',null,el('h2',{text:'Tablolar'}));
@@ -307,7 +321,7 @@ function rebuild(typesChanged){
 }
 
 /* ---------- Filtreler ---------- */
-function closeOthers(cur){document.querySelectorAll('details.f[open]').forEach(d=>{if(d!==cur)d.open=false})}
+function closeOthers(cur){document.querySelectorAll('details.f[open]').forEach(d=>{if(d!==cur&&!(cur&&(d.contains(cur)||cur.contains(d))))d.open=false})}
 document.addEventListener('click',e=>{if(!e.target.closest('details.f'))closeOthers(null)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOthers(null)});
 let openFilter=null;
@@ -586,10 +600,15 @@ function renderPanoTools(mask){
     return el('label',null,i,el('span',{text:t}));
   }));
   const d1=el('details',{class:'f',open:wasOpen==='charts'},el('summary',{text:`Grafikler (${shown}/${STATE.specs.length})`}),list);
-  d1.addEventListener('toggle',()=>{box.dataset.open=d1.open?'charts':(box.dataset.open==='charts'?'':box.dataset.open);if(d1.open)closeOthers(d1)});
-  box.append(d1);
+  d1.addEventListener('toggle',()=>{box.dataset.open=d1.open?'charts':(box.dataset.open==='charts'?'menu':box.dataset.open)});
+  /* Grafik seçimi, hazır düzenler, yer imleri ve etkileşimler tek "Pano ayarları" menüsünde */
+  const menu=el('div',{class:'pop panoset-pop'});
+  const set=el('details',{class:'f panoset',open:!!wasOpen},el('summary',{text:tt('Pano ayarları','Dashboard settings')}),menu);
+  set.addEventListener('toggle',()=>{if(!set.open)box.dataset.open='';else{if(!box.dataset.open)box.dataset.open='menu';closeOthers(set)}});
+  box.append(set);
+  menu.append(d1);
   /* Hazır düzenler ve raporlar: ayrı sekme yerine Pano'nun içinden açılır */
-  box.append(el('button',{class:'btn line',type:'button',id:'openRep',text:tt('Hazır düzenler','Ready layouts'),onclick:()=>setMode('rep')}));
+  menu.append(el('button',{class:'btn line',type:'button',id:'openRep',text:tt('Hazır düzenler','Ready layouts'),onclick:()=>setMode('rep')}));
   /* Yer imleri */
   const marks=bmList();
   const pop=el('div',{class:'pop bm'});
@@ -607,9 +626,9 @@ function renderPanoTools(mask){
       el('button',{class:'btn',type:'button',text:'Sil','aria-label':`${b.name} sil`,onclick:()=>{bmSave(bmList().filter(x=>x.name!==b.name));if(BM_ACTIVE===b.name)BM_ACTIVE=null;box.dataset.open='bm';renderPanoTools(computeMask(null))}})));
   });
   const d2=el('details',{class:'f',open:wasOpen==='bm'},el('summary',{text:marks.length?`Yer imleri (${marks.length})`:'Yer imleri'}),pop);
-  d2.addEventListener('toggle',()=>{box.dataset.open=d2.open?'bm':(box.dataset.open==='bm'?'':box.dataset.open);if(d2.open)closeOthers(d2)});
-  box.append(d2);
-  box.append(el('button',{class:'btn line',type:'button','aria-expanded':String(!!STATE.ix.show),text:'Etkileşimler',onclick:()=>{STATE.ix.show=!STATE.ix.show;renderAll()}}));
+  d2.addEventListener('toggle',()=>{box.dataset.open=d2.open?'bm':(box.dataset.open==='bm'?'menu':box.dataset.open)});
+  menu.append(d2);
+  menu.append(el('button',{class:'btn line',type:'button','aria-expanded':String(!!STATE.ix.show),text:'Etkileşimler',onclick:()=>{STATE.ix.show=!STATE.ix.show;renderAll()}}));
   if(marks.length>1){
     const step=dir=>{const k=marks.findIndex(x=>x.name===BM_ACTIVE);applyBookmark(marks[(k+dir+marks.length)%marks.length])};
     box.append(el('button',{class:'btn',type:'button',text:'Önceki görünüm',onclick:()=>step(-1)}),el('button',{class:'btn',type:'button',text:'Sonraki görünüm',onclick:()=>step(1)}));
@@ -1254,7 +1273,7 @@ window.addEventListener('afterprint',()=>{if(printTheme){applyTheme(printTheme);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{if(!store('otopano.theme')){applyTheme(e.matches?'dark':'light');if(STATE.columns&&!$('app').hidden)renderAll()}});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{if(STATE.columns&&!$('app').hidden)renderAll()});
 
-document.querySelectorAll('#modes button,#submodes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 $('exportPano').addEventListener('click',async()=>{
   const b=$('exportPano'),t=b.textContent;
   b.disabled=true;b.textContent='Hazırlanıyor…';

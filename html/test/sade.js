@@ -1,0 +1,36 @@
+/* Sadeleştirme: 5 üst sekme, alt bölümler, "Ne yapmak istiyorsun?" araması, Pano ayarları menüsü, sol raydaki kısa veri kontrolü */
+const {chromium}=require('playwright');const path=require('path');const S=(process.env.SCR||'/tmp')+'/';
+const ok=(c,m)=>{if(!c){console.error('HATA:',m);process.exitCode=1}else console.log('ok',m)};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1350,height:850},locale:'tr-TR'})).newPage();
+const e=[];p.on('pageerror',x=>e.push(x.message));p.on('console',m=>{if(m.type()==='error')e.push(m.text())});
+await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));
+await p.click('#sample');await p.waitForSelector('#app:not([hidden])');await p.evaluate(()=>setMode('pano'));await p.waitForTimeout(400);
+const tabs=await p.$$eval('#modes button',bs=>bs.filter(x=>x.offsetParent).map(x=>x.textContent.trim()));
+ok(JSON.stringify(tabs)===JSON.stringify(['Pano','Özet','Veriyi düzelt','Formül ve araçlar','Küp arşivi']),'5 üst sekme: '+tabs.join(', '));
+ok(await p.locator('#submodes').isHidden(),'Panoda alt sekme yok');
+const top=await p.$$eval('#panoTools > *',x=>x.filter(n=>n.offsetParent).map(n=>n.textContent.trim().split('\n')[0]));ok(top.length===1&&/Pano ayarları/.test(top[0]),'pano araçları tek menü: '+top.join(' | '));
+await p.click('#panoTools .panoset>summary');const inside=await p.locator('#panoTools .panoset-pop').innerText();ok(/Grafikler/.test(inside)&&/Hazır düzenler/.test(inside)&&/Yer imleri/.test(inside)&&/Etkileşimler/.test(inside),'menüde dört ayar');
+await p.click('#panoTools .panoset-pop details.f>summary');ok(await p.locator('#panoTools .panoset').evaluate(d=>d.open),'iç menü açılınca dış menü açık kalıyor');
+await p.keyboard.press('Escape');
+ok(await p.locator('#rail select').count()===0||!(await p.locator('#rail select').first().isVisible()),'sütun ayarları kapalı');
+await p.click('#rail .railchk button');ok(await p.evaluate(()=>MODE)==='check','Gör ve düzelt → Veri kontrolü');
+const subs=await p.$$eval('#submodes [role=tab]',bs=>bs.map(x=>x.textContent.trim()));ok(subs.join(',')==='Veri kontrolü,Eşleşme kontrolü,Karşılaştır ve profil','Veriyi düzelt alt bölümleri');
+ok(await p.locator('#checkPanel input[type=checkbox]').count()>=1,'düzeltme kutuları burada');
+await p.click('#modes button[data-m="arac"]');const subs2=await p.$$eval('#submodes [role=tab]',bs=>bs.map(x=>x.textContent.trim()));ok(subs2.join(',')==='Formüller,Araçlar,Senaryolar,Enflasyon ve bütçe','Formül ve araçlar alt bölümleri');
+const tl=await p.$$eval('#toolPanel .toolnav .preset',x=>x.map(n=>n.textContent.trim()));
+await p.click('#submodes [data-m="tools"]');const tl2=await p.$$eval('#toolPanel .toolnav .preset',x=>x.map(n=>n.textContent.trim()));ok(!tl2.includes('Yinelenen değerler')&&tl2.includes('Grupla ve özetle')&&tl2.includes('QR ve barkod etiketleri'),'Araçlarda karşılaştırma yok, diğer araçlar var');
+ok(await p.locator('#toolPanel .toolg',{hasText:'Diğer araçlar'}).count()===1,'Diğer araçlar grubu');
+const q=p.locator('.cmdsearch input');await q.fill('yinelenen');await p.waitForTimeout(100);const r=await p.$$eval('.cmdres button',x=>x.map(n=>n.textContent));ok(r.some(t=>/Yinelenen değerler/.test(t)),'arama: yinelenen → '+r.slice(0,3).join(' | '));
+await p.locator('.cmdres button',{hasText:'Yinelenen değerler'}).first().click();ok(await p.evaluate(()=>MODE+':'+TOOLS.id)==='compare:dups','arama sonucu doğru yere götürüyor');
+await p.locator('.cmdsearch input').fill('düşeyara');await p.keyboard.press('Enter');ok(await p.evaluate(()=>MODE+':'+FXS.id)==='fx:lookup','Enter ilk sonuca gider (DÜŞEYARA)');
+await p.locator('.cmdsearch input').fill('enflasyon');await p.keyboard.press('Enter');ok(await p.evaluate(()=>MODE)==='perf','enflasyon → Enflasyon ve bütçe');
+await p.locator('.cmdsearch input').fill('zzqq');await p.waitForTimeout(100);ok(/Bulunamadı/.test(await p.locator('.cmdres').innerText()),'bulunamadı iletisi');
+await p.click('#modes button[data-m="duzelt"]');ok(await p.evaluate(()=>MODE)==='compare','sekme son alt bölümü hatırlıyor');
+await p.click('#app .langsw button[data-l="en"]');await p.waitForTimeout(300);const en=await p.$$eval('#modes button',bs=>bs.filter(x=>x.offsetParent).map(x=>x.textContent.trim()));ok(en.join(',')==='Dashboard,Summary,Fix data,Formulas and tools,Cube archive','EN sekmeler: '+en.join(', '));
+const ens=await p.$$eval('#submodes [role=tab]',bs=>bs.map(x=>x.textContent.trim()));ok(ens.join(',')==='Data check,Match check,Compare and profile','EN alt bölümler');
+await p.screenshot({path:S+'sade_en.png'});
+await p.click('#app .langsw button[data-l="tr"]');await p.setViewportSize({width:390,height:800});
+for(const m of ['pano','check','fx','tools','arsiv']){await p.evaluate(m=>setMode(m),m);await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'390 px taşma yok: '+m)}
+await p.evaluate(()=>setMode('fx'));await p.screenshot({path:S+'sade_390.png'});
+ok(e.length===0,'konsol hatası yok '+JSON.stringify(e.slice(0,3)));
+await b.close()})().catch(x=>{console.error(x);process.exit(1)});

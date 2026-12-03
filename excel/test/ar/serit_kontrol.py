@@ -1,0 +1,23 @@
+"""Şerit: komut kaybı yok, bölümler ve menüler sade. LibreOffice'te RibbonXml() üretilir, XML ayrıştırılır.
+Kullanım: SCR=... python3 test/ar/serit_kontrol.py"""
+import os,subprocess,re,sys,pathlib,xml.etree.ElementTree as ET
+R=pathlib.Path(__file__).resolve().parents[2];scr=os.environ.get('SCR','/tmp')
+out=subprocess.run(['python3',str(R/'test/ar/runarsiv.py')],capture_output=True,text=True,env={**os.environ,'ARSBAS':str(R/'test/ar/serit.bas'),'SCR':scr}).stdout
+ns='{http://schemas.microsoft.com/office/2006/01/customui}'
+bad=0
+for tag in ['XML','XMLEN']:
+    m=re.search(r'^%s\|(.*)$'%tag,out,re.M)
+    if not m: print('XML yok',out[-500:]);sys.exit(1)
+    root=ET.fromstring(m.group(1))
+    tags=[b.get('tag') for b in root.iter(ns+'button')]
+    groups=root.iter(ns+'group')
+    print(tag,'düğme',len(tags),'tekil',len(set(tags)))
+    for g in root.find(ns+'ribbon').find(ns+'tabs').find(ns+'tab'):
+        top=[c for c in g]
+        print(' ',g.get('id'),'üst öğe',len(top),[ (c.tag.replace(ns,''),len(list(c.iter(ns+'button')))) for c in top])
+    if tag=='XML': trT=set(tags)
+    else:
+        if set(tags)!=trT: bad+=1;print('TR/EN komut farkı',set(tags)^trT)
+exp=os.environ.get('BEKLENEN')
+if exp and len(trT)!=int(exp): bad+=1;print('beklenen komut',exp)
+print('TAMAM' if not bad else 'FARK');sys.exit(1 if bad else 0)

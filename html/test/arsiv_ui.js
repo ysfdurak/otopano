@@ -5,7 +5,7 @@ const ok=(c,m)=>{if(!c){console.error('HATA:',m);process.exitCode=1}else console
 const e=[];p.on('pageerror',x=>e.push(x.message));p.on('console',m=>{if(m.type()==='error')e.push(m.text())});
 await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));
 await p.click('#arsDemo');await p.waitForSelector('#arsivPanel:not([hidden]) #arsNext');
-ok(await p.locator('#submodes button[data-m="arsiv"]').getAttribute('aria-selected')==='true','alt sekme seçili');
+ok(await p.locator('#modes button[data-m="arsiv"]').getAttribute('aria-selected')==='true','Küp arşivi sekmesi seçili');
 for(let i=0;i<5;i++){await p.click('#arsNext');await p.waitForTimeout(150)}
 const t=await p.locator('.ars-steps').innerText();
 ok(/288 değer okundu: 288 yeni/.test(t.replace(/\./g,'')),'1. adım 288 yeni');

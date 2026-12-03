@@ -16,8 +16,9 @@ const raw=(name,agg)=>{};
   return {sum:+overall(m,T,'sum').toFixed(2),rows:m.reduce((a,b)=>a+b,0),city:Object.fromEntries([...groupBy(m,S.values,T,'sum')].map(([k,a])=>[k,+a.sum.toFixed(2)])),kpi:document.querySelector('.kpi').innerText.replace(/\n/g,' | '),oran:STATE.byName.get('Oran').type+'/'+STATE.byName.get('Oran').agg+'/'+STATE.byName.get('Oran').unit+'/'+overall(m,STATE.byName.get('Oran'),'mean')}});
  console.log('base',await q());
  // çoğaltılanları çıkar
- await page.getByLabel(/Yinelenen/).check();await page.waitForTimeout(150);console.log('dedupe',(await q()).rows);
- await page.getByLabel(/Yinelenen/).uncheck();await page.waitForTimeout(150);
+ // düzeltme kutuları Veriyi düzelt > Veri kontrolü'nde
+ await page.evaluate(()=>setMode('check'));await page.getByLabel(/Yinelenen/).check();await page.evaluate(()=>setMode('pano'));await page.waitForTimeout(150);console.log('dedupe',(await q()).rows);
+ await page.evaluate(()=>setMode('check'));await page.getByLabel(/Yinelenen/).uncheck();await page.evaluate(()=>setMode('pano'));await page.waitForTimeout(150);
  // çubuk tıklama: Bursa
  const box=await page.evaluate(()=>{const c=[...charts.values()].find(c=>c.config.type==='bar'&&c.options.indexAxis==='y');const i=c.data.labels.indexOf('Bursa');const el=c.getDatasetMeta(0).data[i];const r=c.canvas.getBoundingClientRect();c.canvas.scrollIntoView();const r2=c.canvas.getBoundingClientRect();return {x:r2.left+el.base+(el.x-el.base)/2,y:r2.top+el.y}});
  await page.mouse.click(box.x,box.y);await page.waitForTimeout(200);
@@ -46,7 +47,7 @@ const raw=(name,agg)=>{};
  console.log('tablo satır',await page.locator('.panel').first().locator('tbody tr').count());
  await page.locator('.panel').first().locator('button:has-text("Grafik")').click();
  // Sütun tipi değiştir: Oran -> kategori
- await page.getByLabel('Müşteri No tipi').selectOption('category');await page.waitForTimeout(250);
+ await page.evaluate(()=>{const d=document.querySelector('#rail details.railcols');if(d)d.open=true});await page.getByLabel('Müşteri No tipi').selectOption('category');await page.waitForTimeout(250);
  await page.getByLabel('Müşteri No tipi').selectOption('id');await page.waitForTimeout(250);
  // Kaydedilen düzen: yeniden yükle, aynı dosya
  const n=await page.locator('.panel').count();

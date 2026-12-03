@@ -3052,60 +3052,94 @@ Private Function XmlEsc(ByVal s As String) As String
     XmlEsc = Replace(s, """", "&quot;")
 End Function
 
-Private Function RibbonSection(ByVal grp As String) As Long
-    Select Case grp
-        Case "Pano kur (dosyalardan)", "Grafik ve pano", "Etkileşimler", "Küp filtreleri", "Analiz", "Sırayla ekle ve senaryo", "Hızlı"
-            RibbonSection = 0
-        Case "Temel grafikler", "Sütun ve çubuk", "Çizgi ve alan", "Pay ve parça", "İlişki", "Hedef ve kıyas", "Tablo", "Proje ve süreç", "İnsan kaynakları"
-            RibbonSection = 1
-        Case "KPI", "Harita"
-            RibbonSection = 2
-        Case "Dashboard şablonları", "Raporlar"
-            RibbonSection = 3
-        Case "Temizleme", "Karşılaştır", "Birleştir ve özetle", "Ayıkla ve maskele"
-            RibbonSection = 5
-        Case "Denetim araçları", "Vurgula", "Listele ve özetle"
-            RibbonSection = 6
-        Case "Pratik"
-            RibbonSection = 7
-        Case Else
-            RibbonSection = 4
+' Şerit kullanıcının sorusuna göre beş bölüm (HTML'deki sekmelerle aynı): Pano, Veriyi düzelt, Formül ve araçlar, Küp ve arşiv, Diğer araçlar.
+' Her bölümde az sayıda menü; menünün içinde eski gruplar alt menü olarak durur. Hiçbir komut kaldırılmadı.
+' Bölüm tanımı: menü adı ve "Grup1;Grup2" çiftleri (menü adı ayrı metin: çeviri sözlüğü onu bulsun). Hiçbir menüye yazılmamış grup "Formül yaz" menüsüne düşer.
+Private Function RibbonPlan(ByVal k As Long) As Variant
+    Select Case k
+        Case 0: RibbonPlan = Array("Pano kur", "Pano kur (dosyalardan);Grafik ve pano", "Grafik ekle", "Temel grafikler;Sütun ve çubuk;Çizgi ve alan;Pay ve parça;İlişki;Hedef ve kıyas;Tablo;Proje ve süreç;İnsan kaynakları", "KPI ve harita", "KPI;Harita", "Şablon ve rapor", "Dashboard şablonları;Raporlar", "Etkileşimler", "Etkileşimler")
+        Case 1: RibbonPlan = Array("Temizleme", "Temizleme", "Karşılaştır", "Karşılaştır", "Ayıkla ve maskele", "Ayıkla ve maskele")
+        Case 2: RibbonPlan = Array("Formül yaz", "*", "Birleştir ve özetle", "Birleştir ve özetle", "Denetim", "Denetim araçları;Vurgula;Listele ve özetle", "Enflasyon ve bütçe", "Analiz", "Sırayla ekle ve senaryo", "Sırayla ekle ve senaryo")
+        Case 3: RibbonPlan = Array("Küp ve arşiv", "Küp ve arşiv")
+        Case 4: RibbonPlan = Array("Diğer araçlar", "Pratik")
     End Select
 End Function
 
+' Derleme bazı grup adlarını dile göre çevirir, bazılarını çevirmez: iki tarafı da aynı dile getirip karşılaştır
+Private Function RibEq(ByVal a As String, ByVal b As String) As Boolean
+    RibEq = (a = b) Or (LX(a) = LX(b))
+End Function
+
+' Grup bir bölüm planında adıyla geçiyor mu
+Private Function RibbonPlanned(ByVal grp As String) As Boolean
+    Dim k As Long, m As Variant, i As Long, nm As Variant, j As Long
+    For k = 0 To 4
+        m = RibbonPlan(k)
+        For i = 1 To UBound(m) Step 2
+            nm = Split(m(i), ";")
+            For j = 0 To UBound(nm)
+                If RibEq(nm(j), grp) Then
+                    RibbonPlanned = True
+                    Exit Function
+                End If
+            Next j
+        Next i
+    Next k
+End Function
+
+Private Function RibbonGroupButtons(ByVal grpIdx As Long, ByRef gr As Variant, ByRef items As Variant, ByRef bn As Long) As String
+    Dim ids As Variant, j As Long, p As Variant, b As String
+    ids = Split(Split(gr(grpIdx), "|")(1), ",")
+    For j = 0 To UBound(ids)
+        p = Split(items(CLng(ids(j))), "|")
+        bn = bn + 1
+        b = b & "<button " & RibLab("otoB" & bn, CStr(p(UBound(p)))) & " tag=""" & XmlEsc(CStr(p(0))) & """ onAction=""RibbonRun""/>"
+    Next j
+    RibbonGroupButtons = b
+End Function
+
 Public Function RibbonXml() As String
-    Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, cnt As Long, j As Long, g As Variant, p As Variant, bn As Long, mn As Long, b As String, ids As Variant
+    Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, j As Long, g As String, bn As Long, mn As Long, b As String
+    Dim menus As Variant, mp As Variant, want As Variant, w As Long, inner As String, subs As Long, lastSub As String, body As String, big As Boolean
     Set mRibTr = New Collection
     gr = MergedGroups()
     items = CommandList()
-    sec = Array("Pano", "Grafik", "KPI ve harita", "Şablon ve rapor", "Formüller", "Temizleme", "Denetim", "Pratik")
-    ico = Array("ChartInsert", "ChartTypeAllInsertDialog", "ConditionalFormattingMenu", "TableStylesGallery", "AutoSum", "ClearAll", "TracePrecedents", "HappyFace")
+    sec = Array("Pano", "Veriyi düzelt", "Formül ve araçlar", "Küp ve arşiv", "Diğer araçlar")
+    ico = Array("ChartInsert", "ClearAll", "AutoSum", "PivotTableInsert", "HappyFace")
     s = "<customUI xmlns=""http://schemas.microsoft.com/office/2006/01/customui"" onLoad=""RibbonOnLoad""><ribbon><tabs><tab id=""otopanoTab"" label=""Otopano"">"
+    s = s & "<group " & RibLab("otoGoz", "Özet") & " imageMso=""ChartInsert"">" & RibbonBig("otoAra", "Ne yapmak istiyorsun?", "X_KomutAra", "FindDialog") & RibbonBig("otoOzet", "Otomatik tasarla", "X_YoneticiOzeti", "ChartInsert") & RibbonBig("otoSablon", "Şablondan kur", "X_SablondanKur", "TableStylesGallery") & RibbonBig("otoOzPdf", "PDF olarak kaydet", "X_OzetPdf", "FileSaveAsPdfOrXps") & RibbonBig("otoOzSatir", "Satırları göster", "X_OzetSatirlar", "Filter") & RibbonBig("otoDil", "Türkçe / English", "X_Dil", "Translate") & "</group>"
     For k = 0 To UBound(sec)
-        ' Şerit daralınca grup tek düğmeye iner: grubun kendi simgesi görünür (yoksa boş daire çıkar)
+        ' Şerit daralınca grup tek düğmeye iner: grubun kendi simgesi görünür
         b = "<group " & RibLab("otoG" & k, CStr(sec(k))) & " imageMso=""" & ico(k) & """>"
-        cnt = 0
-        For i = 0 To UBound(gr)
-            If RibbonSection(CStr(Split(gr(i), "|")(0))) = k Then cnt = cnt + 1
-        Next i
-        If k = 0 Then s = s & "<group " & RibLab("otoGoz", "Özet") & " imageMso=""ChartInsert"">" & RibbonBig("otoOzet", "Otomatik tasarla", "X_YoneticiOzeti", "ChartInsert") & RibbonBig("otoSablon", "Şablondan kur", "X_SablondanKur", "TableStylesGallery") & RibbonBig("otoOzPdf", "PDF olarak kaydet", "X_OzetPdf", "FileSaveAsPdfOrXps") & RibbonBig("otoOzSatir", "Satırları göster", "X_OzetSatirlar", "Filter") & RibbonBig("otoAra", "Ne yapmak istiyorsun?", "X_KomutAra", "FindDialog") & RibbonBig("otoDil", "Türkçe / English", "X_Dil", "Translate") & "</group>"
         If k = 0 Then b = b & RibbonBig("otoPano", "Dosyalardan pano kur", "Otopano_Tara", "ChartInsert") & RibbonBig("otoListe", "Tüm grafikler", "G_Onerilen", "ChartTypeAllInsertDialog") & RibbonBig("otoYaz", "Yazarak grafik iste", "G_Yaz", "AutoSum")
-        For i = 0 To UBound(gr)
-            g = Split(gr(i), "|")
-            If RibbonSection(CStr(g(0))) = k Then
-                mn = mn + 1
-                ' Üçten çok menüsü olan grupta menüler küçük boy: üçer üçer üst üste durur, şerit daralır
-                b = b & "<menu " & RibLab("otoM" & mn, CStr(g(0))) & " size=""" & IIf(cnt > 2, "normal", "large") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">"
-                ids = Split(g(1), ",")
-                For j = 0 To UBound(ids)
-                    p = Split(items(CLng(ids(j))), "|")
-                    bn = bn + 1
-                    b = b & "<button " & RibLab("otoB" & bn, CStr(p(UBound(p)))) & " tag=""" & XmlEsc(CStr(p(0))) & """ onAction=""RibbonRun""/>"
+        If k = 1 Then b = b & RibbonBig("otoEsl", "Eşleşme kontrolü", "F_EslesmeKontrol", "FindDialog")
+        menus = RibbonPlan(k)
+        big = (UBound(menus) = 1)
+        For i = 0 To UBound(menus) Step 2
+            mp = Array(menus(i), menus(i + 1))
+            want = Split(mp(1), ";")
+            inner = ""
+            subs = 0
+            For w = 0 To UBound(want)
+                For j = 0 To UBound(gr)
+                    g = CStr(Split(gr(j), "|")(0))
+                    If (want(w) = "*" And Not RibbonPlanned(g)) Or (want(w) <> "*" And RibEq(g, CStr(want(w)))) Then
+                        body = RibbonGroupButtons(j, gr, items, bn)
+                        subs = subs + 1
+                        lastSub = body
+                        mn = mn + 1
+                        inner = inner & "<menu " & RibLab("otoS" & mn, g) & " itemSize=""normal"">" & body & "</menu>"
+                    End If
                 Next j
-                b = b & "</menu>"
+            Next w
+            If subs > 0 Then
+                mn = mn + 1
+                ' Tek alt grup varsa ara menü yok: düğmeler doğrudan menüde
+                If subs = 1 Then inner = lastSub
+                b = b & "<menu " & RibLab("otoM" & mn, CStr(mp(0))) & " size=""" & IIf(big, "large", "normal") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">" & inner & "</menu>"
             End If
         Next i
-        If k = 4 Then b = b & "<button " & RibLab("otoBd", "Formülleri değere çevir") & " tag=""F_DegereCevir"" onAction=""RibbonRun"" size=""large"" imageMso=""PasteValues""/>"
+        If k = 2 Then b = b & "<button " & RibLab("otoBd", "Formülleri değere çevir") & " tag=""F_DegereCevir"" onAction=""RibbonRun"" size=""large"" imageMso=""PasteValues""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"

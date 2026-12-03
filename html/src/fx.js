@@ -975,25 +975,40 @@ function renderMatch(){
 const showSpaces=s=>String(s).replace(/ /g,(m,i,a)=>(i===0||i===a.length-1)?'␠':m).replace(/ /g,'␠');
 
 /* ---------- Sekmeler ---------- */
-/* Excel araçları: Formüller, Eşleşme kontrolü, Araçlar, Senaryolar tek sekmenin altında */
-const XL_MODES=['fx','match','tools','scen','arsiv'];let XL_LAST='fx';
+/* Üst sekmeler kullanıcının sorusuna göre: Pano, Özet, Veriyi düzelt, Formül ve araçlar, Küp arşivi.
+   İç bölümlerin adları (fx, match, tools ...) değişmedi; yalnız hangi sekmenin altında durdukları değişti. */
+const MODE_GROUPS={duzelt:['check','match','compare'],arac:['fx','tools','scen','perf']};
+const GROUP_LAST={duzelt:'check',arac:'fx'};
+const SUB_LABEL={check:['Veri kontrolü','Data check'],match:['Eşleşme kontrolü','Match check'],compare:['Karşılaştır ve profil','Compare and profile'],
+  fx:['Formüller','Formulas'],tools:['Araçlar','Tools'],scen:['Senaryolar','Scenarios'],perf:['Enflasyon ve bütçe','Inflation and budget']};
+const XL_MODES=[].concat(MODE_GROUPS.duzelt,MODE_GROUPS.arac);
+const groupOf=m=>m==='rep'?'pano':Object.keys(MODE_GROUPS).find(g=>MODE_GROUPS[g].includes(m))||m;
+function renderSubmodes(g,m){
+  const nav=$('submodes');nav.textContent='';
+  const subs=MODE_GROUPS[g];nav.hidden=!subs;
+  if(!subs) return;
+  const tabs=el('div',{class:'subtabs',role:'tablist','aria-label':tt('Alt bölümler','Sections')},subs.map(k=>el('button',{type:'button',role:'tab','data-m':k,'aria-selected':String(k===m),text:tt(...SUB_LABEL[k]),onclick:()=>setMode(k)})));
+  nav.append(tabs,cmdSearch());
+}
 function setMode(m){
-  if(m==='xl') m=XL_LAST;
+  if(MODE_GROUPS[m]) m=GROUP_LAST[m];
+  if(m==='xl') m=GROUP_LAST.arac;
   const prev=MODE;
   MODE=m;
-  const inXl=XL_MODES.includes(m);if(inXl) XL_LAST=m;
-  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m||(inXl&&b.dataset.m==='xl')||(m==='rep'&&b.dataset.m==='pano'))));
-  document.querySelectorAll('#submodes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));
-  $('submodes').hidden=!inXl;
+  const g=groupOf(m);if(MODE_GROUPS[g]) GROUP_LAST[g]=m;
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===g||b.dataset.m===m)));
+  renderSubmodes(g,m);
   $('kpis').hidden=$('sheet').hidden=$('askBar').hidden=m!=='pano';
   $('filters').style.visibility=(m==='pano'||m==='ozet')?'':'hidden';
+  $('filters').style.display=(m==='pano'||m==='ozet')?'':'none';
   $('panoTools').style.display=m==='pano'?'':'none';
   $('ddExport').hidden=m!=='pano';
   ['addChart','resetLayout','exportCsv','exportPano','printBtn'].forEach(id=>{const e=$(id);if(m!=='pano')e.dataset.keep=e.hidden?'1':'';if(m!=='pano')e.hidden=true;else if(id!=='resetLayout')e.hidden=false});
   $('fxPanel').hidden=m!=='fx';
+  $('checkPanel').hidden=m!=='check';
   $('matchPanel').hidden=m!=='match';
   $('scenPanel').hidden=m!=='scen';
-  $('toolPanel').hidden=m!=='tools';
+  $('toolPanel').hidden=m!=='tools'&&m!=='compare';
   $('perfPanel').hidden=m!=='perf';
   $('repPanel').hidden=m!=='rep';
   $('ozetPanel').hidden=m!=='ozet';
@@ -1001,14 +1016,45 @@ function setMode(m){
   closeDrill();
   ['ixBar','bmBar','slicers'].forEach(id=>{const e=$(id);if(e&&m!=='pano')e.hidden=true});
   if(m==='fx') renderFx();
+  if(m==='check') renderCheck();
   if(m==='match') renderMatch();
   if(m==='scen') renderScen();
-  if(m==='tools') renderTools();
+  if(m==='tools'||m==='compare') renderTools();
   if(m==='perf') renderPerf();
   if(m==='rep') renderReports();
   if(m==='ozet') renderOzet();
   if(m==='arsiv') renderArsiv().catch(e=>console.error(e));
   if(m==='pano'&&prev!=='pano') activate();
+}
+
+/* "Ne yapmak istiyorsun?": formül, araç ve bölüm adlarında arar; seçince oraya götürür */
+function cmdIndex(){
+  const out=[];
+  Object.entries(SUB_LABEL).forEach(([k,l])=>out.push({t:tt(...l),k:'bölüm section',go:()=>setMode(k)}));
+  out.push({t:tt('Pano','Dashboard'),k:'grafik chart',go:()=>setMode('pano')},{t:tt('Yönetici özeti','Executive summary'),k:'özet summary pdf',go:()=>setMode('ozet')},
+    {t:tt('Küp arşivi','Cube archive'),k:'olap küp cube arşiv archive yedek',go:()=>setMode('arsiv')});
+  Object.entries(FX).forEach(([id,d])=>out.push({t:d.label,k:tt('formül','formula')+' '+(d.group||'')+' '+id,go:()=>{FXS.id=id;FXS.p={};FXS.note=null;setMode('fx')}}));
+  TOOL_LIST.forEach(([gr,items])=>items.forEach(([id,t])=>out.push({t,k:gr,go:()=>{TOOLS.id=id;TOOLS.res=null;TOOLS.note=null;TOOLS.p={};setMode(TOOL_CMP.has(id)?'compare':'tools')}})));
+  return out;
+}
+function cmdSearch(){
+  const wrap=el('div',{class:'cmdsearch'});
+  const list=el('ul',{class:'cmdres',role:'listbox',hidden:true});
+  const inp=el('input',{type:'search',placeholder:tt('Ne yapmak istiyorsun? (ör. düşeyara, yinelenen)','What do you want to do? (e.g. lookup, duplicates)'),'aria-label':tt('Ne yapmak istiyorsun?','What do you want to do?'),autocomplete:'off'});
+  let hits=[];
+  const show=()=>{
+    const q=fold(inp.value.trim());list.textContent='';
+    if(!q){list.hidden=true;return}
+    const words=q.split(/\s+/);
+    hits=cmdIndex().filter(x=>{const h=fold(x.t+' '+x.k);return words.every(w=>h.includes(w))}).slice(0,8);
+    hits.forEach(x=>list.append(el('li',null,el('button',{type:'button',text:x.t,onclick:()=>{inp.value='';list.hidden=true;x.go()}}))));
+    if(!hits.length) list.append(el('li',{class:'caption',text:tt('Bulunamadı. Başka bir kelime dene.','Nothing found. Try another word.')}));
+    list.hidden=false;
+  };
+  inp.addEventListener('input',show);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]){e.preventDefault();const x=hits[0];inp.value='';list.hidden=true;x.go()}else if(e.key==='Escape'){inp.value='';list.hidden=true}});
+  wrap.append(inp,list);
+  return wrap;
 }
 
 /* ---------- Senaryolar: yapılan işlemleri kaydet, başka dosyada yeniden çalıştır ---------- */

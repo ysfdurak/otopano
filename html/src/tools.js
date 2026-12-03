@@ -185,6 +185,8 @@ Object.assign(FX,{
 
 /* ---------- Araçlar sekmesi ---------- */
 const TOOLS={id:'rel',res:null,note:null,p:{}};
+/* Veriyi düzelt sekmesinde görünen araçlar; geri kalanı Formül ve araçlar > Araçlar'da */
+const TOOL_CMP=new Set(['unique','dups','compare','profile']);
 const TOOL_LIST=[
   ['Tablolar',[['rel','Tablolar arası ilişki']]],
   ['Karşılaştırma',[['unique','Benzersiz liste'],['dups','Yinelenen değerler'],['compare','İki listeyi karşılaştır']]],
@@ -225,9 +227,12 @@ function colSelect(w,label,val,fn,pred){
 function renderTools(){
   const box=$('toolPanel');box.textContent='';
   const w=getWS(MODEL.active);
-  box.append(el('div',{class:'fxhead'},el('div',null,el('h2',{text:'Araçlar'}),el('p',{class:'finding',text:`Çalışılan tablo: ${w.label}. ${fmtInt(w.N)} satır. Soldan tablo değiştirebilirsin.`}))));
+  const cmp=MODE==='compare';
+  const view=TOOL_LIST.map(([g,items])=>[g,items.filter(([id])=>TOOL_CMP.has(id)===cmp)]).filter(([,items])=>items.length);
+  if(!view.some(([,items])=>items.some(([id])=>id===TOOLS.id))){TOOLS.id=view[0][1][0][0];TOOLS.res=null;TOOLS.note=null;TOOLS.p={}}
+  box.append(el('div',{class:'fxhead'},el('div',null,el('h2',{text:cmp?tt('Karşılaştır ve profil','Compare and profile'):tt('Araçlar','Tools')}),el('p',{class:'finding',text:(cmp?tt('Tekrarları, iki liste arasındaki farkı ve sütunların doluluğunu bul. ','Find duplicates, differences between two lists and column fill rates. '):'')+`Çalışılan tablo: ${w.label}. ${fmtInt(w.N)} satır. Soldan tablo değiştirebilirsin.`}))));
   const nav=el('nav',{class:'toolnav','aria-label':'Araçlar'});
-  TOOL_LIST.forEach(([g,items])=>{
+  view.forEach(([g,items])=>{
     nav.append(el('div',{class:'toolg',text:g}));
     items.forEach(([id,t])=>nav.append(el('button',{class:'preset'+(TOOLS.id===id?' sel':''),type:'button','aria-current':TOOLS.id===id?'true':'false',text:t,onclick:()=>{TOOLS.id=id;TOOLS.res=null;TOOLS.note=null;TOOLS.p={};renderTools()}})));
   });

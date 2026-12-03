@@ -53,7 +53,7 @@ const FXD=path.join(__dirname,'fx2'),SHOT=path.join(__dirname,'shots');
    await page.mouse.move(5,5);await page.waitForTimeout(60);return r;
  };
  console.log('basit',JSON.stringify(await hover()));
- await page.click('#panoTools button:has-text("Etkileşimler")');await page.waitForTimeout(250);
+ await page.evaluate(()=>{const d=document.querySelector('#panoTools .panoset');if(d&&!d.open)d.open=true});await page.click('#panoTools button:has-text("Etkileşimler")');await page.waitForTimeout(250);
  await page.screenshot({path:SHOT+'/ix_panel.png',fullPage:false});
  await page.selectOption('.ixbulk select[aria-label="Tooltip"]','rich');await page.waitForTimeout(250);
  console.log('ayrintili',JSON.stringify(await hover()));

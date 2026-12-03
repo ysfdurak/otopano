@@ -7,7 +7,7 @@ const near=(a,b)=>{if(b===null||b===undefined)return a===null||a===undefined;if(
  await page.goto('file://'+path.join(__dirname,'..','dist','Otopano.html')+'#tumformuller');
  await page.setInputFiles('#file',['maliyet','enflasyon','ciro','butce'].map(n=>path.join(D,n+'.xlsx')));await page.waitForSelector('#app:not([hidden])');await page.waitForTimeout(400);
  await page.evaluate(()=>{STATE.ix.asked=true;MODEL.ixAsked=true;ixSave();renderAll()});
- await page.click('#modes button[data-m="perf"]');await page.waitForTimeout(300);
+ await page.evaluate(()=>setMode('perf'));await page.waitForTimeout(300);
  console.log('tahmin',await page.evaluate(()=>{const c=PERF.cfg,l=g=>g?getWS(g).label:null;return Object.keys(SRC_DEFS).map(k=>[k,l(c[k].g),c[k].date,c[k].val,c[k].kind])}));
  await page.screenshot({path:SHOT+'/perf0.png'});
  // Ayarlar UI ile: Tur=Opex, kalem, ciro yil/ay, butce
@@ -48,7 +48,7 @@ const near=(a,b)=>{if(b===null||b===undefined)return a===null||a===undefined;if(
  fs.writeFileSync(path.join(__dirname,'perf_exp.json'),JSON.stringify(await page.evaluate(()=>{const r=perfCompute(PERF.cfg,'');return {month:perfRows(r,'month'),quarter:perfRows(r,'quarter'),year:perfRows(r,'year')[0]}})));
  // Kalicilik: ayni dosyalar yeniden
  await page.reload();await page.setInputFiles('#file',['maliyet','enflasyon','ciro','butce'].map(n=>path.join(D,n+'.xlsx')));await page.waitForSelector('#app:not([hidden])');await page.waitForTimeout(400);
- await page.click('#modes button[data-m="perf"]');await page.waitForTimeout(300);
+ await page.evaluate(()=>setMode('perf'));await page.waitForTimeout(300);
  console.log('kayitli ayar',await page.evaluate(()=>{const c=PERF.cfg;return [c.actual.fCol,c.actual.fVals,c.revenue.month,c.budget.val,c.inflation.kind]}));
  // Disa aktar: goruntu + analiz
  await page.click('#modes button[data-m="pano"]');await page.waitForTimeout(250);
@@ -57,8 +57,8 @@ const near=(a,b)=>{if(b===null||b===undefined)return a===null||a===undefined;if(
  const [d2]=await Promise.all([page.waitForEvent('download'),page.click('#exportBar button:has-text("Dosyayı oluştur")')]);const f=path.join(__dirname,'out','analiz.html');await d2.saveAs(f);
  const c2=await b.newContext({viewport:{width:1440,height:950},offline:true,locale:'tr-TR'});const p2=await c2.newPage().then(async p=>{await p.addInitScript(()=>{window.OTO_TEST_PANO=1});return p});p2.on('pageerror',e=>errs.push('E2:'+e.message));await p2.goto('file://'+f);await p2.waitForTimeout(600);
  console.log('goruntu sekmeler',await p2.locator('#modes button:visible').allInnerTexts());
- await p2.click('#modes button[data-m="perf"]');await p2.waitForTimeout(300);console.log('goruntu analiz',(await p2.locator('#perfPanel .dsum').innerText()).replace(/\n/g,' | ').slice(0,130),'ayar gorunur',await p2.locator('.perfcfg').isVisible());await c2.close();
+ await p2.evaluate(()=>setMode('perf'));await p2.waitForTimeout(300);console.log('goruntu analiz',(await p2.locator('#perfPanel .dsum').innerText()).replace(/\n/g,' | ').slice(0,130),'ayar gorunur',await p2.locator('.perfcfg').isVisible());await c2.close();
  // Mobil
- await page.setViewportSize({width:390,height:800});await page.click('#modes button[data-m="perf"]');await page.waitForTimeout(350);console.log('mobil',await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]));await page.screenshot({path:SHOT+'/m_perf.png'});
+ await page.setViewportSize({width:390,height:800});await page.evaluate(()=>setMode('perf'));await page.waitForTimeout(350);console.log('mobil',await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]));await page.screenshot({path:SHOT+'/m_perf.png'});
  console.log('HATALAR',errs,'AG',net);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

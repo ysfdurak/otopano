@@ -81,8 +81,10 @@ details.f[open]>summary,details.f.on>summary{border-color:var(--ink);font-weight
 #modes button{background:none;border:0;border-bottom:3px solid transparent;padding:7px 14px;cursor:pointer;color:var(--ink2);font-weight:500;margin-bottom:-1px}
 #modes button:hover{color:var(--ink)}
 #modes button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
-#modes button[data-m="xl"]::after{content:" ▾";font-size:.8em}
-#submodes{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+#modes .vonly{display:none}
+.viewer.hasperf #modes .vonly{display:inline-block}
+#submodes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:-4px 0 12px}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap}
 #submodes[hidden]{display:none}
 @media (max-width:480px){#modes button{padding:7px 9px}.navrow #modes{flex-wrap:wrap;overflow:visible}}
 #submodes button{background:none;border:1px solid var(--hair);border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--ink2);font:inherit;font-size:14px}
@@ -329,7 +331,7 @@ details.f:not([open])>.pop{display:none}
 #exportBar{margin-bottom:10px}
 #exportBar h3{font-size:16px}
 /* Yalnız görüntüleme */
-.viewer #rail,.viewer:not(.hasperf) #modes,.viewer #askBar,.viewer #ixBar,.viewer #addFile,.viewer #ddMore,.viewer #addChart,.viewer #resetLayout,.viewer #newFile,.viewer #exportHtmlBtn,.viewer #exportBar,.viewer #panoTools>.btn.line,.viewer .tools .btn.ed,.viewer .bm .row,.viewer .bmrow .btn,.viewer #panoTools>details:first-child{display:none!important}
+.viewer #rail,.viewer:not(.hasperf) #modes,.viewer #askBar,.viewer #ixBar,.viewer #addFile,.viewer #ddMore,.viewer #addChart,.viewer #resetLayout,.viewer #newFile,.viewer #exportHtmlBtn,.viewer #exportBar,.viewer #panoTools .panoset-pop>.btn.line,.viewer .tools .btn.ed,.viewer .bm .row,.viewer .bmrow .btn,.viewer #panoTools .panoset-pop>details:first-child{display:none!important}
 .viewer #app{grid-template-columns:minmax(0,1fr)}
 /* Harita */
 .trmap{width:100%;height:auto;max-height:430px;display:block}
@@ -564,3 +566,24 @@ details.f:not([open])>.pop{display:none}
 .ars-form label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .ars-form input[type=text]{min-width:200px;padding:6px 8px}
 .ars-bk li{margin:4px 0}
+
+/* Sadeleştirme: alt bölümler, komut arama, pano ayarları menüsü, sol raydaki kısa veri kontrolü */
+.cmdsearch{position:relative;flex:1 1 260px;max-width:380px}
+.cmdsearch input{width:100%;padding:6px 10px;border:1px solid var(--axis);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.cmdres{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;list-style:none;margin:0;padding:6px;background:var(--surface);border:1px solid var(--axis);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.cmdres[hidden]{display:none}
+.cmdres li{margin:0}
+.cmdres li button{display:block;width:100%;text-align:left;background:none;border:0;padding:6px 8px;border-radius:6px;cursor:pointer;color:var(--ink);font:inherit;font-size:14px}
+.cmdres li button:hover,.cmdres li button:focus{background:var(--hair)}
+.cmdres li.caption{padding:6px 8px}
+.panoset-pop{min-width:280px;right:0;left:auto;display:grid;gap:6px}
+.panoset-pop>details.f>summary,.panoset-pop>.btn{width:100%;max-width:none;text-align:left;display:block}
+.panoset-pop .pop{position:static;box-shadow:none;margin-top:6px;max-height:260px}
+.railchk .btn{margin-top:6px}
+details.railcols>summary{cursor:pointer;list-style:none}
+details.railcols>summary::-webkit-details-marker{display:none}
+details.railcols>summary h2{display:inline}
+details.railcols>summary::before{content:"▸ ";color:var(--ink2)}
+details.railcols[open]>summary::before{content:"▾ "}
+#checkPanel{max-width:900px}
+#checkPanel .checkbox{display:grid;gap:8px;margin:10px 0 16px}

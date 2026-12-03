@@ -9,6 +9,8 @@ Elindeki tablodan (Excel ya da CSV) hazır pano ve tek sayfalık yönetici özet
 
 Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliğinden, elle de değiştirilebilir).
 
+**Nerede ne var:** Tarayıcıda ve Excel şeridinde aynı beş başlık: **Pano**, **Özet**, **Veriyi düzelt** (veri kontrolü, eşleşme kontrolü, tekrarlar ve farklar), **Formül ve araçlar** (formüller, araçlar, senaryolar, enflasyon ve bütçe) ve **Küp arşivi**. Aradığını bulamazsan **"Ne yapmak istiyorsun?"** kutusuna yaz (ör. düşeyara, yinelenen). Ayrıntı: [docs/KULLANICI_GOZUYLE.md](docs/KULLANICI_GOZUYLE.md).
+
 Özet sayfasında:
 
 - **Tek sayfa çıktı:** tarayıcıda "Tek sayfa PDF" (A4'e sığar) ve "Görsel indir" (PNG); Excel'de özet sayfası tek sayfaya ayarlıdır, şeritte "PDF olarak kaydet".

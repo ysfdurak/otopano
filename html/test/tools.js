@@ -81,7 +81,7 @@ const FXD=path.join(__dirname,'fx2'),SHOT=path.join(__dirname,'shots');
  await page.evaluate(()=>setMode('tools')).catch(()=>{});await page.waitForTimeout(200);console.log('mobil arac',JSON.stringify(await over()));await page.screenshot({path:SHOT+'/m_tools.png'});
  await page.click('#modes button[data-m="pano"]');await page.waitForTimeout(250);
  await page.click('#askBar button:has-text("Tüm grafikler")');await page.waitForTimeout(250);console.log('mobil liste',JSON.stringify(await over()));await page.screenshot({path:SHOT+'/m_gal.png'});
- await page.click('#askBar button:has-text("Listeyi kapat")');await page.click('#panoTools button:has-text("Etkileşimler")');await page.waitForTimeout(250);console.log('mobil ix',JSON.stringify(await over()));await page.locator('#ixBar').scrollIntoViewIfNeeded();await page.screenshot({path:SHOT+'/m_ix.png'});
+ await page.click('#askBar button:has-text("Listeyi kapat")');await page.evaluate(()=>{const d=document.querySelector('#panoTools .panoset');if(d&&!d.open)d.open=true});await page.click('#panoTools button:has-text("Etkileşimler")');await page.waitForTimeout(250);console.log('mobil ix',JSON.stringify(await over()));await page.locator('#ixBar').scrollIntoViewIfNeeded();await page.screenshot({path:SHOT+'/m_ix.png'});
  console.log('HATALAR',errs,'AG',net);
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

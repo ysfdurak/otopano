@@ -20,7 +20,7 @@ const n0=await p.locator('.panel').count();
 await p.locator('.panel button:has-text("Düzenle")').first().click();await p.waitForTimeout(150);console.log('tur gruplari',await p.locator('.edit select').first().locator('optgroup').evaluateAll(a=>a.map(x=>x.label+':'+x.children.length).join(' ')));
 await p.locator('.panel button:has-text("Düzenle")').first().click().catch(()=>{});
 // Sablon geri al
-const before=await p.evaluate(()=>STATE.specs.length);await p.click('#openRep');await p.waitForTimeout(250);await p.click('.repdash .repmore summary');await p.click('.repdash .chip:has-text("Satış panosu")');await p.waitForTimeout(400);console.log('undo',await p.locator('#undoBar').innerText(),await p.evaluate(()=>STATE.specs.length));await p.screenshot({path:S+'v4.png'});
+const before=await p.evaluate(()=>STATE.specs.length);await p.evaluate(()=>{const d=document.querySelector('#panoTools .panoset');if(d&&!d.open)d.open=true});await p.click('#openRep');await p.waitForTimeout(250);await p.click('.repdash .repmore summary');await p.click('.repdash .chip:has-text("Satış panosu")');await p.waitForTimeout(400);console.log('undo',await p.locator('#undoBar').innerText(),await p.evaluate(()=>STATE.specs.length));await p.screenshot({path:S+'v4.png'});
 await p.click('#undoBar button:has-text("Önceki düzene dön")');await p.waitForTimeout(300);console.log('geri',await p.evaluate(()=>STATE.specs.length),before,await p.locator('#undoBar').isVisible());
 console.log('sekmeler',(await p.locator('#modes button').allInnerTexts()).join(' | '));
 await p.evaluate(()=>setMode('fx'));await p.waitForTimeout(150);console.log('fx menu',await p.locator('#ddExport').isVisible());await p.click('#modes button[data-m="pano"]');

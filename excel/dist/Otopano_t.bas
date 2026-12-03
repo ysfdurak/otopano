@@ -6616,7 +6616,7 @@ Private Function KindLabel(ByRef sp As GSpec) As String
         Case "line": KindLabel = IIf(sp.AsColumn, LX(TX("S\u00FCtun")), LX(TX("\u00C7izgi")))
         Case "bar": KindLabel = LX(TX("\u00C7ubuk"))
         Case "share": KindLabel = "Pay"
-        Case "map": KindLabel = "Harita"
+        Case "map": KindLabel = LX("Harita")
         Case "heat": KindLabel = LX(TX("Is\u0131 tablosu"))
         Case "scatter": KindLabel = LX(TX("Da\u011F\u0131l\u0131m"))
         Case Else: KindLabel = "Histogram"
@@ -7810,7 +7810,7 @@ End Sub
 
 
 Private Sub SetupAyar(ByVal ws As Object, ByVal tipDef As String, ByVal drillDef As String, ByVal bmDef As String)
-    ws.Range("B1").Value = TX("Etkile\u015Fimler")
+    ws.Range("B1").Value = LX(TX("Etkile\u015Fimler"))
     ws.Range("B3").Value = LX("Yeni grafikte tooltip")
     ws.Range("C3").Value = tipDef
     ws.Range("B4").Value = LX("Yeni grafikte drillthrough")
@@ -10970,8 +10970,8 @@ Public Sub G_Analiz()
         End If
     End If
     Application.ScreenUpdating = False
-    Set ws = NewReport("Analiz")
-    ws.Range("A1").Value = "Analiz " & YY
+    Set ws = NewReport(LX("Analiz"))
+    ws.Range("A1").Value = LX("Analiz ") & YY
     ws.Range("A2").Value = LX(TX("\u0130yile\u015Fme oran\u0131 = (enflasyonlu ge\u00E7en y\u0131l - bu y\u0131l) / enflasyonlu ge\u00E7en y\u0131l. Girdiler de\u011Fer, hesaplar form\u00FCld\u00FCr. \u00C7eyrek ve y\u0131lda yaln\u0131z ger\u00E7ekle\u015Feni olan aylar k\u0131yaslan\u0131r."))
     AnalizHead ws, 5
     nm = LxMonths()
@@ -11276,7 +11276,7 @@ End Sub
 
 Private Sub KupPanelFormat(ByVal ws As Object, ByVal r As Long)
     On Error Resume Next
-    ws.Range("A1").Value = TX("K\u00FCp filtreleri")
+    ws.Range("A1").Value = LX(TX("K\u00FCp filtreleri"))
     ws.Range("A1").Font.Size = 16
     ws.Range("A1").Font.Bold = True
     ws.Range("A2").Value = LX(TX("Sar\u0131 s\u00FCtuna de\u011Fer yaz. Birden \u00E7ok de\u011Feri ; ile ay\u0131r. Filtreyi kald\u0131rmak i\u00E7in T\u00FCm\u00FC yaz. Bo\u015F sat\u0131ra dokunulmaz. G\u00FCncellenen veri ar\u015Five de yaz\u0131l\u0131r."))
@@ -12328,6 +12328,12 @@ Private Function RibLab(ByVal id As String, ByVal label As String) As String
 End Function
 
 
+Private Function RibEq(ByVal a As String, ByVal b As String) As Boolean
+    RibEq = (a = b) Or (LX(a) = LX(b))
+End Function
+
+
+' Grup bir bolum planinda adiyla geciyor mu
 Private Function RegionShare(ByVal joined As String) As Double
     Dim p As Variant, i As Long, n As Long, hit As Long
     p = Split(joined, vbLf)
@@ -12739,14 +12745,14 @@ Public Function DisplayGroup(ByVal g As String) As String
         Case "Tarih: ek", TX("Tarih: ad ve i\u015F g\u00FCn\u00FC"), TX("Tarih: ara\u00E7lar"): DisplayGroup = LX("Tarih")
         Case TX("Say\u0131"), TX("Say\u0131: ek"), TX("Say\u0131: s\u00FCtun hesab\u0131"), TX("\u0130statistik sat\u0131r\u0131"), TX("\u0130statistik ve s\u00FCtun hesab\u0131"): DisplayGroup = LX(TX("Say\u0131 ve istatistik"))
         Case TX("Toplam sat\u0131r\u0131"), TX("Toplam sat\u0131r\u0131: ek"): DisplayGroup = LX(TX("Say\u0131 ve istatistik"))
-        Case TX("Form\u00FCl denetimi"), TX("Form\u00FCl denetimi: ek"): DisplayGroup = TX("Denetim ara\u00E7lar\u0131")
-        Case TX("Form\u00FCl denetimi: vurgula"): DisplayGroup = "Vurgula"
-        Case TX("Form\u00FCl denetimi: liste"): DisplayGroup = TX("Listele ve \u00F6zetle")
-        Case "Pratik: ek", TX("H\u0131zl\u0131"): DisplayGroup = "Pratik"
-        Case TX("Temizleme (se\u00E7im)"), TX("Temizle ve ay\u0131kla: ek"): DisplayGroup = "Temizleme"
-        Case TX("Kar\u015F\u0131la\u015Ft\u0131rma ve renk"): DisplayGroup = TX("Kar\u015F\u0131la\u015Ft\u0131r")
+        Case TX("Form\u00FCl denetimi"), TX("Form\u00FCl denetimi: ek"): DisplayGroup = LX(TX("Denetim ara\u00E7lar\u0131"))
+        Case TX("Form\u00FCl denetimi: vurgula"): DisplayGroup = LX("Vurgula")
+        Case TX("Form\u00FCl denetimi: liste"): DisplayGroup = LX(TX("Listele ve \u00F6zetle"))
+        Case "Pratik: ek", TX("H\u0131zl\u0131"): DisplayGroup = LX("Pratik")
+        Case TX("Temizleme (se\u00E7im)"), TX("Temizle ve ay\u0131kla: ek"): DisplayGroup = LX("Temizleme")
+        Case TX("Kar\u015F\u0131la\u015Ft\u0131rma ve renk"): DisplayGroup = LX(TX("Kar\u015F\u0131la\u015Ft\u0131r"))
         Case TX("\u00D6zet ve d\u00F6n\u00FC\u015Ft\u00FCrme"), TX("Birle\u015Ftir ve \u00F6zetle"): DisplayGroup = TX("Birle\u015Ftir ve \u00F6zetle")
-        Case TX("Ay\u0131klama ve maskeleme"): DisplayGroup = TX("Ay\u0131kla ve maskele")
+        Case TX("Ay\u0131klama ve maskeleme"): DisplayGroup = LX(TX("Ay\u0131kla ve maskele"))
         Case Else: DisplayGroup = g
     End Select
 End Function
@@ -17877,6 +17883,7 @@ Private Sub LxLoad3()
     LxAdd TX("Dikkat: Listede ayn\u0131 de\u011Fer birden \u00E7ok kez ge\u00E7iyor. \u0130lk e\u015Fle\u015Fen sat\u0131r getirilir, sonu\u00E7lar yan\u0131lt\u0131c\u0131 olabilir. Devam edilsin mi?"), "Note: the same value appears more than once in the list. The first match is returned, so results may mislead. Continue?"
     LxAdd "Dilimleyici ekle", "Add slicer"
     LxAdd TX("Di\u011Fer"), "Other"
+    LxAdd TX("Di\u011Fer ara\u00E7lar"), "Other tools"
     LxAdd TX("Di\u011Fer listede e\u015Fle\u015Fecek s\u00FCtundan bir h\u00FCcre se\u00E7."), "Select a cell in the matching column of the other list."
     LxAdd "Dolgulu radar", "Filled radar"
     LxAdd "Dolu", "Filled"
@@ -17941,6 +17948,7 @@ Private Sub LxLoad3()
     LxAdd TX("Enf. \u00E7arpan\u0131"), "Infl. factor"
     LxAdd "Enflasyon", "Inflation"
     LxAdd TX("Enflasyon nas\u0131l verili?"), "How is inflation given?"
+    LxAdd TX("Enflasyon ve b\u00FCt\u00E7e"), "Inflation and budget"
     LxAdd TX("Enflasyon, ciro ve b\u00FCt\u00E7e analizi"), "Inflation, revenue and budget analysis"
     LxAdd TX("Enflasyonlu ge\u00E7en y\u0131l"), "Last year with inflation"
     LxAdd TX("Enflasyonlu ge\u00E7en y\u0131l ve bu y\u0131l"), "Last year with inflation and this year"
@@ -17981,6 +17989,7 @@ Private Sub LxLoad3()
     LxAdd TX("E\u015Fik s\u00FCtunu (miktar bunun alt\u0131nda m\u0131)?"), "Threshold column (is quantity below it)?"
     LxAdd TX("E\u015Fle\u015Fme d\u00FCzeltmelerini geri al"), "Undo match fixes"
     LxAdd TX("E\u015Fle\u015Fme d\u00FCzeltmelerini uygula"), "Apply match fixes"
+    LxAdd TX("E\u015Fle\u015Fme kontrol\u00FC"), "Match check"
     LxAdd TX("E\u015Fle\u015Fme kontrol\u00FC: neden e\u015Fle\u015Fmiyor?"), "Match check: why no match?"
     LxAdd TX("E\u015Fle\u015Fme raporu"), "Match report"
     LxAdd TX("E\u015Fle\u015Ftirme kurulamad\u0131."), "The mapping could not be built."
@@ -18006,7 +18015,8 @@ Private Sub LxLoad3()
     LxAdd TX("Form\u00FCl metinleri"), "Formula texts"
     LxAdd TX("Form\u00FCl paketini bu kitaba ekle (=OTO.)"), "Add the formula pack to this workbook (=OTO.)"
     LxAdd TX("Form\u00FCl pay\u0131"), "Formula share"
-    LxAdd TX("Form\u00FCller"), "Formulas"
+    LxAdd TX("Form\u00FCl ve ara\u00E7lar"), "Formulas and tools"
+    LxAdd TX("Form\u00FCl yaz"), "Write a formula"
     LxAdd TX("Form\u00FClleri de\u011Fere \u00E7evir"), "Convert formulas to values"
     LxAdd TX("Form\u00FClleri g\u00F6ster veya gizle"), "Show or hide formulas"
     LxAdd TX("Form\u00FClleri metin olarak \u00E7\u0131kar"), "Export formulas as text"
@@ -18027,17 +18037,18 @@ Private Sub LxLoad3()
     LxAdd TX("Gider/Ciro oran\u0131"), "Cost/Revenue ratio"
     LxAdd TX("Gizlemek veya geri a\u00E7mak istediklerinin numaras\u0131n\u0131 yaz (\u00F6rnek: 2,4). Kal\u0131c\u0131 silmek i\u00E7in grafi\u011Fi se\u00E7ip Delete'e bas."), "Type the numbers to hide or show (e.g. 2,4). To delete for good, select the chart and press Delete."
     LxAdd "Gizli", "Hidden"
+End Sub
+
+Private Sub LxLoad4()
     LxAdd TX("Gizli sat\u0131r s\u00FCtun"), "Hidden rows and columns"
     LxAdd TX("Gizli sat\u0131r ve s\u00FCtunlar\u0131 listele"), "List hidden rows and columns"
     LxAdd "Gizli sayfa", "Hidden sheet"
     LxAdd "Gizli sayfa yok.", "No hidden sheets."
-End Sub
-
-Private Sub LxLoad4()
     LxAdd "Gizli sayfalar", "Hidden sheets"
     LxAdd TX("Gizli sayfalar\u0131 a\u00E7"), "Unhide hidden sheets"
     LxAdd TX("Gizli sayfalar\u0131 listele"), "List hidden sheets"
     LxAdd "Grafik", "Chart"
+    LxAdd "Grafik ekle", "Add chart"
     LxAdd TX("Grafik i\u00E7in k\u0131r\u0131l\u0131m ekle: b\u00F6lge baz\u0131nda, ayl\u0131k gibi."), "Add a breakdown for the chart, such as by region or monthly."
     LxAdd "Grafik listesi", "Chart list"
     LxAdd TX("Grafik listesi (hepsi, s\u00FCz\u00FClebilir)"), "Chart list (all, filterable)"
@@ -18209,14 +18220,14 @@ Private Sub LxLoad4()
     LxAdd TX("Ko\u015Fullar nas\u0131l ba\u011Flans\u0131n?"), "How should the conditions combine?"
     LxAdd TX("Ko\u015Fullu bi\u00E7imli h\u00FCcreleri vurgula"), "Highlight cells with conditional formats"
     LxAdd TX("Ko\u015Fulun bak\u0131laca\u011F\u0131 s\u00FCtundan bir h\u00FCcre se\u00E7."), "Select a cell in the column the condition checks."
+End Sub
+
+Private Sub LxLoad5()
     LxAdd TX("Kullanamad\u0131\u011F\u0131m kelimeler:"), "Words I could not use:"
     LxAdd TX("Kullan\u0131lacak numara:"), "Number to use:"
     LxAdd TX("Kullan\u0131m"), "Usage"
     LxAdd "Kur?", "Rate?"
     LxAdd TX("Kural anla\u015F\u0131lamad\u0131. \u00D6rnek: 90:A;70:B;0:C"), "Rule not understood. Example: 90:A;70:B;0:C"
-End Sub
-
-Private Sub LxLoad5()
     LxAdd TX("Kural anla\u015F\u0131lamad\u0131. \u00D6rnek: Ege:Bat\u0131;Marmara:Kuzey"), "Rule not understood. Example: Aegean:West;Marmara:North"
     LxAdd TX("Kural: de\u011Fer:sonu\u00E7 bi\u00E7iminde"), "Rule: in value:result form"
     LxAdd TX("Kurala uymayan h\u00FCcre yok."), "No cells break the rule."
@@ -18320,6 +18331,7 @@ Private Sub LxLoad5()
     LxAdd TX("PAR\u00C7AAL"), "MID"
     LxAdd "PDF olarak kaydet", "Save as PDF"
     LxAdd "Pano", "Dashboard"
+    LxAdd "Pano kur", "Build dashboard"
     LxAdd "Pano kur (dosyalardan)", "Build dashboard (from files)"
     LxAdd TX("Pano kurulamad\u0131:"), "Dashboard could not be built:"
     LxAdd "Pano: grup", "Dashboard: group"
@@ -18391,15 +18403,15 @@ Private Sub LxLoad5()
     LxAdd TX("Sat\u0131\u015F raporu"), "Sales report"
     LxAdd TX("Sat\u0131\u015F seyri"), "Sales trend"
     LxAdd "Sayfa", "Sheet"
+End Sub
+
+Private Sub LxLoad6()
     LxAdd TX("Sayfa bulunamad\u0131."), "Sheet not found."
     LxAdd TX("Sayfa i\u00E7indekiler listesi"), "Sheet table of contents"
     LxAdd "Sayfa koruma", "Sheet protection"
     LxAdd TX("Sayfa koruma \u00F6zeti"), "Sheet protection summary"
     LxAdd TX("Sayfa korumal\u0131 veya h\u00FCcreler birle\u015Ftirilmi\u015F olabilir."), "The sheet may be protected or cells may be merged."
     LxAdd "Sayfalar", "Sheets"
-End Sub
-
-Private Sub LxLoad6()
     LxAdd TX("Sayfalar\u0131 alt alta birle\u015Ftir"), "Stack sheets"
     LxAdd TX("Sayfalar\u0131 listele"), "List sheets"
     LxAdd TX("Sayfay\u0131 PDF yap"), "Save sheet as PDF"
@@ -18561,6 +18573,7 @@ Private Sub LxLoad6()
     LxAdd "Veri kalitesi", "Data quality"
     LxAdd "Veri profili", "Data profile"
     LxAdd TX("Veri sat\u0131r\u0131 kalmad\u0131."), "No data rows left."
+    LxAdd TX("Veriyi d\u00FCzelt"), "Fix data"
     LxAdd "Veriyi maskele", "Mask data"
     LxAdd TX("Virg\u00FClden sonra basamak?"), "Decimal places?"
     LxAdd TX("Virg\u00FClden sonra ka\u00E7 basamak?"), "How many decimal places?"
@@ -18573,6 +18586,9 @@ Private Sub LxLoad6()
     LxAdd "YUVARLA", "ROUND"
     LxAdd TX("Yak\u0131n bir de\u011Fer bulunamad\u0131. Do\u011Frusunu biliyorsan Yeni de\u011Fer s\u00FCtununa yaz."), "No close value found. If you know the right one, type it in the new value column."
     LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
+End Sub
+
+Private Sub LxLoad7()
     LxAdd TX("Yaln\u0131z bu listede"), "Only in this list"
     LxAdd TX("Yaln\u0131z bu listede:"), "Only in this list:"
     LxAdd TX("Yaln\u0131z di\u011Fer listede"), "Only in the other list"
@@ -18580,9 +18596,6 @@ Private Sub LxLoad6()
     LxAdd TX("Yaln\u0131z \u015Fu adlar yeni fonksiyon i\u00E7eriyor (kullan\u0131lm\u0131yorsa sorun yok):"), "Only these names use new functions (fine if unused):"
     LxAdd TX("Yaln\u0131zca panoyu yenile"), "Refresh dashboard only"
     LxAdd TX("Yard\u0131mc\u0131"), "Helper"
-End Sub
-
-Private Sub LxLoad7()
     LxAdd TX("Yard\u0131mc\u0131: binlik gruplar"), "Helper: thousand groups"
     LxAdd TX("Yard\u0131mc\u0131: rakam\u0131 yaz\u0131yla"), "Helper: digit in words"
     LxAdd TX("Yard\u0131mc\u0131: \u00FC\u00E7 haneyi yaz\u0131yla"), "Helper: three digits in words"
@@ -18756,6 +18769,9 @@ Private Sub LxLoad7()
     LxAdd TX("kategori ve tarih s\u00FCtunu"), "a category and a date column"
     LxAdd "kaydedildi.", "saved."
     LxAdd TX("kay\u0131t tarihi (ya\u015F hesab\u0131)"), "record date (age)"
+End Sub
+
+Private Sub LxLoad8()
     LxAdd TX("kay\u0131t)."), "records)."
     LxAdd TX("kay\u0131t."), "records."
     LxAdd TX("kay\u0131tlar\u0131n tarihi"), "date of the records"
@@ -18763,9 +18779,6 @@ Private Sub LxLoad7()
     LxAdd TX("kesirli, dar da\u011F\u0131l\u0131ml\u0131 \u00F6l\u00E7\u00FCm (ortalamas\u0131 al\u0131n\u0131r)"), "decimal measurement with a narrow spread (averaged)"
     LxAdd "kesirli:", "fractional:"
     LxAdd TX("kilitli h\u00FCcre"), "locked cell"
-End Sub
-
-Private Sub LxLoad8()
     LxAdd TX("kilitsiz h\u00FCcre"), "unlocked cell"
     LxAdd TX("kontrol edilecek. Kar\u015F\u0131la\u015Ft\u0131r\u0131lacak listede, e\u015Fle\u015Fen s\u00FCtundan bir h\u00FCcre se\u00E7. Ba\u015Fka sayfa da olabilir."), "will be checked. In the list to compare with, select a cell in the matching column. It can be on another sheet."
     LxAdd TX("ko\u015Fullu bi\u00E7imli h\u00FCcre"), "cell with conditional format"
@@ -18939,6 +18952,9 @@ Private Sub LxLoad8()
     LxAdd TX("\u00C7APRAZARA"), "XLOOKUP"
     LxAdd TX("\u00C7OKETOPLA: ko\u015Fullu toplam"), "SUMIFS: conditional sum"
     LxAdd TX("\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), "AVERAGEIFS: conditional average"
+End Sub
+
+Private Sub LxLoad9()
     LxAdd TX("\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), "COUNTIFS: conditional count"
     LxAdd TX("\u00C7apraz \u00F6zet tablo"), "Cross summary table"
     LxAdd TX("\u00C7ar"), "Wed"
@@ -18946,9 +18962,6 @@ Private Sub LxLoad8()
     LxAdd TX("\u00C7eyrekler a\u00E7\u0131kl\u0131\u011F\u0131na g\u00F6re ayk\u0131r\u0131 de\u011Fer"), "Outlier by interquartile range"
     LxAdd TX("\u00C7eyreklik"), "Quarterly"
     LxAdd TX("\u00C7eyreklik (yaln\u0131z kapanan aylar)"), "Quarterly (closed months only)"
-End Sub
-
-Private Sub LxLoad9()
     LxAdd TX("\u00C7ift y\u00F6nl\u00FC \u00E7ubuk"), "Butterfly bar"
     LxAdd TX("\u00C7izgi"), "Line"
     LxAdd TX("\u00C7izgi ve alan"), "Line and area"

@@ -38,7 +38,7 @@ const FX='/home/claude/xl/test/fx',SHOT=path.join(__dirname,'shots');
  await page.evaluate(()=>{appendNext=true});await page.setInputFiles('#file',dir+'/x2.csv');await page.waitForTimeout(400);
  const r=()=>page.evaluate(()=>{const T=STATE.byName.get('Tutar');return {N:STATE.N,dupes:STATE.dupes,sum:overall(computeMask(),T,'sum'),uniqB:STATE.byName.get('Bölge').uniq,tables:MODEL.tables.length}});
  console.log('eklendi',JSON.stringify(await r()));
- await page.getByLabel(/Yinelenen/).check();await page.waitForTimeout(200);console.log('tekrar cikti',JSON.stringify(await r()));
+ await page.evaluate(()=>setMode('check'));await page.getByLabel(/Yinelenen/).check();await page.waitForTimeout(200);console.log('tekrar cikti',JSON.stringify(await r()));
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);console.log('mobil',await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]));
  fs.rmSync(dir,{recursive:true});
  console.log('HATALAR',errs,'AG',net);await b.close();
