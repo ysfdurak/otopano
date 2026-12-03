@@ -1320,7 +1320,7 @@ End Function
 
 Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal doneLabel As String)
     Dim keys As Variant, list As Variant, items() As MisItem, n As Long, i As Long, kept() As MisItem, m As Long, rowsBad As Long
-    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long
+    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long, nCase As Long, caseNote As String
     keys = ColumnArray(keyRng)
     list = ColumnArray(listRng)
     n = DiagnoseKeys(keys, list, items)
@@ -1330,9 +1330,13 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
             If Not ExcelFinds(items(i), listRng) Then
                 m = m + 1
                 CopyItem kept(m), items(i)
+            Else
+                nCase = nCase + items(i).Cnt
             End If
         Next i
     End If
+    ' Excel'in kendisinin eşleştirdiği (büyük/küçük harf farkı) satırlar listeden çıkar ama söylenir (tarayıcıdaki gibi)
+    If nCase > 0 Then caseNote = nCase & " satır yalnız büyük/küçük harfle farklı; Excel bunları eşleştirir, başka sistemlerde (SQL, Python) eşleşmez."
     If m > 0 And mReplay Then
         For i = 1 To m
             rowsBad = rowsBad + kept(i).Cnt
@@ -1350,7 +1354,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         If Len(doneLabel) > 0 Then
             Finish 0, doneLabel
         Else
-            Say "Tüm değerler listede bulundu."
+            Say "Tüm değerler listede bulundu." & IIf(Len(caseNote) > 0, " " & caseNote, "")
         End If
         Exit Sub
     End If
@@ -1385,6 +1389,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         End If
     Next i
     msg = msg & ex & vbCrLf
+    If Len(caseNote) > 0 Then msg = msg & caseNote & vbCrLf & vbCrLf
     If nSafe > 0 Then
         msg = msg & "Evet: Kesin olan " & nSafe & " satırlık farkı şimdi düzelt." & vbCrLf
         If nListSide > 0 Then msg = msg & "(" & nListSide & " değer listede değişir. Liste başka dosyadaysa o dosyayı sen kaydedersin.)" & vbCrLf

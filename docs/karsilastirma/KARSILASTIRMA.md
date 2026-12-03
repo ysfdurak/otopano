@@ -89,12 +89,19 @@ Bu test, bizim teknik testlerimizin bulamadığı iki gerçek hata çıkardı. �
 
 **Bu sırada bulunan ölçüm hatası:** `uret.py` "yılbaşından beri +%11,4" değerini hesaplamıyor, elle yazıyordu; bozuk satır sayısı da yanlıştı (4 değil 1). İkisi artık temiz veriden hesaplanıyor. **Ders:** doğru cevap tablosu da kodla üretilmeli, elle yazılmamalı.
 
-**Copilot karşılaştırmasının Otopano'da gösterdiği iki açık daha:**
+**Copilot karşılaştırmasının Otopano'da gösterdiği iki açık daha (ikisi de düzeltildi, tarayıcı ve eklenti):**
 
-- **Eşleşme kontrolü, okurken düzelttiğini saklıyor.** Tarayıcı ürün kodlarını okurken temizlediği için "hepsi eşleşiyor" dedi. Copilot ise 12 farklı yazımı nedeniyle listeledi. Öneri: eşleşme ekranı "okurken şu 14 satırı düzelttim; Excel'de DÜŞEYARA bunların 6'sında #YOK verir" diye söylemeli.
-- **Kırılım seçimi:** Copilot'un bölge + kategori cevabı yöneticiye, tarayıcının ürün kodu cevabından daha uygundu (aşağıda).
+**3. Değişimin kaynağı ürün kodu düzeyinde söyleniyordu.** Tarayıcı "MB-105" diyordu, Copilot "Marmara ve Mobilya".
 
-**Hâlâ açık: değişimin kaynağı.** Tarayıcı ürün kodunu (MB-105), eklenti bölge × kategoriyi (Marmara · Mobilya) seçti. Kural aynı ama veri farklı: tarayıcı `ay-102` gibi farklı yazımları birleştirdiği için ürün kodu 20 değerde kalıyor ve kırılımda öne çıkıyor; eklenti Excel'deki ham yazımları gördüğü için ürün kodu daha çok değerli görünüyor ve geride kalıyor. İki tarafın aynı cevabı vermesi için eklentinin de farklı yazımları sayarken birleştirmesi gerekir. Yönetici için hangisinin daha anlamlı olduğu ayrıca konuşulmalı.
+- **Kural (iki tarafta aynı):** bir kırılımın her değeri başka bir kırılımda tek bir değere denk geliyorsa (her ürün kodu tek kategoride, her mağaza tek bölgede) o bir *alt kırılımdır* ve üst kırılımın arkasına gider. Karşılaştırırken büyük/küçük harf ve boşluk farkı sayılmaz.
+- **Sonuç:** tarayıcı "Değişimin en büyük kaynağı Mobilya · Marmara (+24,5 bin)", eklenti "Marmara · Mobilya (+24,5 bin)". Kesişim aynı; sıra farkı, tarayıcının farklı yazımları birleştirmesinden geliyor (eklenti ham yazımlarla bölgeyi biraz daha güçlü buluyor).
+- Eski örnek dosyalarda (satış, toplama, stok, İK, kısa dönem, şablonlar) hiçbir çıktı değişmedi; tarayıcı/eklenti eşitlik testi temiz.
+
+**4. Eşleşme ekranı okurken düzelttiklerini saklıyordu.** Tarayıcı "tüm değerler listede bulundu" diyordu, çünkü okurken sondaki boşlukları kırpıyor, farklı yazımları birleştiriyordu.
+
+- **Tarayıcı:** artık okurken kırptığı boşlukları sütun bazında sayıyor. Eşleşme ekranı "Okurken düzeltilenler" kutusunda şunu söylüyor: "Excel'deki dosyada DÜŞEYARA 6 satırda #YOK verir; 8 satır yalnız büyük/küçük harfle farklı, Excel bunları eşleştirir, başka sistemlerde (SQL, Python) eşleşmez." #YOK verecek değerler satır sayılarıyla listeleniyor.
+- **Eklenti:** hücrelere doğrudan baktığı için 6 boşluklu satırı zaten listeliyordu; Excel'in kendisinin eşleştirdiği büyük/küçük harf farklarını ise sessizce düşürüyordu. Artık aynı cümleyle "N satır yalnız büyük/küçük harfle farklı" diye söylüyor.
+- Eşleşme akışı için eklentide otomatik test yok; tarayıcı tarafı `html/test/oz/aykiri.js` ile sınanıyor. **Burada bir test daha yapalım:** eklentide gerçek Excel'de Satışlar → Ürün listesi eşleşme kontrolü bir kez denenmeli.
 
 ## 6. Ne gösteriyor
 

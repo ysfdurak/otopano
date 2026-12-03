@@ -148,8 +148,13 @@ function ozRoles(){
   }
   /* Kırılımlar: ana ölçüyü en iyi açıklayanlar önce */
   let dims=dimsAll.filter(c=>c!==item&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name)));
-  if(main){const e=new Map(dims.map(d=>[d,ozEta(d,main)-(d.uniq>50?0.5:d.uniq>20?0.1:0)-(ozNumVals(d)?1:0)]));dims.sort((a,b)=>e.get(b)-e.get(a))}
-  else dims.sort((a,b)=>a.uniq-b.uniq);
+  /* Alt kırılım sona: değeri başka bir kırılımı belirleyen (her ürün kodu tek kategoride, her mağaza tek bölgede) ve ondan
+     çok değerli sütun, üst kırılımın arkasına gider. Yönetici önce bölge ve kategoriyle düşünür. Eklentideki OzDet ile aynı. */
+  const kf=(c,i)=>{const v=c.values[i];if(v===null||v===undefined||v==='')return null;const k=fold(c.type==='date'?fmtDate(v):String(v)).trim();return k||null};
+  const det=(c,p)=>{const m=new Map();for(let i=0;i<N;i++){const a=kf(c,i),b=kf(p,i);if(a===null||b===null)continue;const o=m.get(a);if(o===undefined)m.set(a,b);else if(o!==b)return false}return m.size>0};
+  const kid=new Set(dims.filter(c=>dims.some(p=>p!==c&&p.uniq<c.uniq&&det(c,p))));
+  if(main){const e=new Map(dims.map(d=>[d,ozEta(d,main)-(d.uniq>50?0.5:d.uniq>20?0.1:0)-(ozNumVals(d)?1:0)-(kid.has(d)?1000:0)]));dims.sort((a,b)=>e.get(b)-e.get(a))}
+  else dims.sort((a,b)=>(kid.has(a)-kid.has(b))||(a.uniq-b.uniq));
   if('dims' in ov) dims=ov.dims.map(by).filter(Boolean);
   const used=new Set([main,target,qty,value,minL&&by(minL.name),...ratios.map(q=>q.num)].filter(Boolean));
   /* Birim fiyat (değer = miktar × birim) toplanmaz, ortalaması alınır */

@@ -116,8 +116,11 @@ function shapeTable(rows){
     if(seen.has(k)){seen.set(k,seen.get(k)+1);n=`${n} (${seen.get(k)})`}else seen.set(k,1);
     return n;
   });
-  const data=body.map(r=>keep.map(c=>{const v=r[c];return typeof v==='string'?v.replace(/\s+/g,' ').trim():(v===undefined?null:v)}));
-  return {names,data,notes};
+  /* Okurken kırpılan boşluklar sayılır: Eşleşme kontrolü, Excel'deki dosyada DÜŞEYARA'nın #YOK vereceği satırları söyleyebilsin */
+  const trims={};
+  const data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
+    const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
+  return {names,data,notes,trims};
 }
 const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
 

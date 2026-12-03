@@ -50,7 +50,7 @@ let tableSeq=0;
 function makeTable(file,sheet,rows){
   const shaped=shapeTable(rows);
   if(!shaped||!shaped.data.length) return null;
-  return {id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,
+  return {id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
     sig:shaped.names.map(fold).sort().join('|'),group:null,on:true};
 }
 const tableLabel=t=>t.sheet?`${t.file} / ${t.sheet}`:t.file;

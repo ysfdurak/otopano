@@ -929,6 +929,33 @@ function undoMatch(){
   MATCH.msg='Son düzeltme geri alındı.';
   renderMatch();
 }
+/* Okurken birleştirilen yazımlar (Veri kontrolü > Farklı yazımları birleştir): bu ekran onları eşleşmiş sayar,
+   ama Excel'deki dosyada DÜŞEYARA'nın ne yapacağı ayrıca söylenir. Eklentideki eşleşme kontrolüyle aynı sonuç:
+   boşluk ve Türkçe karakter farkı #YOK verir; yalnız büyük/küçük harf farkını Excel eşleştirir. */
+function matchReadFixes(lc){
+  const col=STATE.byName&&STATE.byName.get(MATCH.key);
+  if(!col||!lc) return null;
+  const inList=new Set();for(let i=0;i<lc.values.length;i++){const v=cellVal(lc,i);if(v!==null&&v!==undefined&&v!=='')inList.add(excelStr(v))}
+  const cnt=new Map();for(const r of STATE.rawData){const v=r[col.index];if(typeof v==='string')cnt.set(v,(cnt.get(v)||0)+1)}
+  const na=[],cs=[];
+  /* Okurken kırpılan boşluklar (dosyada "AY-101 " yazıyor) */
+  MODEL.tables.filter(t=>t.on&&t.group===MODEL.active).forEach(t=>{const m=(t.trims||{})[MATCH.key];if(!m)return;
+    m.forEach((n,v)=>{const to=v.replace(/\s+/g,' ').trim();const canon=STATE.opts.mergeVariants&&col.merged?((col.merged.find(x=>x.variants.includes(to))||{}).to||to):to;
+      if(inList.has(canon))na.push([v,canon,n])})});
+  /* Farklı yazımları birleştir açıkken birleşen değerler */
+  if(STATE.opts.mergeVariants&&col.merged) col.merged.forEach(m=>{if(!inList.has(m.to))return;m.variants.forEach(v=>{const n=cnt.get(v)||0;if(!n)return;
+    if(v.toLocaleLowerCase('tr')===m.to.toLocaleLowerCase('tr')||v.toLowerCase()===m.to.toLowerCase())cs.push([v,m.to,n]);else na.push([v,m.to,n])})});
+  if(!na.length&&!cs.length) return null;
+  const sum=a=>a.reduce((x,y)=>x+y[2],0);
+  const wrap=el('div',{class:'fxnote'},el('b',{text:tt('Okurken düzeltilenler. ','Fixed while reading. ')}),
+    tt(`Program farklı yazımları okurken birleştirdi, bu yüzden aşağıdaki kontrol onları eşleşmiş sayar. Excel'deki dosyada: `,`The program merged spelling variants while reading, so the check below counts them as matched. In the Excel file: `)+
+    (na.length?tt(`DÜŞEYARA ${fmtInt(sum(na))} satırda #YOK verir (boşluk veya harf farkı; okunurken düzeltildi, dosyada duruyor). `,`VLOOKUP returns #N/A on ${fmtInt(sum(na))} rows (spaces or letter differences). `):'')+
+    (cs.length?tt(`${fmtInt(sum(cs))} satır yalnız büyük/küçük harfle farklı; Excel bunları eşleştirir, başka sistemlerde (SQL, Python) eşleşmez.`,`${fmtInt(sum(cs))} rows differ only in upper/lower case; Excel matches them, other systems (SQL, Python) do not.`):''));
+  if(na.length) wrap.append(el('div',{class:'tw',style:'max-height:none'},el('table',{class:'t mx'},
+    el('thead',null,el('tr',null,[tt('Dosyadaki değer','Value in file'),tt('Listedeki değer','Value in list'),tt('Satır','Rows'),tt('Excel\'de','In Excel')].map(h=>el('th',{text:h})))),
+    el('tbody',null,na.map(([v,t,n])=>el('tr',null,el('td',{text:showSpaces(v)}),el('td',{text:t}),el('td',{class:'n',text:fmtInt(n)}),el('td',{text:'#YOK'})))))));
+  return wrap;
+}
 function renderMatch(){
   const box=$('matchPanel');box.textContent='';
   const w=getWS(MODEL.active);
@@ -952,6 +979,8 @@ function renderMatch(){
   if(MATCH.undo) box.append(el('button',{class:'btn line',type:'button',text:'Son düzeltmeyi geri al',onclick:undoMatch}));
   if(!MATCH.items) return;
   const items=MATCH.items;
+  const rf=matchReadFixes(wsOf(o,MATCH.list));
+  if(rf) box.append(rf);
   if(!items.length){box.append(el('p',{class:'fxnote',text:'Tüm değerler listede bulundu.'}));return}
   const rows=items.reduce((a,x)=>a+x.cnt,0);
   const sum={};items.forEach(x=>{sum[x.reason]=(sum[x.reason]||0)+x.cnt});

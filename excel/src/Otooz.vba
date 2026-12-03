@@ -304,12 +304,37 @@ Private Function OzCover(ByVal d As Long) As Double
     If b > a Then OzCover = mPUniq(d) / (Int(b) - Int(a) + 1)
 End Function
 
+'  c sütununun her değeri p sütununda tek bir değere mi denk geliyor (harf ve boşluk farkı sayılmaz)?
+Private Function OzDet(ByVal c As Long, ByVal p As Long) As Boolean
+    Dim vc As Variant, vp As Variant, i As Long, a As String, b As String, m As Object, n As Long, ix As Long, vals() As String
+    vc = OzCol(c)
+    vp = OzCol(p)
+    Set m = NewSet()
+    ReDim vals(1 To oRows)
+    For i = 1 To oRows
+        a = Trim$(Fold(OzKey(vc(i))))
+        b = Trim$(Fold(OzKey(vp(i))))
+        If Len(a) > 0 And Len(b) > 0 Then
+            ix = IndexGet(m, a)
+            If ix = 0 Then
+                n = n + 1
+                vals(n) = b
+                IndexPut m, a, n
+            ElseIf vals(ix) <> b Then
+                Exit Function
+            End If
+        End If
+    Next i
+    OzDet = (n > 0)
+End Function
+
 Private Sub OzRoles(ByVal keepProf As String)
     Dim c As Long, i As Long, j As Long, k As Long, d As Long, a As Long, b As Long, t As Long, q As Long, ser As Long, ent As Boolean, evLog As Boolean
     Dim x As Double, y As Double, z As Double, n As Long, ok As Long, best As Double, sc As Double, per As Double, r As Double, f As Double, mr As Double
     Dim past() As Long, nPast As Long, plan As Long, act As Long, prQ As Long, prP As Long, prV As Long, thT As Long, thQ As Long
     Dim meas() As Long, nM As Long, pm() As Long, nPm As Long, va As Variant, vb As Variant, vc As Variant, tc() As Long, nT As Long
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
+    Dim kid() As Boolean
     OzPrep
     oNotes = ""
     oTplName = ""
@@ -640,6 +665,23 @@ Private Sub OzRoles(ByVal keepProf As String)
             End If
             sco(c) = sc
         End If
+    Next c
+    ' Alt kırılım sona: değeri başka bir kırılımı belirleyen (her ürün kodu tek kategoride, her mağaza tek bölgede)
+    ' ve ondan çok değerli sütun, üst kırılımın arkasına gider. Yönetici önce bölge ve kategoriyle düşünür (tarayıcıdaki gibi).
+    ReDim kid(1 To mPN)
+    For c = 1 To mPN
+        If sco(c) > -1E+299 Then
+            For k = 1 To mPN
+                If k <> c And sco(k) > -1E+299 Then
+                    If mPUniq(k) < mPUniq(c) Then
+                        If OzDet(c, k) Then kid(c) = True
+                    End If
+                End If
+            Next k
+        End If
+    Next c
+    For c = 1 To mPN
+        If kid(c) Then sco(c) = sco(c) - 1000
     Next c
     For k = 1 To 4
         bestC = 0
@@ -1865,6 +1907,8 @@ Private Sub OzBuildSheet()
         ' $B$4: Hariç / Dahil seçimi; formüller bu hücreye bakar
         mOS.Range("B4").Value = "'" & T2("Hariç", "Excluded")
         mOS.Range("B4").Interior.Color = RGB(255, 247, 214)
+        ' Gerçek Excel'de OzLockUp renge bakarak bu hücreyi açmadı (3 Aralık denemesi); açıkça açılır
+        mOS.Range("B4").Locked = False
         mOS.Range("AQ10").Value = "'" & T2("Hariç", "Excluded")
         mOS.Range("AQ11").Value = "'" & OzOutIn()
         On Error Resume Next
@@ -1873,6 +1917,14 @@ Private Sub OzBuildSheet()
         Err.Clear
         On Error GoTo Fail
         mOS.Range("C4").Value = "'" & IIf(oNSkip > 0, oNSkip & T2(" ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı. ", " subtotal rows (Total, Grand total) were left out. "), "") & OzOutNote() & T2(" Katmak için soldaki sarı hücreyi Dahil yap.", " To include them, set the yellow cell on the left to Included.")
+        ' Not uzun: K4'teki süzgeç notuyla çakışmasın diye C4:J4 birleşik ve kaydırmalı
+        With mOS.Range("C4:J4")
+            .Merge
+            .WrapText = True
+            .VerticalAlignment = -4160
+            .Font.Size = 9
+        End With
+        mOS.Rows(4).RowHeight = 36
     ElseIf oNSkip > 0 Then
         mOS.Range("B4").Value = "'" & oNSkip & " ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı."
     End If

@@ -4655,7 +4655,7 @@ End Function
 
 Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal doneLabel As String)
     Dim keys As Variant, list As Variant, items() As MisItem, n As Long, i As Long, kept() As MisItem, m As Long, rowsBad As Long
-    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long
+    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long, nCase As Long, caseNote As String
     keys = ColumnArray(keyRng)
     list = ColumnArray(listRng)
     n = DiagnoseKeys(keys, list, items)
@@ -4665,9 +4665,13 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
             If Not ExcelFinds(items(i), listRng) Then
                 m = m + 1
                 CopyItem kept(m), items(i)
+            Else
+                nCase = nCase + items(i).Cnt
             End If
         Next i
     End If
+    ' Excel'in kendisinin eslestirdigi (buyuk/kucuk harf farki) satirlar listeden cikar ama soylenir (tarayicidaki gibi)
+    If nCase > 0 Then caseNote = nCase & TX(" sat\u0131r yaln\u0131z b\u00FCy\u00FCk/k\u00FC\u00E7\u00FCk harfle farkl\u0131; Excel bunlar\u0131 e\u015Fle\u015Ftirir, ba\u015Fka sistemlerde (SQL, Python) e\u015Fle\u015Fmez.")
     If m > 0 And mReplay Then
         For i = 1 To m
             rowsBad = rowsBad + kept(i).Cnt
@@ -4685,7 +4689,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         If Len(doneLabel) > 0 Then
             Finish 0, doneLabel
         Else
-            Say LX(TX("T\u00FCm de\u011Ferler listede bulundu."))
+            Say LX(TX("T\u00FCm de\u011Ferler listede bulundu.")) & IIf(Len(caseNote) > 0, " " & caseNote, "")
         End If
         Exit Sub
     End If
@@ -4720,6 +4724,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         End If
     Next i
     msg = msg & ex & vbCrLf
+    If Len(caseNote) > 0 Then msg = msg & caseNote & vbCrLf & vbCrLf
     If nSafe > 0 Then
         msg = msg & LX("Evet: Kesin olan ") & nSafe & LX(TX(" sat\u0131rl\u0131k fark\u0131 \u015Fimdi d\u00FCzelt.")) & vbCrLf
         If nListSide > 0 Then msg = msg & "(" & nListSide & LX(TX(" de\u011Fer listede de\u011Fi\u015Fir. Liste ba\u015Fka dosyadaysa o dosyay\u0131 sen kaydedersin.)")) & vbCrLf
@@ -13540,12 +13545,38 @@ Private Function OzCover(ByVal d As Long) As Double
 End Function
 
 
+'  c sutununun her degeri p sutununda tek bir degere mi denk geliyor (harf ve bosluk farki sayilmaz)?
+Private Function OzDet(ByVal c As Long, ByVal p As Long) As Boolean
+    Dim vc As Variant, vp As Variant, i As Long, a As String, b As String, m As Object, n As Long, ix As Long, vals() As String
+    vc = OzCol(c)
+    vp = OzCol(p)
+    Set m = NewSet()
+    ReDim vals(1 To oRows)
+    For i = 1 To oRows
+        a = Trim$(Fold(OzKey(vc(i))))
+        b = Trim$(Fold(OzKey(vp(i))))
+        If Len(a) > 0 And Len(b) > 0 Then
+            ix = IndexGet(m, a)
+            If ix = 0 Then
+                n = n + 1
+                vals(n) = b
+                IndexPut m, a, n
+            ElseIf vals(ix) <> b Then
+                Exit Function
+            End If
+        End If
+    Next i
+    OzDet = (n > 0)
+End Function
+
+
 Private Sub OzRoles(ByVal keepProf As String)
     Dim c As Long, i As Long, j As Long, k As Long, d As Long, a As Long, b As Long, t As Long, q As Long, ser As Long, ent As Boolean, evLog As Boolean
     Dim x As Double, y As Double, z As Double, n As Long, ok As Long, best As Double, sc As Double, per As Double, r As Double, f As Double, mr As Double
     Dim past() As Long, nPast As Long, plan As Long, act As Long, prQ As Long, prP As Long, prV As Long, thT As Long, thQ As Long
     Dim meas() As Long, nM As Long, pm() As Long, nPm As Long, va As Variant, vb As Variant, vc As Variant, tc() As Long, nT As Long
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
+    Dim kid() As Boolean
     OzPrep
     oNotes = ""
     oTplName = ""
@@ -13876,6 +13907,23 @@ Private Sub OzRoles(ByVal keepProf As String)
             End If
             sco(c) = sc
         End If
+    Next c
+    ' Alt kirilim sona: degeri baska bir kirilimi belirleyen (her urun kodu tek kategoride, her magaza tek bolgede)
+    ' ve ondan cok degerli sutun, ust kirilimin arkasina gider. Yonetici once bolge ve kategoriyle dusunur (tarayicidaki gibi).
+    ReDim kid(1 To mPN)
+    For c = 1 To mPN
+        If sco(c) > -1E+299 Then
+            For k = 1 To mPN
+                If k <> c And sco(k) > -1E+299 Then
+                    If mPUniq(k) < mPUniq(c) Then
+                        If OzDet(c, k) Then kid(c) = True
+                    End If
+                End If
+            Next k
+        End If
+    Next c
+    For c = 1 To mPN
+        If kid(c) Then sco(c) = sco(c) - 1000
     Next c
     For k = 1 To 4
         bestC = 0
@@ -15162,6 +15210,8 @@ Private Sub OzBuildSheet()
         ' $B$4: Haric / Dahil secimi; formuller bu hucreye bakar
         mOS.Range("B4").Value = "'" & T2(TX("Hari\u00E7"), "Excluded")
         mOS.Range("B4").Interior.Color = RGB(255, 247, 214)
+        ' Gercek Excel'de OzLockUp renge bakarak bu hucreyi acmadi (3 Aralik denemesi); acikca acilir
+        mOS.Range("B4").Locked = False
         mOS.Range("AQ10").Value = "'" & T2(TX("Hari\u00E7"), "Excluded")
         mOS.Range("AQ11").Value = "'" & OzOutIn()
         On Error Resume Next
@@ -15170,6 +15220,14 @@ Private Sub OzBuildSheet()
         Err.Clear
         On Error GoTo Fail
         mOS.Range("C4").Value = "'" & IIf(oNSkip > 0, oNSkip & T2(LX(TX(" ara toplam sat\u0131r\u0131 (Toplam, Genel toplam) hesaba kat\u0131lmad\u0131. ")), " subtotal rows (Total, Grand total) were left out. "), "") & OzOutNote() & T2(TX(" Katmak i\u00E7in soldaki sar\u0131 h\u00FCcreyi Dahil yap."), " To include them, set the yellow cell on the left to Included.")
+        ' Not uzun: K4'teki suzgec notuyla cakismasin diye C4:J4 birlesik ve kaydirmali
+        With mOS.Range("C4:J4")
+            .Merge
+            .WrapText = True
+            .VerticalAlignment = -4160
+            .Font.Size = 9
+        End With
+        mOS.Rows(4).RowHeight = 36
     ElseIf oNSkip > 0 Then
         mOS.Range("B4").Value = "'" & oNSkip & LX(TX(" ara toplam sat\u0131r\u0131 (Toplam, Genel toplam) hesaba kat\u0131lmad\u0131."))
     End If

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-MTKroheesyoKsMTQtJTDoZUXbV/av3OIxx7Kw2LHs1Q=' 'sha256-2JVrUV2jGsANOFMXJXqviKmjzKKc541Jb0lEgnZITN8=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-9J2sJhjt0oak0p6lqrBLN2tdyVlWBRCoMBFVYDG5WXo=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-4wGJ56kB03lYKmNSe+Lh0OaVEhytAcPzVSSz9I2rAGE=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-dc7Si3IK3MVpbjD4pJh4rUPfAXXd9DUz4TFHs+l+mZM=' 'sha256-zfqpkoo8u/A/mHORQhTqS71zEzx3CNF6Kig5VjLb+hg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-Av3HDtUX1ikV0CL+d5YKxgr0s1VStjRtE549bkPCCmE=' 'sha256-riDQ3koX6MniPXnHEFaqJXKgf/SckuVY9RXr4n1bjC8=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-9J2sJhjt0oak0p6lqrBLN2tdyVlWBRCoMBFVYDG5WXo=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-Cxt6Pfn7g0nrr+Et7olOz2XxTlhW7KXwfiI/TyGfDqQ=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-dc7Si3IK3MVpbjD4pJh4rUPfAXXd9DUz4TFHs+l+mZM=' 'sha256-9slJtW8Xgkw8W+3YgvjP8+wCUZWwZHzGkFirbBMEZ8k='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano</title>
@@ -953,8 +953,11 @@ function shapeTable(rows){
     if(seen.has(k)){seen.set(k,seen.get(k)+1);n=`${n} (${seen.get(k)})`}else seen.set(k,1);
     return n;
   });
-  const data=body.map(r=>keep.map(c=>{const v=r[c];return typeof v==='string'?v.replace(/\s+/g,' ').trim():(v===undefined?null:v)}));
-  return {names,data,notes};
+  /* Okurken kırpılan boşluklar sayılır: Eşleşme kontrolü, Excel'deki dosyada DÜŞEYARA'nın #YOK vereceği satırları söyleyebilsin */
+  const trims={};
+  const data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
+    const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
+  return {names,data,notes,trims};
 }
 const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
 
@@ -2486,6 +2489,33 @@ function undoMatch(){
   MATCH.msg='Son düzeltme geri alındı.';
   renderMatch();
 }
+/* Okurken birleştirilen yazımlar (Veri kontrolü > Farklı yazımları birleştir): bu ekran onları eşleşmiş sayar,
+   ama Excel'deki dosyada DÜŞEYARA'nın ne yapacağı ayrıca söylenir. Eklentideki eşleşme kontrolüyle aynı sonuç:
+   boşluk ve Türkçe karakter farkı #YOK verir; yalnız büyük/küçük harf farkını Excel eşleştirir. */
+function matchReadFixes(lc){
+  const col=STATE.byName&&STATE.byName.get(MATCH.key);
+  if(!col||!lc) return null;
+  const inList=new Set();for(let i=0;i<lc.values.length;i++){const v=cellVal(lc,i);if(v!==null&&v!==undefined&&v!=='')inList.add(excelStr(v))}
+  const cnt=new Map();for(const r of STATE.rawData){const v=r[col.index];if(typeof v==='string')cnt.set(v,(cnt.get(v)||0)+1)}
+  const na=[],cs=[];
+  /* Okurken kırpılan boşluklar (dosyada "AY-101 " yazıyor) */
+  MODEL.tables.filter(t=>t.on&&t.group===MODEL.active).forEach(t=>{const m=(t.trims||{})[MATCH.key];if(!m)return;
+    m.forEach((n,v)=>{const to=v.replace(/\s+/g,' ').trim();const canon=STATE.opts.mergeVariants&&col.merged?((col.merged.find(x=>x.variants.includes(to))||{}).to||to):to;
+      if(inList.has(canon))na.push([v,canon,n])})});
+  /* Farklı yazımları birleştir açıkken birleşen değerler */
+  if(STATE.opts.mergeVariants&&col.merged) col.merged.forEach(m=>{if(!inList.has(m.to))return;m.variants.forEach(v=>{const n=cnt.get(v)||0;if(!n)return;
+    if(v.toLocaleLowerCase('tr')===m.to.toLocaleLowerCase('tr')||v.toLowerCase()===m.to.toLowerCase())cs.push([v,m.to,n]);else na.push([v,m.to,n])})});
+  if(!na.length&&!cs.length) return null;
+  const sum=a=>a.reduce((x,y)=>x+y[2],0);
+  const wrap=el('div',{class:'fxnote'},el('b',{text:tt('Okurken düzeltilenler. ','Fixed while reading. ')}),
+    tt(`Program farklı yazımları okurken birleştirdi, bu yüzden aşağıdaki kontrol onları eşleşmiş sayar. Excel'deki dosyada: `,`The program merged spelling variants while reading, so the check below counts them as matched. In the Excel file: `)+
+    (na.length?tt(`DÜŞEYARA ${fmtInt(sum(na))} satırda #YOK verir (boşluk veya harf farkı; okunurken düzeltildi, dosyada duruyor). `,`VLOOKUP returns #N/A on ${fmtInt(sum(na))} rows (spaces or letter differences). `):'')+
+    (cs.length?tt(`${fmtInt(sum(cs))} satır yalnız büyük/küçük harfle farklı; Excel bunları eşleştirir, başka sistemlerde (SQL, Python) eşleşmez.`,`${fmtInt(sum(cs))} rows differ only in upper/lower case; Excel matches them, other systems (SQL, Python) do not.`):''));
+  if(na.length) wrap.append(el('div',{class:'tw',style:'max-height:none'},el('table',{class:'t mx'},
+    el('thead',null,el('tr',null,[tt('Dosyadaki değer','Value in file'),tt('Listedeki değer','Value in list'),tt('Satır','Rows'),tt('Excel\'de','In Excel')].map(h=>el('th',{text:h})))),
+    el('tbody',null,na.map(([v,t,n])=>el('tr',null,el('td',{text:showSpaces(v)}),el('td',{text:t}),el('td',{class:'n',text:fmtInt(n)}),el('td',{text:'#YOK'})))))));
+  return wrap;
+}
 function renderMatch(){
   const box=$('matchPanel');box.textContent='';
   const w=getWS(MODEL.active);
@@ -2509,6 +2539,8 @@ function renderMatch(){
   if(MATCH.undo) box.append(el('button',{class:'btn line',type:'button',text:'Son düzeltmeyi geri al',onclick:undoMatch}));
   if(!MATCH.items) return;
   const items=MATCH.items;
+  const rf=matchReadFixes(wsOf(o,MATCH.list));
+  if(rf) box.append(rf);
   if(!items.length){box.append(el('p',{class:'fxnote',text:'Tüm değerler listede bulundu.'}));return}
   const rows=items.reduce((a,x)=>a+x.cnt,0);
   const sum={};items.forEach(x=>{sum[x.reason]=(sum[x.reason]||0)+x.cnt});
@@ -8648,8 +8680,13 @@ function ozRoles(){
   }
   /* Kırılımlar: ana ölçüyü en iyi açıklayanlar önce */
   let dims=dimsAll.filter(c=>c!==item&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name)));
-  if(main){const e=new Map(dims.map(d=>[d,ozEta(d,main)-(d.uniq>50?0.5:d.uniq>20?0.1:0)-(ozNumVals(d)?1:0)]));dims.sort((a,b)=>e.get(b)-e.get(a))}
-  else dims.sort((a,b)=>a.uniq-b.uniq);
+  /* Alt kırılım sona: değeri başka bir kırılımı belirleyen (her ürün kodu tek kategoride, her mağaza tek bölgede) ve ondan
+     çok değerli sütun, üst kırılımın arkasına gider. Yönetici önce bölge ve kategoriyle düşünür. Eklentideki OzDet ile aynı. */
+  const kf=(c,i)=>{const v=c.values[i];if(v===null||v===undefined||v==='')return null;const k=fold(c.type==='date'?fmtDate(v):String(v)).trim();return k||null};
+  const det=(c,p)=>{const m=new Map();for(let i=0;i<N;i++){const a=kf(c,i),b=kf(p,i);if(a===null||b===null)continue;const o=m.get(a);if(o===undefined)m.set(a,b);else if(o!==b)return false}return m.size>0};
+  const kid=new Set(dims.filter(c=>dims.some(p=>p!==c&&p.uniq<c.uniq&&det(c,p))));
+  if(main){const e=new Map(dims.map(d=>[d,ozEta(d,main)-(d.uniq>50?0.5:d.uniq>20?0.1:0)-(ozNumVals(d)?1:0)-(kid.has(d)?1000:0)]));dims.sort((a,b)=>e.get(b)-e.get(a))}
+  else dims.sort((a,b)=>(kid.has(a)-kid.has(b))||(a.uniq-b.uniq));
   if('dims' in ov) dims=ov.dims.map(by).filter(Boolean);
   const used=new Set([main,target,qty,value,minL&&by(minL.name),...ratios.map(q=>q.num)].filter(Boolean));
   /* Birim fiyat (değer = miktar × birim) toplanmaz, ortalaması alınır */
@@ -11386,7 +11423,7 @@ let tableSeq=0;
 function makeTable(file,sheet,rows){
   const shaped=shapeTable(rows);
   if(!shaped||!shaped.data.length) return null;
-  return {id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,
+  return {id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
     sig:shaped.names.map(fold).sort().join('|'),group:null,on:true};
 }
 const tableLabel=t=>t.sheet?`${t.file} / ${t.sheet}`:t.file;

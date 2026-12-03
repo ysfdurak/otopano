@@ -48,6 +48,7 @@ Public Sub RunOz(ByVal outPath As String)
         Next r
     End If
     If ws.Range("B4").Interior.Color = RGB(255, 247, 214) Then
+        Print #1, "B4KILIT|" & ws.Range("B4").Locked & "|" & ws.Range("C4").MergeCells
         Print #1, "AYKIRI|" & ws.Range("B4").Value & "|" & ws.Range("C4").Value & "|" & ws.Range("AB8").Value & "|" & ws.Range("AB9").Value
         ws.Unprotect
         ws.Range("B4").Value = ws.Range("AQ11").Value
