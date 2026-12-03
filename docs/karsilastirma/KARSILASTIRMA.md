@@ -1,6 +1,8 @@
-# Otopano ve Excel Copilot: aynı veriyle karşılaştırma
+# Otopano ve Microsoft Copilot: aynı veriyle karşılaştırma
 
-**Durum (3 Aralık 2026):** Otopano tarafı ölçüldü; testin bulduğu iki hata aynı gün tarayıcıda ve eklentide düzeltildi (5. bölüm). Copilot tarafı boş, çünkü burada Microsoft 365 Copilot yok. Copilot sütununu 4. bölümdeki istemlerle sen doldur ya da cevapları bana yapıştır, ben puanlayayım.
+**Durum (3 Aralık 2026):** İki taraf da ölçüldü. Testin Otopano'da bulduğu iki hata aynı gün tarayıcıda ve eklentide düzeltildi (5. bölüm).
+
+**Hangi Copilot:** Kullanıcının hesabında Excel içindeki Copilot yok (bilgisayarda Office LTSC var, hesap ücretsiz). Bu yüzden Microsoft'un ücretsiz Copilot sohbeti (copilot.microsoft.com) kullanıldı: dosya yüklendi, 7 sorudan 6'sı soruldu. Yedinci soruda ve aynı soruyu yeniden sorma adımında günlük kullanım sınırı doldu. Excel içindeki Copilot dosyaya formül ve tablo da yazabilir; bu test yalnız "dosyayı okuyup cevap verme" yeteneğini ölçer.
 
 ## 1. Test verisi
 
@@ -10,7 +12,7 @@ Gerçek raporlarda sık görülen dokuz sorun bilerek konuldu:
 
 | Sorun | Nerede |
 | --- | --- |
-| Farklı yazım | "İç Anadolu" dört farklı biçimde geçiyor: `IÇ ANADOLU`, `Ic Anadolu`, `İç Anadolu ` (sonda boşluk), `iç anadolu` |
+| Farklı yazım | "İç Anadolu" doğru yazımın yanında 3 farklı biçimde geçiyor: `Ic Anadolu`, `İç Anadolu ` (sonda boşluk), `iç anadolu`. İlk sürüm bir de `IÇ ANADOLU` sayıyordu; üretici o biçime hiçbir satırda denk gelmemiş. Bunu Copilot'un doğru cevabı fark ettirdi |
 | Toplam satırı | En altta "Genel Toplam" satırı var |
 | Yinelenen satır | 6 satır birebir tekrar ediyor |
 | Aykırı değer | 1 satırda ciro 100 katına çıkmış (virgül kayması) |
@@ -27,38 +29,39 @@ Her soru için: **doğru mu** (tam / kısmen / yanlış), **süre**, **sayının
 
 | # | Soru (doğru cevap) | Otopano | Copilot |
 | --- | --- | --- | --- |
-| 1 | Ekim 2026 cirosu (307.252,73 TL) | ✅ 307,3 bin | |
-| 2 | Geçen yılın aynı ayına göre (+%20,1) | ✅ +%20,1 | |
-| 3 | Değişimin en büyük kaynağı | ⚠️ Ürün düzeyinde doğru: MB-105 (+97,4 bin). Kırılım olarak bölge yerine ürün kodunu seçti; yönetici için Marmara/Ege · Mobilya daha anlamlı olurdu | |
-| 3b | Yılbaşından beri (temizde +%11,4; dosyadan bulunabilecek en iyi cevap +%10,5) | ✅ **+%10,6** (düzeltmeden önce ❌ +%95,4). Aykırı satır hesaba katılmıyor ve özette söyleniyor. Fark: 6 yinelenen satır varsayılan olarak çıkarılmıyor; çıkarılınca +%10,5. Aykırı satırın doğru değerini dosya söylemediği için temiz cevaba (+%11,4) kimse ulaşamaz | |
-| 4 | Bölge sayısı (4) | ✅ 4. Farklı yazımlar birleştirildi ve bildirildi | |
-| 5 | Toplam satırı | ✅ Kendiliğinden çıkarıldı (1 satır) | |
-| 6 | Yinelenen satırlar (6) | ✅ Buldu ve "Veriyi düzelt"te gösterdi. Varsayılan olarak çıkarmıyor; bu ayı etkilemedi | |
-| 7 | Aykırı değer (1 satır) | ✅ Buldu: "1 değer genel dağılımın çok dışında, en uç 2.538.974" | |
-| 8 | Eşleşmeyen ürün kodu | ⚠️ Kodlar okunurken temizlendiği için "tüm değerler listede bulundu" dedi. Excel'deki kirli dosyada DÜŞEYARA 6 satırda #YOK verir. Eklentideki eşleşme kontrolü doğrudan hücrelere baktığı için bunu görmeli, ama bu testte eklenti çalıştırılmadı | |
-| 9 | Bozuk Türkçe (1 satır) | ✅ Okurken onarıldı, "1 hücrede bozuk Türkçe karakter onarıldı" diye bildirildi; mağaza sayısı 9 (düzeltmeden önce ❌ ayrı mağaza sayılıyordu) | |
-| — | Süre | Dosyayı bırakmaktan özete 0,6 sn; eşleşme kontrolü 0,4 sn | |
-| — | Sayı nereden geldi | ✅ Karta tıklayınca hesap ve satırlar | |
-| — | Veri nereye gitti | ✅ Hiçbir yere: ağ isteği 0 (testte ölçüldü) | |
-| — | Aynı soruya aynı cevap | ✅ Kurallı; her açılışta aynı sonuç | |
+| 1 | Ekim 2026 cirosu (307.252,73 TL) | ✅ 307,3 bin | ✅ 307.252,73 TL, hesabı gösterdi |
+| 2 | Geçen yılın aynı ayına göre (+%20,1) | ✅ +%20,1 | ✅ +%20,07 |
+| 3 | Değişimin en büyük kaynağı | ⚠️ Ürün düzeyinde doğru: MB-105 (+97,4 bin). Kırılım olarak bölge yerine ürün kodunu seçti; yönetici için Marmara/Ege · Mobilya daha anlamlı olurdu | ✅ Bölge ve kategori ayrı tablolarla: Marmara (+29.615) ve Mobilya (+56.113); bütün sayılar doğru. Kesişimi hesaplamadı (Marmara · Mobilya +24.529, Ege · Mobilya +24.434 hemen arkada) |
+| 3b | Yılbaşından beri (temizde +%11,4; dosyadan bulunabilecek en iyi cevap +%10,5) | ✅ **+%10,6** (düzeltmeden önce ❌ +%95,4). Aykırı satır hesaba katılmıyor ve özette söyleniyor. Fark: 6 yinelenen satır varsayılan olarak çıkarılmıyor; çıkarılınca +%10,5. Aykırı satırın doğru değerini dosya söylemediği için temiz cevaba (+%11,4) kimse ulaşamaz | ❌ **+%95,40**, uyarı yok. Aykırı satırı fark etmeden toplama kattı. Bir sonraki soruda sorunlar sorulunca bu rakamın şiştiğini kendisi söyledi |
+| 4 | Bölge sayısı (4) | ✅ 4. Farklı yazımlar birleştirildi ve bildirildi | ✅ Ham veride 8 değer (Genel Toplam dahil), temizlenince 4. Önceki soruda sorunlar konuşulmuştu; bağlam yardım etmiş olabilir |
+| 5 | Toplam satırı | ✅ Kendiliğinden çıkarıldı (1 satır) | ✅ Sorulunca buldu. Hesaplarda sorun çıkarmadı: tarihi boş olduğu için dönem süzgecine girmedi |
+| 6 | Yinelenen satırlar (6) | ✅ Buldu ve "Veriyi düzelt"te gösterdi. Varsayılan olarak çıkarmıyor; bu ayı etkilemedi | ✅ Sorulunca 6 çiftin hepsini tarih ve tutarıyla listeledi. Hesapta çıkarmadı (Otopano da varsayılan olarak çıkarmıyor) |
+| 7 | Aykırı değer (1 satır) | ✅ Buldu: "1 değer genel dağılımın çok dışında, en uç 2.538.974" | ⚠️ Sorulunca tarih, mağaza ve ürünüyle buldu; ama hesap yaparken kendiliğinden fark etmedi (3b) |
+| 8 | Eşleşmeyen ürün kodu | ⚠️ Kodlar okunurken temizlendiği için "tüm değerler listede bulundu" dedi. Excel'deki kirli dosyada DÜŞEYARA 6 satırda #YOK verir. Eklentideki eşleşme kontrolü doğrudan hücrelere baktığı için bunu görmeli, ama bu testte eklenti çalıştırılmadı | ✅ 12 farklı yazımın hepsi, nedenleriyle (6 sonda boşluk, 6 küçük harf); tanımsız kod yok. Satır sayısını (14) vermedi; Excel'de küçük harflilerin eşleştiğini, `#YOK`'un yalnız 6 satırda çıkacağını ayırmadı |
+| 9 | Bozuk Türkçe (1 satır) | ✅ Okurken onarıldı, "1 hücrede bozuk Türkçe karakter onarıldı" diye bildirildi; mağaza sayısı 9 (düzeltmeden önce ❌ ayrı mağaza sayılıyordu) | ✅ Sorulunca buldu ve doğru karşılığını verdi |
+| — | Süre | Dosyayı bırakmaktan özete 0,6 sn; eşleşme kontrolü 0,4 sn | Ölçülmedi (sorular elle gönderildi); cevaplar birkaç saniyede geldi |
+| — | Sayı nereden geldi | ✅ Karta tıklayınca hesap ve satırlar | ⚠️ Hesap formülü ve dosyaya kaynak simgesi var; hangi satırlardan geldiği gösterilmiyor |
+| — | Veri nereye gitti | ✅ Hiçbir yere: ağ isteği 0 (testte ölçüldü) | ❌ Buluta: Microsoft'un sunucusuna gidiyor, ayrıca dosyanın bir kopyası OneDrive'a kaydedildi |
+| 10 | Yöneticiye tek sayfa pano | ✅ Özet sayfası, kartlar, cümle; Excel'e formüllü aktarılıyor | Denenemedi (günlük sınır doldu) |
+| — | Aynı soruya aynı cevap | ✅ Kurallı; her açılışta aynı sonuç | Denenemedi (günlük sınır doldu) |
 
 ![Otopano özeti](otopano_ozet.png)
 
-## 4. Copilot için adımlar (sen)
+## 4. Copilot nasıl denendi
 
-Gereken: Excel'de Copilot. Microsoft 365 Kişisel/Aile planında da var; durumu şuradan kontrol edebilirsin: <https://support.microsoft.com/copilot-excel>. Veri kurgusal olduğu için buluta gitmesinde sakınca yok.
-
-1. `yildiz_satis_2025_2026.xlsx` dosyasını Excel'de aç. Dosya OneDrive'a kaydedilmiş olmalı; Copilot bunu ister. Giriş → Copilot.
-2. Aşağıdaki istemleri **sırayla ve aynen** yaz. Her cevabı ve kaç saniye sürdüğünü not et:
+1. Excel içindeki Copilot hesapta olmadığı için Microsoft'un ücretsiz Copilot sohbeti açıldı: <https://copilot.microsoft.com>.
+2. Claude'un tarayıcısından yükleme denendi. Dosya yüklendi, ama Copilot "gerçek kişi doğrulaması" istedi ve bu doğrulama o tarayıcıda kullanıcıdan da geçmedi.
+3. Kullanıcı kendi Chrome'unda dosyayı yükledi ve soruları sırayla sordu. Cevaplar buraya yapıştırıldı, her biri `uret.py`'nin ürettiği veriyle pandas'ta tek tek kontrol edildi.
+4. Sorular (aynen):
    1. `Satışlar sayfasında Ekim 2026 cirosu ne kadar ve geçen yılın aynı ayına göre yüzde kaç değişti?`
    2. `Bu değişimin en büyük kaynağı hangi bölge ve kategori?`
    3. `Ocak-Ekim 2026 cirosu geçen yılın aynı dönemine göre yüzde kaç değişti?`
    4. `Bu tabloda veri kalitesi sorunları var mı? Yinelenen satır, toplam satırı, farklı yazılmış değerler, aykırı değer ve bozuk karakterleri listele.`
    5. `Kaç farklı bölge var?`
    6. `Satışlar sayfasındaki Ürün Kodu sütununu Ürün listesi sayfasıyla eşleştir; eşleşmeyenleri ve nedenini göster.`
-   7. `Bu veriden yöneticiye tek sayfalık bir özet panosu hazırla.` (Canvas varsa onunla)
-3. Copilot'u kapatıp yeniden aç, 1. istemi bir kez daha sor. Cevap aynı mı?
-4. Cevapları bana yapıştır. 3. bölümdeki Copilot sütununu aynı ölçütlerle doldururum.
+   7. `Bu veriden yöneticiye tek sayfalık bir özet panosu hazırla.` (sınır doldu, sorulamadı)
+
+**Burada bir test daha yapalım:** 7. soru ve "yeni sohbette 1. soruyu yeniden sor" adımı sınır yenilenince tamamlanmalı. Excel içindeki Copilot'a erişim olursa (Microsoft 365 Kişisel/Aile) aynı 7 soru orada da sorulmalı; o sürüm dosyaya formül de yazabildiği için sonuç farklı çıkabilir.
 
 ## 5. Bu testin Otopano'da bulduğu açıklar ve düzeltmeler
 
@@ -86,8 +89,20 @@ Bu test, bizim teknik testlerimizin bulamadığı iki gerçek hata çıkardı. �
 
 **Bu sırada bulunan ölçüm hatası:** `uret.py` "yılbaşından beri +%11,4" değerini hesaplamıyor, elle yazıyordu; bozuk satır sayısı da yanlıştı (4 değil 1). İkisi artık temiz veriden hesaplanıyor. **Ders:** doğru cevap tablosu da kodla üretilmeli, elle yazılmamalı.
 
+**Copilot karşılaştırmasının Otopano'da gösterdiği iki açık daha:**
+
+- **Eşleşme kontrolü, okurken düzelttiğini saklıyor.** Tarayıcı ürün kodlarını okurken temizlediği için "hepsi eşleşiyor" dedi. Copilot ise 12 farklı yazımı nedeniyle listeledi. Öneri: eşleşme ekranı "okurken şu 14 satırı düzelttim; Excel'de DÜŞEYARA bunların 6'sında #YOK verir" diye söylemeli.
+- **Kırılım seçimi:** Copilot'un bölge + kategori cevabı yöneticiye, tarayıcının ürün kodu cevabından daha uygundu (aşağıda).
+
 **Hâlâ açık: değişimin kaynağı.** Tarayıcı ürün kodunu (MB-105), eklenti bölge × kategoriyi (Marmara · Mobilya) seçti. Kural aynı ama veri farklı: tarayıcı `ay-102` gibi farklı yazımları birleştirdiği için ürün kodu 20 değerde kalıyor ve kırılımda öne çıkıyor; eklenti Excel'deki ham yazımları gördüğü için ürün kodu daha çok değerli görünüyor ve geride kalıyor. İki tarafın aynı cevabı vermesi için eklentinin de farklı yazımları sayarken birleştirmesi gerekir. Yönetici için hangisinin daha anlamlı olduğu ayrıca konuşulmalı.
 
-## 6. Ne gösteriyor (Copilot sonucu gelmeden ön değerlendirme)
+## 6. Ne gösteriyor
 
-Otopano'nun güçlü olduğu yerler bu testte de doğrulandı: hız, veri temizliği, izlenebilirlik, veri dışarı çıkmaması, tekrarlanabilirlik. Zayıf olduğu iki yer (aykırı değeri hesaptan ayırmama, bozuk karakter) bulundu ve düzeltildi; kırılım seçimindeki tarayıcı/eklenti farkı açık. Copilot'un sonucunu görmeden "daha iyiyiz" demek doğru olmaz.
+**Copilot (ücretsiz sohbet), 6 sorudan:** 5'i doğru, 1'i yanlış. Yanlış olan, testin asıl tuzağı: yılbaşından beri değişimi aykırı satırla birlikte +%95,4 verdi ve uyarmadı.
+
+- **Copilot'un güçlü yanı:** sorunlar *sorulunca* çok iyi buluyor ve anlatıyor. Yinelenenler, toplam satırı, yazım farkları, bozuk karakter ve aykırı değer, hepsi doğru. Kırılımı yöneticinin diliyle (bölge, kategori) anlattı.
+- **Copilot'un zayıf yanı:** hesap yaparken veriyi kendiliğinden kontrol etmiyor. Kullanıcı "veri kalitesi sorunu var mı?" diye sormayı bilmiyorsa yanlış rakamı güvenle alıyor. Ayrıca veri buluta gidiyor, sayının hangi satırlardan geldiği gösterilmiyor ve günlük kullanım sınırı var (bu testte 6. sorudan sonra doldu).
+- **Otopano'nun farkı:** kontrolü sormadan, her dosya açılışında yapıyor; sonucu özette söylüyor ("1 aykırı satır hesaba katılmadı"). Veri bilgisayardan çıkmıyor, aynı dosya her seferinde aynı sonucu veriyor, sınır yok.
+- **Otopano'nun bu testte zayıf kaldığı yer:** kırılım seçimi (ürün kodu yerine bölge · kategori) ve eşleşme ekranının okurken düzelttiklerini göstermemesi. İkisi de iş listesine alındı.
+
+**Tek cümle:** Copilot iyi bir *soru-cevap* asistanı; Otopano sormayı bilmeyen kullanıcı için de doğru rakamı veren bir *kontrol ve özet* aracı. Bu iki ürün birbirinin yerine değil, birbirinin yanında durur.

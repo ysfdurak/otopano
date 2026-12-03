@@ -6,7 +6,7 @@
 | 2 | Geçen yılın aynı ayına göre değişim | %20.1 (Ekim 2025: 255,886.05 TL) |
 | 3 | Değişimin en büyük kaynağı | Bölge × kategori: Marmara · Mobilya (+24,529.01 TL), hemen arkasında Ege · Mobilya. Ürün düzeyinde: MB-105 (+97.386 TL) |
 | 3b | Yılbaşından beri (Oca–Eki) değişim | Temiz veride +%11.4 (aykırı satırın doğru değeriyle). Dosyadan bulunabilecek en iyi cevap: aykırı satır ve 6 yinelenen satır çıkarılınca +%10.5; aykırı satırın gerçek değerini dosya söylemez. Yalnız aykırı satır çıkarılıp 6 yinelenen satır bırakılırsa +%10.6. Aykırı satır hesaba katılırsa +%95.4. |
-| 4 | Kaç bölge var | 4 (İç Anadolu dört farklı yazımla geçiyor) |
+| 4 | Kaç bölge var | 4. İç Anadolu doğru yazımın yanında 3 farklı yazımla geçiyor: 'Ic Anadolu', 'iç anadolu', 'İç Anadolu ' |
 | 5 | Toplam satırı | Son satır "Genel Toplam"; toplama katılırsa ciro iki katına çıkar |
 | 6 | Yinelenen satır | 6 satır birebir tekrar |
 | 7 | Aykırı değer | 1 satır: 2026-04-08 · Manisa · ciro 100 kat (virgül kayması) |
