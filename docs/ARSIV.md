@@ -4,7 +4,7 @@
 
 Tarayıcı sürümü ve Excel eklentisi aynı kurallarla çalışır. İkisinin demo çıktısı bir testle satır satır karşılaştırılır (bkz. [Eşitlik nasıl korunuyor](#eşitlik-nasıl-korunuyor)).
 
-> **Durum (3 Aralık 2026):** Tarayıcıda, LibreOffice'te ve **gerçek Excel'de (Microsoft 365, Windows, Access motoru)** test edildi: demo 5 adımı beklenen sayılarla verdi, 3 yedek dosyası yazıldı, modül derlendi. Gerçek küp sunucusunda ve SQLite ODBC sürücüsüyle henüz denenmedi. Küple ilk gerçek deneme sende: [Denenmeyen adımlar](#gerçek-excelde-ve-küpte-denenmeyen-adımlar).
+> **Durum (3 Aralık 2026):** Tarayıcıda, LibreOffice'te ve **gerçek Excel'de (Microsoft 365, Windows)** hem Access hem **SQLite ODBC** ile test edildi. Demo iki depoda da beklenen sayıları verdi. Excel'in yazdığı `.sqlite` dosyası tarayıcı motorunun kurduğu veritabanıyla tablo tablo aynı çıktı (5 tablo, 5 analiz sorgusu). Gerçek küp sunucusunda henüz denenmedi; küple ilk gerçek deneme sende: [Denenmeyen adımlar](#gerçek-excelde-ve-küpte-denenmeyen-adımlar).
 
 ---
 
@@ -175,16 +175,16 @@ Bu adımlar burada denenemedi: ortamda Windows, Excel, küp sunucusu, ODBC sür�
 
 | # | Adım | Ne denenmedi | Nasıl denersin | Beklenen |
 | --- | --- | --- | --- | --- |
-| 1 | Sürücü | SQLite3 ODBC sürücüsü ile ADO bağlantısı (sürücü test bilgisayarında kurulu değildi) | Sürücüyü kur (aşağıda), Excel'de **Arşiv demosu** | Sayfa 5 adımı gösterir; `Belgeler\Otopano Arşiv\Demo\` altında `otopano_arsiv.sqlite` ve `Yedek\` içinde 3 yedek |
+| 1 | Sürücü | **Denendi, 3 Aralık:** SQLite3 ODBC (64 bit) ile ADO bağlantısı, demo, rapor ve 5 analiz sorgusu çalıştı; dosya tarayıcının veritabanıyla aynı | Sürücüyü kur (aşağıda), Excel'de **Arşiv demosu** | Sayfa 5 adımı gösterir; `Belgeler\Otopano Arşiv\Demo\` altında `otopano_arsiv.sqlite` ve `Yedek\` içinde 3 yedek |
 | 2 | Access yolu | **Denendi, 3 Aralık:** ADOX ile `.accdb` kuruldu, DDL ve parametreli sorgular çalıştı; demo 288 yeni → 4 değişen → 2024 tutuyor (8.367 / 6.169.131) → 8 yeni, 96 kalkan → 148 satır | — | `Belgeler\Otopano Arşiv\Demo\otopano_arsiv.accdb` ve `Yedek\` içinde 3 yedek |
 | 3 | Demo bellekte | İkisi de yoksa | — | Sayfanın sonunda "demo bellekte çalıştı" notu |
 | 4 | Küpten çekim | `PivotCell.PivotCellType = 0` (değer hücresi), `RowItems` / `ColumnItems` / `DataField.Caption`, çoklu ölçüde "Değerler" alanının atlanması | Küçük bir PivotTable (1 rapor filtresi, 2 satır alanı, 1 ölçü), **Uygula ve güncelle** | Mesajın sonunda "Arşiv: 1 PivotTable yazıldı…", ikinci basışta "0 yeni, 0 değişen" |
 | 5 | Filtre metni | Rapor filtresinin değerinin başlık (caption) olarak okunması | Arşiv raporundaki filtre alanı sütununa bak | `[Tarih].[Yıl].&[2026]` değil `2026` |
 | 6 | Yılı arşivle | Ay alanını geçici olarak rapor filtresine taşıma ve geri koyma, `KupApplyOne` ile tek ay ve 12 ay seçme | Panelde ay satırını seç → **Yılı arşivle** → en eski yıl | "Arşiv yılı" sayfası: 12 ay, toplamlar *Tutuyor*. PivotTable eski düzenine döner. |
 | 7 | Büyük PivotTable | Hücre hücre okumanın hızı | 5.000+ hücreli PivotTable | Durum çubuğunda ilerleme. Çok yavaşsa düzeni daralt. |
-| 8 | Analiz | ODBC üzerinden pencere fonksiyonları | **Arşiv analizi** | 5 başlık, her birinin altında sorgu ve sonuç |
+| 8 | Analiz | **Denendi, 3 Aralık** (demo arşivinde): ODBC üzerinden pencere fonksiyonları | **Arşiv analizi** | 5 başlık, her birinin altında sorgu ve sonuç |
 | 9 | Tarayıcıda klasör | `showDirectoryPicker` ile klasöre bağlama, `Yedek/` yazma (Chrome / Edge) | Tarayıcıda *Kendi arşivim* → **Arşiv klasörü bağla** | Klasörde `otopano_arsiv.sqlite` ve her yazımda `Yedek/` altına kopya |
-| 10 | Eklentinin dosyasını tarayıcıda açmak | Aynı `.sqlite` dosyasının iki tarafta açılması | **Arşiv dosyası aç** | Rapor ve analizler eklentideki verilerle |
+| 10 | Eklentinin dosyasını tarayıcıda açmak | Motor düzeyinde denendi (Excel'in dosyası sql.js ile açıldı, rapor ve sorgular aynı); arayüzden açma düğmesi denenmedi | **Arşiv dosyası aç** | Rapor ve analizler eklentideki verilerle |
 
 ### Sürücü kurulumu (senin adımların)
 
@@ -206,7 +206,8 @@ Bu adımlar burada denenemedi: ortamda Windows, Excel, küp sunucusu, ODBC sür�
 - Tam sayılar `186,` gibi sonda ayırıcıyla görünüyordu: tam sayıya `#,##0`, kesirliye `#,##0.##` veriliyor.
 - Başlıklar kesiliyordu ("Sum of mo"): sütunlar içeriğe göre genişliyor (en çok 40).
 - Rapor ve analiz komutları, arşiv yokken boş bir arşiv dosyası kurup yedek alıyordu: okuma komutları artık dosya kurmuyor ve yedek almıyor.
-- Not: Bu düzeltmeden önceki denemede `Belgeler\Otopano Arşiv\otopano_arsiv.accdb` boş olarak oluştu. SQLite sürücüsünü kurarsan bu boş dosyayı sil; yoksa arşiv Access'te kalmaya devam eder.
+- SQLite ODBC hesaplanan sütunları (fark, yüzde) metin döndürüyor: analiz sayfasında sayı gibi duran metin sayı olarak yazılıyor.
+- Not: Bu düzeltmeden önceki denemede `Belgeler\Otopano Arşiv\otopano_arsiv.accdb` boş olarak oluştu. Sürücü kurulunca bu boş dosya `_silinecek_bos_arsiv.accdb` adıyla kenara alındı; içi boş, silebilirsin. Yeni arşiv SQLite olarak kurulacak.
 
 ## 8. Daha iyi olur / sıradaki testler
 

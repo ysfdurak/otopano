@@ -2378,7 +2378,12 @@ Public Sub G_ArsAnaliz()
             For j = 0 To UBound(data, 2)
                 For i = 0 To UBound(data, 1)
                     If VarType(data(i, j)) = vbString Then
-                        ws.Cells(r + 1 + j, i + 1).Value = "'" & data(i, j)
+                        ' SQLite ODBC hesaplanan sütunları metin döndürür: sayı gibi duranı sayı yaz
+                        If ArsNumLike(Trim$(CStr(data(i, j)))) Then
+                            ws.Cells(r + 1 + j, i + 1).Value = Val(Trim$(CStr(data(i, j))))
+                        Else
+                            ws.Cells(r + 1 + j, i + 1).Value = "'" & data(i, j)
+                        End If
                     Else
                         ws.Cells(r + 1 + j, i + 1).Value = data(i, j)
                     End If
