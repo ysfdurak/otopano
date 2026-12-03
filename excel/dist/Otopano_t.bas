@@ -20906,7 +20906,7 @@ Private Function ArsWriteChanges(ByVal ws As Object, ByVal r As Long, ByVal run 
             Next i
         End If
     End If
-    If r > r0 Then ws.Range(ws.Cells(r0 + 1, 3), ws.Cells(r, 4)).NumberFormat = "#,##0.##"
+    If r > r0 Then ArsFmtNum ws.Range(ws.Cells(r0 + 1, 3), ws.Cells(r, 4))
     ArsWriteChanges = r
 End Function
 
@@ -20930,7 +20930,7 @@ Private Function ArsWriteYear(ByVal ws As Object, ByVal r As Long, ByVal yr As L
         ws.Cells(r, 3).Value = arcY(i)
         ws.Cells(r, 4).Value = arcA(i) - arcY(i)
         ws.Cells(r, 5).Value = "'" & IIf(arcOk(i), T2("Tutuyor", "Matches"), T2("Tutmuyor", "Mismatch"))
-        ws.Range(ws.Cells(r, 2), ws.Cells(r, 4)).NumberFormat = "#,##0.##"
+        ArsFmtNum ws.Range(ws.Cells(r, 2), ws.Cells(r, 4))
     Next i
     ArsWriteYear = r
 End Function
@@ -20961,7 +20961,7 @@ Private Function ArsWriteReport(ByVal ws As Object, ByVal r As Long, ByVal limit
         For j = 1 To arpNM
             ws.Cells(r, 3 + j).Value = aryyTop(i, j)
         Next j
-        ws.Range(ws.Cells(r, 4), ws.Cells(r, 3 + arpNM)).NumberFormat = "#,##0.##"
+        ArsFmtNum ws.Range(ws.Cells(r, 4), ws.Cells(r, 3 + arpNM))
     Next i
     r = r + 2
     ws.Cells(r, 1).Value = "'" & T2(TX("Sat\u0131rlar"), "Rows") & IIf(limit > 0 And arpN > limit, T2(" (ilk " & limit & TX(", ar\u015Fivden gelenler \u00F6nde)"), " (first " & limit & ", archived first)"), "")
@@ -21011,7 +21011,7 @@ Private Function ArsWriteReport(ByVal ws As Object, ByVal r As Long, ByVal limit
         ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + n, arpNF)).NumberFormat = "@"
         ws.Range(ws.Cells(r + 1, arpNF + arpNM + 1), ws.Cells(r + n, arpNF + arpNM + 2)).NumberFormat = "@"
         ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + n, arpNF + arpNM + 2)).Value = data
-        ws.Range(ws.Cells(r + 1, arpNF + 1), ws.Cells(r + n, arpNF + arpNM)).NumberFormat = "#,##0.##"
+        ArsFmtNum ws.Range(ws.Cells(r + 1, arpNF + 1), ws.Cells(r + n, arpNF + arpNM))
         r = r + n
     End If
     If limit = 0 And n > 0 Then
@@ -21022,6 +21022,37 @@ Private Function ArsWriteReport(ByVal ws As Object, ByVal r As Long, ByVal limit
     End If
     ArsWriteReport = r
 End Function
+
+
+' Sayi bicimi: tam sayilar "#,##0", kesirliler "#,##0.##" (sondaki ayirici gorunmesin)
+Private Sub ArsFmtNum(ByVal rg As Object)
+    Dim c As Object
+    For Each c In rg.Cells
+        If VarType(c.Value) = vbDouble Then
+            If c.Value = Int(c.Value) Then
+                c.NumberFormat = "#,##0"
+            Else
+                c.NumberFormat = "#,##0.##"
+            End If
+        End If
+    Next c
+End Sub
+
+
+' Sutun genislikleri: A uzun cumleler icin sabit, digerleri icerige gore (en cok 40)
+Private Sub ArsFitCols(ByVal ws As Object)
+    Dim c As Long
+    On Error Resume Next
+    ws.Columns(1).ColumnWidth = 30
+    For c = 2 To 20
+        ws.Columns(c).AutoFit
+        If ws.Columns(c).ColumnWidth > 40 Then
+            ws.Columns(c).ColumnWidth = 40
+        End If
+    Next c
+    Err.Clear
+    On Error GoTo 0
+End Sub
 
 
 Private Function ArsKayTxt(ByVal k As String) As String
@@ -21173,6 +21204,7 @@ Public Sub G_ArsYil()
     Next i
     Application.Cursor = -4143
     Application.ScreenUpdating = True
+    ArsFitCols ws
     ws.Activate
     If Len(aryErr) > 0 Then Say aryErr
     Exit Sub
@@ -21199,12 +21231,32 @@ Private Sub ArsRestoreField(ByVal cf As Object, ByVal oldOr As Long, ByVal oldPo
 End Sub
 
 
+' Okuma isleri (rapor, analiz) arsiv yoksa dosya kurmaz ve yedek almaz
+Private Function ArsOpenRead() As Boolean
+    Dim f As String
+    f = ArsFolder()
+    If ArsHasAdo() Then
+        If Not ArsExists(f & "\otopano_arsiv.sqlite") And Not ArsExists(f & "\otopano_arsiv.accdb") Then
+            arErr = ""
+            Exit Function
+        End If
+    End If
+    arSkipBk = True
+    ArsOpenRead = ArsOpen(f, False)
+    arSkipBk = False
+End Function
+
+
 Public Sub G_ArsRapor()
     Dim kup As String, conn As String, tech As String, pt As Object, ws As Object, r As Long
     On Error GoTo Fail
     Set pt = ArsPanelPivot(conn, tech)
-    If Not ArsOpen(ArsFolder(), False) Then
-        Say T2(TX("Ar\u015Fiv a\u00E7\u0131lamad\u0131: "), "Could not open the archive: ") & arErr
+    If Not ArsOpenRead() Then
+        If Len(arErr) > 0 Then
+            Say T2(TX("Ar\u015Fiv a\u00E7\u0131lamad\u0131: "), "Could not open the archive: ") & arErr
+        Else
+            Say T2(TX("Ar\u015Fivde hen\u00FCz \u00E7ekim yok. K\u00FCp panelinde Uygula ve g\u00FCncelle'ye bast\u0131\u011F\u0131nda ar\u015Fiv kendili\u011Finden dolar."), "The archive has no pulls yet. It fills itself when you press Apply and update on the cube panel.")
+        End If
         Exit Sub
     End If
     If Len(conn) > 0 Then kup = conn Else kup = ArsLastCube()
@@ -21219,6 +21271,7 @@ Public Sub G_ArsRapor()
     ArsSheetTitle ws, T2(TX("Ar\u015Fiv raporu: "), "Archive report: ") & kup, T2(TX("K\u00FCpteki y\u0131llar ile yaln\u0131z ar\u015Fivde kalan eski y\u0131llar birlikte. Kaynak s\u00FCtunu sat\u0131r\u0131n nereden geldi\u011Fini s\u00F6yler."), "Years in the cube together with older years kept only in the archive. The Source column tells where each row comes from.")
     r = ArsWriteReport(ws, 4, 0)
     Application.ScreenUpdating = True
+    ArsFitCols ws
     ws.Activate
     Exit Sub
 Fail:
@@ -21292,8 +21345,12 @@ End Sub
 Public Sub G_ArsAnaliz()
     Dim kup As String, lay As String, alan As String, ws As Object, r As Long, q As Long, sql As String, prm() As Variant, np As Long, p As Long, nm As String, rs As Object, c As Long, data As Variant, i As Long, j As Long
     On Error GoTo Fail
-    If Not ArsOpen(ArsFolder(), False) Then
-        Say T2(TX("Ar\u015Fiv a\u00E7\u0131lamad\u0131: "), "Could not open the archive: ") & arErr
+    If Not ArsOpenRead() Then
+        If Len(arErr) > 0 Then
+            Say T2(TX("Ar\u015Fiv a\u00E7\u0131lamad\u0131: "), "Could not open the archive: ") & arErr
+        Else
+            Say T2(TX("Ar\u015Fivde hen\u00FCz \u00E7ekim yok."), "The archive has no pulls yet.")
+        End If
         Exit Sub
     End If
     If arBk <> "sqlite" Then
@@ -21363,6 +21420,7 @@ Public Sub G_ArsAnaliz()
     Next q
     ArsClose
     Application.ScreenUpdating = True
+    ArsFitCols ws
     ws.Activate
     Exit Sub
 Fail:
@@ -21411,6 +21469,7 @@ Public Sub G_ArsDemo()
     r = 2
     ArsDemoRun ws, r, f
     Application.ScreenUpdating = True
+    ArsFitCols ws
     ws.Activate
     Exit Sub
 Fail:
