@@ -1,0 +1,24 @@
+/* Aykırı satır ve bozuk Türkçe: karşılaştırma verisinde (10_yildiz.xlsx) aykırı satır hesaba katılmaz, bozuk ad onarılır;
+   stok örneğindeki gerçek büyük değerler (3_stok.xlsx) hesapta kalır. Eklentideki karşılığı: excel/test/ar/runoz.py 10_yildiz.xlsx */
+const {chromium}=require('playwright');const path=require('path');
+let bad=0;const ok=(c,m)=>{console.log((c?'ok ':'HATA ')+m);if(!c)bad++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({locale:'tr-TR'})).newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+path.join(__dirname,'..','..','dist','Otopano.html'));
+await p.setInputFiles('#file',path.join(__dirname,'10_yildiz.xlsx'));
+await p.waitForSelector('#sheetPick:not([hidden])');await p.click('#sheetPick button:has-text("Tümünü seç")');await p.click('#sheetPick button:has-text("Devam et")');
+await p.waitForSelector('#app:not([hidden])');await p.waitForTimeout(800);
+const card=async()=>{await p.evaluate(()=>setMode('ozet'));await p.waitForTimeout(400);return (await p.locator('#ozetPanel').innerText()).match(/Yılbaşından beri[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*/)[0]};
+ok((await card()).includes('+%10,6'),'yılbaşından beri +%10,6 (aykırı hariç)');
+ok((await p.locator('#ozetPanel').innerText()).includes('1 aykırı satır hesaba katılmadı'),'özette aykırı satır notu');
+const st=await p.evaluate(()=>({mag:STATE.byName.get('Mağaza').uniq,moj:STATE.mojibake,out:STATE.outDropped}));
+ok(st.mag===9&&st.moj===1,'bozuk Türkçe onarıldı, 9 mağaza '+JSON.stringify(st));
+await p.evaluate(()=>{STATE.opts.dropOutliers=false;rebuild()});await p.waitForTimeout(400);
+ok((await card()).includes('+%95,4'),'kutu kapatılınca aykırı satır hesaba girer');
+await p.evaluate(()=>{STATE.opts.fixText=false;rebuild()});await p.waitForTimeout(300);
+ok(await p.evaluate(()=>STATE.byName.get('Mağaza').uniq===10),'onarma kapatılınca bozuk ad ayrı kalır');
+await p.goto('file://'+path.join(__dirname,'..','..','dist','Otopano.html'));
+await p.setInputFiles('#file',path.join(__dirname,'3_stok.xlsx'));await p.waitForSelector('#app:not([hidden])');await p.waitForTimeout(800);
+ok(await p.evaluate(()=>STATE.N===420&&STATE.outDropped===0),'stokta gerçek büyük değerler hesapta kalır');
+ok(!errs.length,'sayfa hatası yok '+JSON.stringify(errs));
+await b.close();console.log(bad?'SORUN':'TAMAM');process.exit(bad?1:0)})();

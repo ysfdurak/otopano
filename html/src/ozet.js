@@ -206,6 +206,9 @@ function ozKey(R){
 }
 
 /* ---------- Model: hareket verisi ---------- */
+/* Aykırı satır notu (eklentide B4 hücresi): hangi değer hesaba katılmadı */
+function ozOutNote(){const ex=(STATE.outList||[]).slice(0,2).map(o=>`${o.name} ${fmtNum(o.v)}`).join(', ');
+  return tt(`${STATE.outDropped} aykırı satır hesaba katılmadı (${ex}). Katmak için: Veriyi düzelt > Veri kontrolü.`,`${STATE.outDropped} outlier rows were left out (${ex}). To include them: Fix data > Data check.`)}
 function ozModelZaman(R,mask){
   const M=R.main,agg=R.agg,fn=M?i=>M.values[i]:()=>1,mcol=M,name=M?M.name:tt('Kayıt sayısı','Record count');
   const out={kind:'zaman',cards:[],alerts:[],notes:[]};
@@ -646,6 +649,7 @@ function renderOzet(){
   if(m.manOk) kids.push(ozManRow(m));
   if(R.notes&&R.notes.length) kids.push(el('p',{class:'caption',text:tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')}));
   m.notes.forEach(n=>kids.push(el('p',{class:'caption',text:n})));
+  if(STATE.outDropped) kids.push(el('p',{class:'caption oz-out',text:ozOutNote()}));
   const cardEl=(c,i)=>{
     const e=el('div',{class:'oz-card'+(c.rows?' oz-cardx':'')},
       el('div',{class:'oz-cl'},el('span',{text:c.l}),el('span',{text:c.w})),

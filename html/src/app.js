@@ -229,7 +229,7 @@ function renderRail(){
   if(MODEL.tables.length>1||MODEL.errors.length) r.append(tablesSection());
   if(MODEL.tables.length<=1&&Object.values(MODEL.books||{}).some(b=>b.sheets.filter(s=>s.usable).length>1)) r.append(el('button',{class:'btn line',type:'button',text:'Excel sayfalarını seç',onclick:()=>openPicker('app')}));
   /* Veri kontrolünün kendisi Veriyi düzelt sekmesinde; burada yalnız kısa durum ve oraya götüren düğme */
-  const fixes=['mergeVariants','dropTotals','dropDupes'].filter(k=>STATE.opts[k]&&checkToggles().some(t=>t[0]===k&&t[2])).length;
+  const fixes=['fixText','mergeVariants','dropTotals','dropDupes','dropOutliers'].filter(k=>STATE.opts[k]&&checkToggles().some(t=>t[0]===k&&t[2])).length;
   r.append(el('div',{class:'railchk'},el('h2',{text:'Veri kontrolü'}),
     el('div',{class:'note',text:STATE.notes.length?tt(`${fmtInt(STATE.notes.length)} bulgu, ${fixes} düzeltme açık.`,`${fmtInt(STATE.notes.length)} findings, ${fixes} fixes on.`):tt('Sorun bulunmadı.','No issues found.')}),
     el('button',{class:'btn line',type:'button',text:tt('Gör ve düzelt','Review and fix'),onclick:()=>setMode('check')})));
@@ -261,9 +261,11 @@ function renderRail(){
   if(typeof MODE!=='undefined'&&MODE==='check') renderCheck();
 }
 function checkToggles(){return [
+    ['fixText',tt(`Bozuk Türkçe karakterleri onar (${fmtInt(STATE.mojibake)} hücre)`,`Repair broken Turkish characters (${fmtInt(STATE.mojibake)} cells)`),STATE.mojibake>0],
     ['mergeVariants','Farklı yazımları birleştir',STATE.columns.some(c=>c.merged&&c.merged.length)],
     ['dropTotals',`Toplam satırlarını çıkar (${fmtInt(STATE.totals)} satır)`,STATE.totals>0],
-    ['dropDupes',`Yinelenen satırları çıkar (${fmtInt(STATE.dupes)} satır)`,STATE.dupes>0]
+    ['dropDupes',`Yinelenen satırları çıkar (${fmtInt(STATE.dupes)} satır)`,STATE.dupes>0],
+    ['dropOutliers',tt(`Aykırı satırları hesaba katma (${fmtInt(STATE.outliers)} satır)`,`Leave out outlier rows (${fmtInt(STATE.outliers)} rows)`),STATE.outliers>0]
   ]}
 /* Veriyi düzelt > Veri kontrolü: program ne buldu, neyi düzeltti; tek tıkla aç/kapat */
 function renderCheck(){

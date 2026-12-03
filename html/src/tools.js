@@ -29,9 +29,7 @@ function maskText(s){
   return a.slice(0,2).join('')+'*'.repeat(n-4)+a.slice(-2).join('');
 }
 function fixMojibake(s){
-  const P=[['Ä±','ı'],['Ä°','İ'],['ÅŸ','ş'],['Å\u009f','ş'],['Åž','Ş'],['Å\u009e','Ş'],['ÄŸ','ğ'],['Ä\u009f','ğ'],['Äž','Ğ'],['Ä\u009e','Ğ'],['Ã¼','ü'],['Ãœ','Ü'],['Ã\u009c','Ü'],['Ã¶','ö'],['Ã–','Ö'],['Ã\u0096','Ö'],['Ã§','ç'],['Ã‡','Ç'],['Ã\u0087','Ç']];
-  let r=String(s);P.forEach(([a,b])=>{r=r.split(a).join(b)});
-  return r.replace(/ð/g,'ğ').replace(/Ð/g,'Ğ').replace(/ý/g,'ı').replace(/Ý/g,'İ').replace(/þ/g,'ş').replace(/Þ/g,'Ş');
+  return fixMojibakePairs(String(s)).replace(/ð/g,'ğ').replace(/Ð/g,'Ğ').replace(/ý/g,'ı').replace(/Ý/g,'İ').replace(/þ/g,'ş').replace(/Þ/g,'Ş');
 }
 function threeTr(n){
   const o=['','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz'],t=['','on','yirmi','otuz','kırk','elli','altmış','yetmiş','seksen','doksan'];

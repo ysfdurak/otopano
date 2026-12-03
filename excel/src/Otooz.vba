@@ -51,6 +51,10 @@ Private oNF As Long
 Private oTotCol As Long
 Private oSkip() As Boolean
 Private oNSkip As Long
+' Aykırı satırlar (tarayıcıdaki dropOutliers ile aynı kural): sütun ve değer çiftleri, $B$4 Hariç/Dahil seçimine bağlı
+Private oNOut As Long
+Private oOutC() As Long
+Private oOutV() As Double
 Private oNotes As String
 Private oNV() As Variant
 Private oSt() As Double
@@ -1246,7 +1250,114 @@ Private Sub OzFindTotals()
             Next i
         End If
     Next c
+    OzFindOutliers
 End Sub
+
+' Aykırı satır: sayı sütununda çeyrekler açıklığının 10 katı dışında, sütunun %1'inden az, geri kalan en büyük değerin
+' en az 10 katı (basamak kayması), toplam en çok 5 satır
+' (tarayıcıdaki data.js ile aynı). Bu satırlar hesaba katılmaz; $B$4 "Dahil" yapılınca formüller onları da sayar.
+Private Sub OzFindOutliers()
+    Dim c As Long, v As Variant, i As Long, x As Double, xs() As Double, n As Long, q1 As Double, q3 As Double, iqr As Double
+    Dim hi As Double, lo As Double, cnt As Long, mark() As Boolean, nRow As Long, k As Long, j As Long, dup As Boolean
+    Dim tc() As Long, tv() As Double, nT As Long, maxN As Double, minN As Double
+    oNOut = 0
+    ReDim mark(1 To oRows)
+    ReDim tc(1 To 6)
+    ReDim tv(1 To 6)
+    For c = 1 To mPN
+        If mPKind(c) = K_NUM Then
+            v = OzCol(c)
+            n = 0
+            ReDim xs(1 To oRows)
+            For i = 1 To oRows
+                If Not oSkip(i) Then
+                    If OzNum(v(i), x) Then
+                        n = n + 1
+                        xs(n) = x
+                    End If
+                End If
+            Next i
+            If n >= 20 Then
+                QuickSortD xs, 1, n
+                q1 = xs(Int((n - 1) * 0.25) + 1)
+                q3 = xs(Int((n - 1) * 0.75) + 1)
+                iqr = q3 - q1
+                If iqr > 0 Then
+                    hi = q3 + 10 * iqr
+                    lo = q1 - 10 * iqr
+                    cnt = 0
+                    maxN = -1E+300
+                    minN = 1E+300
+                    For i = 1 To oRows
+                        If Not oSkip(i) Then
+                            If OzNum(v(i), x) Then
+                                If x > hi Or x < lo Then cnt = cnt + 1
+                                If x <= hi And x > maxN Then maxN = x
+                                If x >= lo And x < minN Then minN = x
+                            End If
+                        End If
+                    Next i
+                    ' Yalnız basamak kayması gibi duranlar: geri kalan en büyük değerin en az 10 katı (tarayıcıdaki gibi)
+                    If cnt > 0 And cnt < n * 0.01 Then
+                        For i = 1 To oRows
+                            If Not oSkip(i) Then
+                                If OzNum(v(i), x) Then
+                                    If (x > hi And maxN > 0 And x >= 10 * maxN) Or (x < lo And minN < 0 And x <= 10 * minN) Then
+                                        If Not mark(i) Then
+                                            mark(i) = True
+                                            nRow = nRow + 1
+                                        End If
+                                        dup = False
+                                        For j = 1 To nT
+                                            If tc(j) = c And tv(j) = x Then dup = True
+                                        Next j
+                                        If Not dup And nT < 6 Then
+                                            nT = nT + 1
+                                            tc(nT) = c
+                                            tv(nT) = x
+                                        End If
+                                    End If
+                                End If
+                            End If
+                        Next i
+                    End If
+                End If
+            End If
+        End If
+    Next c
+    If nRow = 0 Or nRow > 5 Then Exit Sub
+    oNOut = nRow
+    ReDim oOutC(1 To nT)
+    ReDim oOutV(1 To nT)
+    For k = 1 To nT
+        oOutC(k) = tc(k)
+        oOutV(k) = tv(k)
+    Next k
+    For i = 1 To oRows
+        If mark(i) Then oSkip(i) = True
+    Next i
+End Sub
+
+Private Function OzOutIn() As String
+    OzOutIn = T2("Dahil", "Included")
+End Function
+
+' Aykırı satır notu: hangi değer hesaba katılmadı (tarayıcıdaki ozOutNote ile aynı)
+Private Function OzOutNote() As String
+    Dim k As Long, ex As String
+    For k = 1 To UBound(oOutC)
+        If k <= 2 Then
+            If Len(ex) > 0 Then ex = ex & ", "
+            ex = ex & mPNames(oOutC(k)) & " " & Format$(oOutV(k), "#,##0")
+        End If
+    Next k
+    OzOutNote = oNOut & T2(" aykırı satır hesaba katılmadı (", " outlier rows were left out (") & ex & ")."
+End Function
+
+' Sayı, formülde yerel ayardan bağımsız yazılır (ölçüt metni Excel'de birleştirilirken yerel ayara çevrilir)
+Private Function OzNumLit(ByVal x As Double) As String
+    OzNumLit = Trim$(Str$(x))
+End Function
 
 ' ---------- Süzgeçler: açılır listeler, bütün formüllere bağlı ----------
 Private Sub OzFilters()
@@ -1310,6 +1421,10 @@ Private Function OzFS(ByVal exceptCol As Long) As String
         r = OzSrc(oTotCol)
         s = s & "," & r & ",""<>*toplam""," & r & ",""<>*total"""
     End If
+    For k = 1 To oNOut
+        If k > UBound(oOutC) Then Exit For
+        s = s & "," & OzSrc(oOutC(k)) & ",IF($B$4=""" & OzOutIn() & """,""<>""&CHAR(1),""<>""&" & OzNumLit(oOutV(k)) & ")"
+    Next k
     OzFS = s
 End Function
 
@@ -1325,23 +1440,61 @@ Private Function OzFM(ByVal exceptCol As Long) As String
         r = OzSrc(oTotCol)
         s = s & "*(RIGHT(LOWER(" & r & "),6)<>""toplam"")*(RIGHT(LOWER(" & r & "),5)<>""total"")"
     End If
+    For k = 1 To oNOut
+        If k > UBound(oOutC) Then Exit For
+        s = s & "*(($B$4=""" & OzOutIn() & """)+(" & OzSrc(oOutC(k)) & "<>" & OzNumLit(oOutV(k)) & ")>0)"
+    Next k
     OzFM = s
+End Function
+
+' Bozuk kodlanmış Türkçe (Ä° → İ) veri aralığında: sayar, fixIt ise hücreye onarılmış değeri yazar.
+' Formüllü hücreye dokunmaz. Tarayıcıdaki gibi yalnız iki baytlık kalıplar (FixMojibakePairs).
+Private Function OzMojScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
+    Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, f As String, n As Long
+    Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
+    If rng.Cells.Count = 1 Then Exit Function
+    v = rng.Value
+    fm = rng.Formula
+    ex = ""
+    For r = 1 To UBound(v, 1)
+        For c = 1 To UBound(v, 2)
+            If VarType(v(r, c)) = vbString Then
+                If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                    t = CStr(v(r, c))
+                    f = FixMojibakePairs(t)
+                    If f <> t Then
+                        n = n + 1
+                        If Len(ex) = 0 Then ex = t & " → " & f
+                        If fixIt Then rng.Cells(r, c).Value = f
+                    End If
+                End If
+            End If
+        Next c
+    Next r
+    OzMojScan = n
 End Function
 
 ' ---------- Giriş ----------
 Public Sub X_YoneticiOzeti()
-    Dim s As String, ans As Long
+    Dim s As String, ans As Long, mz As Long, mzEx As String
     On Error GoTo Fail
     If Not ProfileActive() Then Exit Sub
     OzRoles ""
     If oMain = 0 And oProf <> "liste" Then oProf = "liste"
+    mz = OzMojScan(False, mzEx)
     Do
-        s = "Program bu veriyi şöyle okudu:" & vbCrLf & OzRolesText() & vbCrLf & vbCrLf & "Evet: özeti kur" & vbCrLf & "Hayır: düzelteyim"
+        s = "Program bu veriyi şöyle okudu:" & vbCrLf & OzRolesText() & vbCrLf & vbCrLf
+        If mz > 0 Then s = s & mz & T2(" hücrede bozuk Türkçe karakter var; özet kurulurken onarılır. Örnek: ", " cells have broken Turkish characters; they are repaired when the summary is built. Example: ") & mzEx & vbCrLf & vbCrLf
+        s = s & "Evet: özeti kur" & vbCrLf & "Hayır: düzelteyim"
         ans = AskThree(s)
         If ans = 1 Then Exit Do
         If ans <> 2 Then Exit Sub
         If Not OzFix() Then Exit Sub
     Loop
+    If mz > 0 Then
+        mz = OzMojScan(True, mzEx)
+        OzNoteAdd mz & T2(" hücrede bozuk Türkçe karakter onarıldı. Örnek: ", " cells had broken Turkish characters repaired. Example: ") & mzEx
+    End If
     OzBuildSheet
     Exit Sub
 Fail:
@@ -1708,7 +1861,21 @@ Private Sub OzBuildSheet()
     mOS.Range("B13").Value = "'Dikkat edilecekler"
     mOS.Range("B13").Font.Bold = True
     mOS.Range("B13").Font.Size = 12
-    If oNSkip > 0 Then mOS.Range("B4").Value = "'" & oNSkip & " ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı."
+    If oNOut > 0 Then
+        ' $B$4: Hariç / Dahil seçimi; formüller bu hücreye bakar
+        mOS.Range("B4").Value = "'" & T2("Hariç", "Excluded")
+        mOS.Range("B4").Interior.Color = RGB(255, 247, 214)
+        mOS.Range("AQ10").Value = "'" & T2("Hariç", "Excluded")
+        mOS.Range("AQ11").Value = "'" & OzOutIn()
+        On Error Resume Next
+        mOS.Range("B4").Validation.Delete
+        mOS.Range("B4").Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$AQ$10:$AQ$11"
+        Err.Clear
+        On Error GoTo Fail
+        mOS.Range("C4").Value = "'" & IIf(oNSkip > 0, oNSkip & T2(" ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı. ", " subtotal rows (Total, Grand total) were left out. "), "") & OzOutNote() & T2(" Katmak için soldaki sarı hücreyi Dahil yap.", " To include them, set the yellow cell on the left to Included.")
+    ElseIf oNSkip > 0 Then
+        mOS.Range("B4").Value = "'" & oNSkip & " ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı."
+    End If
     mOS.Range("F13").Value = "'" & T2("Kartın altındaki Hesap satırı sayının nasıl bulunduğunu söyler. Satırları görmek için: Otopano > Özet > Satırları göster.", "The Calc line under each card says how the number was found. To see the rows: Otopano > Summary > Show rows.")
     mOS.Range("F13").Font.Color = RGB(110, 108, 104)
     mOzDrill = ""

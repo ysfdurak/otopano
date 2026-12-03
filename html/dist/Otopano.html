@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-hgNq29aUvfa6KriMH9+cZom4gu8cyKVt2fTjm3sL+E4=' 'sha256-2JVrUV2jGsANOFMXJXqviKmjzKKc541Jb0lEgnZITN8=' 'sha256-KVr0lmT3h96dI9UKWld6RDvVxzBO7w5gZAe8+YEyOC4=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-9J2sJhjt0oak0p6lqrBLN2tdyVlWBRCoMBFVYDG5WXo=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-BU6Cz92K402XyZyJSxDHZAWSSNZfD3/IJOzVcdAf6Sg=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-dc7Si3IK3MVpbjD4pJh4rUPfAXXd9DUz4TFHs+l+mZM=' 'sha256-IOdzUzhpq5Lzz6u/HeLjNJ1O5ePO9IuWEo7Evnhq0RM='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-MTKroheesyoKsMTQtJTDoZUXbV/av3OIxx7Kw2LHs1Q=' 'sha256-2JVrUV2jGsANOFMXJXqviKmjzKKc541Jb0lEgnZITN8=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-9J2sJhjt0oak0p6lqrBLN2tdyVlWBRCoMBFVYDG5WXo=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-4wGJ56kB03lYKmNSe+Lh0OaVEhytAcPzVSSz9I2rAGE=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-dc7Si3IK3MVpbjD4pJh4rUPfAXXd9DUz4TFHs+l+mZM=' 'sha256-zfqpkoo8u/A/mHORQhTqS71zEzx3CNF6Kig5VjLb+hg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano</title>
@@ -1034,15 +1034,22 @@ const SUM_RANK=['ciro','gelir','revenue','satis','sales','tutar','amount','kar',
 const EXACT=new Set(['kar','yas','age','boy']);
 const hasPrefix=(toks,list)=>toks.some(t=>list.some(p=>EXACT.has(p)?t===p:t.startsWith(p)));
 
+/* Bozuk kodlanmış Türkçe: UTF-8 baytları cp1252/latin1 diye okunmuş (Ä° → İ). Eklentideki FixMojibakePairs ile aynı tablo. */
+const MOJI_PAIRS=[['Ä±','ı'],['Ä°','İ'],['ÅŸ','ş'],['Å\u009f','ş'],['Åž','Ş'],['Å\u009e','Ş'],['ÄŸ','ğ'],['Ä\u009f','ğ'],['Äž','Ğ'],['Ä\u009e','Ğ'],['Ã¼','ü'],['Ãœ','Ü'],['Ã\u009c','Ü'],['Ã¶','ö'],['Ã–','Ö'],['Ã\u0096','Ö'],['Ã§','ç'],['Ã‡','Ç'],['Ã\u0087','Ç']];
+function fixMojibakePairs(s){if(!/[ÄÅÃ]/.test(s))return s;let r=s;MOJI_PAIRS.forEach(([a,b])=>{r=r.split(a).join(b)});return r}
+
 /* ---------- Temizleme hattı ---------- */
 const STATE={};
 function ingestRaw(names,data,baseNotes,fileName,sheet,sheetNames,workbook){
   if(typeof OZ!=='undefined') OZ.ov={};
   Object.assign(STATE,{names,rawData:data,baseNotes,fileName,sheet,sheetNames,workbook,
-    opts:{dropTotals:true,dropDupes:false,mergeVariants:true},overrides:{},aggOverride:{},filters:{},dateFrom:null,dateTo:null,datePreset:'all',specs:[],customized:false,colorMap:new Map()});
+    opts:{dropTotals:true,dropDupes:false,mergeVariants:true,dropOutliers:true,fixText:true},overrides:{},aggOverride:{},filters:{},dateFrom:null,dateTo:null,datePreset:'all',specs:[],customized:false,colorMap:new Map()});
 }
 function buildDataset(){
   const {names,rawData,opts,overrides}=STATE;
+  /* Eski kayıtlı düzenlerde bu iki seçenek yok: varsayılan açık */
+  if(opts.dropOutliers===undefined) opts.dropOutliers=true;
+  if(opts.fixText===undefined) opts.fixText=true;
   const notes=[...STATE.baseNotes];
   /* Toplam satırları */
   const totalRe=/^(genel toplam|ara toplam|toplam|total|grand total|sub ?total|sum)$/;
@@ -1065,14 +1072,34 @@ function buildDataset(){
     dedup.push(r);
   }
   working=dedup;
-  const N=working.length;
+  let N=working.length;
   /* Sayı ayracı için dosya genelinde oy */
   let fileVote={',':0,'.':0};
   for(let c=0;c<names.length;c++) for(let i=0;i<Math.min(N,2000);i++){
     const v=working[i][c];if(typeof v==='string'&&looksNumeric(v)){const d=decimalVote(v);if(d===','||d==='.')fileVote[d]++}
   }
-  const columns=names.map((name,c)=>buildColumn(name,c,working,fileVote,overrides[name]));
+  let columns=names.map((name,c)=>buildColumn(name,c,working,fileVote,overrides[name]));
+  /* Aykırı satırlar (eklentideki OzFindOutliers ile aynı kural): sayı sütununda çeyrekler açıklığının 10 katı dışında,
+     sütunun %1'inden az, geri kalan en büyük değerin en az 10 katı ve toplam en çok 5 satır. Veri girişi hatası gibi duranlar varsayılan olarak hesaba katılmaz. */
+  const outSet=new Set(),outList=[];
+  columns.forEach(col=>{(col.outRows||[]).forEach(i=>{outSet.add(i);outList.push({name:col.name,v:col.values[i],unit:col.unit})})});
+  let outDropped=0;
+  if(outSet.size>5){outSet.clear();outList.length=0}
+  else if(outSet.size&&opts.dropOutliers!==false){
+    working=working.filter((_,i)=>!outSet.has(i));outDropped=outSet.size;N=working.length;
+    const first=columns;
+    columns=names.map((name,c)=>buildColumn(name,c,working,fileVote,overrides[name]));
+    /* İkinci geçişte yeni aykırı aranmaz: yalnız ilk bulunanlar çıkarılır */
+    columns.forEach((col,k)=>{col.outliers=0;col.outRows=null;col.mojibake=first[k].mojibake;col.mojEx=first[k].mojEx});
+  }
   /* Bildirimler */
+  if(outDropped){
+    const ex=outList.slice(0,2).map(o=>`${o.name} ${fmtNum(o.v)}`).join(', ');
+    notes.push({k:tt('Aykırı satır:','Outlier rows:'),t:tt(`${fmtInt(outDropped)} satır hesaba katılmadı (${ex}). Değer genel dağılımın çok dışında, veri girişi hatası olabilir. Katmak için Veriyi düzelt > Veri kontrolü.`,`${fmtInt(outDropped)} rows were left out (${ex}). The value lies far outside the overall distribution and may be a data entry error. To include them: Fix data > Data check.`)});
+  }
+  columns.forEach(col=>{
+    if(col.mojibake) notes.push({k:col.name+':',t:STATE.opts.fixText!==false?tt(`${fmtInt(col.mojibake)} hücrede bozuk Türkçe karakter onarıldı. Örnek: ${col.mojEx[0]} → ${col.mojEx[1]}`,`Broken Turkish characters were repaired in ${fmtInt(col.mojibake)} cells. Example: ${col.mojEx[0]} → ${col.mojEx[1]}`):tt(`${fmtInt(col.mojibake)} hücrede bozuk Türkçe karakter var (onarma kapalı). Örnek: ${col.mojEx[0]}`,`${fmtInt(col.mojibake)} cells have broken Turkish characters (repair is off). Example: ${col.mojEx[0]}`)});
+  });
   columns.forEach(col=>{
     if(col.invalid) notes.push({k:col.name+':',t:tt(`${fmtInt(col.invalid)} değer ${col.type==='date'?'tarih':'sayı'} olarak okunamadı, boş sayıldı.`,`${fmtInt(col.invalid)} values could not be read as ${col.type==='date'?'dates':'numbers'} and were treated as blank.`),ex:col.invalidEx});
     if(col.merged&&col.merged.length&&opts.mergeVariants){
@@ -1086,7 +1113,7 @@ function buildDataset(){
   if(monthish>=4) notes.push({k:'Geniş format:',t:'Aylar ayrı sütunlarda duruyor. Trend için her satırda bir tarih ve bir değer olan tablo gerekir.'});
   const missingCols=columns.filter(c=>c.missing/Math.max(N,1)>.2);
   if(missingCols.length) notes.push({k:'Çok boşluk:',t:missingCols.map(c=>`${c.name} (${pctS(Math.round(c.missing/N*100))})`).join(', ')});
-  Object.assign(STATE,{columns,N,totals,dupes,notes});
+  Object.assign(STATE,{columns,N,totals,dupes,notes,outliers:outSet.size,outDropped,outList,mojibake:columns.reduce((a,c)=>a+(c.mojibake||0),0)});
   STATE.byName=new Map(columns.map(c=>[c.name,c]));
   STATE.mask=null;
 }
@@ -1192,8 +1219,14 @@ function buildColumn(name,c,rows,fileVote,override){
       const iqr=q(.75)-q(.25);
       if(iqr>0){
         const hi=q(.75)+10*iqr,lo=q(.25)-10*iqr;
-        const out=clean.filter(v=>v>hi||v<lo);
-        if(out.length&&out.length<clean.length*.01){col.outliers=out.length;col.outlierMax=out.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,out[0])}
+        const oi=[];for(let i=0;i<N;i++){const v=vals[i];if(v!==null&&(v>hi||v<lo))oi.push(i)}
+        const out=oi.map(i=>vals[i]);
+        if(out.length&&out.length<clean.length*.01){col.outliers=out.length;col.outlierMax=out.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,out[0]);
+          /* Hesaptan çıkarılacak olan yalnız basamak kayması gibi duranlar: geri kalan en büyük değerin en az 10 katı.
+             Çarpık dağılımdaki gerçek büyük değer (stokta 2.741 adet, sonraki 1.044) uyarılır ama hesapta kalır. */
+          let maxN=-Infinity,minN=Infinity;for(const v of clean){if(v<=hi&&v>maxN)maxN=v;if(v>=lo&&v<minN)minN=v}
+          const jump=oi.filter(i=>{const v=vals[i];return (v>hi&&maxN>0&&v>=10*maxN)||(v<lo&&minN<0&&v<=10*minN)});
+          if(jump.length) col.outRows=jump}
       }
     }
     col.hasNegative=clean.some(v=>v<0);
@@ -1212,6 +1245,12 @@ function buildColumn(name,c,rows,fileVote,override){
     col.uniq=new Set(vals.filter(v=>v!==null)).size;
     if(dInfo.ambiguous) col.ambig='Gün ve ay ayırt edilemedi. Tarihler gün.ay.yıl sırasıyla okundu.';
   }else{
+    /* Bozuk kodlanmış Türkçe (Ä° → İ): yalnız iki baytlık kalıplar; tek harflik cp1254 kalıpları (ý, þ) başka dillerde gerçek harf olabilir */
+    let moj=0;const mojEx=[];
+    for(let i=0;i<N;i++){const v=raw[i];if(typeof v!=='string')continue;const f=fixMojibakePairs(v);
+      if(f!==v){moj++;if(!mojEx.length)mojEx.push(v,f);if(STATE.opts.fixText!==false)raw[i]=f}}
+    col.mojibake=moj;col.mojEx=mojEx;
+    if(moj&&STATE.opts.fixText!==false){present.length=0;for(const v of raw)if(v!==null)present.push(v)}
     /* kategori/metin: yazım birleştirme */
     const spell=new Map();
     for(const v of present){
@@ -2841,9 +2880,7 @@ function maskText(s){
   return a.slice(0,2).join('')+'*'.repeat(n-4)+a.slice(-2).join('');
 }
 function fixMojibake(s){
-  const P=[['Ä±','ı'],['Ä°','İ'],['ÅŸ','ş'],['Å\u009f','ş'],['Åž','Ş'],['Å\u009e','Ş'],['ÄŸ','ğ'],['Ä\u009f','ğ'],['Äž','Ğ'],['Ä\u009e','Ğ'],['Ã¼','ü'],['Ãœ','Ü'],['Ã\u009c','Ü'],['Ã¶','ö'],['Ã–','Ö'],['Ã\u0096','Ö'],['Ã§','ç'],['Ã‡','Ç'],['Ã\u0087','Ç']];
-  let r=String(s);P.forEach(([a,b])=>{r=r.split(a).join(b)});
-  return r.replace(/ð/g,'ğ').replace(/Ð/g,'Ğ').replace(/ý/g,'ı').replace(/Ý/g,'İ').replace(/þ/g,'ş').replace(/Þ/g,'Ş');
+  return fixMojibakePairs(String(s)).replace(/ð/g,'ğ').replace(/Ð/g,'Ğ').replace(/ý/g,'ı').replace(/Ý/g,'İ').replace(/þ/g,'ş').replace(/Þ/g,'Ş');
 }
 function threeTr(n){
   const o=['','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz'],t=['','on','yirmi','otuz','kırk','elli','altmış','yetmiş','seksen','doksan'];
@@ -8669,6 +8706,9 @@ function ozKey(R){
 }
 
 /* ---------- Model: hareket verisi ---------- */
+/* Aykırı satır notu (eklentide B4 hücresi): hangi değer hesaba katılmadı */
+function ozOutNote(){const ex=(STATE.outList||[]).slice(0,2).map(o=>`${o.name} ${fmtNum(o.v)}`).join(', ');
+  return tt(`${STATE.outDropped} aykırı satır hesaba katılmadı (${ex}). Katmak için: Veriyi düzelt > Veri kontrolü.`,`${STATE.outDropped} outlier rows were left out (${ex}). To include them: Fix data > Data check.`)}
 function ozModelZaman(R,mask){
   const M=R.main,agg=R.agg,fn=M?i=>M.values[i]:()=>1,mcol=M,name=M?M.name:tt('Kayıt sayısı','Record count');
   const out={kind:'zaman',cards:[],alerts:[],notes:[]};
@@ -9109,6 +9149,7 @@ function renderOzet(){
   if(m.manOk) kids.push(ozManRow(m));
   if(R.notes&&R.notes.length) kids.push(el('p',{class:'caption',text:tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')}));
   m.notes.forEach(n=>kids.push(el('p',{class:'caption',text:n})));
+  if(STATE.outDropped) kids.push(el('p',{class:'caption oz-out',text:ozOutNote()}));
   const cardEl=(c,i)=>{
     const e=el('div',{class:'oz-card'+(c.rows?' oz-cardx':'')},
       el('div',{class:'oz-cl'},el('span',{text:c.l}),el('span',{text:c.w})),
@@ -9810,7 +9851,9 @@ function ozxBuild(){
   T(2,2,R.tpl?`${tplTxt}${SRC}`:`${tt('Program bu veriyi şöyle okudu: ','How the program read this data: ')}${ozRolesSummary(R).replace(/\.$/,'')}. ${notes?tt('Program şunları fark etti: ','The program noticed: ')+notes+' ':''}${SRC}`,MUTED);
   TL(13,2,'Dikkat edilecekler',{b:1,sz:12});
   T(13,6,tt(`Kartın altındaki Hesap satırı sayının nasıl bulunduğunu söyler; satırları görmek için ${OZX_DATA} sayfasında aynı süzgeci uygula.`,`The Calc line under each card says how the number was found; to see the rows, apply the same filter on the ${OZX_DATA} sheet.`),MUTED);
-  if(nSkip) T(4,2,tt(`${nSkip} ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.`,`${nSkip} subtotal rows (Total, Grand total) were left out.`));
+  const b4=[];if(nSkip) b4.push(tt(`${nSkip} ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.`,`${nSkip} subtotal rows (Total, Grand total) were left out.`));
+  if(STATE.outDropped) b4.push(ozOutNote().split(tt(' Katmak',' To include'))[0]);
+  if(b4.length) T(4,2,b4.join(' '));
   if(prof==='stok') stok();
   else if(prof==='zaman'&&oDate) zaman();
   else liste();
@@ -11522,7 +11565,7 @@ function renderRail(){
   if(MODEL.tables.length>1||MODEL.errors.length) r.append(tablesSection());
   if(MODEL.tables.length<=1&&Object.values(MODEL.books||{}).some(b=>b.sheets.filter(s=>s.usable).length>1)) r.append(el('button',{class:'btn line',type:'button',text:'Excel sayfalarını seç',onclick:()=>openPicker('app')}));
   /* Veri kontrolünün kendisi Veriyi düzelt sekmesinde; burada yalnız kısa durum ve oraya götüren düğme */
-  const fixes=['mergeVariants','dropTotals','dropDupes'].filter(k=>STATE.opts[k]&&checkToggles().some(t=>t[0]===k&&t[2])).length;
+  const fixes=['fixText','mergeVariants','dropTotals','dropDupes','dropOutliers'].filter(k=>STATE.opts[k]&&checkToggles().some(t=>t[0]===k&&t[2])).length;
   r.append(el('div',{class:'railchk'},el('h2',{text:'Veri kontrolü'}),
     el('div',{class:'note',text:STATE.notes.length?tt(`${fmtInt(STATE.notes.length)} bulgu, ${fixes} düzeltme açık.`,`${fmtInt(STATE.notes.length)} findings, ${fixes} fixes on.`):tt('Sorun bulunmadı.','No issues found.')}),
     el('button',{class:'btn line',type:'button',text:tt('Gör ve düzelt','Review and fix'),onclick:()=>setMode('check')})));
@@ -11554,9 +11597,11 @@ function renderRail(){
   if(typeof MODE!=='undefined'&&MODE==='check') renderCheck();
 }
 function checkToggles(){return [
+    ['fixText',tt(`Bozuk Türkçe karakterleri onar (${fmtInt(STATE.mojibake)} hücre)`,`Repair broken Turkish characters (${fmtInt(STATE.mojibake)} cells)`),STATE.mojibake>0],
     ['mergeVariants','Farklı yazımları birleştir',STATE.columns.some(c=>c.merged&&c.merged.length)],
     ['dropTotals',`Toplam satırlarını çıkar (${fmtInt(STATE.totals)} satır)`,STATE.totals>0],
-    ['dropDupes',`Yinelenen satırları çıkar (${fmtInt(STATE.dupes)} satır)`,STATE.dupes>0]
+    ['dropDupes',`Yinelenen satırları çıkar (${fmtInt(STATE.dupes)} satır)`,STATE.dupes>0],
+    ['dropOutliers',tt(`Aykırı satırları hesaba katma (${fmtInt(STATE.outliers)} satır)`,`Leave out outlier rows (${fmtInt(STATE.outliers)} rows)`),STATE.outliers>0]
   ]}
 /* Veriyi düzelt > Veri kontrolü: program ne buldu, neyi düzeltti; tek tıkla aç/kapat */
 function renderCheck(){

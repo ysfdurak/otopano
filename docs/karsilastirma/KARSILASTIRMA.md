@@ -1,6 +1,6 @@
 # Otopano ve Excel Copilot: aynı veriyle karşılaştırma
 
-**Durum (3 Aralık 2026):** Otopano tarafı ölçüldü. Copilot tarafı boş, çünkü burada Microsoft 365 Copilot yok. Copilot sütununu 4. bölümdeki istemlerle sen doldur ya da cevapları bana yapıştır, ben puanlayayım.
+**Durum (3 Aralık 2026):** Otopano tarafı ölçüldü; testin bulduğu iki hata aynı gün tarayıcıda ve eklentide düzeltildi (5. bölüm). Copilot tarafı boş, çünkü burada Microsoft 365 Copilot yok. Copilot sütununu 4. bölümdeki istemlerle sen doldur ya da cevapları bana yapıştır, ben puanlayayım.
 
 ## 1. Test verisi
 
@@ -14,7 +14,7 @@ Gerçek raporlarda sık görülen dokuz sorun bilerek konuldu:
 | Toplam satırı | En altta "Genel Toplam" satırı var |
 | Yinelenen satır | 6 satır birebir tekrar ediyor |
 | Aykırı değer | 1 satırda ciro 100 katına çıkmış (virgül kayması) |
-| Bozuk Türkçe | 4 mağaza adı bozuk kodlanmış (`Ä°stanbul KadÄ±köy`) |
+| Bozuk Türkçe | 1 mağaza adı bozuk kodlanmış (`Ä°stanbul KadÄ±köy`). Bozma 4 satıra uygulandı ama yalnız adında İ, ş ya da ı geçen 1 satırda iz bıraktı; ilk sürümdeki "4 satır" yanlıştı |
 | Eşleşmeyen kod | Ürün kodlarının 8'i küçük harfle, 6'sı sonda boşlukla yazılmış |
 
 Doğru cevaplar temiz veriden hesaplandı: `dogru_cevaplar.md`.
@@ -30,13 +30,13 @@ Her soru için: **doğru mu** (tam / kısmen / yanlış), **süre**, **sayının
 | 1 | Ekim 2026 cirosu (307.252,73 TL) | ✅ 307,3 bin | |
 | 2 | Geçen yılın aynı ayına göre (+%20,1) | ✅ +%20,1 | |
 | 3 | Değişimin en büyük kaynağı | ⚠️ Ürün düzeyinde doğru: MB-105 (+97,4 bin). Kırılım olarak bölge yerine ürün kodunu seçti; yönetici için Marmara/Ege · Mobilya daha anlamlı olurdu | |
-| 3b | Yılbaşından beri (temizde +%11,4) | ❌ **+%95,4.** Aykırı satırı uyardı ama karta kattı | |
+| 3b | Yılbaşından beri (temizde +%11,4; dosyadan bulunabilecek en iyi cevap +%10,5) | ✅ **+%10,6** (düzeltmeden önce ❌ +%95,4). Aykırı satır hesaba katılmıyor ve özette söyleniyor. Fark: 6 yinelenen satır varsayılan olarak çıkarılmıyor; çıkarılınca +%10,5. Aykırı satırın doğru değerini dosya söylemediği için temiz cevaba (+%11,4) kimse ulaşamaz | |
 | 4 | Bölge sayısı (4) | ✅ 4. Farklı yazımlar birleştirildi ve bildirildi | |
 | 5 | Toplam satırı | ✅ Kendiliğinden çıkarıldı (1 satır) | |
 | 6 | Yinelenen satırlar (6) | ✅ Buldu ve "Veriyi düzelt"te gösterdi. Varsayılan olarak çıkarmıyor; bu ayı etkilemedi | |
 | 7 | Aykırı değer (1 satır) | ✅ Buldu: "1 değer genel dağılımın çok dışında, en uç 2.538.974" | |
 | 8 | Eşleşmeyen ürün kodu | ⚠️ Kodlar okunurken temizlendiği için "tüm değerler listede bulundu" dedi. Excel'deki kirli dosyada DÜŞEYARA 6 satırda #YOK verir. Eklentideki eşleşme kontrolü doğrudan hücrelere baktığı için bunu görmeli, ama bu testte eklenti çalıştırılmadı | |
-| 9 | Bozuk Türkçe (4 satır) | ❌ **Tanımadı.** "Ä°stanbul KadÄ±köy" ayrı mağaza sayıldı | |
+| 9 | Bozuk Türkçe (1 satır) | ✅ Okurken onarıldı, "1 hücrede bozuk Türkçe karakter onarıldı" diye bildirildi; mağaza sayısı 9 (düzeltmeden önce ❌ ayrı mağaza sayılıyordu) | |
 | — | Süre | Dosyayı bırakmaktan özete 0,6 sn; eşleşme kontrolü 0,4 sn | |
 | — | Sayı nereden geldi | ✅ Karta tıklayınca hesap ve satırlar | |
 | — | Veri nereye gitti | ✅ Hiçbir yere: ağ isteği 0 (testte ölçüldü) | |
@@ -60,17 +60,34 @@ Gereken: Excel'de Copilot. Microsoft 365 Kişisel/Aile planında da var; durumu 
 3. Copilot'u kapatıp yeniden aç, 1. istemi bir kez daha sor. Cevap aynı mı?
 4. Cevapları bana yapıştır. 3. bölümdeki Copilot sütununu aynı ölçütlerle doldururum.
 
-## 5. Bu testin Otopano'da bulduğu açıklar
+## 5. Bu testin Otopano'da bulduğu açıklar ve düzeltmeler
 
-Bu test, bizim teknik testlerimizin bulamadığı iki gerçek hata çıkardı:
+Bu test, bizim teknik testlerimizin bulamadığı iki gerçek hata çıkardı. İkisi de tarayıcıda ve eklentide aynı kuralla düzeltildi.
 
-1. **Aykırı değer uyarılıyor ama hesaba katılıyor.** "Yılbaşından beri +%95,4" yanlış; doğrusu +%11,4. Öneri: aykırı satır kartlara katılmadan önce "bu satırı hesaba katma" seçeneği sunulsun, ya da özet cümlesinde "aykırı satır hariç +%11,4" diye ayrıca söylensin.
-2. **Bozuk Türkçe karakter kendiliğinden düzeltilmiyor.** Bu düzeltme bir formül olarak var, ama veri okunurken çalışmıyor. Öneri: farklı yazımlar nasıl birleştiriliyorsa, okurken `Ä°`, `ÅŸ`, `Ä±` gibi tipik bozulmalar da onarılsın ve "4 değerde bozuk Türkçe onarıldı" diye bildirilsin.
+**1. Aykırı değer uyarılıyordu ama hesaba katılıyordu.** "Yılbaşından beri +%95,4" çıkıyordu.
 
-İkisi de tarayıcıda ve eklentide birlikte düzeltilmeli.
+- **Kural (iki tarafta aynı):** bir değer şu dört koşulun hepsini sağlarsa "aykırı satır" sayılır ve hesaba katılmaz:
+  - çeyrekler açıklığının 10 katından daha uzakta,
+  - bu değerler sütunun %1'inden az,
+  - geri kalan en büyük değerin en az 10 katı (basamak kayması gibi duruyor),
+  - toplamda en çok 5 satır.
 
-Tartışmalı bir nokta daha var: değişimin kaynağını ürün kodu düzeyinde söylemek. Bu doğru, ama yönetici bölge ve kategoriyle düşünür. Kırılım seçiminde, az değeri olan alanlar (4 bölge, 4 kategori) önce gelebilir.
+  Yalnız ilk iki koşulu sağlayan değerler eskisi gibi uyarılır ama hesapta kalır.
+- **Neden 10 kat koşulu var:** ilk sürümde bu koşul yoktu. Eski özet testleri, stok örneğindeki 2.741 ve 2.112 adetlik iki gerçek büyük stoğu da çıkardı; toplam stok değeri 23,9 Mn'den 19,9 Mn'ye düştü. Bunlar hata değil, çarpık dağılımın büyük değerleriydi: sonraki değer 1.044, yani yalnız 2,6 kat. Ciro'daki hata ise geri kalan en büyük değerin (34.676) 73 katı. **Ders:** yeni bir temizleme kuralı, düzeltmek istediği dosyada değil, eski bütün örnek dosyalarda da denenmeli.
+- **Tarayıcı:** satır kartlara, panoya ve özete girmez. Özette "1 aykırı satır hesaba katılmadı (Ciro (TL) 2.538.974)" yazar. Veriyi düzelt > Veri kontrolü'nde "Aykırı satırları hesaba katma" kutusuyla geri alınır.
+- **Eklenti:** veri sayfasına dokunulmaz. Özetteki formüllere `Ciro ≠ 2538974` ölçütü eklenir. B4'teki sarı hücre "Hariç / Dahil" seçimidir; "Dahil" yapınca formüller satırı yeniden sayar (LibreOffice testinde denendi).
+- **Sonuç:** iki tarafta da "Yılbaşından beri 3.313.098, +%10,6".
+
+**2. Bozuk Türkçe karakter kendiliğinden onarılmıyordu.**
+
+- **Kural (iki tarafta aynı tablo):** yalnız iki harflik kalıplar onarılır (`Ä°`→İ, `Ä±`→ı, `ÅŸ`→ş, `Ã¼`→ü...). Bunlar gerçek Türkçe metinde geçmez. Tek harflik kalıplar (`ý`, `þ`) başka dillerde gerçek harf olabildiği için kendiliğinden uygulanmaz; "Bozuk Türkçe karakter onar" aracında durur.
+- **Tarayıcı:** okurken onarılır, bildirilir, Veri kontrolü'nden kapatılabilir. Dosya değişmez.
+- **Eklenti:** özet kurulmadan önceki onay penceresi "1 hücrede bozuk Türkçe karakter var; özet kurulurken onarılır" der. Evet denince hücreler onarılır (formüllü hücreye dokunulmaz) ve not özetin ikinci satırına yazılır. Eklenti Excel'deki veriyle çalıştığı için onarım hücreye yazılır; bu, tarayıcıdan tek farkıdır.
+
+**Bu sırada bulunan ölçüm hatası:** `uret.py` "yılbaşından beri +%11,4" değerini hesaplamıyor, elle yazıyordu; bozuk satır sayısı da yanlıştı (4 değil 1). İkisi artık temiz veriden hesaplanıyor. **Ders:** doğru cevap tablosu da kodla üretilmeli, elle yazılmamalı.
+
+**Hâlâ açık: değişimin kaynağı.** Tarayıcı ürün kodunu (MB-105), eklenti bölge × kategoriyi (Marmara · Mobilya) seçti. Kural aynı ama veri farklı: tarayıcı `ay-102` gibi farklı yazımları birleştirdiği için ürün kodu 20 değerde kalıyor ve kırılımda öne çıkıyor; eklenti Excel'deki ham yazımları gördüğü için ürün kodu daha çok değerli görünüyor ve geride kalıyor. İki tarafın aynı cevabı vermesi için eklentinin de farklı yazımları sayarken birleştirmesi gerekir. Yönetici için hangisinin daha anlamlı olduğu ayrıca konuşulmalı.
 
 ## 6. Ne gösteriyor (Copilot sonucu gelmeden ön değerlendirme)
 
-Otopano'nun güçlü olduğu yerler bu testte de doğrulandı: hız, veri temizliği, izlenebilirlik, veri dışarı çıkmaması, tekrarlanabilirlik. Zayıf olduğu yerler de netleşti: aykırı değeri hesaptan ayırmama, bozuk karakter. Copilot'un sonucunu görmeden "daha iyiyiz" demek doğru olmaz.
+Otopano'nun güçlü olduğu yerler bu testte de doğrulandı: hız, veri temizliği, izlenebilirlik, veri dışarı çıkmaması, tekrarlanabilirlik. Zayıf olduğu iki yer (aykırı değeri hesaptan ayırmama, bozuk karakter) bulundu ve düzeltildi; kırılım seçimindeki tarayıcı/eklenti farkı açık. Copilot'un sonucunu görmeden "daha iyiyiz" demek doğru olmaz.

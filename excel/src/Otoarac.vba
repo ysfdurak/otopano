@@ -3101,13 +3101,8 @@ End Function
 
 ' Bozuk kodlanmış Türkçe harfler: Ä± -> ı gibi
 Public Function FixMojibake(ByVal s As String) As String
-    Dim r As String, pairs As Variant, i As Long
-    r = s
-    ' İkinci bayt hem cp1252 hem latin1 olarak okunmuş olabilir
-    pairs = Array(Array(196, 177, 305), Array(196, 176, 304), Array(197, 376, 351), Array(197, 159, 351), Array(197, 382, 350), Array(197, 158, 350), Array(196, 376, 287), Array(196, 159, 287), Array(196, 382, 286), Array(196, 158, 286), Array(195, 188, 252), Array(195, 339, 220), Array(195, 156, 220), Array(195, 182, 246), Array(195, 8211, 214), Array(195, 150, 214), Array(195, 167, 231), Array(195, 8225, 199), Array(195, 135, 199))
-    For i = 0 To UBound(pairs)
-        r = Replace(r, ChrW$(pairs(i)(0)) & ChrW$(pairs(i)(1)), ChrW$(pairs(i)(2)))
-    Next i
+    Dim r As String
+    r = FixMojibakePairs(s)
     ' cp1254 harfleri cp1252 ile okunduysa
     r = Replace(r, ChrW$(240), ChrW$(287))
     r = Replace(r, ChrW$(208), ChrW$(286))
@@ -3116,6 +3111,23 @@ Public Function FixMojibake(ByVal s As String) As String
     r = Replace(r, ChrW$(254), ChrW$(351))
     r = Replace(r, ChrW$(222), ChrW$(350))
     FixMojibake = r
+End Function
+
+' Yalnız iki baytlık kalıplar (UTF-8 baytları cp1252/latin1 diye okunmuş); tarayıcıdaki fixMojibakePairs ile aynı tablo.
+' Tek harflik cp1254 kalıpları (ý, þ) başka dillerde gerçek harf olabileceği için okurken kendiliğinden uygulanmaz.
+Public Function FixMojibakePairs(ByVal s As String) As String
+    Dim r As String, pairs As Variant, i As Long
+    r = s
+    If InStr(r, ChrW$(196)) = 0 And InStr(r, ChrW$(197)) = 0 And InStr(r, ChrW$(195)) = 0 Then
+        FixMojibakePairs = r
+        Exit Function
+    End If
+    ' İkinci bayt hem cp1252 hem latin1 olarak okunmuş olabilir
+    pairs = Array(Array(196, 177, 305), Array(196, 176, 304), Array(197, 376, 351), Array(197, 159, 351), Array(197, 382, 350), Array(197, 158, 350), Array(196, 376, 287), Array(196, 159, 287), Array(196, 382, 286), Array(196, 158, 286), Array(195, 188, 252), Array(195, 339, 220), Array(195, 156, 220), Array(195, 182, 246), Array(195, 8211, 214), Array(195, 150, 214), Array(195, 167, 231), Array(195, 8225, 199), Array(195, 135, 199))
+    For i = 0 To UBound(pairs)
+        r = Replace(r, ChrW$(pairs(i)(0)) & ChrW$(pairs(i)(1)), ChrW$(pairs(i)(2)))
+    Next i
+    FixMojibakePairs = r
 End Function
 
 Public Function PadZero(ByVal v As Variant, ByVal n As Long) As String

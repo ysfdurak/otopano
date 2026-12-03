@@ -381,7 +381,9 @@ function ozxBuild(){
   T(2,2,R.tpl?`${tplTxt}${SRC}`:`${tt('Program bu veriyi şöyle okudu: ','How the program read this data: ')}${ozRolesSummary(R).replace(/\.$/,'')}. ${notes?tt('Program şunları fark etti: ','The program noticed: ')+notes+' ':''}${SRC}`,MUTED);
   TL(13,2,'Dikkat edilecekler',{b:1,sz:12});
   T(13,6,tt(`Kartın altındaki Hesap satırı sayının nasıl bulunduğunu söyler; satırları görmek için ${OZX_DATA} sayfasında aynı süzgeci uygula.`,`The Calc line under each card says how the number was found; to see the rows, apply the same filter on the ${OZX_DATA} sheet.`),MUTED);
-  if(nSkip) T(4,2,tt(`${nSkip} ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.`,`${nSkip} subtotal rows (Total, Grand total) were left out.`));
+  const b4=[];if(nSkip) b4.push(tt(`${nSkip} ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.`,`${nSkip} subtotal rows (Total, Grand total) were left out.`));
+  if(STATE.outDropped) b4.push(ozOutNote().split(tt(' Katmak',' To include'))[0]);
+  if(b4.length) T(4,2,b4.join(' '));
   if(prof==='stok') stok();
   else if(prof==='zaman'&&oDate) zaman();
   else liste();
