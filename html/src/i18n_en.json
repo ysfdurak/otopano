@@ -1546,5 +1546,7 @@
 "Diğer araçlar": "Other tools",
 "Pano ayarları": "Dashboard settings",
 "Alt bölümler": "Sections",
-"Gör ve düzelt": "Review and fix"
+"Gör ve düzelt": "Review and fix",
+"Raporunu tek sayfalık özete çevir.": "Turn your report into a one-page summary.",
+"Excel ya da CSV dosyanı buraya sürükle. Program veriyi temizler, panoyu ve yönetici özetini kurar, her sayının hangi satırlardan geldiğini gösterir. Veri bu bilgisayardan çıkmaz.": "Drag your Excel or CSV file here. The program cleans the data, builds the dashboard and the executive summary, and shows which rows each number comes from. Your data never leaves this computer."
 }

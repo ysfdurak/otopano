@@ -2175,6 +2175,12 @@ Public Function CmdHidden(ByVal cmd As String) As Boolean
     s = "|F_Toplam|F_Ortalama|F_Say|F_DoluSay|F_Mak|F_Min|F_Kirp|F_Birlestir|F_Buyuk|F_Kucuk|F_Yazim|F_Soldan|F_Sagdan|F_Parcaal|F_Uzunluk|F_SayiyaCevir|F_Yil|F_Ay|F_Gun|F_BugunFark|F_TarihFarki|F_Yuvarla|F_Pay|F_YuzdeDegisim|F_Sira|F_YurumeToplam|F_Temizle|F_YerineKoy|F_YinelenenSay|F_EsitMi|F_Ceyrek|F_Hafta|F_HaftaGunu|F_AySonu|F_AyEkle|F_IsGunu|"
     s = s & "F_Mutlak|F_Tamsayi|F_YukariYuvarla|F_AsagiYuvarla|F_Mod|F_ArtiYuzde|F_Medyan|F_StdSapma|F_AltToplam|F_Bul|F_IlkKelime|F_BosMu|F_SayiMi|F_Arada|F_IkiSutun|F_SatirHesap|F_Karekok|F_Kuvvet|F_Tavan|F_Taban|F_YilAy|F_IsGunuEkle|F_TarihYap|F_Yas|F_Kur|F_KdvDahil|F_KdvHaric|F_Taksit|F_EnCok|F_Varyans|F_Ceyrek1|F_Ceyrek3|"
     s = s & "F_CumleDuzeni|F_BasaSona|F_Iceriyor|F_TarihKontrol|F_YilCeyrek|F_AyBasi|F_OncekiFark|F_Olcekle|F_EnBuyugeOran|F_GrupSay|F_AralikGrubu|F_Oran|"
+    ' Excel'in kendisinin tek adımda yaptığı işler menüde tekrar verilmez (Özel Git, koşullu biçim, tablo biçimi, PDF, izleme okları,
+    ' bağlantıları düzenle, değer olarak yapıştır, Excel'in hazır grafik türleri). Kod duruyor; eski senaryolar çalışır.
+    s = s & "X_YinelenenVurgula|X_BenzersizVurgula|X_BenzersizListe|X_SatirRenklendir|X_FormulluSec|X_SabitSec|X_BosSec|X_GorunurSec|X_GizliSayfalarAc|X_Madde|X_PdfAktar|"
+    s = s & "X_OncuIz|X_ArdilIz|X_IzTemizle|X_FormulGoster|X_OtoSigdir|X_TabloBicim|X_OnayKutusu|X_AcilirListe|X_DisBaglanti|X_BaglantiKir|X_Dongusel|F_DegereCevir|"
+    s = s & "K_line|K_bar|K_column|K_pie|K_donut|K_area|K_scatter|K_stackC|K_stack100C|K_stackB|K_stack100B|K_cluster|K_lineMark|K_lineStack|K_area100|K_multiLine|"
+    s = s & "K_treemap|K_sunburst|K_funnel|K_waterfall|K_hist|K_box|K_bubble|K_radar|K_radarFill|K_pareto|K_combo|K_scatterL|"
     CmdHidden = (InStr(s, "|" & cmd & "|") > 0)
 End Function
 

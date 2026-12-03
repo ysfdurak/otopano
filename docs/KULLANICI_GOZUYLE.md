@@ -15,7 +15,7 @@ Bu sorunu teknik testler bulmadı, çünkü hepsi geçiyordu. Bulan, kullanıcı
 | Pano üst düğme sırası | 2 sıra: süzgeçler + 4 ayrı düğme (Grafikler, Hazır düzenler, Yer imleri, Etkileşimler) | 1 sıra: süzgeçler + tek **Pano ayarları** menüsü |
 | Sol ray | Veri kontrolü kutuları, bulgular ve 8 sütunun tip/hesap seçimi hep açık | Tek satır durum ("2 bulgu, 2 düzeltme açık") + **Gör ve düzelt**; sütunlar kapalı başlık altında |
 | "Analiz" | Genel ad, içi yalnız enflasyon/bütçe hesabı | **Enflasyon ve bütçe** adıyla Formül ve araçlar altında |
-| Excel şeridi | 9 grup, 44 üst öğe | 6 grup, 26 üst öğe; **287 komutun hepsi duruyor** (testle denetlendi) |
+| Excel şeridi | 9 grup, 44 üst öğe, 287 komut | 6 grup, 24 üst öğe, 236 komut. Excel'in kendi yaptığı 51 iş menüden çıktı (aşağıda) |
 
 ## Yeni yerleşim
 
@@ -32,18 +32,50 @@ Excel şeridi aynı başlıklara indi:
 
 - **Özet:** Ne yapmak istiyorsun? (ilk sırada) · Otomatik tasarla · Şablondan kur · PDF · Satırları göster · Dil
 - **Pano:** Dosyalardan pano kur · Tüm grafikler · Yazarak grafik iste · menüler: Pano kur, Grafik ekle, KPI ve harita, Şablon ve rapor, Etkileşimler
-- **Veriyi düzelt:** Eşleşme kontrolü · menüler: Temizleme, Karşılaştır, Ayıkla ve maskele
-- **Formül ve araçlar:** menüler: Formül yaz (Arama, Mantık, Sayı ve istatistik, Metin, Tarih, Finans alt menüleri), Birleştir ve özetle, Denetim, Enflasyon ve bütçe, Sırayla ekle ve senaryo · Formülleri değere çevir
+- **Veriyi düzelt:** Eşleşme kontrolü · menüler: Temizle ve karşılaştır, Ayıkla ve maskele
+- **Formül ve araçlar:** menüler: Formül yaz (Arama, Mantık, Sayı ve istatistik, Metin, Tarih, Finans alt menüleri), Birleştir ve özetle, Denetim, Sırayla ekle ve senaryo · Enflasyon ve bütçe düğmesi
 - **Küp ve arşiv:** filtre paneli, uygula ve güncelle, yılı arşivle, rapor, analiz, klasör, demo
 - **Diğer araçlar:** az kullanılan pratik komutlar
 
 ## Kararlar ve nedenleri
 
-- **Hiçbir özellik silinmedi, yalnız yerleri değişti.** İç bölüm adları (`fx`, `match`, `tools`...) korundu. Böylece senaryolar, eski bağlantılar ve testler kırılmadı.
+- **İlk turda hiçbir özellik silinmedi, yalnız yerleri değişti.** İç bölüm adları (`fx`, `match`, `tools`...) korundu. Böylece senaryolar, eski bağlantılar ve testler kırılmadı.
 - **Gruplar kod adıyla değil soruyla adlandırıldı.** "Metin: ek" ya da "Sayı: ek" gibi gruplar, kodun nereye eklendiğini anlatıyordu; kullanıcıya bir şey söylemiyordu.
 - **Az kullanılan araçlar gizlenmedi.** "Diğer araçlar"da duruyorlar ve aramayla da bulunuyorlar (kullanıcının seçimi).
 - **Şeritteki grup adı karşılaştırması dile dayanıklı.** Derleme bazı grup adlarını İngilizceye çeviriyor, bazılarını çevirmiyor. Şerit iki adı da aynı dile getirip karşılaştırıyor (`RibEq`). Bu yapılmazsa İngilizce Excel'de gruplar yanlış menüye düşüyor.
 - **Şerit yalnız kurulumda yazılır.** `Otopano_Kur` yeni şeridi eklenti dosyasının içine koyar. Kod sonradan mevcut eklentiye içe aktarılırsa şerit eski kalır. Güncellerken boş kitapta `Otopano.bas` içe aktarılıp `Otopano_Kur` çalıştırılmalı (OKU-BENI, adım A).
+
+## İkinci tur: Excel'in zaten yaptığı işi tekrar vermemek
+
+Kullanıcının ilkesi: "Excel'de normalde yapabildiği bir işi tekrar vermenin anlamı yok." Ürünün sözü de bununla netleşti:
+
+> **Excel raporunu birkaç dakikada, sayılarının nereden geldiği belli olan tek sayfalık bir yönetici özetine çevirir; veri bilgisayarından çıkmaz.**
+
+Diğer her şey bu sözü destekleyen yardımcıdır: veriyi düzeltmek, eşleşmeyeni bulmak, küp arşivi.
+
+**Menüden çıkan 51 iş.** Kod duruyor; eski senaryolar ve kaydedilmiş adımlar çalışmaya devam eder.
+
+| Excel'deki karşılığı | Çıkan komutlar |
+| --- | --- |
+| Giriş → Bul ve Seç → Özel Git | Formüllü / sabit / boş / görünür hücreleri seç |
+| Koşullu biçimlendirme | Yinelenenleri / benzersizleri vurgula |
+| Veri → Yinelenenleri kaldır, `BENZERSİZ` | Benzersiz liste çıkar |
+| Tablo olarak biçimlendir, Otomatik sığdır | Satırları sırayla renklendir, Hızlı tablo biçimlendir, Otomatik sığdır |
+| Formüller → Öncülleri / ardılları izle, Formülleri göster, Hata denetimi | İzleme okları, formülleri göster, döngüsel başvuru |
+| Veri → Bağlantıları düzenle | Dış bağlantıları listele / kır |
+| Dosya → Dışa aktar → PDF | Sayfayı PDF yap |
+| Değer olarak yapıştır | Formülleri değere çevir |
+| Veri doğrulama, Ekle → Onay kutusu, Gizli sayfaları göster, hücre biçimi | Açılır liste, onay kutusu, gizli sayfaları aç, madde işareti |
+| Ekle → Grafik (Excel'in hazır türleri) | Çizgi, çubuk, sütun, pasta, halka, alan, dağılım, yığılmış türler, ağaç haritası, güneş patlaması, huni, şelale, histogram, kutu, kabarcık, radar, pareto, birleşik |
+
+Tek işlevli formüller (TOPLA, YIL, SOLDAN...) bir önceki sürümde zaten gizlenmişti. Bunlar Excel'de aynı adla yazılıyor; ararken eş anlamlısıyla yazınca yine bulunuyor.
+
+**Kalanlar ve neden kaldıkları:**
+
+- **Excel'de hiç yok:** otomatik pano ve özet, "bu sayı nereden geldi", eşleşmeme nedeni ve düzeltme, Türkçe karakter onarma, farklı yazımları birleştirme, küp arşivi, çevrimdışı il haritaları, KPI kartları, Gantt, kontrol grafiği, bullet grafiği.
+- **Excel'de çok adım ister:** birleştirilmiş hücreleri çözüp aşağı doldurma, boş satır ve sütun silme, değere göre sayfalara bölme, pivotu açma, sayfaları alt alta birleştirme, seçili formülleri toplu EĞERHATA ile sarma, renge göre sayma.
+
+**Tarayıcı sürümünde farklı olan:** Tarayıcıda Excel olmadığı için benzersiz liste, yinelenenler ve temel grafik türleri orada kalıyor. Formüllerin aramadaki listesi iki tarafta aynı (gizli tek işlevliler aramada çıkmıyor).
 
 ## Testler
 
@@ -52,7 +84,7 @@ Excel şeridi aynı başlıklara indi:
   - arama sonuçlarının doğru yere götürmesi (yinelenen → Karşılaştır, düşeyara → Formüller, enflasyon → Enflasyon ve bütçe),
   - Pano ayarları menüsü ve iç menülerin açık kalması,
   - 390 px'te taşma olmaması, konsol hatası olmaması.
-- `excel/test/ar/serit_kontrol.py`: şerit XML'i TR ve EN'de üretilir. Komut sayısı ve kimlikleri iki dilde aynı olmalı. Eski şeritle karşılaştırması bir kez yapıldı: 287 = 287, fark yok.
+- `excel/test/ar/serit_kontrol.py`: şerit XML'i TR ve EN'de üretilir. Komut sayısı ve kimlikleri iki dilde aynı olmalı. İlk turda eski şeritle karşılaştırıldı (287 = 287, fark yok). İkinci turda 51 komut bilinçli olarak gizlendi; kalan 236 komutun hepsi şeritte (`runkat`: eksik yok).
 
 ## Sıradaki adımlar / burada bir test daha yapalım
 

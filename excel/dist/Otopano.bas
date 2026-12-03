@@ -5777,7 +5777,7 @@ Private Sub BuildMenu()
         AddGroup m, CStr(gp(0)), CStr(gp(1)), items
     Next k
     Set b = m.Controls.Add(Type:=1, Temporary:=True)
-    b.Caption = TX("Form\u00FClleri de\u011Fere \u00E7evir")
+    b.Caption = LX(TX("Form\u00FClleri de\u011Fere \u00E7evir"))
     b.OnAction = "'" & ThisWorkbook.Name & "'!F_DegereCevir"
     b.Style = 2
     Set b = m.Controls.Add(Type:=1, Temporary:=True)
@@ -14954,7 +14954,7 @@ End Function
 Private Function RibbonPlan(ByVal k As Long) As Variant
     Select Case k
         Case 0: RibbonPlan = Array(LX("Pano kur"), "Pano kur (dosyalardan);Grafik ve pano", LX("Grafik ekle"), TX("Temel grafikler;S\u00FCtun ve \u00E7ubuk;\u00C7izgi ve alan;Pay ve par\u00E7a;\u0130li\u015Fki;Hedef ve k\u0131yas;Tablo;Proje ve s\u00FCre\u00E7;\u0130nsan kaynaklar\u0131"), LX("KPI ve harita"), "KPI;Harita", LX(TX("\u015Eablon ve rapor")), TX("Dashboard \u015Fablonlar\u0131;Raporlar"), LX(TX("Etkile\u015Fimler")), LX(TX("Etkile\u015Fimler")))
-        Case 1: RibbonPlan = Array(LX("Temizleme"), LX("Temizleme"), LX(TX("Kar\u015F\u0131la\u015Ft\u0131r")), LX(TX("Kar\u015F\u0131la\u015Ft\u0131r")), LX(TX("Ay\u0131kla ve maskele")), LX(TX("Ay\u0131kla ve maskele")))
+        Case 1: RibbonPlan = Array(LX(TX("Temizle ve kar\u015F\u0131la\u015Ft\u0131r")), TX("Temizleme;Kar\u015F\u0131la\u015Ft\u0131r"), LX(TX("Ay\u0131kla ve maskele")), LX(TX("Ay\u0131kla ve maskele")))
         Case 2: RibbonPlan = Array(LX(TX("Form\u00FCl yaz")), "*", TX("Birle\u015Ftir ve \u00F6zetle"), TX("Birle\u015Ftir ve \u00F6zetle"), LX("Denetim"), TX("Denetim ara\u00E7lar\u0131;Vurgula;Listele ve \u00F6zetle"), LX(TX("Enflasyon ve b\u00FCt\u00E7e")), LX("Analiz"), LX(TX("S\u0131rayla ekle ve senaryo")), LX(TX("S\u0131rayla ekle ve senaryo")))
         Case 3: RibbonPlan = Array(LX(TX("K\u00FCp ve ar\u015Fiv")), LX(TX("K\u00FCp ve ar\u015Fiv")))
         Case 4: RibbonPlan = Array(LX(TX("Di\u011Fer ara\u00E7lar")), LX("Pratik"))
@@ -15032,14 +15032,16 @@ Public Function RibbonXml() As String
                     End If
                 Next j
             Next w
-            If subs > 0 Then
+            If subs = 1 And (Len(lastSub) - Len(Replace(lastSub, "<button ", ""))) = Len("<button ") Then
+                ' Tek komutluk menu yerine dogrudan dugme
+                b = b & lastSub
+            ElseIf subs > 0 Then
                 mn = mn + 1
                 ' Tek alt grup varsa ara menu yok: dugmeler dogrudan menude
                 If subs = 1 Then inner = lastSub
                 b = b & "<menu " & RibLab("otoM" & mn, CStr(mp(0))) & " size=""" & IIf(big, "large", "normal") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">" & inner & "</menu>"
             End If
         Next i
-        If k = 2 Then b = b & "<button " & RibLab("otoBd", TX("Form\u00FClleri de\u011Fere \u00E7evir")) & " tag=""F_DegereCevir"" onAction=""RibbonRun"" size=""large"" imageMso=""PasteValues""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"
@@ -21245,6 +21247,12 @@ Public Function CmdHidden(ByVal cmd As String) As Boolean
     s = s & "rHesap|F_Karekok|F_Kuvvet|F_Tavan|F_Taban|F_YilAy|F_IsGunuEkle|F_TarihYap|F_Yas|"
     s = s & "F_Kur|F_KdvDahil|F_KdvHaric|F_Taksit|F_EnCok|F_Varyans|F_Ceyrek1|F_Ceyrek3|"
     s = s & "F_CumleDuzeni|F_BasaSona|F_Iceriyor|F_TarihKontrol|F_YilCeyrek|F_AyBasi|F_OncekiFark|F_Olcekle|F_EnBuyugeOran|F_GrupSay|F_AralikGrubu|F_Oran|"
+    ' Excel'in kendisinin tek adimda yaptigi isler menude tekrar verilmez (Ozel Git, kosullu bicim, tablo bicimi, PDF, izleme oklari,
+    ' baglantilari duzenle, deger olarak yapistir, Excel'in hazir grafik turleri). Kod duruyor; eski senaryolar calisir.
+    s = s & "X_YinelenenVurgula|X_BenzersizVurgula|X_BenzersizListe|X_SatirRenklendir|X_FormulluSec|X_SabitSec|X_BosSec|X_GorunurSec|X_GizliSayfalarAc|X_Madde|X_PdfAktar|"
+    s = s & "X_OncuIz|X_ArdilIz|X_IzTemizle|X_FormulGoster|X_OtoSigdir|X_TabloBicim|X_OnayKutusu|X_AcilirListe|X_DisBaglanti|X_BaglantiKir|X_Dongusel|F_DegereCevir|"
+    s = s & "K_line|K_bar|K_column|K_pie|K_donut|K_area|K_scatter|K_stackC|K_stack100C|K_stackB|K_stack100B|K_cluster|K_lineMark|K_lineStack|K_area100|K_multiLine|"
+    s = s & "K_treemap|K_sunburst|K_funnel|K_waterfall|K_hist|K_box|K_bubble|K_radar|K_radarFill|K_pareto|K_combo|K_scatterL|"
     CmdHidden = (InStr(s, "|" & cmd & "|") > 0)
 End Function
 
@@ -27534,6 +27542,7 @@ Private Sub LxLoad6()
     LxAdd TX("Telefonu 10 hane olarak ay\u0131klar"), "Extracts a phone number as 10 digits"
     LxAdd "Tem", "Jul"
     LxAdd "Temel grafikler", "Basic charts"
+    LxAdd TX("Temizle ve kar\u015F\u0131la\u015Ft\u0131r"), "Clean and compare"
     LxAdd "Temizleme", "Cleaning"
     LxAdd TX("Temizleme (se\u00E7im)"), "Cleaning (selection)"
     LxAdd "Termometre", "Thermometer"
@@ -27584,10 +27593,10 @@ Private Sub LxLoad6()
     LxAdd "YUKARIYUVARLA", "ROUNDUP"
     LxAdd "YUVARLA", "ROUND"
     LxAdd TX("Yak\u0131n bir de\u011Fer bulunamad\u0131. Do\u011Frusunu biliyorsan Yeni de\u011Fer s\u00FCtununa yaz."), "No close value found. If you know the right one, type it in the new value column."
-    LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
 End Sub
 
 Private Sub LxLoad7()
+    LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
     LxAdd TX("Yaln\u0131z bu listede"), "Only in this list"
     LxAdd TX("Yaln\u0131z bu listede:"), "Only in this list:"
     LxAdd TX("Yaln\u0131z di\u011Fer listede"), "Only in the other list"
@@ -27767,10 +27776,10 @@ Private Sub LxLoad7()
     LxAdd TX("kategori s\u00FCtunu"), "category column"
     LxAdd TX("kategori ve tarih s\u00FCtunu"), "a category and a date column"
     LxAdd "kaydedildi.", "saved."
-    LxAdd TX("kay\u0131t tarihi (ya\u015F hesab\u0131)"), "record date (age)"
 End Sub
 
 Private Sub LxLoad8()
+    LxAdd TX("kay\u0131t tarihi (ya\u015F hesab\u0131)"), "record date (age)"
     LxAdd TX("kay\u0131t)."), "records)."
     LxAdd TX("kay\u0131t."), "records."
     LxAdd TX("kay\u0131tlar\u0131n tarihi"), "date of the records"
@@ -27950,10 +27959,10 @@ Private Sub LxLoad8()
     LxAdd TX("\u00B7 \u00F6l\u00E7\u00FC:"), TX("\u00B7 measure:")
     LxAdd TX("\u00C7APRAZARA"), "XLOOKUP"
     LxAdd TX("\u00C7OKETOPLA: ko\u015Fullu toplam"), "SUMIFS: conditional sum"
-    LxAdd TX("\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), "AVERAGEIFS: conditional average"
 End Sub
 
 Private Sub LxLoad9()
+    LxAdd TX("\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), "AVERAGEIFS: conditional average"
     LxAdd TX("\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), "COUNTIFS: conditional count"
     LxAdd TX("\u00C7apraz \u00F6zet tablo"), "Cross summary table"
     LxAdd TX("\u00C7ar"), "Wed"

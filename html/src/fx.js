@@ -1033,7 +1033,7 @@ function cmdIndex(){
   Object.entries(SUB_LABEL).forEach(([k,l])=>out.push({t:tt(...l),k:'bölüm section',go:()=>setMode(k)}));
   out.push({t:tt('Pano','Dashboard'),k:'grafik chart',go:()=>setMode('pano')},{t:tt('Yönetici özeti','Executive summary'),k:'özet summary pdf',go:()=>setMode('ozet')},
     {t:tt('Küp arşivi','Cube archive'),k:'olap küp cube arşiv archive yedek',go:()=>setMode('arsiv')});
-  Object.entries(FX).forEach(([id,d])=>out.push({t:d.label,k:tt('formül','formula')+' '+(d.group||'')+' '+id,go:()=>{FXS.id=id;FXS.p={};FXS.note=null;setMode('fx')}}));
+  Object.entries(FX).filter(([id])=>!FX_HIDDEN.has(id)).forEach(([id,d])=>out.push({t:d.label,k:tt('formül','formula')+' '+(d.group||'')+' '+id,go:()=>{FXS.id=id;FXS.p={};FXS.note=null;setMode('fx')}}));
   TOOL_LIST.forEach(([gr,items])=>items.forEach(([id,t])=>out.push({t,k:gr,go:()=>{TOOLS.id=id;TOOLS.res=null;TOOLS.note=null;TOOLS.p={};setMode(TOOL_CMP.has(id)?'compare':'tools')}})));
   return out;
 }

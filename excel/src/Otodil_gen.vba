@@ -1039,6 +1039,7 @@ Private Sub LxLoad6()
     LxAdd "Telefonu 10 hane olarak ayıklar", "Extracts a phone number as 10 digits"
     LxAdd "Tem", "Jul"
     LxAdd "Temel grafikler", "Basic charts"
+    LxAdd "Temizle ve karşılaştır", "Clean and compare"
     LxAdd "Temizleme", "Cleaning"
     LxAdd "Temizleme (seçim)", "Cleaning (selection)"
     LxAdd "Termometre", "Thermometer"
@@ -1089,9 +1090,9 @@ Private Sub LxLoad6()
     LxAdd "YUKARIYUVARLA", "ROUNDUP"
     LxAdd "YUVARLA", "ROUND"
     LxAdd "Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.", "No close value found. If you know the right one, type it in the new value column."
-    LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
 End Sub
 Private Sub LxLoad7()
+    LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
     LxAdd "Yalnız bu listede", "Only in this list"
     LxAdd "Yalnız bu listede:", "Only in this list:"
     LxAdd "Yalnız diğer listede", "Only in the other list"
@@ -1271,9 +1272,9 @@ Private Sub LxLoad7()
     LxAdd "kategori sütunu", "category column"
     LxAdd "kategori ve tarih sütunu", "a category and a date column"
     LxAdd "kaydedildi.", "saved."
-    LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
 End Sub
 Private Sub LxLoad8()
+    LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
     LxAdd "kayıt).", "records)."
     LxAdd "kayıt.", "records."
     LxAdd "kayıtların tarihi", "date of the records"
@@ -1453,9 +1454,9 @@ Private Sub LxLoad8()
     LxAdd "· ölçü:", "· measure:"
     LxAdd "ÇAPRAZARA", "XLOOKUP"
     LxAdd "ÇOKETOPLA: koşullu toplam", "SUMIFS: conditional sum"
-    LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
     LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
     LxAdd "Çapraz özet tablo", "Cross summary table"
     LxAdd "Çar", "Wed"

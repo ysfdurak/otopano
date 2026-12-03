@@ -1,5 +1,7 @@
 # Otopano
 
+**Excel raporunu birkaç dakikada, sayılarının nereden geldiği belli olan tek sayfalık bir yönetici özetine çevirir; veri bilgisayarından çıkmaz.** Excel'in zaten yaptığı işleri tekrar vermez; Excel'de olmayanı ya da çok adım isteyeni yapar.
+
 Elindeki tablodan (Excel ya da CSV) hazır pano ve tek sayfalık yönetici özeti çıkarır. Önce değerlere bakar: hangi sütunun tarih, ölçü, plan, kırılım ya da kimlik olduğunu verinin kendisinden anlar. Sütun adı yalnız ipucudur: değeri aynı role uyan sütunlar arasında sırayı belirler ya da değer kontrolü tek başına yetmediğinde (ör. adı Hedef olan ama ilişkisi zayıf sütun) daha gevşek bir kontrolü yeterli kılar. Adı ne olursa olsun, değeri role uymayan sütun seçilmez; bu yüzden "Sütun1, Sütun2" gibi adlarla da aynı pano kurulur. İki biçimi var, ikisi de aynı işi yapar:
 
 | | Ne | Nasıl açılır |

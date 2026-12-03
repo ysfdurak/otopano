@@ -3058,7 +3058,7 @@ End Function
 Private Function RibbonPlan(ByVal k As Long) As Variant
     Select Case k
         Case 0: RibbonPlan = Array("Pano kur", "Pano kur (dosyalardan);Grafik ve pano", "Grafik ekle", "Temel grafikler;Sütun ve çubuk;Çizgi ve alan;Pay ve parça;İlişki;Hedef ve kıyas;Tablo;Proje ve süreç;İnsan kaynakları", "KPI ve harita", "KPI;Harita", "Şablon ve rapor", "Dashboard şablonları;Raporlar", "Etkileşimler", "Etkileşimler")
-        Case 1: RibbonPlan = Array("Temizleme", "Temizleme", "Karşılaştır", "Karşılaştır", "Ayıkla ve maskele", "Ayıkla ve maskele")
+        Case 1: RibbonPlan = Array("Temizle ve karşılaştır", "Temizleme;Karşılaştır", "Ayıkla ve maskele", "Ayıkla ve maskele")
         Case 2: RibbonPlan = Array("Formül yaz", "*", "Birleştir ve özetle", "Birleştir ve özetle", "Denetim", "Denetim araçları;Vurgula;Listele ve özetle", "Enflasyon ve bütçe", "Analiz", "Sırayla ekle ve senaryo", "Sırayla ekle ve senaryo")
         Case 3: RibbonPlan = Array("Küp ve arşiv", "Küp ve arşiv")
         Case 4: RibbonPlan = Array("Diğer araçlar", "Pratik")
@@ -3132,14 +3132,16 @@ Public Function RibbonXml() As String
                     End If
                 Next j
             Next w
-            If subs > 0 Then
+            If subs = 1 And (Len(lastSub) - Len(Replace(lastSub, "<button ", ""))) = Len("<button ") Then
+                ' Tek komutluk menü yerine doğrudan düğme
+                b = b & lastSub
+            ElseIf subs > 0 Then
                 mn = mn + 1
                 ' Tek alt grup varsa ara menü yok: düğmeler doğrudan menüde
                 If subs = 1 Then inner = lastSub
                 b = b & "<menu " & RibLab("otoM" & mn, CStr(mp(0))) & " size=""" & IIf(big, "large", "normal") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">" & inner & "</menu>"
             End If
         Next i
-        If k = 2 Then b = b & "<button " & RibLab("otoBd", "Formülleri değere çevir") & " tag=""F_DegereCevir"" onAction=""RibbonRun"" size=""large"" imageMso=""PasteValues""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"
