@@ -613,10 +613,24 @@ End Sub
 
 Private Sub Oops()
     Dim m As String
-    m = Err.Description
+    m = OopsText(Err.Number, Err.Description)
     Err.Clear
-    MsgBox "İşlem yapılamadı: " & m & vbCrLf & "Sayfa korumalı veya hücreler birleştirilmiş olabilir.", vbExclamation, "Otoformül"
+    MsgBox m, vbExclamation, "Otopano"
 End Sub
+
+' Excel'in ham (çoğu zaman İngilizce) hata iletisi yerine ne olduğunu ve ne yapılacağını söyler.
+' Korumalı sayfa en sık neden: Excel ileti metni dile göre değiştiği için önce sayfanın kendisine bakılır.
+Private Function OopsText(ByVal num As Long, ByVal desc As String) As String
+    Dim prot As Boolean
+    On Error Resume Next
+    prot = ActiveSheet.ProtectContents
+    On Error GoTo 0
+    If prot Or InStr(1, desc, "protect", vbTextCompare) > 0 Or InStr(1, desc, "korumal", vbTextCompare) > 0 Then
+        OopsText = T2("Bu sayfa korumalı olduğu için değiştirilemedi." & vbCrLf & "Otopano'nun özet sayfasıysa veri sayfasına geçip yeniden dene. Kendi sayfansa Gözden Geçir > Sayfa Korumasını Kaldır ile korumayı kaldırıp yeniden dene.", "This sheet is protected, so it could not be changed." & vbCrLf & "If it is an Otopano summary sheet, go to the data sheet and try again. If it is your own sheet, use Review > Unprotect Sheet and try again.")
+    Else
+        OopsText = T2("İşlem yapılamadı. Birleştirilmiş hücreler, filtre ya da bozuk bir hücre olabilir.", "The action could not be completed. There may be merged cells, a filter or a broken cell.") & vbCrLf & T2("Excel'in iletisi: ", "Excel's message: ") & desc & " (" & num & ")"
+    End If
+End Function
 
 Private Function HeaderOf(ByRef t As TableCtx, ByVal col As Long) As String
     If col > 10000 Then

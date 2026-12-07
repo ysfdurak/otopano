@@ -3101,6 +3101,11 @@ End Function
 Public Function RibbonXml() As String
     Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, j As Long, g As String, bn As Long, mn As Long, b As String
     Dim menus As Variant, mp As Variant, want As Variant, w As Long, inner As String, subs As Long, lastSub As String, body As String, big As Boolean
+    Dim wasEN As Boolean
+    ' Etiket sözlüğü her zaman Türkçe kurulur; çeviri RibbonLabel'da yapılır. İngilizce açıkken kurulursa (derleme
+    ' bazı adları LX ile sarar) sözlüğe İngilizce yazılır ve Türkçe'ye dönünce yalnız Özet grubu dönerdi (Excel denemesi, 7 Aralık).
+    wasEN = OtoEN()
+    If wasEN Then OtoSetLang "tr"
     Set mRibTr = New Collection
     gr = MergedGroups()
     items = CommandList()
@@ -3145,6 +3150,7 @@ Public Function RibbonXml() As String
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"
+    If wasEN Then OtoSetLang "en"
 End Function
 
 ' ---------- ZIP içine ekleme: sıkıştırılmış içeriğe dokunmaz ----------

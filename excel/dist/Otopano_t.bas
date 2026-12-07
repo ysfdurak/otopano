@@ -3755,10 +3755,25 @@ End Sub
 
 Private Sub Oops()
     Dim m As String
-    m = Err.Description
+    m = OopsText(Err.Number, Err.Description)
     Err.Clear
-    MsgBox LX(TX("\u0130\u015Flem yap\u0131lamad\u0131: ")) & m & vbCrLf & LX(TX("Sayfa korumal\u0131 veya h\u00FCcreler birle\u015Ftirilmi\u015F olabilir.")), vbExclamation, "Otopano"
+    MsgBox m, vbExclamation, "Otopano"
 End Sub
+
+
+' Excel'in ham (cogu zaman Ingilizce) hata iletisi yerine ne oldugunu ve ne yapilacagini soyler.
+' Korumali sayfa en sik neden: Excel ileti metni dile gore degistigi icin once sayfanin kendisine bakilir.
+Private Function OopsText(ByVal num As Long, ByVal desc As String) As String
+    Dim prot As Boolean
+    On Error Resume Next
+    prot = ActiveSheet.ProtectContents
+    On Error GoTo 0
+    If prot Or InStr(1, desc, "protect", vbTextCompare) > 0 Or InStr(1, desc, "korumal", vbTextCompare) > 0 Then
+        OopsText = T2(TX("Bu sayfa korumal\u0131 oldu\u011Fu i\u00E7in de\u011Fi\u015Ftirilemedi.") & vbCrLf & TX("Otopano'nun \u00F6zet sayfas\u0131ysa veri sayfas\u0131na ge\u00E7ip yeniden dene. Kendi sayfansa G\u00F6zden Ge\u00E7ir > Sayfa Korumas\u0131n\u0131 Kald\u0131r ile korumay\u0131 kald\u0131r\u0131p yeniden dene."), "This sheet is protected, so it could not be changed." & vbCrLf & "If it is an Otopano summary sheet, go to the data sheet and try again. If it is your own sheet, use Review > Unprotect Sheet and try again.")
+    Else
+        OopsText = T2(TX("\u0130\u015Flem yap\u0131lamad\u0131. Birle\u015Ftirilmi\u015F h\u00FCcreler, filtre ya da bozuk bir h\u00FCcre olabilir."), "The action could not be completed. There may be merged cells, a filter or a broken cell.") & vbCrLf & T2("Excel'in iletisi: ", "Excel's message: ") & desc & " (" & num & ")"
+    End If
+End Function
 
 
 Private Function HeaderOf(ByRef t As TableCtx, ByVal col As Long) As String
@@ -6793,6 +6808,7 @@ End Function
 
 Public Sub BuildListSheet(ByVal wb As Object)
     Dim list() As GSpec, n As Long, i As Long, ws As Object, arr As Variant, m As Long, r As Long, kinds As String, ys As String, dims As String, ags As String, f As String, cut As Boolean, flt(1 To 4) As Long, c As Long, lst As String, q As Variant, j As Long, all0 As String
+    ListProgress T2(TX("Grafik listesi 2/4: olas\u0131 grafikler say\u0131l\u0131yor\u2026"), TX("Chart list 2/4: counting possible charts\u2026"))
     n = EnumSpecs(list)
     If n = 0 Then
         Say LX(TX("Bu tablodan grafik \u00FCretilemiyor. Tablonun bir say\u0131 veya kategori s\u00FCtunu olmal\u0131."))
@@ -6810,6 +6826,9 @@ Public Sub BuildListSheet(ByVal wb As Object)
     ws.Name = "Panom_Liste"
     ReDim arr(1 To n, 1 To 10)
     For i = 1 To n
+        If i Mod 500 = 1 Then
+            ListProgress T2("Grafik listesi 3/4: ", "Chart list 3/4: ") & Format$(i - 1, "#,##0") & " / " & Format$(n, "#,##0") & T2(TX(" grafik yaz\u0131ld\u0131"), " charts written")
+        End If
         arr(i, 1) = SpecText(list(i))
         arr(i, 2) = KindLabel(list(i))
         arr(i, 3) = IIf(list(i).Kind = "scatter" Or list(i).Kind = "hist", list(i).X, IIf(Len(list(i).Y) = 0, LX(TX("Kay\u0131t say\u0131s\u0131")), list(i).Y))
@@ -6879,10 +6898,12 @@ Public Sub BuildListSheet(ByVal wb As Object)
     ws.Cells(10, 6).Formula = "=IF($J10="""","""",INDEX($AI$10:$AI$" & m & ",$J10)&"""")"
     ws.Cells(10, 7).Formula = "=IF($J10="""","""",INDEX($AD$10:$AD$" & m & ",$J10)&"""")"
     ws.Cells(10, 8).Formula = "=IF($J10="""","""",INDEX($AE$10:$AE$" & m & ",$J10)&"""")"
-    ws.Cells(10, 9).Formula = "=IF($J10="""","""",IF(COUNTIF(Panom_Harita!$A:$A,INDEX($AG$10:$AG$" & m & ",$J10))>0,""Panoda"",""""))"
+    ws.Cells(10, 9).Formula = "=IF($J10="""","""",IF(COUNTIF(Panom_Harita!$A$1:$A$5000,INDEX($AG$10:$AG$" & m & ",$J10))>0,""Panoda"",""""))"
     If n > 1 Then ws.Range(ws.Cells(10, 2), ws.Cells(m, 10)).FillDown
     HeaderRowAt ws, 9, 2, Array("No", LX("Grafik"), LX(TX("T\u00FCr")), LX(TX("De\u011Fer")), LX(TX("K\u0131r\u0131l\u0131m")), LX("Hesap"), LX("Zaman"), LX("Durum"))
     ws.Range("E3").Formula = "=$AL$1&"" / " & n & " grafik"""
+    ListProgress T2(TX("Grafik listesi 4/4: liste hesaplan\u0131yor ("), "Chart list 4/4: calculating the list (") & Format$(n, "#,##0") & T2(TX(" grafik)\u2026"), TX(" charts)\u2026"))
+    ws.Calculate
     FinishListSheet ws, m, cut
     Application.ScreenUpdating = True
 End Sub
@@ -7655,16 +7676,43 @@ End Sub
 
 
 Public Sub G_Onerilen()
-    Dim wb As Object
+    Dim wb As Object, calcOld As Long
     If Not ProfileActive() Then Exit Sub
     On Error GoTo Fail
+    ' Buyuk tabloda ~45 sn surebiliyor (Excel denemesi, 7 Aralik): hesaplama sona birakilir, durum cubugu adim ve sayac gosterir
+    calcOld = ListCalcOff()
+    ListProgress T2(TX("Grafik listesi 1/4: yard\u0131mc\u0131 hesaplar haz\u0131rlan\u0131yor\u2026"), TX("Chart list 1/4: preparing helper calculations\u2026"))
     Set wb = mPWs.Parent
     CalcSheet wb
     BuildListSheet wb
+    ListCalcOn calcOld
     Exit Sub
 Fail:
+    ListCalcOn calcOld
     Application.ScreenUpdating = True
     Oops
+End Sub
+
+
+' Durum cubugu iletisi; Excel'in donmus gorunmemesi icin olay kuyruguna da sira verir
+Private Sub ListProgress(ByVal msg As String)
+    On Error Resume Next
+    Application.StatusBar = TX("Otopano \u00B7 ") & msg
+    DoEvents
+End Sub
+
+
+Private Function ListCalcOff() As Long
+    On Error Resume Next
+    ListCalcOff = Application.Calculation
+    Application.Calculation = -4135
+End Function
+
+
+Private Sub ListCalcOn(ByVal calcOld As Long)
+    On Error Resume Next
+    If calcOld <> 0 Then Application.Calculation = calcOld
+    Application.StatusBar = False
 End Sub
 
 
@@ -14804,27 +14852,221 @@ Private Function OzMojScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
 End Function
 
 
+' Farkli yazimlar (tarayicidaki "Farkli yazimlari birlestir" ile ayni kural): harf buyuklugu, Turkce karakter,
+' bastaki/sondaki bosluk ve noktalama farki ayni deger sayilir. Dogru yazim: once duzgun buyuk/kucuk harf, sonra Turkce
+' karakterli olan, sonra en sik gecen. Sayi ve tarih sutunlarina, formullu hucrelere dokunulmaz.
+' fixIt ise farkli yazilmis hucrelere dogru yazim yazilir. ex: ilk ornek, notes: sutun basina not (vbLf ile).
+Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef notes As String) As Long
+    Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, n As Long, k As String
+    Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, best As Long, vv() As String, vc() As Long
+    Dim i As Long, nMul As Long, colEx As String, shown As Long
+    Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
+    If rng.Cells.Count = 1 Then Exit Function
+    v = rng.Value
+    fm = rng.Formula
+    ex = ""
+    notes = ""
+    For c = 1 To mPN
+        If mPKind(c) <> K_NUM And mPKind(c) <> K_DATE Then
+            Set m = NewSet()
+            nG = 0
+            ' Her grup icin en cok 16 farkli yazim tutulur
+            ReDim gN(1 To 1)
+            ReDim vv(1 To 16, 1 To 1)
+            ReDim vc(1 To 16, 1 To 1)
+            For r = 1 To UBound(v, 1)
+                If VarType(v(r, c)) = vbString Then
+                    If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                        t = OzVarClean(CStr(v(r, c)))
+                        k = OzVarKey(t)
+                        If Len(k) > 0 Then
+                            ix = IndexGet(m, k)
+                            If ix = 0 Then
+                                nG = nG + 1
+                                ReDim Preserve gN(1 To nG)
+                                ReDim Preserve vv(1 To 16, 1 To nG)
+                                ReDim Preserve vc(1 To 16, 1 To nG)
+                                IndexPut m, k, nG
+                                ix = nG
+                            End If
+                            For j = 1 To gN(ix)
+                                If vv(j, ix) = t Then Exit For
+                            Next j
+                            If j > gN(ix) And j <= 16 Then
+                                gN(ix) = j
+                                vv(j, ix) = t
+                            End If
+                            If j <= 16 Then vc(j, ix) = vc(j, ix) + 1
+                        End If
+                    End If
+                End If
+            Next r
+            If nG > 0 Then
+                ReDim gTo(1 To nG)
+                nMul = 0
+                colEx = ""
+                For i = 1 To nG
+                    best = 1
+                    For j = 2 To gN(i)
+                        If OzVarBetter(vv(j, i), vc(j, i), vv(best, i), vc(best, i)) Then best = j
+                    Next j
+                    gTo(i) = vv(best, i)
+                    If gN(i) > 1 Then
+                        nMul = nMul + 1
+                        If Len(colEx) = 0 Then
+                            shown = 0
+                            For j = 1 To gN(i)
+                                If j <> best And shown < 3 Then
+                                    colEx = colEx & IIf(shown > 0, ", ", "") & vv(j, i)
+                                    shown = shown + 1
+                                End If
+                            Next j
+                            colEx = colEx & TX(" \u2192 ") & gTo(i)
+                        End If
+                    End If
+                Next i
+                For r = 1 To UBound(v, 1)
+                    If VarType(v(r, c)) = vbString Then
+                        If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                            k = OzVarKey(OzVarClean(CStr(v(r, c))))
+                            If Len(k) > 0 Then
+                                ix = IndexGet(m, k)
+                                If CStr(v(r, c)) <> gTo(ix) Then
+                                    n = n + 1
+                                    If fixIt Then rng.Cells(r, c).Value = gTo(ix)
+                                End If
+                            End If
+                        End If
+                    End If
+                Next r
+                If nMul > 0 Then
+                    notes = notes & mPNames(c) & ": " & nMul & T2(TX(" de\u011Ferin farkl\u0131 yaz\u0131mlar\u0131 birle\u015Fti. \u00D6rnek: "), " values had spelling variants merged. Example: ") & colEx & vbLf
+                    If Len(ex) = 0 Then ex = mPNames(c) & ": " & colEx
+                End If
+            End If
+        End If
+    Next c
+    OzVarScan = n
+End Function
+
+
+' Bosluklari tek bosluga indirip bastan/sondan kirpar (tarayici okurken aynisini yapar)
+Private Function OzVarClean(ByVal s As String) As String
+    s = Replace(s, vbTab, " ")
+    s = Replace(s, ChrW$(160), " ")
+    s = Replace(s, vbCr, " ")
+    s = Replace(s, vbLf, " ")
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    OzVarClean = Trim$(s)
+End Function
+
+
+' Birlestirme anahtari: sadelestirilmis harf, bastaki ve sondaki harf/rakam disi isaretler atilir
+Private Function OzVarKey(ByVal s As String) As String
+    Dim k As String
+    ' Eksik deger isaretleri (n/a, -, ERROR...) birlestirilmez (tarayicida zaten bos sayilir)
+    If IsMissingToken(s) Then Exit Function
+    k = LCase$(Fold(s))
+    Do While Len(k) > 0
+        If OzVarAlnum(Left$(k, 1)) Then Exit Do
+        k = Mid$(k, 2)
+    Loop
+    Do While Len(k) > 0
+        If OzVarAlnum(Right$(k, 1)) Then Exit Do
+        k = Left$(k, Len(k) - 1)
+    Loop
+    OzVarKey = k
+End Function
+
+
+Private Function OzVarAlnum(ByVal ch As String) As Boolean
+    Dim a As Long
+    a = AscW(ch)
+    OzVarAlnum = (a >= 48 And a <= 57) Or (a >= 97 And a <= 122) Or (a >= 65 And a <= 90) Or a > 127
+End Function
+
+
+' Turkce kurala gore kucuk harf (I - i, I - i)
+Private Function OzTrLower(ByVal s As String) As String
+    s = Replace(s, "I", ChrW$(305))
+    s = Replace(s, ChrW$(304), "i")
+    OzTrLower = LCase$(s)
+End Function
+
+
+Private Function OzTrUpper(ByVal s As String) As String
+    s = Replace(s, "i", ChrW$(304))
+    s = Replace(s, ChrW$(305), "I")
+    OzTrUpper = UCase$(s)
+End Function
+
+
+Private Function OzVarMixed(ByVal s As String) As Long
+    If s <> OzTrUpper(s) And s <> OzTrLower(s) Then OzVarMixed = 1
+End Function
+
+
+Private Function OzVarTr(ByVal s As String) As Long
+    Dim l As String, i As Long, ch As String
+    l = OzTrLower(s)
+    For i = 1 To Len(l)
+        ch = Mid$(l, i, 1)
+        If ch = ChrW$(231) Or ch = ChrW$(287) Or ch = ChrW$(305) Or ch = ChrW$(246) Or ch = ChrW$(351) Or ch = ChrW$(252) Then OzVarTr = OzVarTr + 1
+    Next i
+    If InStr(s, ChrW$(304)) > 0 And OzVarMixed(s) = 1 Then OzVarTr = OzVarTr + 1
+End Function
+
+
+' a, b'den iyi bir dogru yazim mi (tarayicidaki siralama: duzgun harf, Turkce karakter, siklik; esitlikte once gorulen)
+Private Function OzVarBetter(ByVal a As String, ByVal na As Long, ByVal b As String, ByVal nb As Long) As Boolean
+    If OzVarMixed(a) <> OzVarMixed(b) Then
+        OzVarBetter = (OzVarMixed(a) > OzVarMixed(b))
+    ElseIf OzVarTr(a) <> OzVarTr(b) Then
+        OzVarBetter = (OzVarTr(a) > OzVarTr(b))
+    Else
+        OzVarBetter = (na > nb)
+    End If
+End Function
+
+
 ' ---------- Giris ----------
 Public Sub X_YoneticiOzeti()
-    Dim s As String, ans As Long, mz As Long, mzEx As String
+    Dim s As String, ans As Long, mz As Long, mzEx As String, nv As Long, nvEx As String, nvNotes As String, manual As Boolean, ln As Variant
     On Error GoTo Fail
+    ' Ozet sayfasinin ustunde basilirsa: o sayfa korumali ve veri degil. Excel'in Ingilizce hatasi yerine
+    ' kaynak veri sayfasina gecmeyi oner (Excel denemesi, 7 Aralik).
+    If Not OzFromSummary() Then Exit Sub
     If Not ProfileActive() Then Exit Sub
     OzRoles ""
     If oMain = 0 And oProf <> "liste" Then oProf = "liste"
     mz = OzMojScan(False, mzEx)
+    nv = OzVarScan(False, nvEx, nvNotes)
     Do
         s = LX(TX("Program bu veriyi \u015F\u00F6yle okudu:")) & vbCrLf & OzRolesText() & vbCrLf & vbCrLf
         If mz > 0 Then s = s & mz & T2(TX(" h\u00FCcrede bozuk T\u00FCrk\u00E7e karakter var; \u00F6zet kurulurken onar\u0131l\u0131r. \u00D6rnek: "), " cells have broken Turkish characters; they are repaired when the summary is built. Example: ") & mzEx & vbCrLf & vbCrLf
+        ' Excel denemesi (7 Aralik): "Ic Anadolu", "ic anadolu", sonda bosluklu yazim ayri bolge sayiliyordu
+        If nv > 0 Then s = s & nv & T2(TX(" h\u00FCcrede ayn\u0131 de\u011Fer farkl\u0131 yaz\u0131lm\u0131\u015F; \u00F6zet kurulurken birle\u015Ftirilir. \u00D6rnek: "), " cells spell the same value differently; they are merged when the summary is built. Example: ") & nvEx & vbCrLf & vbCrLf
         s = s & LX(TX("Evet: \u00F6zeti kur")) & vbCrLf & LX(TX("Hay\u0131r: d\u00FCzelteyim"))
         ans = AskThree(s)
         If ans = 1 Then Exit Do
         If ans <> 2 Then Exit Sub
         If Not OzFix() Then Exit Sub
+        manual = True
     Loop
-    If mz > 0 Then
-        mz = OzMojScan(True, mzEx)
-        OzNoteAdd mz & T2(TX(" h\u00FCcrede bozuk T\u00FCrk\u00E7e karakter onar\u0131ld\u0131. \u00D6rnek: "), " cells had broken Turkish characters repaired. Example: ") & mzEx
+    If mz > 0 Then mz = OzMojScan(True, mzEx)
+    If mz > 0 Or nv > 0 Then
+        nv = OzVarScan(True, nvEx, nvNotes)
+        ' Temizlenen veriyle roller yeniden okunur (tarayici da temiz veriden okur); elle duzeltildiyse kullanicinin secimi korunur
+        If Not manual Then
+            If ProfileActive() Then OzRoles oProf
+        End If
     End If
+    If mz > 0 Then OzNoteAdd mz & T2(TX(" h\u00FCcrede bozuk T\u00FCrk\u00E7e karakter onar\u0131ld\u0131. \u00D6rnek: "), " cells had broken Turkish characters repaired. Example: ") & mzEx
+    For Each ln In Split(nvNotes, vbLf)
+        If Len(ln) > 0 Then OzNoteAdd CStr(ln)
+    Next ln
     OzBuildSheet
     Exit Sub
 Fail:
@@ -15092,6 +15334,27 @@ Private Function OzDateVal(ByVal v As Variant, ByRef d As Double) As Boolean
             OzDateVal = True
         End If
     End If
+End Function
+
+
+' Etkin sayfa bir ozet sayfasiysa kaynak veri sayfasina gecilir; gecilemezse anlasilir uyari verilir.
+' Dondurdugu deger: ozet kurmaya devam edilsin mi.
+Private Function OzFromSummary() As Boolean
+    Dim src As String, ws As Object
+    OzFromSummary = True
+    If Not OzIsSheet(ActiveSheet) Then Exit Function
+    OzFromSummary = False
+    src = CStr(ActiveSheet.Range("AO1").Value)
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(src)
+    On Error GoTo 0
+    If ws Is Nothing Then
+        Say T2(TX("Bu sayfa Otopano'nun y\u00F6netici \u00F6zeti; korumal\u0131 ve veri i\u00E7ermiyor. \u00D6zeti kurmak i\u00E7in veri sayfas\u0131na ge\u00E7ip Otomatik tasarla'ya yeniden bas."), "This sheet is an Otopano executive summary; it is protected and holds no data. Go to the data sheet and press Auto design again.")
+        Exit Function
+    End If
+    If Not AskYesUI(T2(TX("Bu sayfa Otopano'nun y\u00F6netici \u00F6zeti; korumal\u0131 ve veri i\u00E7ermiyor.") & vbCrLf & TX("\u00D6zet """) & src & TX(""" sayfas\u0131ndaki veriden kurulur. O sayfaya ge\u00E7ip \u00F6zeti yeniden kuray\u0131m m\u0131?"), "This sheet is an Otopano executive summary; it is protected and holds no data." & vbCrLf & "The summary is built from the data on """ & src & """. Go there and rebuild the summary?")) Then Exit Function
+    ws.Activate
+    OzFromSummary = True
 End Function
 
 
@@ -18659,7 +18922,6 @@ Private Sub LxLoad6()
     LxAdd TX("Sayfa i\u00E7indekiler listesi"), "Sheet table of contents"
     LxAdd "Sayfa koruma", "Sheet protection"
     LxAdd TX("Sayfa koruma \u00F6zeti"), "Sheet protection summary"
-    LxAdd TX("Sayfa korumal\u0131 veya h\u00FCcreler birle\u015Ftirilmi\u015F olabilir."), "The sheet may be protected or cells may be merged."
     LxAdd "Sayfalar", "Sheets"
     LxAdd TX("Sayfalar\u0131 alt alta birle\u015Ftir"), "Stack sheets"
     LxAdd TX("Sayfalar\u0131 listele"), "List sheets"
@@ -18835,10 +19097,10 @@ Private Sub LxLoad6()
     LxAdd "YUKARIYUVARLA", "ROUNDUP"
     LxAdd "YUVARLA", "ROUND"
     LxAdd TX("Yak\u0131n bir de\u011Fer bulunamad\u0131. Do\u011Frusunu biliyorsan Yeni de\u011Fer s\u00FCtununa yaz."), "No close value found. If you know the right one, type it in the new value column."
+    LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
 End Sub
 
 Private Sub LxLoad7()
-    LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
     LxAdd TX("Yaln\u0131z bu listede"), "Only in this list"
     LxAdd TX("Yaln\u0131z bu listede:"), "Only in this list:"
     LxAdd TX("Yaln\u0131z di\u011Fer listede"), "Only in the other list"
@@ -19018,10 +19280,10 @@ Private Sub LxLoad7()
     LxAdd TX("kategori s\u00FCtunu"), "category column"
     LxAdd TX("kategori ve tarih s\u00FCtunu"), "a category and a date column"
     LxAdd "kaydedildi.", "saved."
+    LxAdd TX("kay\u0131t tarihi (ya\u015F hesab\u0131)"), "record date (age)"
 End Sub
 
 Private Sub LxLoad8()
-    LxAdd TX("kay\u0131t tarihi (ya\u015F hesab\u0131)"), "record date (age)"
     LxAdd TX("kay\u0131t)."), "records)."
     LxAdd TX("kay\u0131t."), "records."
     LxAdd TX("kay\u0131tlar\u0131n tarihi"), "date of the records"
@@ -19201,10 +19463,10 @@ Private Sub LxLoad8()
     LxAdd TX("\u00B7 \u00F6l\u00E7\u00FC:"), TX("\u00B7 measure:")
     LxAdd TX("\u00C7APRAZARA"), "XLOOKUP"
     LxAdd TX("\u00C7OKETOPLA: ko\u015Fullu toplam"), "SUMIFS: conditional sum"
+    LxAdd TX("\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), "AVERAGEIFS: conditional average"
 End Sub
 
 Private Sub LxLoad9()
-    LxAdd TX("\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), "AVERAGEIFS: conditional average"
     LxAdd TX("\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), "COUNTIFS: conditional count"
     LxAdd TX("\u00C7apraz \u00F6zet tablo"), "Cross summary table"
     LxAdd TX("\u00C7ar"), "Wed"
@@ -19308,7 +19570,6 @@ Private Sub LxLoad9()
     LxAdd TX("\u0130\u015Faretten \u00F6ncesi"), "Text before marker"
     LxAdd TX("\u0130\u015Flem + - * / olmal\u0131."), "The operation must be + - * /."
     LxAdd TX("\u0130\u015Flem durdu:"), "Stopped:"
-    LxAdd TX("\u0130\u015Flem yap\u0131lamad\u0131:"), "The action could not be done:"
     LxAdd TX("\u0130\u015Flem? + - * /"), "Operation? + - * /"
     LxAdd TX("\u0130\u015Flev"), "Function"
     LxAdd TX("\u015Eablon ve rapor"), "Template and report"

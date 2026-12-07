@@ -96,3 +96,21 @@ Tek işlevli formüller (TOPLA, YIL, SOLDAN...) bir önceki sürümde zaten gizl
   Takıldığın yeri yaz.
 - **Özet sayfası** hâlâ uzun (telefonda yaklaşık 4.100 px). Ayrıntı tablolarının kapalı gelmesi düşünülebilir.
 - **Enflasyon ve bütçe** ilk ekranında 15 açılır kutu var. "Kaynaklar ve ayarlar" başlığının ilk açılıştan sonra kapalı gelmesi daha iyi olur.
+
+## Gerçek Excel denemesi (7 Aralık 2026): dört bulgu
+
+Kullanıcı eklentiyi kendi Excel'inde denedi. Teknik testlerin hiçbiri bu dört sorunu yakalamamıştı. Hepsi düzeltildi; tarayıcı sürümünün karşılığı da aşağıda.
+
+| # | Bulgu | Neden oluyordu | Düzeltme | Tarayıcıda |
+| --- | --- | --- | --- | --- |
+| 1 | "İç Anadolu", "Ic Anadolu", "iç anadolu" ve sonda boşluklu yazım ayrı bölge sayılıyordu | Eklenti formülleri (ETOPLA) Excel'deki ham hücrelere bakıyor; tarayıcının "Farklı yazımları birleştir" adımı eklentide yoktu | Özet kurulmadan önceki onay penceresi "N hücrede aynı değer farklı yazılmış; özet kurulurken birleştirilir" diyor. Evet denince hücrelere doğru yazım yazılıyor. Kural tarayıcıyla aynı: harf büyüklüğü, Türkçe karakter, baş/son boşluk ve noktalama farkı aynı değer; doğru yazım önce düzgün büyük/küçük harfli, sonra Türkçe karakterli, sonra en sık olan. Özetin 2. satırına tarayıcıdakiyle birebir aynı not yazılıyor ("Bölge: 1 değerin farklı yazımları birleşti. Örnek: Ic Anadolu, iç anadolu → İç Anadolu") | Zaten okurken birleştiriyordu; test eklendi |
+| 2 | TR/EN düğmesi yalnız Özet grubunu çeviriyordu | Şerit etiketlerinin Türkçe sözlüğü, şerit İngilizce açıkken kurulursa İngilizce doluyordu (derleme bölüm adlarını LX ile sarıyor). Türkçe'ye dönünce yalnız sarılmamış Özet düğmeleri dönüyordu | Sözlük her zaman Türkçe kuruluyor, çeviri yalnız etiket istenirken yapılıyor | Dil düğmesi zaten bütün ekranı çeviriyor (`sade.js`, `first.js`) |
+| 3 | Korumalı özet sayfasında "Otomatik tasarla" İngilizce Excel hatası veriyordu | Özet, etkin sayfadan kurulur; etkin sayfa özetin kendisiydi | Özet sayfasında basılırsa: "Bu sayfa Otopano'nun yönetici özeti; korumalı ve veri içermiyor. '<veri sayfası>' sayfasına geçip özeti yeniden kurayım mı?" Evet denince geçip kuruyor. Ham hata iletisi de genel olarak Türkçe açıklamaya çevrildi (korumalı sayfa ise ne yapılacağı söyleniyor) | Tarayıcıda korumalı sayfa yok |
+| 4 | "Tüm grafikler" ~45 sn donuyordu, ilerleme yoktu | Binlerce satırlık listeye formül yazılırken Excel her adımda yeniden hesaplıyordu; ilerleme gösterilmiyordu | Liste kurulurken hesaplama sona bırakılıyor; durum çubuğu 4 adımı ve "3.000 / 12.000 grafik yazıldı" sayacını gösteriyor; "Panoda" sütunu bütün sütun yerine ilk 5.000 satıra bakıyor | Aynı liste tarayıcıda 43 ms'de açılıyor |
+
+**Testler:**
+- `serit_kontrol.py`: İngilizce açıkken kurulan şeritte bölüm etiketi sözlüğü Türkçe kalmalı ve Türkçe'ye dönünce "Pano" olmalı. Bu test düzeltmeden önce kırmızıydı.
+- `runoz.py 10_yildiz.xlsx`: 4 bölge (birleşmiş), not satırı, yılbaşından beri +%10,6; korumalı özet sayfasında "Otomatik tasarla" sorulup veri sayfasından yeniden kuruluyor; Türkçe hata metni.
+- `html/test/oz/aykiri.js`: tarayıcıda bölge yazımlarının birleşip aynı notla bildirildiği.
+
+**Ders:** Bu dört bulgunun dördü de teknik testte değil, gerçek kullanımda çıktı. Özellikle 2 ve 4, ancak gerçek Excel'de ve gerçek boyutta veriyle görülebiliyor. **Burada bir test daha yapalım:** "Tüm grafikler"i aynı büyük dosyada yeniden ölçüp yeni süreyi buraya yazalım.

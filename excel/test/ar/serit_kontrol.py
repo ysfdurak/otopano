@@ -18,6 +18,17 @@ for tag in ['XML','XMLEN']:
     if tag=='XML': trT=set(tags)
     else:
         if set(tags)!=trT: bad+=1;print('TR/EN komut farkı',set(tags)^trT)
+# Dil düğmesi: etiket sözlüğü İngilizce açıkken kurulsa da Türkçe kalmalı, Türkçe'ye dönünce bütün gruplar dönmeli
+et=re.findall(r'^ETIKET\|(en|tr)\|([^|]*)\|(.*)$',out,re.M)
+for dil,i,v in et:
+    print(' ',dil,i,v)
+    if dil=='en':
+        tr,en=v.split('|',1)
+        if tr!='Pano' or en!='Dashboard': bad+=1;print('  sözlük Türkçe değil ya da çeviri yok',i)
+    else:
+        en_v=[x[2].split('|')[1] for x in et if x[0]=='en' and x[1]==i][0]
+        if v!='Pano': bad+=1;print('  Türkçeye dönmedi',i)
+if not et: bad+=1;print('etiket çıktısı yok')
 exp=os.environ.get('BEKLENEN')
 if exp and len(trT)!=int(exp): bad+=1;print('beklenen komut',exp)
 print('TAMAM' if not bad else 'FARK');sys.exit(1 if bad else 0)

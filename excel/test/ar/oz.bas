@@ -55,6 +55,14 @@ Public Sub RunOz(ByVal outPath As String)
         ws.Calculate
         Print #1, "AYKIRI_DAHIL|" & ws.Range("B4").Value & "|" & ws.Range("AB8").Value & "|" & ws.Range("AB9").Value & "|" & ws.Range("B3").Value
     End If
+    ' Korumalı özet sayfasının üstünde Otomatik tasarla: anlaşılır soru, veri sayfasına geçip yeniden kurar
+    Set ws = ActiveWorkbook.Worksheets("Yönetici özeti")
+    ws.Protect
+    ws.Activate
+    Print #1, "OOPS_METIN|" & Replace(OopsText(1004, "Unable to set the Value property of the Range class"), vbCrLf, " / ")
+    QSet "E~1"
+    X_YoneticiOzeti
+    Print #1, "KORUMA|" & ActiveSheet.Name & "|" & ActiveWorkbook.Worksheets("Yönetici özeti").Range("B3").Value
     Print #1, "BITTI"
     Close #1
     Exit Sub

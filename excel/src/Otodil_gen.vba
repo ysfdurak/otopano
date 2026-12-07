@@ -914,7 +914,6 @@ Private Sub LxLoad6()
     LxAdd "Sayfa içindekiler listesi", "Sheet table of contents"
     LxAdd "Sayfa koruma", "Sheet protection"
     LxAdd "Sayfa koruma özeti", "Sheet protection summary"
-    LxAdd "Sayfa korumalı veya hücreler birleştirilmiş olabilir.", "The sheet may be protected or cells may be merged."
     LxAdd "Sayfalar", "Sheets"
     LxAdd "Sayfaları alt alta birleştir", "Stack sheets"
     LxAdd "Sayfaları listele", "List sheets"
@@ -1090,9 +1089,9 @@ Private Sub LxLoad6()
     LxAdd "YUKARIYUVARLA", "ROUNDUP"
     LxAdd "YUVARLA", "ROUND"
     LxAdd "Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.", "No close value found. If you know the right one, type it in the new value column."
+    LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
 End Sub
 Private Sub LxLoad7()
-    LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
     LxAdd "Yalnız bu listede", "Only in this list"
     LxAdd "Yalnız bu listede:", "Only in this list:"
     LxAdd "Yalnız diğer listede", "Only in the other list"
@@ -1272,9 +1271,9 @@ Private Sub LxLoad7()
     LxAdd "kategori sütunu", "category column"
     LxAdd "kategori ve tarih sütunu", "a category and a date column"
     LxAdd "kaydedildi.", "saved."
+    LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
 End Sub
 Private Sub LxLoad8()
-    LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
     LxAdd "kayıt).", "records)."
     LxAdd "kayıt.", "records."
     LxAdd "kayıtların tarihi", "date of the records"
@@ -1454,9 +1453,9 @@ Private Sub LxLoad8()
     LxAdd "· ölçü:", "· measure:"
     LxAdd "ÇAPRAZARA", "XLOOKUP"
     LxAdd "ÇOKETOPLA: koşullu toplam", "SUMIFS: conditional sum"
+    LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
 End Sub
 Private Sub LxLoad9()
-    LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
     LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
     LxAdd "Çapraz özet tablo", "Cross summary table"
     LxAdd "Çar", "Wed"
@@ -1560,7 +1559,6 @@ Private Sub LxLoad9()
     LxAdd "İşaretten öncesi", "Text before marker"
     LxAdd "İşlem + - * / olmalı.", "The operation must be + - * /."
     LxAdd "İşlem durdu:", "Stopped:"
-    LxAdd "İşlem yapılamadı:", "The action could not be done:"
     LxAdd "İşlem? + - * /", "Operation? + - * /"
     LxAdd "İşlev", "Function"
     LxAdd "Şablon ve rapor", "Template and report"

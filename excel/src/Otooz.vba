@@ -1516,27 +1516,212 @@ Private Function OzMojScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
     OzMojScan = n
 End Function
 
+' Farklı yazımlar (tarayıcıdaki "Farklı yazımları birleştir" ile aynı kural): harf büyüklüğü, Türkçe karakter,
+' baştaki/sondaki boşluk ve noktalama farkı aynı değer sayılır. Doğru yazım: önce düzgün büyük/küçük harf, sonra Türkçe
+' karakterli olan, sonra en sık geçen. Sayı ve tarih sütunlarına, formüllü hücrelere dokunulmaz.
+' fixIt ise farklı yazılmış hücrelere doğru yazım yazılır. ex: ilk örnek, notes: sütun başına not (vbLf ile).
+Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef notes As String) As Long
+    Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, n As Long, k As String
+    Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, best As Long, vv() As String, vc() As Long
+    Dim i As Long, nMul As Long, colEx As String, shown As Long
+    Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
+    If rng.Cells.Count = 1 Then Exit Function
+    v = rng.Value
+    fm = rng.Formula
+    ex = ""
+    notes = ""
+    For c = 1 To mPN
+        If mPKind(c) <> K_NUM And mPKind(c) <> K_DATE Then
+            Set m = NewSet()
+            nG = 0
+            ' Her grup için en çok 16 farklı yazım tutulur
+            ReDim gN(1 To 1)
+            ReDim vv(1 To 16, 1 To 1)
+            ReDim vc(1 To 16, 1 To 1)
+            For r = 1 To UBound(v, 1)
+                If VarType(v(r, c)) = vbString Then
+                    If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                        t = OzVarClean(CStr(v(r, c)))
+                        k = OzVarKey(t)
+                        If Len(k) > 0 Then
+                            ix = IndexGet(m, k)
+                            If ix = 0 Then
+                                nG = nG + 1
+                                ReDim Preserve gN(1 To nG)
+                                ReDim Preserve vv(1 To 16, 1 To nG)
+                                ReDim Preserve vc(1 To 16, 1 To nG)
+                                IndexPut m, k, nG
+                                ix = nG
+                            End If
+                            For j = 1 To gN(ix)
+                                If vv(j, ix) = t Then Exit For
+                            Next j
+                            If j > gN(ix) And j <= 16 Then
+                                gN(ix) = j
+                                vv(j, ix) = t
+                            End If
+                            If j <= 16 Then vc(j, ix) = vc(j, ix) + 1
+                        End If
+                    End If
+                End If
+            Next r
+            If nG > 0 Then
+                ReDim gTo(1 To nG)
+                nMul = 0
+                colEx = ""
+                For i = 1 To nG
+                    best = 1
+                    For j = 2 To gN(i)
+                        If OzVarBetter(vv(j, i), vc(j, i), vv(best, i), vc(best, i)) Then best = j
+                    Next j
+                    gTo(i) = vv(best, i)
+                    If gN(i) > 1 Then
+                        nMul = nMul + 1
+                        If Len(colEx) = 0 Then
+                            shown = 0
+                            For j = 1 To gN(i)
+                                If j <> best And shown < 3 Then
+                                    colEx = colEx & IIf(shown > 0, ", ", "") & vv(j, i)
+                                    shown = shown + 1
+                                End If
+                            Next j
+                            colEx = colEx & " → " & gTo(i)
+                        End If
+                    End If
+                Next i
+                For r = 1 To UBound(v, 1)
+                    If VarType(v(r, c)) = vbString Then
+                        If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                            k = OzVarKey(OzVarClean(CStr(v(r, c))))
+                            If Len(k) > 0 Then
+                                ix = IndexGet(m, k)
+                                If CStr(v(r, c)) <> gTo(ix) Then
+                                    n = n + 1
+                                    If fixIt Then rng.Cells(r, c).Value = gTo(ix)
+                                End If
+                            End If
+                        End If
+                    End If
+                Next r
+                If nMul > 0 Then
+                    notes = notes & mPNames(c) & ": " & nMul & T2(" değerin farklı yazımları birleşti. Örnek: ", " values had spelling variants merged. Example: ") & colEx & vbLf
+                    If Len(ex) = 0 Then ex = mPNames(c) & ": " & colEx
+                End If
+            End If
+        End If
+    Next c
+    OzVarScan = n
+End Function
+
+' Boşlukları tek boşluğa indirip baştan/sondan kırpar (tarayıcı okurken aynısını yapar)
+Private Function OzVarClean(ByVal s As String) As String
+    s = Replace(s, vbTab, " ")
+    s = Replace(s, ChrW$(160), " ")
+    s = Replace(s, vbCr, " ")
+    s = Replace(s, vbLf, " ")
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    OzVarClean = Trim$(s)
+End Function
+
+' Birleştirme anahtarı: sadeleştirilmiş harf, baştaki ve sondaki harf/rakam dışı işaretler atılır
+Private Function OzVarKey(ByVal s As String) As String
+    Dim k As String
+    ' Eksik değer işaretleri (n/a, -, ERROR...) birleştirilmez (tarayıcıda zaten boş sayılır)
+    If IsMissingToken(s) Then Exit Function
+    k = LCase$(Fold(s))
+    Do While Len(k) > 0
+        If OzVarAlnum(Left$(k, 1)) Then Exit Do
+        k = Mid$(k, 2)
+    Loop
+    Do While Len(k) > 0
+        If OzVarAlnum(Right$(k, 1)) Then Exit Do
+        k = Left$(k, Len(k) - 1)
+    Loop
+    OzVarKey = k
+End Function
+
+Private Function OzVarAlnum(ByVal ch As String) As Boolean
+    Dim a As Long
+    a = AscW(ch)
+    OzVarAlnum = (a >= 48 And a <= 57) Or (a >= 97 And a <= 122) Or (a >= 65 And a <= 90) Or a > 127
+End Function
+
+' Türkçe kurala göre küçük harf (I → ı, İ → i)
+Private Function OzTrLower(ByVal s As String) As String
+    s = Replace(s, "I", ChrW$(305))
+    s = Replace(s, ChrW$(304), "i")
+    OzTrLower = LCase$(s)
+End Function
+
+Private Function OzTrUpper(ByVal s As String) As String
+    s = Replace(s, "i", ChrW$(304))
+    s = Replace(s, ChrW$(305), "I")
+    OzTrUpper = UCase$(s)
+End Function
+
+Private Function OzVarMixed(ByVal s As String) As Long
+    If s <> OzTrUpper(s) And s <> OzTrLower(s) Then OzVarMixed = 1
+End Function
+
+Private Function OzVarTr(ByVal s As String) As Long
+    Dim l As String, i As Long, ch As String
+    l = OzTrLower(s)
+    For i = 1 To Len(l)
+        ch = Mid$(l, i, 1)
+        If ch = ChrW$(231) Or ch = ChrW$(287) Or ch = ChrW$(305) Or ch = ChrW$(246) Or ch = ChrW$(351) Or ch = ChrW$(252) Then OzVarTr = OzVarTr + 1
+    Next i
+    If InStr(s, ChrW$(304)) > 0 And OzVarMixed(s) = 1 Then OzVarTr = OzVarTr + 1
+End Function
+
+' a, b'den iyi bir doğru yazım mı (tarayıcıdaki sıralama: düzgün harf, Türkçe karakter, sıklık; eşitlikte önce görülen)
+Private Function OzVarBetter(ByVal a As String, ByVal na As Long, ByVal b As String, ByVal nb As Long) As Boolean
+    If OzVarMixed(a) <> OzVarMixed(b) Then
+        OzVarBetter = (OzVarMixed(a) > OzVarMixed(b))
+    ElseIf OzVarTr(a) <> OzVarTr(b) Then
+        OzVarBetter = (OzVarTr(a) > OzVarTr(b))
+    Else
+        OzVarBetter = (na > nb)
+    End If
+End Function
+
 ' ---------- Giriş ----------
 Public Sub X_YoneticiOzeti()
-    Dim s As String, ans As Long, mz As Long, mzEx As String
+    Dim s As String, ans As Long, mz As Long, mzEx As String, nv As Long, nvEx As String, nvNotes As String, manual As Boolean, ln As Variant
     On Error GoTo Fail
+    ' Özet sayfasının üstünde basılırsa: o sayfa korumalı ve veri değil. Excel'in İngilizce hatası yerine
+    ' kaynak veri sayfasına geçmeyi öner (Excel denemesi, 7 Aralık).
+    If Not OzFromSummary() Then Exit Sub
     If Not ProfileActive() Then Exit Sub
     OzRoles ""
     If oMain = 0 And oProf <> "liste" Then oProf = "liste"
     mz = OzMojScan(False, mzEx)
+    nv = OzVarScan(False, nvEx, nvNotes)
     Do
         s = "Program bu veriyi şöyle okudu:" & vbCrLf & OzRolesText() & vbCrLf & vbCrLf
         If mz > 0 Then s = s & mz & T2(" hücrede bozuk Türkçe karakter var; özet kurulurken onarılır. Örnek: ", " cells have broken Turkish characters; they are repaired when the summary is built. Example: ") & mzEx & vbCrLf & vbCrLf
+        ' Excel denemesi (7 Aralık): "Ic Anadolu", "iç anadolu", sonda boşluklu yazım ayrı bölge sayılıyordu
+        If nv > 0 Then s = s & nv & T2(" hücrede aynı değer farklı yazılmış; özet kurulurken birleştirilir. Örnek: ", " cells spell the same value differently; they are merged when the summary is built. Example: ") & nvEx & vbCrLf & vbCrLf
         s = s & "Evet: özeti kur" & vbCrLf & "Hayır: düzelteyim"
         ans = AskThree(s)
         If ans = 1 Then Exit Do
         If ans <> 2 Then Exit Sub
         If Not OzFix() Then Exit Sub
+        manual = True
     Loop
-    If mz > 0 Then
-        mz = OzMojScan(True, mzEx)
-        OzNoteAdd mz & T2(" hücrede bozuk Türkçe karakter onarıldı. Örnek: ", " cells had broken Turkish characters repaired. Example: ") & mzEx
+    If mz > 0 Then mz = OzMojScan(True, mzEx)
+    If mz > 0 Or nv > 0 Then
+        nv = OzVarScan(True, nvEx, nvNotes)
+        ' Temizlenen veriyle roller yeniden okunur (tarayıcı da temiz veriden okur); elle düzeltildiyse kullanıcının seçimi korunur
+        If Not manual Then
+            If ProfileActive() Then OzRoles oProf
+        End If
     End If
+    If mz > 0 Then OzNoteAdd mz & T2(" hücrede bozuk Türkçe karakter onarıldı. Örnek: ", " cells had broken Turkish characters repaired. Example: ") & mzEx
+    For Each ln In Split(nvNotes, vbLf)
+        If Len(ln) > 0 Then OzNoteAdd CStr(ln)
+    Next ln
     OzBuildSheet
     Exit Sub
 Fail:
@@ -1794,6 +1979,26 @@ Private Function OzDateVal(ByVal v As Variant, ByRef d As Double) As Boolean
             OzDateVal = True
         End If
     End If
+End Function
+
+' Etkin sayfa bir özet sayfasıysa kaynak veri sayfasına geçilir; geçilemezse anlaşılır uyarı verilir.
+' Döndürdüğü değer: özet kurmaya devam edilsin mi.
+Private Function OzFromSummary() As Boolean
+    Dim src As String, ws As Object
+    OzFromSummary = True
+    If Not OzIsSheet(ActiveSheet) Then Exit Function
+    OzFromSummary = False
+    src = CStr(ActiveSheet.Range("AO1").Value)
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(src)
+    On Error GoTo 0
+    If ws Is Nothing Then
+        Say T2("Bu sayfa Otopano'nun yönetici özeti; korumalı ve veri içermiyor. Özeti kurmak için veri sayfasına geçip Otomatik tasarla'ya yeniden bas.", "This sheet is an Otopano executive summary; it is protected and holds no data. Go to the data sheet and press Auto design again.")
+        Exit Function
+    End If
+    If Not AskYesUI(T2("Bu sayfa Otopano'nun yönetici özeti; korumalı ve veri içermiyor." & vbCrLf & "Özet """ & src & """ sayfasındaki veriden kurulur. O sayfaya geçip özeti yeniden kurayım mı?", "This sheet is an Otopano executive summary; it is protected and holds no data." & vbCrLf & "The summary is built from the data on """ & src & """. Go there and rebuild the summary?")) Then Exit Function
+    ws.Activate
+    OzFromSummary = True
 End Function
 
 ' Etkin sayfa bir Otopano özeti mi

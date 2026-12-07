@@ -988,6 +988,7 @@ End Function
 
 Public Sub BuildListSheet(ByVal wb As Object)
     Dim list() As GSpec, n As Long, i As Long, ws As Object, arr As Variant, m As Long, r As Long, kinds As String, ys As String, dims As String, ags As String, f As String, cut As Boolean, flt(1 To 4) As Long, c As Long, lst As String, q As Variant, j As Long, all0 As String
+    ListProgress T2("Grafik listesi 2/4: olası grafikler sayılıyor…", "Chart list 2/4: counting possible charts…")
     n = EnumSpecs(list)
     If n = 0 Then
         Say "Bu tablodan grafik üretilemiyor. Tablonun bir sayı veya kategori sütunu olmalı."
@@ -1005,6 +1006,9 @@ Public Sub BuildListSheet(ByVal wb As Object)
     ws.Name = "Panom_Liste"
     ReDim arr(1 To n, 1 To 10)
     For i = 1 To n
+        If i Mod 500 = 1 Then
+            ListProgress T2("Grafik listesi 3/4: ", "Chart list 3/4: ") & Format$(i - 1, "#,##0") & " / " & Format$(n, "#,##0") & T2(" grafik yazıldı", " charts written")
+        End If
         arr(i, 1) = SpecText(list(i))
         arr(i, 2) = KindLabel(list(i))
         arr(i, 3) = IIf(list(i).Kind = "scatter" Or list(i).Kind = "hist", list(i).X, IIf(Len(list(i).Y) = 0, "Kayıt sayısı", list(i).Y))
@@ -1074,10 +1078,12 @@ Public Sub BuildListSheet(ByVal wb As Object)
     ws.Cells(10, 6).Formula = "=IF($J10="""","""",INDEX($AI$10:$AI$" & m & ",$J10)&"""")"
     ws.Cells(10, 7).Formula = "=IF($J10="""","""",INDEX($AD$10:$AD$" & m & ",$J10)&"""")"
     ws.Cells(10, 8).Formula = "=IF($J10="""","""",INDEX($AE$10:$AE$" & m & ",$J10)&"""")"
-    ws.Cells(10, 9).Formula = "=IF($J10="""","""",IF(COUNTIF(Panom_Harita!$A:$A,INDEX($AG$10:$AG$" & m & ",$J10))>0,""Panoda"",""""))"
+    ws.Cells(10, 9).Formula = "=IF($J10="""","""",IF(COUNTIF(Panom_Harita!$A$1:$A$5000,INDEX($AG$10:$AG$" & m & ",$J10))>0,""Panoda"",""""))"
     If n > 1 Then ws.Range(ws.Cells(10, 2), ws.Cells(m, 10)).FillDown
     HeaderRowAt ws, 9, 2, Array("No", "Grafik", "Tür", "Değer", "Kırılım", "Hesap", "Zaman", "Durum")
     ws.Range("E3").Formula = "=$AL$1&"" / " & n & " grafik"""
+    ListProgress T2("Grafik listesi 4/4: liste hesaplanıyor (", "Chart list 4/4: calculating the list (") & Format$(n, "#,##0") & T2(" grafik)…", " charts)…")
+    ws.Calculate
     FinishListSheet ws, m, cut
     Application.ScreenUpdating = True
 End Sub
@@ -1819,16 +1825,40 @@ Fail:
 End Sub
 
 Public Sub G_Onerilen()
-    Dim wb As Object
+    Dim wb As Object, calcOld As Long
     If Not ProfileActive() Then Exit Sub
     On Error GoTo Fail
+    ' Büyük tabloda ~45 sn sürebiliyor (Excel denemesi, 7 Aralık): hesaplama sona bırakılır, durum çubuğu adım ve sayaç gösterir
+    calcOld = ListCalcOff()
+    ListProgress T2("Grafik listesi 1/4: yardımcı hesaplar hazırlanıyor…", "Chart list 1/4: preparing helper calculations…")
     Set wb = mPWs.Parent
     CalcSheet wb
     BuildListSheet wb
+    ListCalcOn calcOld
     Exit Sub
 Fail:
+    ListCalcOn calcOld
     Application.ScreenUpdating = True
     Oops
+End Sub
+
+' Durum çubuğu iletisi; Excel'in donmuş görünmemesi için olay kuyruğuna da sıra verir
+Private Sub ListProgress(ByVal msg As String)
+    On Error Resume Next
+    Application.StatusBar = "Otopano · " & msg
+    DoEvents
+End Sub
+
+Private Function ListCalcOff() As Long
+    On Error Resume Next
+    ListCalcOff = Application.Calculation
+    Application.Calculation = -4135
+End Function
+
+Private Sub ListCalcOn(ByVal calcOld As Long)
+    On Error Resume Next
+    If calcOld <> 0 Then Application.Calculation = calcOld
+    Application.StatusBar = False
 End Sub
 
 Private Function SelectedKeys(ByVal ws As Object) As String

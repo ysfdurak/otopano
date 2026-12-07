@@ -17,6 +17,7 @@ ok(mt.includes('DÜŞEYARA 6 satırda #YOK')&&mt.includes('8 satır yalnız büy
 await p.evaluate(()=>setMode('ozet'));await p.waitForTimeout(300);
 ok((await p.locator('#ozetPanel').innerText()).includes('Mobilya · Marmara'),'değişimin kaynağı üst kırılımlarla (bölge, kategori), ürün kodu değil');
 const st=await p.evaluate(()=>({mag:STATE.byName.get('Mağaza').uniq,moj:STATE.mojibake,out:STATE.outDropped}));
+ok(await p.evaluate(()=>STATE.byName.get('Bölge').uniq===4&&STATE.notes.some(n=>n.t.includes('Ic Anadolu, iç anadolu → İç Anadolu'))),'bölge yazım farkları birleşir ve bildirilir (4 bölge)');
 ok(st.mag===9&&st.moj===1,'bozuk Türkçe onarıldı, 9 mağaza '+JSON.stringify(st));
 await p.evaluate(()=>{STATE.opts.dropOutliers=false;rebuild()});await p.waitForTimeout(400);
 ok((await card()).includes('+%95,4'),'kutu kapatılınca aykırı satır hesaba girer');
