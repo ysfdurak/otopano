@@ -16,7 +16,8 @@ function bookFrom(fileName,wb,prev){
     for(let R=lim.s.r;R<=lim.e.r;R++)for(let C=lim.s.c;C<=lim.e.c;C++){const a=XLSX.utils.encode_cell({r:R,c:C});if(ws[a])copy[a]=ws[a]}
     try{
       copy['!merges']=(ws['!merges']||[]).filter(m=>m.s.r<=lim.e.r);
-      const sh=shapeTable(sheetRows(copy),{file:fileName,sheet:name});
+      const rr=sheetRows(copy);fillMerged(rr,rr.merges);const part=splitTables(rr)[0].rows;part.merged=0;
+      const sh=shapeTable(part,{file:fileName,sheet:name});
       if(sh&&sh.data.length){out.usable=true;out.head=sh.names;out.sig=sh.names.map(fold).sort().join('|')}
     }catch(e){console.error(e)}
     return out;
@@ -24,7 +25,9 @@ function bookFrom(fileName,wb,prev){
   const usable=sheets.filter(s=>s.usable&&!s.hidden);
   const old=prev?new Set(prev.sheets.filter(s=>s.chosen).map(s=>s.name)):null;
   sheets.forEach(s=>{if(old&&s.usable)s.chosen=old.has(s.name)});
-  if(usable.length&&!sheets.some(s=>s.chosen)) usable[0].chosen=true;
+  /* Aynı biçimdeki sayfalar (her ay, her şube ayrı sayfada) birlikte seçili gelir; yoksa kullanıcı yalnız ilk ayı görürdü */
+  if(usable.length&&!sheets.some(s=>s.chosen)){const n=new Map();usable.forEach(s=>n.set(s.sig,(n.get(s.sig)||0)+1));
+    const best=[...n.entries()].sort((a,b)=>b[1]-a[1])[0];if(best[1]>1) usable.forEach(s=>{s.chosen=s.sig===best[0]});else usable[0].chosen=true}
   return {file:fileName,wb,sheets,ask:usable.length>1};
 }
 const PICK={from:'start'};
@@ -89,16 +92,17 @@ function commitBooks(){
   Object.values(MODEL.books||{}).forEach(b=>{
     b.confirmed=true;
     b.sheets.forEach(s=>{
-      const cur=MODEL.tables.find(t=>t.file===b.file&&t.sheet===s.name);
+      const old=MODEL.tables.filter(t=>t.file===b.file&&(t.base||t.sheet)===s.name),cur=old[0];
+      const drop=()=>old.forEach(t=>MODEL.tables.splice(MODEL.tables.indexOf(t),1));
       if(!s.chosen){
-        if(cur) MODEL.tables.splice(MODEL.tables.indexOf(cur),1);
+        drop();
         return;
       }
       if(cur&&b.loadedFrom===b.wb) return;
-      const t=makeTable(b.file,s.name,sheetRows(b.wb.Sheets[s.name]));
-      if(!t){s.chosen=false;s.usable=false;return}
-      if(cur){t.group=cur.group;t.on=cur.on;MODEL.tables.splice(MODEL.tables.indexOf(cur),1)}
-      MODEL.tables.push(t);
+      const ts=makeTables(b.file,s.name,sheetRows(b.wb.Sheets[s.name]));
+      if(!ts.length){s.chosen=false;s.usable=false;return}
+      if(cur){ts[0].group=cur.group;ts[0].on=cur.on;drop()}
+      MODEL.tables.push(...ts);
     });
     b.loadedFrom=b.wb;
   });

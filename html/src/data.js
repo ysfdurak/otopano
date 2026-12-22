@@ -1,10 +1,13 @@
 'use strict';
 /* ---------- Metin yardımcıları ---------- */
-const fold = s => String(s).normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g')
+/* Aynı değerler tablo boyunca binlerce kez geçer: sade hâlleri bellekte tutulur (300 bin satırda süre yarıya iner) */
+const FOLD_MEM=new Map();
+const fold = s => {s=String(s);let f=FOLD_MEM.get(s);if(f===undefined){f=foldRaw(s);if(s.length<=60){if(FOLD_MEM.size>200000)FOLD_MEM.clear();FOLD_MEM.set(s,f)}}return f};
+const foldRaw = s => s.normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g')
   .replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/̇/g,'').replace(/\s+/g,' ').trim();
 const tokens = s => fold(s).split(/[^a-z0-9%]+/).filter(Boolean);
 const MISSING = new Set(['','-','--','---','—','–','n/a','na','nan','null','none','nil','#n/a','#yok','#ref!','#value!','#deger!','#bos!','#sayi/0!','#div/0!','?','.','error','#error','unknown','undefined','missing']);
-const isMissing = v => v === null || v === undefined || (typeof v === 'string' && MISSING.has(fold(v)));
+const isMissing = v => v === null || v === undefined || (typeof v === 'string' && v.length<=40 && MISSING.has(fold(v)));
 const TR_MONTHS = ['ocak','subat','mart','nisan','mayis','haziran','temmuz','agustos','eylul','ekim','kasim','aralik'];
 const EN_MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 const TR_DAYS = ['pazartesi','sali','carsamba','persembe','cuma','cumartesi','pazar'];
@@ -61,12 +64,13 @@ function sheetRows(ws){
   const r=XLSX.utils.decode_range(ws['!ref']),out=[];
   const pad=n=>String(n).padStart(2,'0');
   for(let R=r.s.r;R<=r.e.r;R++){
-    const row=[];
+    const row=[];row.no=R+1;
     for(let C=r.s.c;C<=r.e.c;C++){
       const c=ws[XLSX.utils.encode_cell({r:R,c:C})];
       let v=null;
       if(c&&c.t!=='e'&&c.t!=='z'){
         v=c.v;
+        if(c.t==='n'&&c.z&&/[₺$€£]|TL|TRY|USD|EUR|GBP/.test(c.z)){const k=curIn(c.z);if(k)(row.cur||(row.cur={}))[C-r.s.c]=k}
         if(c.t==='n'&&c.z&&XLSX.SSF.is_date(c.z)){
           const p=XLSX.SSF.parse_date_code(c.v),z=String(c.z).replace(/"[^"]*"|\\./g,'').toLowerCase();
           /* Yalnız saat gösteren hücre (süre): tarih değil, sa:dk:sn */
@@ -86,7 +90,8 @@ function sheetRows(ws){
 
 /* Boş satır/sütunları at, başlık satırını bul */
 function shapeTable(rows,ctx){
-  const nMerge=fillMerged(rows,rows.merges);
+  const nMerge=rows.merged===undefined?fillMerged(rows,rows.merges):rows.merged;
+  rows.forEach((r,i)=>{if(!r.no)r.no=i+1});
   rows=rows.filter(r=>r.some(v=>!isBlank(v)));
   if(!rows.length) return null;
   const width=Math.max(...rows.slice(0,200).map(r=>r.length));
@@ -135,9 +140,11 @@ function shapeTable(rows,ctx){
     const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
   if(nMerge) notes.push({k:tt('Birleştirilmiş hücreler:','Merged cells:'),t:tt(`Metin, altındaki ${fmtInt(nMerge)} hücreye de yazıldı; yoksa o satırlar gruplara girmezdi.`,`The text was also written to the ${fmtInt(nMerge)} cells below, so those rows are counted in their group.`)});
   notes.push(...fillOutline(names,data),...durationCols(names,data));
-  const wide=unpivotPeriods(names,data,{...(ctx||{}),above:above.flat().filter(v=>!isBlank(v)).map(String)});
-  if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,alt:{names,data,notes}};
-  return {names,data,notes,trims};
+  const nos=body.map(r=>r.no),aud=auditTotals(names,data,nos);
+  const cn=currencyCol(names,data,body,keep);if(cn) notes.push(cn);
+  const wide=unpivotPeriods(names,data,{...(ctx||{}),nos,above:above.flat().filter(v=>!isBlank(v)).map(String)})||unpivotSurvey(names,data);
+  if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,survey:wide.survey||null,ids:wide.ids||[],kind:wide.kind||null,audit:auditJoin([aud,wide.audit]),alt:{names,data,notes}};
+  return {names,data,notes,trims,audit:aud};
 }
 const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
 
@@ -306,6 +313,7 @@ function buildDataset(){
   Object.assign(STATE,{columns,N,totals,dupes,notes,outliers:outSet.size,outDropped,outList,mojibake:columns.reduce((a,c)=>a+(c.mojibake||0),0)});
   STATE.byName=new Map(columns.map(c=>[c.name,c]));
   STATE.mask=null;
+  STATE.cur=findCurrency(columns);
 }
 /* Başlık "yıl, ay, çeyrek..." diyorsa değerler de o döneme uymalı: "Kıdem (Yıl)" 0-30 bir dönem değil ölçüdür */
 function dimFits(toks,nums,u){
@@ -386,6 +394,7 @@ function buildColumn(name,c,rows,fileVote,override){
   }
   if((STATE.sourceNames||[]).includes(name)){auto='category';col.source=true;col.ordered=false}
   if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
+  if((STATE.forceId||[]).includes(name)) auto='id';
   col.autoType=auto;
   col.type=override||auto;
   /* dönüştürme */
@@ -594,6 +603,7 @@ function grainFloor(col){
   if(!col||col.type!=='date') return null;
   if(col._gf!==undefined) return col._gf;
   const ms=new Set(),all=new Set();
+  if(STATE.tidyKind==='week'&&STATE.tidy) return col._gf='week';
   for(const v of col.values){if(v===null)continue;const d=new Date(v);if(d.getUTCDate()!==1)return col._gf=null;ms.add(d.getUTCMonth());all.add(v)}
   if(all.size<2) return col._gf=null;
   const m=[...ms];

@@ -1,6 +1,17 @@
 # Otopano
 
-**Excel raporunu birkaç dakikada, sayılarının nereden geldiği belli olan tek sayfalık bir yönetici özetine çevirir; veri bilgisayarından çıkmaz.** Excel'in zaten yaptığı işleri tekrar vermez; Excel'de olmayanı ya da çok adım isteyeni yapar.
+**Excel raporunu olduğu gibi okur, tek sayfalık yönetici özetine çevirir ve raporundaki toplamların tutup tutmadığını denetler. Veri bilgisayarından çıkmaz.**
+
+![Otopano, toplamı tutmayan bir raporda hatalı satırları nedeniyle gösteriyor](tanitim/denetim_tr.png)
+
+Kısa tanıtım (22 sn): [Türkçe](tanitim/otopano_tr.mp4) · [English](tanitim/otopano_en.mp4)
+
+## Farkı ne
+
+1. **Raporu önce düzeltmen gerekmez.** Yaygın araçlar (Excel'deki Copilot ve Verileri Çözümle dahil) tek satır başlıklı, birleştirilmiş hücresiz, ara toplamsız bir tablo ister ([Microsoft'un koşulları](https://support.microsoft.com/en-us/office/analyze-data-in-excel-3223aab8-f543-4fda-85ed-76bb0295ffc4)). İnsanların elindeki dosya ise rapordur. Otopano raporu olduğu gibi okur.
+2. **Raporun kendisini denetler.** Yazan her genel toplam, ara toplam ve satır toplamı satırlardan yeniden hesaplanır. Tutmuyorsa hangi hücre ve neden, söyler: "7. satırdaki sayı metin olarak yazılmış; Excel toplamına girmemiş."
+3. **Her sayının kaynağı görünür.** Karta tıklayınca hesap ve satırların kendisi çıkar. Yapay zekâ tahmini yoktur; aynı dosya her zaman aynı sonucu verir.
+4. **Dosya hiçbir yere gitmez.** Sayfanın güvenlik politikası dışarıya bağlantıyı yasaklar. Üyelik ve kurulum yoktur.
 
 Elindeki tablodan (Excel ya da CSV) hazır pano ve tek sayfalık yönetici özeti çıkarır. Önce değerlere bakar: hangi sütunun tarih, ölçü, plan, kırılım ya da kimlik olduğunu verinin kendisinden anlar. Sütun adı yalnız ipucudur: değeri aynı role uyan sütunlar arasında sırayı belirler ya da değer kontrolü tek başına yetmediğinde (ör. adı Hedef olan ama ilişkisi zayıf sütun) daha gevşek bir kontrolü yeterli kılar. Adı ne olursa olsun, değeri role uymayan sütun seçilmez; bu yüzden "Sütun1, Sütun2" gibi adlarla da aynı pano kurulur. İki biçimi var, ikisi de aynı işi yapar:
 
@@ -17,6 +28,10 @@ Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliği
 
 - ayları, çeyrekleri ya da yılları **yan yana** duran tablo (altında Plan/Fiili gibi ikinci başlık olsa da) satırlara çevrilir,
 - **iki satırlı başlık** birleştirilir, **birleştirilmiş** ya da yalnız ilk satırda yazan değerler alttaki satırlara da sayılır,
+- **her ayı ya da şubesi ayrı sayfada (ya da dosyada)** olan kitap birleştirilir; sayfa adındaki ay dönem olur,
+- **bir sayfada birden çok tablo** varsa her biri ayrı özetlenir; aynı başlıkla tekrar eden parçalar (şube şube) tek tabloda toplanır,
+- **farklı para birimleri** toplanmaz: birim ayrı bir sütunda, hücrenin içinde ya da Excel biçiminde olsa da ayrılır,
+- **yan yana anket soruları** satıra çevrilir, puanların ortalaması alınır; "Hafta 36" ve 1..31 gün başlıkları dönem olarak okunur,
 - "Toplam" sütunu, "Genel Toplam" ve "Marmara Toplamı" satırları iki kez sayılmaz,
 - metin olarak yazılmış sayılar (754.000,00 TL) ve 7:30 gibi süreler sayıya çevrilir (süre dönüşümü yalnız tarayıcıda),
 - yaş, puan, oran gibi toplanınca anlamı kalmayan ölçülerin **ortalaması** alınır.
@@ -77,7 +92,9 @@ cd html && npm ci --ignore-scripts && python3 build.py      # → html/dist/Otop
 cd excel && python3 build_vba.py                            # → excel/dist/Otopano.bas
 ```
 
-Testler `html/test` (Playwright) ve `excel/test` (LibreOffice ile VBA) altındadır. Sınama betikleri geliştirme ortamındaki klasör yollarını kullanır; başka makinede çalıştırmadan önce `root` yollarını değiştir. Otomatik derleme (GitHub Actions) iki ürünü derler, CSP'yi ve dış adresleri denetler, `rapor.js`, `hoyrat.js` ve `sade.js` ekran testlerini çalıştırır. Eklenti testleri LibreOffice ister ve elle çalıştırılır (`excel/test/ar/runduz.py`, `runoz.py`).
+Testler `html/test` (Playwright) ve `excel/test` (LibreOffice ile VBA) altındadır. Sınama betikleri geliştirme ortamındaki klasör yollarını kullanır; başka makinede çalıştırmadan önce `root` yollarını değiştir. Otomatik derleme (GitHub Actions) iki ürünü derler, CSP'yi ve dış adresleri denetler, `rapor.js`, `rapor2.js`, `denetim.js` (600 rastgele raporda yanlış alarm denemesi), `hoyrat.js` ve `sade.js` ekran testlerini, eklenti için LibreOffice'te `excel/test/ar/runduz.py` sınamasını çalıştırır. `runoz.py` elle çalıştırılır.
+
+Yayın: `node tools/yayin.mjs` → `yayin/` (Cloudflare, `wrangler.jsonc`). İndirilebilir paket: Actions → **Paket**. Kurulum: [KURULUM.md](KURULUM.md).
 
 ## Lisans
 

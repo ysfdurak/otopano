@@ -1,0 +1,56 @@
+{
+ "ay": {
+  "toplam": 9533,
+  "mart": 3274
+ },
+ "sube": {
+  "toplam": 5418
+ },
+ "iki": {
+  "adet": 100,
+  "saat": 17
+ },
+ "yanyana": {
+  "adet": 280,
+  "ciro": 600
+ },
+ "blok": {
+  "koli": 924,
+  "izmir": 303,
+  "denetim": 7
+ },
+ "yanlis": {
+  "satis": 9877,
+  "yazan": 8466,
+  "satir": 5,
+  "metinSatir": 7
+ },
+ "satir": {
+  "toplam": 2085,
+  "no": 4
+ },
+ "para": {
+  "TL": 35426,
+  "USD": 17488,
+  "kasimTL": 2368
+ },
+ "paraMetin": {
+  "TL": 43001.2,
+  "USD": 18457.2
+ },
+ "paraBicim": {
+  "TL": 39582,
+  "EUR": 15704
+ },
+ "hafta": {
+  "toplam": 3033,
+  "son": 277
+ },
+ "gun": {
+  "toplam": 6502
+ },
+ "anket": {
+  "ort": 2.9625,
+  "s1": 3.0875
+ }
+}

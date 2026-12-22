@@ -5,7 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="/*CSP*/">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Otopano</title>
+<title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
+<meta name="description" content="Excel raporunu olduğu gibi oku: birleştirilmiş hücre, yan yana aylar, ara toplamlar. Tek sayfa yönetici özeti çıkarır, raporundaki toplamların tutup tutmadığını denetler. Ücretsiz, kurulumsuz; dosyan bilgisayarından çıkmaz.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316202c'/%3E%3Cpath d='M7 22l6-6 4 3 8-10' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <style>/*FONT*/
 /*CSS*/</style>
 </head>
@@ -17,7 +19,7 @@
   <div class="hero">
   <div id="drop" role="button" tabindex="0" aria-label="Veri dosyası seç">
     <h1>Excel raporunu yöneticiye hazır özete çevir.</h1>
-    <p>Dosyanı buraya sürükle. Program tabloyu okur, hatalı satırları ayırır, neyin değiştiğini yazar ve her sayının hangi satırlardan geldiğini gösterir.</p>
+    <p>Dosyanı buraya sürükle; önce düzeltmen gerekmez. Neyin değiştiğini yazar, raporundaki toplamların tutup tutmadığını denetler, her sayının hangi satırlardan geldiğini gösterir.</p>
     <div class="start-actions">
       <button class="btn main" id="pick" type="button">Dosya seç</button>
       <button class="btn line" id="pasteBtn" type="button">Excel'den yapıştır</button>
@@ -44,15 +46,18 @@
   </div>
   <div class="goals">
     <button type="button" class="goal" data-goal="ozet"><b>Tek sayfa özet çıkar</b><span>Bu ay ne oldu, ne değişti, nereye bakmalı. Excel, PDF ya da görsel olarak indir.</span></button>
+    <button type="button" class="goal" data-goal="check"><b>Raporu denetle</b><span>Yazan her toplam satırlardan yeniden hesaplanır. Tutmuyorsa hangi satırda ve neden, söyler.</span></button>
     <button type="button" class="goal" data-goal="pano"><b>Dosyaları birleştir</b><span>Her ayın ya da şubenin aynı biçimdeki dosyalarını birlikte seç; tek tabloda toplansın.</span></button>
     <button type="button" class="goal" data-goal="match"><b>Eşleşmeyenleri bul</b><span>DÜŞEYARA neden #YOK veriyor? Boşluk, harf ve yazım farklarını bulup düzeltir.</span></button>
   </div>
   <div class="samples"><span>Dosyan yanında değilse örnekle dene:</span>
     <button class="btn line" id="sample" type="button">Satış kayıtları</button>
     <button class="btn line" id="sampleWide" type="button">Ayları yan yana rapor</button>
+    <button class="btn line" id="sampleBad" type="button">Toplamı yanlış rapor</button>
     <button class="btn line" id="sampleStock" type="button">Stok listesi</button>
     <button class="btn" id="arsDemo" type="button">Küp arşivi demosu</button>
   </div>
+  <div class="asis"><b>Olduğu gibi okur</b><ul><li>İki satırlı başlık ve birleştirilmiş hücre</li><li>Yan yana aylar, haftalar, günler</li><li>Ara toplamlar ve genel toplam</li><li>Her ayı ya da şubesi ayrı sayfada olan dosya</li><li>Bir sayfada birden çok tablo</li><li>Karışık para birimi: ayrı ayrı toplar</li></ul></div>
   <div class="foot">Desteklenen biçimler: .csv, .tsv, .txt, .xlsx, .xls, .ods</div>
 </section>
 <section id="app" hidden>

@@ -26,7 +26,9 @@ function ozStats(c){
 /* Oran ya da yüzde gibi duran (toplanmaz, ortalaması alınır) */
 function ozRate(c){const s=ozStats(c);return s.n>0&&s.min>=0&&((s.max<=1&&s.int<0.9)||(s.max<=100&&s.int<0.7))}
 /* Ortalaması alınacak ölçü: oran gibi duruyor ya da kesirli, pozitif ve dar dağılımlı bir ölçüm (süre, sıcaklık gibi) */
-function ozMeanLike(c){const s=ozStats(c);if(STATE.aggOverride&&STATE.aggOverride[c.name])return STATE.aggOverride[c.name]==='mean';return nonAdd(c)||ozRate(c)||(s.n>1&&s.int<0.5&&s.min>0&&s.cv<0.5)}
+/* Adı tutar, ciro, satış, adet olan sütun toplanır (birim fiyat değilse) */
+const sumName=c=>{const t=tokens(c.name);return hasPrefix(t,SUM_RANK)&&!hasPrefix(t,['fiyat','price','birim','unit'])};
+function ozMeanLike(c){const s=ozStats(c);if(STATE.aggOverride&&STATE.aggOverride[c.name])return STATE.aggOverride[c.name]==='mean';return nonAdd(c)||ozRate(c)||(!sumName(c)&&s.n>1&&s.int<0.5&&s.min>0&&s.cv<0.5)}
 /* Ana ölçü olmaya en son aday: oran/puan gibi toplanmayanlar ve süreler (asıl iş miktar ya da tutardır) */
 const ozLate=c=>nonAdd(c)?2:tokens(c.name).some(t=>/^(sure|duration|dk|sn|dakika|saniye|min|sec)/.test(t)&&t!=='minimum')?1:0;
 const ozWrap=c=>c&&c.type!=='number'?{...c,values:ozNumVals(c),type:'number'}:c;
@@ -153,7 +155,7 @@ function ozRoles(){
     }
   }
   /* Kırılımlar: ana ölçüyü en iyi açıklayanlar önce */
-  let dims=dimsAll.filter(c=>c!==item&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name)));
+  let dims=dimsAll.filter(c=>c!==item&&!(STATE.cur&&c.name===STATE.cur.name)&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name)));
   /* Alt kırılım sona: değeri başka bir kırılımı belirleyen (her ürün kodu tek kategoride, her mağaza tek bölgede) ve ondan
      çok değerli sütun, üst kırılımın arkasına gider. Yönetici önce bölge ve kategoriyle düşünür. Eklentideki OzDet ile aynı. */
   const kf=(c,i)=>{const v=c.values[i];if(v===null||v===undefined||v==='')return null;const k=fold(c.type==='date'?fmtDate(v):String(v)).trim();return k||null};
@@ -242,7 +244,8 @@ function ozModelZaman(R,mask){
   let end=ps.length-1;const tol={day:0,week:1,month:3,quarter:7,year:14}[g];
   /* Aylık veri ayın ilk gününe yazılmışsa son ay eksik sayılmaz */
   let stamped=false;
-  if(g==='month'||g==='quarter'||g==='year'){stamped=true;for(let i=0;i<STATE.N&&stamped;i++){const v=dc.values[i];if(mask[i]&&v!==null&&new Date(v).getUTCDate()!==1)stamped=false}}
+  if(STATE.tidy) stamped=true;
+  else if(g==='month'||g==='quarter'||g==='year'){stamped=true;for(let i=0;i<STATE.N&&stamped;i++){const v=dc.values[i];if(mask[i]&&v!==null&&new Date(v).getUTCDate()!==1)stamped=false}}
   if(g!=='day'&&!stamped&&end>0&&(periodNext(ps[end],g)-DAY-r.max)/DAY>tol){out.notes.push(tt(`${periodLabel(ps[end],g)} henüz tamamlanmadığı için özet ${periodLabel(ps[end-1],g)} üzerinden.`,`${periodLabel(ps[end],g)} is not complete yet, so the summary uses ${periodLabel(ps[end-1],g)}.`));end--}
   const cur=ps[end];
   /* Geçen yılın aynı dönemi tarihten bulunur: arada olmayan dönemler sırayı kaydırmaz */
@@ -509,10 +512,10 @@ function ozModelListe(R,mask){
   const M=R.main,agg=M?R.agg:'count',fn=M?i=>M.values[i]:()=>1,name=M?M.name:tt('Kayıt','Records');
   const out={kind:'liste',cards:[],alerts:[],notes:[]};
   const n=ozAgg(mask,()=>1,'count'),v=M?ozAgg(mask,fn,agg):n;
-  out.lead=[{v:fmtInt(n),strong:1},[tt(' kayıt. ',' records. ')]];
+  const sv0=STATE.survey;out.lead=[{v:fmtInt(n),strong:1},[sv0?tt(` yanıt (${fmtInt(sv0.people)} kişi, ${sv0.questions} soru). `,` answers (${fmtInt(sv0.people)} people, ${sv0.questions} questions). `):tt(' kayıt. ',' records. ')]];
   if(M){const mv=ozAgg(mask,fn,'mean'),sv=ozAgg(mask,fn,'sum');out.lead.push([cap(name)+tt(' ortalaması ',' average ')],{v:ozFmt(mv,M),strong:1},...(nonAdd(M)?[]:[[tt(', toplamı ',', total ')],{v:ozFmt(sv,M),strong:1}]),['. '])}
   out.headV=n;out.headCol=null;
-  out.cards.push({l:tt('Kayıt','Records'),w:tt('Süzgeçlerle','With filters'),v:fmtInt(n),d:null,rows:mask,cols:[M],sort:M,calc:[tt('Süzgeçlerden geçen satır sayısı.','Number of rows that pass the filters.')]});
+  out.cards.push({l:sv0?tt('Yanıt','Answers'):tt('Kayıt','Records'),w:tt('Süzgeçlerle','With filters'),v:fmtInt(n),d:null,rows:mask,cols:[M],sort:M,calc:[tt('Süzgeçlerden geçen satır sayısı.','Number of rows that pass the filters.')]});
   const both=S=>{const a=ozAgg(mask,i=>S.values[i],S.agg==='mean'?'mean':'sum'),b=ozAgg(mask,i=>S.values[i],S.agg==='mean'?'sum':'mean');
     const x={rows:mask,cols:[S],sort:S,calc:[S.agg==='mean'?tt(`${fmtInt(n)} satırın ${S.name} ortalaması: ${ozFmt(a,S)}.`,`Average of ${S.name} over ${fmtInt(n)} rows: ${ozFmt(a,S)}.`):tt(`${fmtInt(n)} satırın ${S.name} toplamı: ${ozFmt(a,S)}.`,`Sum of ${S.name} over ${fmtInt(n)} rows: ${ozFmt(a,S)}.`)]};
     return S.agg==='mean'?{l:cap(S.name),w:'Ortalama',v:ozFmt(a,S),d:nonAdd(S)?[tt('En düşük – en yüksek ','Lowest – highest '),ozMinMax(mask,S),'notr']:['Toplam ',ozFmt(b,S),'notr'],...x}:{l:cap(S.name),w:'Toplam',v:ozFmt(a,S),d:['Ortalama ',ozFmt(b,S),'notr'],...x};};
@@ -706,6 +709,7 @@ function renderOzet(){
   const edBtn=el('button',{class:'btn line oz-edit',type:'button','aria-expanded':OZ.meta?'true':'false',text:tt('Başlık ve yorum','Title and note'),title:tt('Başlığı değiştir, altına kendi yorumunu yaz; Excel, PDF, görsel ve metin çıktısına girer.','Change the title and add your own note; both go into the Excel, PDF, image and text output.'),onclick:()=>{OZ.meta=!OZ.meta;renderOzet();if(OZ.meta){const t=$('ozTitleInp');if(t)t.focus()}}});
   OZ.cur=m.cur||0;const note=ozNoteGet();
   kids.push(el('header',{class:'oz-head'},el('div',{class:'oz-titlebar'},el('h2',{class:'oz-title',translate:'no',text:ozTitle(R)}),el('div',{class:'oz-acts oz-np'},xlBtn,pdfBtn,pngBtn,cpBtn,edBtn)),OZ.meta?ozMetaForm(R):null,ozLead(m.lead||[]),note?el('p',{class:'oz-note',translate:'no',text:note}):null));
+  const aud=auditEl(),curE=currencyEl(),prt=partsEl();if(prt) kids.push(prt);if(curE) kids.push(curE);if(aud) kids.push(aud);
   const hist=ozHistNote(m);if(hist) kids.push(hist);
   if(m.manOk) kids.push(ozManRow(m));
   if(R.notes&&R.notes.length) kids.push(el('p',{class:'caption',text:tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')}));

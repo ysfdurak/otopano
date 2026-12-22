@@ -1,11 +1,17 @@
 
+' Soruların cevapları: E evet, 1 özeti kur
+Private Function OtoQ(ByVal nm As String) As String
+    OtoQ = "E~1"
+    If nm Like "personel*" Or nm Like "para_sutunu*" Then OtoQ = "1"
+    If nm Like "para_metin*" Then OtoQ = "E~E~1"
+End Function
 Public Sub RunOz(ByVal outPath As String)
     Dim ws As Object, r As Long, c As Long, s As String
     Open outPath For Output As #1
     On Error GoTo Bad
     ActiveWorkbook.Worksheets(1).Activate
     ActiveWorkbook.Worksheets(1).Range("A3").Select
-    QSet IIf(ActiveWorkbook.Name Like "personel*", "1", "E~1")
+    QSet OtoQ(ActiveWorkbook.Name)
     X_YoneticiOzeti
     For r = 1 To ActiveWorkbook.Worksheets.Count
         Print #1, "SAYFA|" & ActiveWorkbook.Worksheets(r).Name

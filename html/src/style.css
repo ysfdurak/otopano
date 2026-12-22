@@ -608,15 +608,31 @@ details.railcols[open]>summary::before{content:"▾ "}
 .ba-al b{color:var(--ink)}
 #pasteBox{display:grid;gap:8px;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:14px 16px;justify-items:start}
 #pasteArea,.oz-meta textarea,.oz-meta input{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--axis);border-radius:6px;padding:8px 10px;font:inherit}
-.goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .goal{display:grid;gap:4px;text-align:left;align-content:start;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:14px 16px;cursor:pointer;color:var(--ink)}
 .goal:hover{border-color:var(--ink)}
 .goal b{font-size:16.5px}
 .goal span{color:var(--ink2);font-size:14px}
 .samples{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+@media (max-width:1100px){.goals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.hero,.goals{grid-template-columns:1fr}.ba-in{margin-right:4%}.ba-out{margin-left:4%}}
 /* Özet: başlık ve yorum */
 .oz-meta{display:grid;gap:6px;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:12px 14px;max-width:720px}
 .oz-meta label{font-size:13px;color:var(--ink2)}
 .oz-note{border-left:3px solid var(--oz-accent);padding:2px 0 2px 12px;max-width:72ch;white-space:pre-line}
 table.t th.n{text-align:right}
+.oz-audit,.oz-cur{margin:0 0 12px;padding:10px 14px;border-radius:4px;border:1px solid var(--hair);background:var(--surface);font-size:14px;line-height:1.5}
+.oz-audit.ok b{color:#0a6b3d}
+[data-theme=dark] .oz-audit.ok b{color:#5fd39a}
+.oz-audit.bad,.oz-cur.bad{border-color:#b3261e}
+.oz-audit.bad>b,.oz-cur.bad>b{color:#b3261e}
+[data-theme=dark] .oz-audit.bad>b,[data-theme=dark] .oz-cur.bad>b{color:#ff9d94}
+[data-theme=dark] .oz-audit.bad,[data-theme=dark] .oz-cur.bad{border-color:#ff9d94}
+.oz-audit ul{margin:6px 0;padding-left:18px}
+.oz-audit .caption{margin:0}
+.oz-curb{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle}
+.oz-curb .btn[aria-pressed=true]{background:var(--btn-bg);color:var(--btn-ink)}
+.asis{font-size:14px;color:var(--ink2)}
+.asis b{color:var(--ink)}
+.asis ul{margin:8px 0 0;padding-left:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 24px}
+@media (max-width:900px){.asis ul{grid-template-columns:1fr}}

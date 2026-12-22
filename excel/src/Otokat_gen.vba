@@ -654,6 +654,7 @@ Private Function KatalogCommands() As Variant
     s = s & "X_KorumaOzeti|Sayfa koruma özeti" & vbLf
     s = s & "X_KomutAra|Ne yapmak istiyorsun? (komut ara)" & vbLf
     s = s & "X_YoneticiOzeti|Yönetici özeti (veriye göre otomatik)" & vbLf
+    s = s & "X_ToplamDenetle|Rapordaki toplamları denetle (tutuyor mu)" & vbLf
     s = s & "X_SablondanKur|Şablondan kur (hazır dashboard şablonu)" & vbLf
     s = s & "Otoformul_Liste|Bütün komutlar" & vbLf
     s = s & "X_GeriAl|Son işlemi geri al" & vbLf

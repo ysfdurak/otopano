@@ -9,9 +9,11 @@ Excel raporunu, sayılarının nereden geldiği belli olan tek sayfalık yöneti
 ```
 dosya / yapıştırma
   → okuma (data.js sheetRows)        saat, tarih, birleşik hücre
+  → tablolara ayırma (denetim.js splitTables ↔ DnSplit) bir sayfada birden çok tablo, tekrar eden başlık
   → rapor biçimini düzeltme (tidy.js ↔ Otoduz.vba)
         iki satır başlık → boş tekrarlar → süreler → yan yana dönemler
   → temizleme (buildDataset)         toplam satırı, yazım farkı, aykırı satır
+  → denetim (denetim.js ↔ Otodenet.vba) raporda yazan toplamlar satırlardan yeniden hesaplanır
   → roller (ozRoles ↔ OzRoles)       tarih, ölçü, plan, kırılım: önce değere, sonra ada bakar
   → özet (ozModelZaman/Stok/Liste)   kartlar, ne değişti, dikkat edilecekler
   → çıktı                            ekran, PDF, görsel, metin, formüllü Excel
@@ -32,6 +34,23 @@ Yöntem: programı bilmeyen biri gibi, insanların elindeki türden altı dosyay
 | Pano ile Özet | Aynı sayı biri ▼, öteki ▲ | Panoda iki kıyas birden |
 | Giriş | Ne üreteceği görünmüyordu | Önce/sonra örneği, üç iş, yapıştırma, üç örnek veri |
 
+## 22 Aralık 2026, ikinci tur: ürünü ayıran şey
+Piyasaya bakıldı: Copilot ve benzerleri temiz tablo ister, bulut araçları dosyayı sunucuya yükler. Boşluk iki yerdeydi: **raporu olduğu gibi okumak** ve **raporun doğruluğunu denetlemek**.
+
+| Bulgu / eksik | Önce | Sonra |
+| --- | --- | --- |
+| TL ve USD aynı sütunda | Birlikte toplanıyordu, uyarı yoktu | En çok satırı olan para birimiyle açılır, düğmeyle değişir; süzgeç kalkarsa uyarır |
+| Bir sayfada iki tablo | Tek tablo sanılıyordu, "Sorun bulunmadı" yazıyordu | Ayrılır, özetin üstünden geçilir |
+| Her ay ayrı sayfada | Yalnız ilk sayfa seçiliydi | Hepsi seçili gelir, sayfa adı dönem olur |
+| Anket | Yalnız kayıt sayısı | Soru soru ortalama |
+| "Hafta 36", 1..31 | Her hafta ayrı kart | Dönem |
+| Rapordaki toplamlar | Yalnız atlanıyordu | Denetlenir, nedeni yazılır |
+| 300 bin satır | 10 sn | 4,5 sn (`fold` sonuçları bellekte tutulur) |
+
+**Denetim neden güvenilir?** Yanlış alarm güveni bitirir. Bu yüzden: hiçbir sütun tutmuyorsa hüküm verilmez (toplamın neyi topladığı yanlış anlaşılmış olabilir), ortalama ya da en büyük değer yazılmış satır toplam sayılmaz, fark %50'yi aşarsa susulur. `html/test/denetim.js` 600 rastgele doğru raporda sıfır yanlış alarm, eklenen her hatada doğru satır ister. İlk gerçek bulgusu bizim kendi test dosyamızdı (`plan_fiili.xlsx`, ara toplamlar gerçekten yanlıştı).
+
+**Neden uyarı yöneticinin çıktısına girmiyor?** Tutmayan toplam, raporu hazırlayanın düzelteceği bir iştir. Hepsi tutuyorsa kopyalanan metne "karşılaştırıldı, tutuyor" yazılır.
+
 ## Kararlar ve nedenleri
 - **Rapor biçimi kuralları iki dilde ayrı yazılır (JS ve VBA).** Ortak çekirdek mümkün değil: eklenti internetsiz, kurulumsuz VBA. Bedeli: kural değişince iki dosya birlikte değişir. Korunması: aynı altı dosya iki tarafta da denenir (`html/test/rapor.js`, `excel/test/ar/runduz.py`); beklenen sayılar programdan bağımsız hesaplanır (`rapor_beklenen.py`).
 - **Birleşik hücrede sayı yayılmaz, yalnız metin yayılır.** Sayı yayılsaydı toplam katlanırdı.
@@ -43,7 +62,9 @@ Yöntem: programı bilmeyen biri gibi, insanların elindeki türden altı dosyay
 - Eklenti LibreOffice'te sınandı; bu sürüm gerçek Excel'de henüz denenmedi. "Tüm grafikler" düzeltmesi de öyle.
 - Saat biçimli süreler yalnız tarayıcıda dakikaya çevrilir.
 - "(düz)" sayfası o anki verinin fotoğrafıdır: rapor sayfası değişince komut yeniden çalıştırılır.
-- Yan yana haftalar ve günler ("Hafta 36") çevrilmez; ay, çeyrek, yıl ve tarih başlıkları çevrilir.
+- Denetim, süzülmüş ya da gizlenmiş satırları dışarıda bırakan ALTTOPLAM formülünü ayırt edemez; o durumda "tutmuyor" diyebilir.
+- Eklentide bir sayfadaki tablolardan yalnız seçili hücrenin bulunduğu özetlenir.
+- Eklenti dosyası (.xlam) ilk kez Excel içinde üretilir; hazır .xlam gerçek Excel denemesinden sonra pakete girer.
 
 ## Burada bir test daha yapalım
 Gerçek Excel'de beş dakika: ayları yan yana duran bir raporda **Otomatik tasarla**; "(düz)" sayfası, özet ve senin sayfanın değişmediği. Sonra aynı dosyada **Tüm grafikler** süresi.
