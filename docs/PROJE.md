@@ -96,3 +96,6 @@ Gerçek Excel'de beş dakika: ayları yan yana duran bir raporda **Otomatik tasa
 - **Bütün testler yeşilken program nasıl yanlış sayı verebiliyordu?** Testler programın beklediği düzgün listelerle yazılmıştı. Birleşik hücreli raporda iki vardiya sessizce gruptan düştü. Sonra beklenen sayıyı programdan bağımsız hesaplayan ve gerçek rapor biçimlerini deneyen testler eklendi.
 - **Neden yüzdeye göre değil tutara göre sıralıyorsun?** Yüzde küçük tabanda büyür: 1.000'den 11.000'e çıkan grup, 14 binden 111 bine çıkanın önüne geçiyordu.
 - **İki ürünün aynı kaldığını nasıl biliyorsun?** Aynı dosyalar, aynı bağımsız doğru cevaplar; ayrıca uzun ve yan yana biçimin aynı özeti verdiği rastgele tablolarla denenir (`hoyrat.js`).
+
+## Ortak içe aktarma paketi (22 Aralık 2026)
+CSV ve yapıştırma okuması `html/src/ice-aktarma.js`'e geçti (kaynağı `ysfdurak.com/sablonlar/ice-aktarma`; kopya elle değişmez). Düzelen: ilk hücresinde tırnak ya da `12"` geçen dosya tek sütun sanılıyordu; metin olmayan dosya sessizce boş görünüyordu. Test: `html/test/ice_aktarma.js`. Excel eklentisinin (VBA) kendi okuyucusu yok, dosyayı Excel açar.

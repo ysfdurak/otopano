@@ -39,6 +39,7 @@ jobs:
           node test/gercek.js
           node test/hoyrat.js
           node test/sade.js
+          node test/ice_aktarma.js
       - name: Yayın klasörü (Cloudflare) kuruluyor mu
         run: node tools/yayin.mjs && test -s yayin/index.html && test -s yayin/_headers
       - name: Excel eklentisini derle
