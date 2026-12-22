@@ -17,47 +17,18 @@ TR_MONTHS.forEach((m,i)=>{MONTH_LOOKUP.set(m,i);MONTH_LOOKUP.set(m.slice(0,3),i)
 EN_MONTHS.forEach((m,i)=>{MONTH_LOOKUP.set(m,i);MONTH_LOOKUP.set(m.slice(0,3),i)});
 
 /* ---------- Dosya okuma ---------- */
+/* Kodlama, ayraç ("sep=;" satırı dahil) ve tırnak kuralları ortak paketten (ice-aktarma.js; kaynağı ysfdurak.com/sablonlar/ice-aktarma) */
 function decodeText(buf){
-  const u = new Uint8Array(buf);
-  if(u[0]===0xFF&&u[1]===0xFE) return new TextDecoder('utf-16le').decode(buf);
-  if(u[0]===0xFE&&u[1]===0xFF) return new TextDecoder('utf-16be').decode(buf);
-  try{ return new TextDecoder('utf-8',{fatal:true}).decode(buf); }
-  catch(e){ return new TextDecoder('windows-1254').decode(buf); }
-}
-function detectDelimiter(text){
-  const lines = text.split(/\r?\n/).filter(l=>l.trim()).slice(0,30);
-  let best=',',bestScore=-1;
-  for(const d of [';',',','\t','|']){
-    const counts = lines.map(l=>{let n=0,q=false;for(const c of l){if(c==='"')q=!q;else if(c===d&&!q)n++}return n});
-    const sorted=[...counts].sort((a,b)=>a-b), mode=sorted[sorted.length>>1];
-    if(!mode) continue;
-    const same=counts.filter(c=>c===mode).length/counts.length;
-    const score=same*Math.min(mode,20)+same*2;
-    if(score>bestScore){bestScore=score;best=d}
+  try{return IceAktarma.metinCoz(buf).metin}
+  catch(e){
+    if(e.kod==='bos') return '';
+    if(e.kod==='xlsx') throw new Error(tt('Bu bir Excel çalışma kitabı; uzantısını .xlsx yapıp yeniden seç','This is an Excel workbook; change its extension to .xlsx and choose it again'));
+    throw new Error(tt('metin dosyası değil ya da bozuk','not a text file, or damaged'));
   }
-  return best;
 }
-function parseDelimited(text){
-  text=text.replace(/^﻿/,'');
-  let forced=null;
-  const m=text.match(/^sep=(.)\r?\n/i);
-  if(m){forced=m[1];text=text.slice(m[0].length)}
-  const d=forced||detectDelimiter(text);
-  const rows=[];let row=[],cell='',q=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i];
-    if(q){
-      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++} else q=false }
-      else cell+=c;
-    }else if(c==='"'&&cell==='') q=true;
-    else if(c===d){row.push(cell);cell=''}
-    else if(c==='\n'||c==='\r'){
-      if(c==='\r'&&text[i+1]==='\n') i++;
-      row.push(cell);cell='';rows.push(row);row=[];
-    }else cell+=c;
-  }
-  if(cell!==''||row.length){row.push(cell);rows.push(row)}
-  return {rows,delimiter:d};
+function parseDelimited(text,sep){
+  const t=IceAktarma.satirlaraAyir(text,sep);
+  return {rows:t.satirlar,delimiter:t.ayrac};
 }
 function sheetRows(ws){
   if(!ws||!ws['!ref']) return [];

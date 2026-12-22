@@ -1347,7 +1347,7 @@ $('sampleBad').addEventListener('click',()=>openRows(tt('Örnek sevkiyat raporu 
 /* Excel'den kopyala, buraya yapıştır */
 function pasteText(text,append){
   if(!text||!/[\t\n]/.test(text.trim())) return false;
-  const rows=parseDelimited(text.includes('\t')?'sep=\t\n'+text:text).rows;
+  const rows=parseDelimited(text,text.includes('\t')?'\t':null).rows;
   if(rows.filter(r=>r.some(v=>!isBlank(v))).length<2) return false;
   const n=MODEL.tables.filter(t=>/^(Yapıştırılan tablo|Pasted table)/.test(t.file)).length+1;
   return openRows(tt('Yapıştırılan tablo ','Pasted table ')+(append?n:1),rows,append);
