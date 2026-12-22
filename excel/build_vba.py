@@ -140,6 +140,9 @@ if __name__=='__main__':
     pathlib.Path('dist').mkdir(exist_ok=True)
     t=merged()
     pathlib.Path('dist/Otopano.bas').write_bytes(t.encode('ascii'))
+    # Kök dist/ kullanıcıya verilen kopya; birlikte güncellenir (CI karşılaştırır).
+    pathlib.Path('../dist').mkdir(exist_ok=True)
+    pathlib.Path('../dist/Otopano.bas').write_bytes(t.encode('ascii'))
     print(len(t.splitlines()),'lines',len(t),'bytes')
     # Test surumu: LibreOffice Basic metin havuzu sinirina takilmasin diye katalog cizim ve kod kisimlari yok
     ms=list(PROC.finditer(t.replace('\r\n','\n')))

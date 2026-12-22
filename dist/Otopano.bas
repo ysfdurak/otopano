@@ -206,6 +206,15 @@ Private mOS As Object
 Private mOzAlertRow As Long
 ' Satirlari goster komutu icin: per (donem araligi), eq (rapor tarihi), bos (tarih suzgeci yok)
 Private mOzDrill As String
+' Kirilim sirasi: bu donemin degeri (grafikteki deger) once gelsin
+Private mBrkDv As Variant
+' Ozet sayfasindaki sutun adlari (yeni satirlar ozete girsin diye aralik adla, son dolu satira kadar)
+Private mOzNames() As String
+Private mOzNmN As Long
+Private mOzNoNm As Boolean
+Private mOzLastNm As String
+Private mBrkLo As Double
+Private mBrkHi As Double
 ' Kayit defteri yoksa (or. LibreOffice) onceki rapor bu oturumda tutulur
 Private mOzReg As String
 Private oFDim(1 To 3) As Long
@@ -214,6 +223,10 @@ Private oNF As Long
 Private oTotCol As Long
 Private oSkip() As Boolean
 Private oNSkip As Long
+' Aykiri satirlar (tarayicidaki dropOutliers ile ayni kural): sutun ve deger ciftleri, $B$4 Haric/Dahil secimine bagli
+Private oNOut As Long
+Private oOutC() As Long
+Private oOutV() As Double
 Private oNotes As String
 Private oNV() As Variant
 Private oSt() As Double
@@ -231,6 +244,142 @@ Private tND As Long
 Private mLang As Long
 Private mLx As Collection
 Private mRib As Object
+
+' Kup arsivi. Kurallar HTML'deki src/arsiv_core.js ile aynidir; iki tarafin demo ciktisi test/ar/arsiv_esit.py ile karsilastirilir.
+' - Her cekim bir calistirmadir: zaman, kup, filtreler, duzen, okunan deger, yeni/degisen/kalkan/geri gelen.
+' - Anahtar: kup + duzen + butun alan=deger ciftleri (filtre alanlari dahil). Olcu basina bir deger.
+' - Yeni eklenir; degismeyene dokunulmaz; degisen guncellenir ve eski/yeni deger gunluge yazilir.
+' - Kaynaktan kalkan silinmez, isaretlenir (kapsam: ayni kup, ayni duzen, bu cekimin filtre degerleri). Geri gelen yeniden aktif olur.
+' Depo: SQLite (SQLite3 ODBC surucusu), yoksa Access (ACE). Ikisi de yoksa demo bellekte calisir; gercek arsiv yazilmaz.
+
+' Cekim (normallestirilmis)
+Private arKup As String
+Private arFlN() As String
+Private arFlV() As String
+Private arNF As Long
+Private arRK() As String
+Private arNR As Long
+Private arVR() As Long
+Private arVM() As String
+Private arVV() As Double
+Private arNV As Long
+Private arLay As String
+Private arFtext As String
+' Kurulan satir
+Private arRwN() As String
+Private arRwV() As String
+Private arRwND As Long
+Private arRwM() As String
+Private arRwX() As Variant
+Private arRwNV As Long
+' Okunan kayitlar (bir kup ve duzen)
+Private arfSid() As Long
+Private arfRk() As String
+Private arfYil() As Variant
+Private arfOl() As String
+Private arfDg() As Double
+Private arfDu() As String
+Private arfIlk() As Long
+Private arfN As Long
+' Calistirma kayitlari (bellek deposunda kaydin kendisi, dosyada okunan kopya)
+Private arrId() As Long
+Private arrZ() As String
+Private arrKup() As String
+Private arrDuz() As String
+Private arrTur() As String
+Private arrFil() As String
+Private arrSat() As Long
+Private arrYeni() As Long
+Private arrDeg() As Long
+Private arrKal() As Long
+Private arrGeri() As Long
+Private arrN As Long
+' Bellek deposu
+Private arkKup() As String
+Private arkDuz() As String
+Private arkRk() As String
+Private arkYil() As Variant
+Private arkN As Long
+Private arsSid() As Long
+Private arsOl() As String
+Private arsDg() As Double
+Private arsDu() As String
+Private arsIlk() As Long
+Private arsSon() As Long
+Private arsKal() As Variant
+Private arsN As Long
+Private arsIdx As Object
+Private argRun() As Long
+Private argSid() As Long
+Private argOl() As String
+Private argEs() As Variant
+Private argYe() As Variant
+Private argZ() As String
+Private argTur() As String
+Private argN As Long
+' Baglanti
+Private arBk As String
+Private arCn As Object
+Private arPath As String
+Private arErr As String
+Private arMemOk As Boolean
+Private arBackup As String
+' Son calistirmanin sonucu
+Private arResRun As Long
+Private arResSatir As Long
+Private arResYeni As Long
+Private arResDeg As Long
+Private arResKal As Long
+Private arResGeri As Long
+' Yil arsivi sonucu
+Private aryUye() As String
+Private aryRun() As Long
+Private arySat() As Long
+Private aryYeni() As Long
+Private aryDeg() As Long
+Private aryKal() As Long
+Private aryN As Long
+Private arcM() As String
+Private arcA() As Double
+Private arcY() As Double
+Private arcOk() As Boolean
+Private arcCnt As Long
+Private aryOk As Boolean
+Private aryErr As String
+' Rapor
+Private arpF() As String
+Private arpNF As Long
+Private arpM() As String
+Private arpNM As Long
+Private arpRk() As String
+Private arpV() As Variant
+Private arpKay() As String
+Private arpYil() As Variant
+Private arpGir() As String
+Private arpN As Long
+Private aryyYil() As Variant
+Private aryyKay() As String
+Private aryySat() As Long
+Private aryyTop() As Double
+Private aryyN As Long
+Private arpLive As String
+Private arpArc As String
+' Kaynak: "demo" ya da "pivot"
+Private arSrc As String
+Private arPt As Object
+Private arTech As String
+' Demo kup
+Private ardFrom As Long
+Private ardTo As Long
+Private ardLast As Long
+Private ardVer As Long
+Private ardLay As String
+Private ardPageG As String
+Private ardPageAy As String
+Private arTrace As String
+Private arDemoBk As Long
+Private arDemoDir As String
+Private arSkipBk As Boolean
 
 Public Function TX(ByVal s As String) As String
     ' Kaynak kod ASCII kalsin diye Turkce harfler \uXXXX olarak saklanir.
@@ -3606,10 +3755,25 @@ End Sub
 
 Private Sub Oops()
     Dim m As String
-    m = Err.Description
+    m = OopsText(Err.Number, Err.Description)
     Err.Clear
-    MsgBox LX(TX("\u0130\u015Flem yap\u0131lamad\u0131: ")) & m & vbCrLf & LX(TX("Sayfa korumal\u0131 veya h\u00FCcreler birle\u015Ftirilmi\u015F olabilir.")), vbExclamation, "Otopano"
+    MsgBox m, vbExclamation, "Otopano"
 End Sub
+
+
+' Excel'in ham (cogu zaman Ingilizce) hata iletisi yerine ne oldugunu ve ne yapilacagini soyler.
+' Korumali sayfa en sik neden: Excel ileti metni dile gore degistigi icin once sayfanin kendisine bakilir.
+Private Function OopsText(ByVal num As Long, ByVal desc As String) As String
+    Dim prot As Boolean
+    On Error Resume Next
+    prot = ActiveSheet.ProtectContents
+    On Error GoTo 0
+    If prot Or InStr(1, desc, "protect", vbTextCompare) > 0 Or InStr(1, desc, "korumal", vbTextCompare) > 0 Then
+        OopsText = T2(TX("Bu sayfa korumal\u0131 oldu\u011Fu i\u00E7in de\u011Fi\u015Ftirilemedi.") & vbCrLf & TX("Otopano'nun \u00F6zet sayfas\u0131ysa veri sayfas\u0131na ge\u00E7ip yeniden dene. Kendi sayfansa G\u00F6zden Ge\u00E7ir > Sayfa Korumas\u0131n\u0131 Kald\u0131r ile korumay\u0131 kald\u0131r\u0131p yeniden dene."), "This sheet is protected, so it could not be changed." & vbCrLf & "If it is an Otopano summary sheet, go to the data sheet and try again. If it is your own sheet, use Review > Unprotect Sheet and try again.")
+    Else
+        OopsText = T2(TX("\u0130\u015Flem yap\u0131lamad\u0131. Birle\u015Ftirilmi\u015F h\u00FCcreler, filtre ya da bozuk bir h\u00FCcre olabilir."), "The action could not be completed. There may be merged cells, a filter or a broken cell.") & vbCrLf & T2("Excel'in iletisi: ", "Excel's message: ") & desc & " (" & num & ")"
+    End If
+End Function
 
 
 Private Function HeaderOf(ByRef t As TableCtx, ByVal col As Long) As String
@@ -4506,7 +4670,7 @@ End Function
 
 Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal doneLabel As String)
     Dim keys As Variant, list As Variant, items() As MisItem, n As Long, i As Long, kept() As MisItem, m As Long, rowsBad As Long
-    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long
+    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long, nCase As Long, caseNote As String
     keys = ColumnArray(keyRng)
     list = ColumnArray(listRng)
     n = DiagnoseKeys(keys, list, items)
@@ -4516,9 +4680,13 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
             If Not ExcelFinds(items(i), listRng) Then
                 m = m + 1
                 CopyItem kept(m), items(i)
+            Else
+                nCase = nCase + items(i).Cnt
             End If
         Next i
     End If
+    ' Excel'in kendisinin eslestirdigi (buyuk/kucuk harf farki) satirlar listeden cikar ama soylenir (tarayicidaki gibi)
+    If nCase > 0 Then caseNote = nCase & TX(" sat\u0131r yaln\u0131z b\u00FCy\u00FCk/k\u00FC\u00E7\u00FCk harfle farkl\u0131; Excel bunlar\u0131 e\u015Fle\u015Ftirir, ba\u015Fka sistemlerde (SQL, Python) e\u015Fle\u015Fmez.")
     If m > 0 And mReplay Then
         For i = 1 To m
             rowsBad = rowsBad + kept(i).Cnt
@@ -4536,7 +4704,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         If Len(doneLabel) > 0 Then
             Finish 0, doneLabel
         Else
-            Say LX(TX("T\u00FCm de\u011Ferler listede bulundu."))
+            Say LX(TX("T\u00FCm de\u011Ferler listede bulundu.")) & IIf(Len(caseNote) > 0, " " & caseNote, "")
         End If
         Exit Sub
     End If
@@ -4571,6 +4739,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         End If
     Next i
     msg = msg & ex & vbCrLf
+    If Len(caseNote) > 0 Then msg = msg & caseNote & vbCrLf & vbCrLf
     If nSafe > 0 Then
         msg = msg & LX("Evet: Kesin olan ") & nSafe & LX(TX(" sat\u0131rl\u0131k fark\u0131 \u015Fimdi d\u00FCzelt.")) & vbCrLf
         If nListSide > 0 Then msg = msg & "(" & nListSide & LX(TX(" de\u011Fer listede de\u011Fi\u015Fir. Liste ba\u015Fka dosyadaysa o dosyay\u0131 sen kaydedersin.)")) & vbCrLf
@@ -5526,7 +5695,7 @@ End Function
 
 
 Private Function MenuGroupsBase() As Variant
-    MenuGroupsBase = Array("Grafik ve pano|43|51", TX("Etkile\u015Fimler|113|115"), "Analiz|146|146", TX("K\u00FCp filtreleri|147|149"), "Finans|138|141", "Pano kur (dosyalardan)|35|37", TX("S\u0131rayla ekle ve senaryo|38|42"), _
+    MenuGroupsBase = Array("Grafik ve pano|43|51", TX("Etkile\u015Fimler|113|115"), "Analiz|146|146", TX("K\u00FCp ve ar\u015Fiv|147|154"), "Finans|138|141", "Pano kur (dosyalardan)|35|37", TX("S\u0131rayla ekle ve senaryo|38|42"), _
         TX("Arama ve ko\u015Fullu hesap|0|5"), "Arama: ek|67|70", TX("Mant\u0131k|6|7"), TX("Toplam sat\u0131r\u0131|8|13"), TX("Toplam sat\u0131r\u0131: ek|83|85"), _
         "Metin|14|23", "Metin: ek|58|66", TX("Ay\u0131klama ve maskeleme|52|57"), _
         "Tarih|24|28", "Tarih: ek|71|76", TX("Say\u0131|29|33"), TX("Say\u0131: ek|77|82"), _
@@ -5632,7 +5801,7 @@ Private Sub BuildMenu()
         AddGroup m, CStr(gp(0)), CStr(gp(1)), items
     Next k
     Set b = m.Controls.Add(Type:=1, Temporary:=True)
-    b.Caption = TX("Form\u00FClleri de\u011Fere \u00E7evir")
+    b.Caption = LX(TX("Form\u00FClleri de\u011Fere \u00E7evir"))
     b.OnAction = "'" & ThisWorkbook.Name & "'!F_DegereCevir"
     b.Style = 2
     Set b = m.Controls.Add(Type:=1, Temporary:=True)
@@ -6471,7 +6640,7 @@ Private Function KindLabel(ByRef sp As GSpec) As String
         Case "line": KindLabel = IIf(sp.AsColumn, LX(TX("S\u00FCtun")), LX(TX("\u00C7izgi")))
         Case "bar": KindLabel = LX(TX("\u00C7ubuk"))
         Case "share": KindLabel = "Pay"
-        Case "map": KindLabel = "Harita"
+        Case "map": KindLabel = LX("Harita")
         Case "heat": KindLabel = LX(TX("Is\u0131 tablosu"))
         Case "scatter": KindLabel = LX(TX("Da\u011F\u0131l\u0131m"))
         Case Else: KindLabel = "Histogram"
@@ -6639,6 +6808,7 @@ End Function
 
 Public Sub BuildListSheet(ByVal wb As Object)
     Dim list() As GSpec, n As Long, i As Long, ws As Object, arr As Variant, m As Long, r As Long, kinds As String, ys As String, dims As String, ags As String, f As String, cut As Boolean, flt(1 To 4) As Long, c As Long, lst As String, q As Variant, j As Long, all0 As String
+    ListProgress T2(TX("Grafik listesi 2/4: olas\u0131 grafikler say\u0131l\u0131yor\u2026"), TX("Chart list 2/4: counting possible charts\u2026"))
     n = EnumSpecs(list)
     If n = 0 Then
         Say LX(TX("Bu tablodan grafik \u00FCretilemiyor. Tablonun bir say\u0131 veya kategori s\u00FCtunu olmal\u0131."))
@@ -6656,6 +6826,9 @@ Public Sub BuildListSheet(ByVal wb As Object)
     ws.Name = "Panom_Liste"
     ReDim arr(1 To n, 1 To 10)
     For i = 1 To n
+        If i Mod 500 = 1 Then
+            ListProgress T2("Grafik listesi 3/4: ", "Chart list 3/4: ") & Format$(i - 1, "#,##0") & " / " & Format$(n, "#,##0") & T2(TX(" grafik yaz\u0131ld\u0131"), " charts written")
+        End If
         arr(i, 1) = SpecText(list(i))
         arr(i, 2) = KindLabel(list(i))
         arr(i, 3) = IIf(list(i).Kind = "scatter" Or list(i).Kind = "hist", list(i).X, IIf(Len(list(i).Y) = 0, LX(TX("Kay\u0131t say\u0131s\u0131")), list(i).Y))
@@ -6725,10 +6898,12 @@ Public Sub BuildListSheet(ByVal wb As Object)
     ws.Cells(10, 6).Formula = "=IF($J10="""","""",INDEX($AI$10:$AI$" & m & ",$J10)&"""")"
     ws.Cells(10, 7).Formula = "=IF($J10="""","""",INDEX($AD$10:$AD$" & m & ",$J10)&"""")"
     ws.Cells(10, 8).Formula = "=IF($J10="""","""",INDEX($AE$10:$AE$" & m & ",$J10)&"""")"
-    ws.Cells(10, 9).Formula = "=IF($J10="""","""",IF(COUNTIF(Panom_Harita!$A:$A,INDEX($AG$10:$AG$" & m & ",$J10))>0,""Panoda"",""""))"
+    ws.Cells(10, 9).Formula = "=IF($J10="""","""",IF(COUNTIF(Panom_Harita!$A$1:$A$5000,INDEX($AG$10:$AG$" & m & ",$J10))>0,""Panoda"",""""))"
     If n > 1 Then ws.Range(ws.Cells(10, 2), ws.Cells(m, 10)).FillDown
     HeaderRowAt ws, 9, 2, Array("No", LX("Grafik"), LX(TX("T\u00FCr")), LX(TX("De\u011Fer")), LX(TX("K\u0131r\u0131l\u0131m")), LX("Hesap"), LX("Zaman"), LX("Durum"))
     ws.Range("E3").Formula = "=$AL$1&"" / " & n & " grafik"""
+    ListProgress T2(TX("Grafik listesi 4/4: liste hesaplan\u0131yor ("), "Chart list 4/4: calculating the list (") & Format$(n, "#,##0") & T2(TX(" grafik)\u2026"), TX(" charts)\u2026"))
+    ws.Calculate
     FinishListSheet ws, m, cut
     Application.ScreenUpdating = True
 End Sub
@@ -7501,16 +7676,43 @@ End Sub
 
 
 Public Sub G_Onerilen()
-    Dim wb As Object
+    Dim wb As Object, calcOld As Long
     If Not ProfileActive() Then Exit Sub
     On Error GoTo Fail
+    ' Buyuk tabloda ~45 sn surebiliyor (Excel denemesi, 7 Aralik): hesaplama sona birakilir, durum cubugu adim ve sayac gosterir
+    calcOld = ListCalcOff()
+    ListProgress T2(TX("Grafik listesi 1/4: yard\u0131mc\u0131 hesaplar haz\u0131rlan\u0131yor\u2026"), TX("Chart list 1/4: preparing helper calculations\u2026"))
     Set wb = mPWs.Parent
     CalcSheet wb
     BuildListSheet wb
+    ListCalcOn calcOld
     Exit Sub
 Fail:
+    ListCalcOn calcOld
     Application.ScreenUpdating = True
     Oops
+End Sub
+
+
+' Durum cubugu iletisi; Excel'in donmus gorunmemesi icin olay kuyruguna da sira verir
+Private Sub ListProgress(ByVal msg As String)
+    On Error Resume Next
+    Application.StatusBar = TX("Otopano \u00B7 ") & msg
+    DoEvents
+End Sub
+
+
+Private Function ListCalcOff() As Long
+    On Error Resume Next
+    ListCalcOff = Application.Calculation
+    Application.Calculation = -4135
+End Function
+
+
+Private Sub ListCalcOn(ByVal calcOld As Long)
+    On Error Resume Next
+    If calcOld <> 0 Then Application.Calculation = calcOld
+    Application.StatusBar = False
 End Sub
 
 
@@ -7665,7 +7867,7 @@ End Sub
 
 
 Private Sub SetupAyar(ByVal ws As Object, ByVal tipDef As String, ByVal drillDef As String, ByVal bmDef As String)
-    ws.Range("B1").Value = TX("Etkile\u015Fimler")
+    ws.Range("B1").Value = LX(TX("Etkile\u015Fimler"))
     ws.Range("B3").Value = LX("Yeni grafikte tooltip")
     ws.Range("C3").Value = tipDef
     ws.Range("B4").Value = LX("Yeni grafikte drillthrough")
@@ -8842,13 +9044,8 @@ End Function
 
 ' Bozuk kodlanmis Turkce harfler:  -> i gibi
 Public Function FixMojibake(ByVal s As String) As String
-    Dim r As String, pairs As Variant, i As Long
-    r = s
-    ' Ikinci bayt hem cp1252 hem latin1 olarak okunmus olabilir
-    pairs = Array(Array(196, 177, 305), Array(196, 176, 304), Array(197, 376, 351), Array(197, 159, 351), Array(197, 382, 350), Array(197, 158, 350), Array(196, 376, 287), Array(196, 159, 287), Array(196, 382, 286), Array(196, 158, 286), Array(195, 188, 252), Array(195, 339, 220), Array(195, 156, 220), Array(195, 182, 246), Array(195, 8211, 214), Array(195, 150, 214), Array(195, 167, 231), Array(195, 8225, 199), Array(195, 135, 199))
-    For i = 0 To UBound(pairs)
-        r = Replace(r, ChrW$(pairs(i)(0)) & ChrW$(pairs(i)(1)), ChrW$(pairs(i)(2)))
-    Next i
+    Dim r As String
+    r = FixMojibakePairs(s)
     ' cp1254 harfleri cp1252 ile okunduysa
     r = Replace(r, ChrW$(240), ChrW$(287))
     r = Replace(r, ChrW$(208), ChrW$(286))
@@ -8857,6 +9054,24 @@ Public Function FixMojibake(ByVal s As String) As String
     r = Replace(r, ChrW$(254), ChrW$(351))
     r = Replace(r, ChrW$(222), ChrW$(350))
     FixMojibake = r
+End Function
+
+
+' Yalniz iki baytlik kaliplar (UTF-8 baytlari cp1252/latin1 diye okunmus); tarayicidaki fixMojibakePairs ile ayni tablo.
+' Tek harflik cp1254 kaliplari (, ) baska dillerde gercek harf olabilecegi icin okurken kendiliginden uygulanmaz.
+Public Function FixMojibakePairs(ByVal s As String) As String
+    Dim r As String, pairs As Variant, i As Long
+    r = s
+    If InStr(r, ChrW$(196)) = 0 And InStr(r, ChrW$(197)) = 0 And InStr(r, ChrW$(195)) = 0 Then
+        FixMojibakePairs = r
+        Exit Function
+    End If
+    ' Ikinci bayt hem cp1252 hem latin1 olarak okunmus olabilir
+    pairs = Array(Array(196, 177, 305), Array(196, 176, 304), Array(197, 376, 351), Array(197, 159, 351), Array(197, 382, 350), Array(197, 158, 350), Array(196, 376, 287), Array(196, 159, 287), Array(196, 382, 286), Array(196, 158, 286), Array(195, 188, 252), Array(195, 339, 220), Array(195, 156, 220), Array(195, 182, 246), Array(195, 8211, 214), Array(195, 150, 214), Array(195, 167, 231), Array(195, 8225, 199), Array(195, 135, 199))
+    For i = 0 To UBound(pairs)
+        r = Replace(r, ChrW$(pairs(i)(0)) & ChrW$(pairs(i)(1)), ChrW$(pairs(i)(2)))
+    Next i
+    FixMojibakePairs = r
 End Function
 
 
@@ -10330,7 +10545,7 @@ Private Function ExtraCommands() As Variant
         TX("F_IkiSutun|\u0130ki s\u00FCtun: topla, \u00E7\u0131kar, \u00E7arp, b\u00F6l"), TX("F_SatirHesap|Sat\u0131r hesab\u0131: topla, ortalama, en b\u00FCy\u00FCk, en k\u00FC\u00E7\u00FCk"), TX("F_Karekok|KAREK\u00D6K"), "F_Kuvvet|KUVVET", "F_Tavan|TAVANAYUVARLA", "F_Taban|TABANAYUVARLA", _
         TX("F_AyAdi|Ay ad\u0131"), TX("F_GunAdi|G\u00FCn ad\u0131"), TX("F_YilAy|Y\u0131l ve ay"), TX("F_IsGunuEkle|\u0130\u015EG\u00DCN\u00DC: i\u015F g\u00FCn\u00FC ekle"), TX("F_TarihYap|TAR\u0130H: y\u0131l, ay, g\u00FCnden tarih"), TX("F_Yas|Ya\u015F veya k\u0131dem (y\u0131l)"), _
         TX("F_Kur|Kurla \u00E7evir (kuru sen yazars\u0131n)"), "F_KdvDahil|KDV dahil tutar", TX("F_KdvHaric|KDV hari\u00E7 tutar"), TX("F_Taksit|DEVRESEL_\u00D6DEME: ayl\u0131k taksit"), _
-        TX("F_EnCok|EN\u00C7OK_OLAN"), "F_Varyans|VAR: varyans", TX("F_Ceyrek1|D\u00D6RTTEB\u0130RL\u0130K: birinci \u00E7eyrek"), TX("F_Ceyrek3|D\u00D6RTTEB\u0130RL\u0130K: \u00FC\u00E7\u00FCnc\u00FC \u00E7eyrek"), TX("G_Analiz|Enflasyon, ciro ve b\u00FCt\u00E7e analizi"), "G_KupPanel|Filtre panelini kur veya yenile", TX("G_KupUygula|Filtreleri uygula ve g\u00FCncelle"), TX("G_KupDegerler|Se\u00E7ili alan\u0131n de\u011Ferlerini getir"))
+        TX("F_EnCok|EN\u00C7OK_OLAN"), "F_Varyans|VAR: varyans", TX("F_Ceyrek1|D\u00D6RTTEB\u0130RL\u0130K: birinci \u00E7eyrek"), TX("F_Ceyrek3|D\u00D6RTTEB\u0130RL\u0130K: \u00FC\u00E7\u00FCnc\u00FC \u00E7eyrek"), TX("G_Analiz|Enflasyon, ciro ve b\u00FCt\u00E7e analizi"), "G_KupPanel|Filtre panelini kur veya yenile", TX("G_KupUygula|Filtreleri uygula ve g\u00FCncelle"), TX("G_KupDegerler|Se\u00E7ili alan\u0131n de\u011Ferlerini getir"), TX("G_ArsYil|Y\u0131l\u0131 ar\u015Fivle"), TX("G_ArsRapor|Ar\u015Fiv raporu"), TX("G_ArsAnaliz|Ar\u015Fiv analizi"), TX("G_ArsKlasor|Ar\u015Fiv klas\u00F6r\u00FC"), TX("G_ArsDemo|Ar\u015Fiv demosu"))
 End Function
 
 
@@ -11027,8 +11242,8 @@ Public Sub G_Analiz()
         End If
     End If
     Application.ScreenUpdating = False
-    Set ws = NewReport("Analiz")
-    ws.Range("A1").Value = "Analiz " & YY
+    Set ws = NewReport(LX("Analiz"))
+    ws.Range("A1").Value = LX("Analiz ") & YY
     ws.Range("A2").Value = LX(TX("\u0130yile\u015Fme oran\u0131 = (enflasyonlu ge\u00E7en y\u0131l - bu y\u0131l) / enflasyonlu ge\u00E7en y\u0131l. Girdiler de\u011Fer, hesaplar form\u00FCld\u00FCr. \u00C7eyrek ve y\u0131lda yaln\u0131z ger\u00E7ekle\u015Feni olan aylar k\u0131yaslan\u0131r."))
     AnalizHead ws, 5
     nm = LxMonths()
@@ -11333,10 +11548,10 @@ End Sub
 
 Private Sub KupPanelFormat(ByVal ws As Object, ByVal r As Long)
     On Error Resume Next
-    ws.Range("A1").Value = TX("K\u00FCp filtreleri")
+    ws.Range("A1").Value = LX(TX("K\u00FCp filtreleri"))
     ws.Range("A1").Font.Size = 16
     ws.Range("A1").Font.Bold = True
-    ws.Range("A2").Value = LX(TX("Sar\u0131 s\u00FCtuna de\u011Fer yaz. Birden \u00E7ok de\u011Feri ; ile ay\u0131r. Filtreyi kald\u0131rmak i\u00E7in T\u00FCm\u00FC yaz. Bo\u015F sat\u0131ra dokunulmaz."))
+    ws.Range("A2").Value = LX(TX("Sar\u0131 s\u00FCtuna de\u011Fer yaz. Birden \u00E7ok de\u011Feri ; ile ay\u0131r. Filtreyi kald\u0131rmak i\u00E7in T\u00FCm\u00FC yaz. Bo\u015F sat\u0131ra dokunulmaz. G\u00FCncellenen veri ar\u015Five de yaz\u0131l\u0131r."))
     ws.Columns(1).ColumnWidth = 28
     ws.Columns(2).ColumnWidth = 30
     ws.Columns(3).ColumnWidth = 34
@@ -11353,6 +11568,8 @@ Private Sub KupPanelFormat(ByVal ws As Object, ByVal r As Long)
     AddActionButton ws, "dugme_uygula", LX(TX("Uygula ve g\u00FCncelle")), ws.Range("A3").Left + 4, ws.Range("A3").Top, 150, "G_KupUygula"
     AddActionButton ws, "dugme_deger", LX(TX("Se\u00E7ili alan\u0131n de\u011Ferlerini getir")), ws.Range("B3").Left + 4, ws.Range("B3").Top, 190, "G_KupDegerler"
     AddActionButton ws, "dugme_oku", LX(TX("Alanlar\u0131 yeniden oku")), ws.Range("C3").Left + 4, ws.Range("C3").Top, 150, "G_KupPanel"
+    AddActionButton ws, "dugme_yil", LX(TX("Y\u0131l\u0131 ar\u015Fivle")), ws.Range("E3").Left + 4, ws.Range("E3").Top, 120, "G_ArsYil"
+    AddActionButton ws, "dugme_rapor", LX(TX("Ar\u015Fiv raporu")), ws.Range("F3").Left + 4, ws.Range("F3").Top, 120, "G_ArsRapor"
     ws.Rows(3).RowHeight = 26
     ws.Activate
     Application.ActiveWindow.FreezePanes = False
@@ -11458,7 +11675,7 @@ End Function
 
 
 Public Sub G_KupUygula()
-    Dim wb As Object, ws As Object, sh As Object, pt As Object, r As Long, last As Long, conn As String, tech As String, txt As String, msg As String, nOk As Long, nBad As Long, nPt As Long, one As String, conns As String, p As Variant, i As Long, sum As String, nRef As Long, cf As Object
+    Dim arc As String, wb As Object, ws As Object, sh As Object, pt As Object, r As Long, last As Long, conn As String, tech As String, txt As String, msg As String, nOk As Long, nBad As Long, nPt As Long, one As String, conns As String, p As Variant, i As Long, sum As String, nRef As Long, cf As Object
     On Error GoTo Fail
     Set wb = Application.ActiveWorkbook
     Set ws = FindInBook(wb.Worksheets(1), "Kup_Panel")
@@ -11546,7 +11763,9 @@ NextRow:
     Application.Cursor = -4143
     Application.ScreenUpdating = True
     ws.Activate
-    Say nOk & LX(TX(" filtre uyguland\u0131, ")) & nBad & LX(TX(" filtre uygulanamad\u0131. ")) & nRef & LX(TX(" k\u00FCp yenilendi.")) & sum
+    ' Cekilen veri arsive yazilir (once yedek); arsiv hatasi filtre sonucunu bozmaz
+    arc = ArsAfterApply(wb, conns)
+    Say nOk & LX(TX(" filtre uyguland\u0131, ")) & nBad & LX(TX(" filtre uygulanamad\u0131. ")) & nRef & LX(TX(" k\u00FCp yenilendi.")) & sum & IIf(Len(arc) > 0, vbCrLf & arc, "")
     Exit Sub
 Fail:
     Application.Cursor = -4143
@@ -14518,7 +14737,11 @@ End Function
 Private Function Code128Patterns() As Variant
     Dim s As String
     s = "212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,"
-    s = s & "231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,"
+    s = s & "231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221"
+    s = s & "411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411"
+    s = s & ",142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,12"
+    s = s & "4112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,11411"
+    s = s & "3,114311,411113,411311,113141,"
     s = s & "114131,311141,411131,211412,211214,211232,2331112"
     Code128Patterns = Split(s, ",")
 End Function
@@ -14795,59 +15018,109 @@ Private Function XmlEsc(ByVal s As String) As String
 End Function
 
 
-Private Function RibbonSection(ByVal grp As String) As Long
-    Select Case grp
-        Case "Pano kur (dosyalardan)", "Grafik ve pano", TX("Etkile\u015Fimler"), TX("K\u00FCp filtreleri"), "Analiz", TX("S\u0131rayla ekle ve senaryo"), TX("H\u0131zl\u0131")
-            RibbonSection = 0
-        Case "Temel grafikler", TX("S\u00FCtun ve \u00E7ubuk"), TX("\u00C7izgi ve alan"), TX("Pay ve par\u00E7a"), TX("\u0130li\u015Fki"), TX("Hedef ve k\u0131yas"), "Tablo", TX("Proje ve s\u00FCre\u00E7"), TX("\u0130nsan kaynaklar\u0131")
-            RibbonSection = 1
-        Case "KPI", "Harita"
-            RibbonSection = 2
-        Case TX("Dashboard \u015Fablonlar\u0131"), "Raporlar"
-            RibbonSection = 3
-        Case "Temizleme", TX("Kar\u015F\u0131la\u015Ft\u0131r"), TX("Birle\u015Ftir ve \u00F6zetle"), TX("Ay\u0131kla ve maskele")
-            RibbonSection = 5
-        Case TX("Denetim ara\u00E7lar\u0131"), "Vurgula", TX("Listele ve \u00F6zetle")
-            RibbonSection = 6
-        Case "Pratik"
-            RibbonSection = 7
-        Case Else
-            RibbonSection = 4
+' Serit kullanicinin sorusuna gore bes bolum (HTML'deki sekmelerle ayni): Pano, Veriyi duzelt, Formul ve araclar, Kup ve arsiv, Diger araclar.
+' Her bolumde az sayida menu; menunun icinde eski gruplar alt menu olarak durur. Hicbir komut kaldirilmadi.
+' Bolum tanimi: menu adi ve "Grup1;Grup2" ciftleri (menu adi ayri metin: ceviri sozlugu onu bulsun). Hicbir menuye yazilmamis grup "Formul yaz" menusune duser.
+Private Function RibbonPlan(ByVal k As Long) As Variant
+    Select Case k
+        Case 0: RibbonPlan = Array(LX("Pano kur"), "Pano kur (dosyalardan);Grafik ve pano", LX("Grafik ekle"), TX("Temel grafikler;S\u00FCtun ve \u00E7ubuk;\u00C7izgi ve alan;Pay ve par\u00E7a;\u0130li\u015Fki;Hedef ve k\u0131yas;Tablo;Proje ve s\u00FCre\u00E7;\u0130nsan kaynaklar\u0131"), LX("KPI ve harita"), "KPI;Harita", LX(TX("\u015Eablon ve rapor")), TX("Dashboard \u015Fablonlar\u0131;Raporlar"), LX(TX("Etkile\u015Fimler")), LX(TX("Etkile\u015Fimler")))
+        Case 1: RibbonPlan = Array(LX(TX("Temizle ve kar\u015F\u0131la\u015Ft\u0131r")), TX("Temizleme;Kar\u015F\u0131la\u015Ft\u0131r"), LX(TX("Ay\u0131kla ve maskele")), LX(TX("Ay\u0131kla ve maskele")))
+        Case 2: RibbonPlan = Array(LX(TX("Form\u00FCl yaz")), "*", TX("Birle\u015Ftir ve \u00F6zetle"), TX("Birle\u015Ftir ve \u00F6zetle"), LX("Denetim"), TX("Denetim ara\u00E7lar\u0131;Vurgula;Listele ve \u00F6zetle"), LX(TX("Enflasyon ve b\u00FCt\u00E7e")), LX("Analiz"), LX(TX("S\u0131rayla ekle ve senaryo")), LX(TX("S\u0131rayla ekle ve senaryo")))
+        Case 3: RibbonPlan = Array(LX(TX("K\u00FCp ve ar\u015Fiv")), LX(TX("K\u00FCp ve ar\u015Fiv")))
+        Case 4: RibbonPlan = Array(LX(TX("Di\u011Fer ara\u00E7lar")), LX("Pratik"))
     End Select
 End Function
 
 
+' Derleme bazi grup adlarini dile gore cevirir, bazilarini cevirmez: iki tarafi da ayni dile getirip karsilastir
+Private Function RibEq(ByVal a As String, ByVal b As String) As Boolean
+    RibEq = (a = b) Or (LX(a) = LX(b))
+End Function
+
+
+' Grup bir bolum planinda adiyla geciyor mu
+Private Function RibbonPlanned(ByVal grp As String) As Boolean
+    Dim k As Long, m As Variant, i As Long, nm As Variant, j As Long
+    For k = 0 To 4
+        m = RibbonPlan(k)
+        For i = 1 To UBound(m) Step 2
+            nm = Split(m(i), ";")
+            For j = 0 To UBound(nm)
+                If RibEq(nm(j), grp) Then
+                    RibbonPlanned = True
+                    Exit Function
+                End If
+            Next j
+        Next i
+    Next k
+End Function
+
+
+Private Function RibbonGroupButtons(ByVal grpIdx As Long, ByRef gr As Variant, ByRef items As Variant, ByRef bn As Long) As String
+    Dim ids As Variant, j As Long, p As Variant, b As String
+    ids = Split(Split(gr(grpIdx), "|")(1), ",")
+    For j = 0 To UBound(ids)
+        p = Split(items(CLng(ids(j))), "|")
+        bn = bn + 1
+        b = b & "<button " & RibLab("otoB" & bn, CStr(p(UBound(p)))) & " tag=""" & XmlEsc(CStr(p(0))) & """ onAction=""RibbonRun""/>"
+    Next j
+    RibbonGroupButtons = b
+End Function
+
+
 Public Function RibbonXml() As String
-    Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, j As Long, g As Variant, p As Variant, bn As Long, mn As Long, b As String, ids As Variant
+    Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, j As Long, g As String, bn As Long, mn As Long, b As String
+    Dim menus As Variant, mp As Variant, want As Variant, w As Long, inner As String, subs As Long, lastSub As String, body As String, big As Boolean
+    Dim wasEN As Boolean
+    ' Etiket sozlugu her zaman Turkce kurulur; ceviri RibbonLabel'da yapilir. Ingilizce acikken kurulursa (derleme
+    ' bazi adlari LX ile sarar) sozluge Ingilizce yazilir ve Turkce'ye donunce yalniz Ozet grubu donerdi (Excel denemesi, 7 Aralik).
+    wasEN = OtoEN()
+    If wasEN Then OtoSetLang "tr"
     Set mRibTr = New Collection
     gr = MergedGroups()
     items = CommandList()
-    sec = Array(LX("Pano"), LX("Grafik"), LX("KPI ve harita"), LX(TX("\u015Eablon ve rapor")), LX(TX("Form\u00FCller")), "Temizleme", LX("Denetim"), "Pratik")
-    ico = Array("ChartInsert", "ChartTypeAllInsertDialog", "ConditionalFormattingMenu", "TableStylesGallery", "AutoSum", "ClearAll", "TracePrecedents", "HappyFace")
+    sec = Array(LX("Pano"), LX(TX("Veriyi d\u00FCzelt")), LX(TX("Form\u00FCl ve ara\u00E7lar")), LX(TX("K\u00FCp ve ar\u015Fiv")), LX(TX("Di\u011Fer ara\u00E7lar")))
+    ico = Array("ChartInsert", "ClearAll", "AutoSum", "PivotTableInsert", "HappyFace")
     s = "<customUI xmlns=""http://schemas.microsoft.com/office/2006/01/customui"" onLoad=""RibbonOnLoad""><ribbon><tabs><tab id=""otopanoTab"" label=""Otopano"">"
+    s = s & "<group " & RibLab("otoGoz", TX("\u00D6zet")) & " imageMso=""ChartInsert"">" & RibbonBig("otoAra", "Ne yapmak istiyorsun?", "X_KomutAra", "FindDialog") & RibbonBig("otoOzet", "Otomatik tasarla", "X_YoneticiOzeti", "ChartInsert") & RibbonBig("otoSablon", TX("\u015Eablondan kur"), "X_SablondanKur", "TableStylesGallery") & RibbonBig("otoOzPdf", "PDF olarak kaydet", "X_OzetPdf", "FileSaveAsPdfOrXps") & RibbonBig("otoOzSatir", TX("Sat\u0131rlar\u0131 g\u00F6ster"), "X_OzetSatirlar", "Filter") & RibbonBig("otoDil", TX("T\u00FCrk\u00E7e / English"), "X_Dil", "Translate") & "</group>"
     For k = 0 To UBound(sec)
-        ' Serit daralinca grup tek dugmeye iner: grubun kendi simgesi gorunur (yoksa bos daire cikar)
+        ' Serit daralinca grup tek dugmeye iner: grubun kendi simgesi gorunur
         b = "<group " & RibLab("otoG" & k, CStr(sec(k))) & " imageMso=""" & ico(k) & """>"
-        If k = 0 Then s = s & "<group " & RibLab("otoGoz", TX("\u00D6zet")) & " imageMso=""ChartInsert"">" & RibbonBig("otoOzet", "Otomatik tasarla", "X_YoneticiOzeti", "ChartInsert") & RibbonBig("otoSablon", TX("\u015Eablondan kur"), "X_SablondanKur", "TableStylesGallery") & RibbonBig("otoOzPdf", "PDF olarak kaydet", "X_OzetPdf", "FileSaveAsPdfOrXps") & RibbonBig("otoOzSatir", TX("Sat\u0131rlar\u0131 g\u00F6ster"), "X_OzetSatirlar", "Filter") & RibbonBig("otoAra", "Ne yapmak istiyorsun?", "X_KomutAra", "FindDialog") & RibbonBig("otoDil", TX("T\u00FCrk\u00E7e / English"), "X_Dil", "Translate") & "</group>"
         If k = 0 Then b = b & RibbonBig("otoPano", LX("Dosyalardan pano kur"), "Otopano_Tara", "ChartInsert") & RibbonBig("otoListe", LX(TX("T\u00FCm grafikler")), "G_Onerilen", "ChartTypeAllInsertDialog") & RibbonBig("otoYaz", LX("Yazarak grafik iste"), "G_Yaz", "AutoSum")
-        For i = 0 To UBound(gr)
-            g = Split(gr(i), "|")
-            If RibbonSection(CStr(g(0))) = k Then
-                mn = mn + 1
-                b = b & "<menu " & RibLab("otoM" & mn, CStr(g(0))) & " size=""large"" imageMso=""" & ico(k) & """ itemSize=""normal"">"
-                ids = Split(g(1), ",")
-                For j = 0 To UBound(ids)
-                    p = Split(items(CLng(ids(j))), "|")
-                    bn = bn + 1
-                    b = b & "<button " & RibLab("otoB" & bn, CStr(p(UBound(p)))) & " tag=""" & XmlEsc(CStr(p(0))) & """ onAction=""RibbonRun""/>"
+        If k = 1 Then b = b & RibbonBig("otoEsl", LX(TX("E\u015Fle\u015Fme kontrol\u00FC")), "F_EslesmeKontrol", "FindDialog")
+        menus = RibbonPlan(k)
+        big = (UBound(menus) = 1)
+        For i = 0 To UBound(menus) Step 2
+            mp = Array(menus(i), menus(i + 1))
+            want = Split(mp(1), ";")
+            inner = ""
+            subs = 0
+            For w = 0 To UBound(want)
+                For j = 0 To UBound(gr)
+                    g = CStr(Split(gr(j), "|")(0))
+                    If (want(w) = "*" And Not RibbonPlanned(g)) Or (want(w) <> "*" And RibEq(g, CStr(want(w)))) Then
+                        body = RibbonGroupButtons(j, gr, items, bn)
+                        subs = subs + 1
+                        lastSub = body
+                        mn = mn + 1
+                        inner = inner & "<menu " & RibLab("otoS" & mn, g) & " itemSize=""normal"">" & body & "</menu>"
+                    End If
                 Next j
-                b = b & "</menu>"
+            Next w
+            If subs = 1 And (Len(lastSub) - Len(Replace(lastSub, "<button ", ""))) = Len("<button ") Then
+                ' Tek komutluk menu yerine dogrudan dugme
+                b = b & lastSub
+            ElseIf subs > 0 Then
+                mn = mn + 1
+                ' Tek alt grup varsa ara menu yok: dugmeler dogrudan menude
+                If subs = 1 Then inner = lastSub
+                b = b & "<menu " & RibLab("otoM" & mn, CStr(mp(0))) & " size=""" & IIf(big, "large", "normal") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">" & inner & "</menu>"
             End If
         Next i
-        If k = 4 Then b = b & "<button " & RibLab("otoBd", TX("Form\u00FClleri de\u011Fere \u00E7evir")) & " tag=""F_DegereCevir"" onAction=""RibbonRun"" size=""large"" imageMso=""PasteValues""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"
+    If wasEN Then OtoSetLang "en"
 End Function
 
 
@@ -16312,7 +16585,9 @@ Private Function MapData_tr() As String
     s = s & vbLf
     s = s & TX("K\u00FCtahya|7n887l82727z5z8b5s7l5c7h59715u6s5z6a6f6c6u5m7e5q7f65896b8i6r8e718l7f897m83827o8e7n88")
     s = s & vbLf
-    s = s & TX("Mu\u011Fla|5re45pdl5idl5pdc5dd655di55dc4gcs4ccx41cs42d23kdg3rd93jd63pcy2zcx2vd32ed32vcv3ocx3ocl49ce2cc727cd25c12fbx2mc52xbs2ibh2nb03cba46b64sbc54bz5lc95ocq5xcy64cx68cn6ccq67cy6qcp6yct6odh60dy5ye75re4")
+    s = s & TX("Mu\u011Fla|5re45pdl5idl5pdc5dd655di55dc4gcs4ccx41cs42d23kdg3rd93jd63pcy2zcx2vd32")
+    s = s & TX("ed32vcv3ocx3ocl49ce2cc727cd25c12fbx2mc52xbs2ibh2nb03cba46b64sbc54bz5lc95ocq5xcy6")
+    s = s & TX("4cx68cn6ccq67cy6qcp6yct6odh60dy5ye75re4")
     s = s & vbLf
     s = s & TX("A\u011Fr\u0131|vq7uvi76v16ov968ur5rwf58wt5dws5syt5qyo6kxp6oxi72ws6owc6xwj73w37uvq7u")
     s = s & vbLf
@@ -16362,9 +16637,21 @@ Private Function MapData_world() As String
     s = s & vbLf
     s = s & TX("Bat\u0131 Sahara/Western Sahara|go5wgo63gc63g96kfu6mg26kge5zgo5w")
     s = s & vbLf
-    s = s & "Kanada/Canada|503n4j3h48334a2x3q2j3i2m352h351h3m1k4h1e6g1q6i1l6q1k771p7l1l7r1q7y1j7p1f7u18821b8b1m8k1l8n1q8u1g941h991j991r8t1t7x2e7w2m852t963096379e3f9j3a9f329r2v9j2m9o2i9l29a128ag2eah2man2oaz2gb92wbp32bv3cbf3jas3jab3wax3naz3yba3zbe3vbg3zaw48at45az42ap42an3vai3ta9439x43954f95418j3q7v3m503n,8k0z7n0q9a0u9c0y8k0z,bw3fbr3kc43nc53wc13sbw3vbi3tbp3hbw3f,901y9e248n248s1w901y,9i17aj1eaq1jaj1lb91sb11zam1uay25aj24at2a9x209m229m1ya01xa51qa31n9i1f8i1e8c178s118t1695129b189i17,7x108b117t187r137x10,500t5p0n5l0r500t,550z5r134z1c4p194w124t0z550z,6j0u6r0t6p0x630z5x0y650w5j0w5s0r6f0v6a0r6d0q6j0u,6o146w1c791g731l5z1l5k1g631e5d1a5s136c156i1a6h146o14,7b1677137b117m127j147p167i1b73167b16,7i0q7j0x730v7i0q,7r0c84098s0g830k7r0c,87079g02b9049p0g9v0j9c0s8f0r8l0p8j0m8w0n8l0k8v0g8o0d970c8707"
+    s = s & "Kanada/Canada|503n4j3h48334a2x3q2j3i2m352h351h3m1k4h1e6g1q6i1l6q1k771p7l1l7r1q7y"
+    s = s & "1j7p1f7u18821b8b1m8k1l8n1q8u1g941h991j991r8t1t7x2e7w2m852t963096379e3f9j3a9f329r"
+    s = s & "2v9j2m9o2i9l29a128ag2eah2man2oaz2gb92wbp32bv3cbf3jas3jab3wax3naz3yba3zbe3vbg3zaw"
+    s = s & "48at45az42ap42an3vai3ta9439x43954f95418j3q7v3m503n,8k0z7n0q9a0u9c0y8k0z,bw3fbr3k"
+    s = s & "c43nc53wc13sbw3vbi3tbp3hbw3f,901y9e248n248s1w901y,9i17aj1eaq1jaj1lb91sb11zam1uay"
+    s = s & "25aj24at2a9x209m229m1ya01xa51qa31n9i1f8i1e8c178s118t1695129b189i17,7x108b117t187"
+    s = s & "r137x10,500t5p0n5l0r500t,550z5r134z1c4p194w124t0z550z,6j0u6r0t6p0x630z5x0y650w5j"
+    s = s & "0w5s0r6f0v6a0r6d0q6j0u,6o146w1c791g731l5z1l5k1g631e5d1a5s136c156i1a6h146o14,7b16"
+    s = s & "77137b117m127j147p167i1b73167b16,7i0q7j0x730v7i0q,7r0c84098s0g830k7r0c,87079g02b"
+    s = s & "9049p0g9v0j9c0s8f0r8l0p8j0m8w0n8l0k8v0g8o0d970c8707"
     s = s & vbLf
-    s = s & "ABD/United States of America|503n7v3m8j3q9541944f9x43a943ai3tan3vaq43ae48af4f9u4n9t4w9r4p9p4s9u52995i9d66905o8q5m8f5n8f5r7w5q7n5w7l63795q6y5q6o5h5l5e58564u4k4t3r513v503n,351h352h3i2m3q2j4a2x48313v2p3a2j2j2e222l262d1d2x0p321c2t1i2m102n0y2i0o2g0m2a152315200p210e1w111v0l1k1k1b351h"
+    s = s & "ABD/United States of America|503n7v3m8j3q9541944f9x43a943ai3tan3vaq43ae48af4f9u4"
+    s = s & "n9t4w9r4p9p4s9u52995i9d66905o8q5m8f5n8f5r7w5q7n5w7l63795q6y5q6o5h5l5e58564u4k4t3"
+    s = s & "r513v503n,351h352h3i2m3q2j4a2x48313v2p3a2j2j2e222l262d1d2x0p321c2t1i2m102n0y2i0o"
+    s = s & "2g0m2a152315200p210e1w111v0l1k1k1b351h"
     s = s & vbLf
     s = s & "Kazakistan/Kazakhstan|qi3nqa3vq33uq041pr43ps4dp649ol4joe4ho747nx48nk40na43na4hmy4fmq44n042n03wml3xmb3qmf3imj3kmr3dnu3hnp3cnw38nv34on2zp336pf33pr3gq33gqi3n"
     s = s & vbLf
@@ -16372,7 +16659,9 @@ Private Function MapData_world() As String
     s = s & vbLf
     s = s & "Papua Yeni Gine/Papua New Guinea|vz93wo9gwm9lwz9ywp9wwd9mw09svz93"
     s = s & vbLf
-    s = s & "Endonezya/Indonesia|vz93w09svn9pvr9lvo9ev699v294v992ux8xva8wvf96vm90vz93,tm8etk8htq8qtm8qtg99su94sp8sss8msv8qt78ptf8dtm8e,u58qud8nua8stu8vty8zu68wu091u69eu09bty93tt9ftq94tt8ttx8ou58q,so9ite9psg9lsc9jsf9gso9i,s98xsf95se9gsa9grb89rj89s98x"
+    s = s & "Endonezya/Indonesia|vz93w09svn9pvr9lvo9ev699v294v992ux8xva8wvf96vm90vz93,tm8etk8"
+    s = s & "htq8qtm8qtg99su94sp8sss8msv8qt78ptf8dtm8e,u58qud8nua8stu8vty8zu68wu091u69eu09bty"
+    s = s & "93tt9ftq94tt8ttx8ou58q,so9ite9psg9lsc9jsf9gso9i,s98xsf95se9gsa9grb89rj89s98x"
     s = s & vbLf
     s = s & "Arjantin/Argentina|akedaxelakemaked,boc0blcgbrcpbicwb7cxb5d5axd5b3dbapdmavdtaie6ameca8eba2e0aadja7daalbeasb4azb8b5b5bobhblbobvbpc1bic3boboc0"
     s = s & vbLf
@@ -16392,7 +16681,15 @@ Private Function MapData_world() As String
     s = s & vbLf
     s = s & "Dominik Cumhuriyeti/Dominican Republic|a86xa96qal6va86x"
     s = s & vbLf
-    s = s & "Rusya/Russian Federation|r60arl0brt0frs0ir40gqw0dr60a,s30hsb0krq0ms30h,vr0swe0vvs0yvl0wvr0s,n112nu0som0rnk0zn817ng1dmu1an112,w636wd3ow73mw93yw33zw237w636,uy4duz43v642vd3puz3sud38ty37tm3mt93jso3mro3cri3lr03hqi3nq33gpr3gpf33p336on2znv34nw38np3cnu3hmr3dmj3kmf3imb3qml3xmc44mj4fmf4hlb42ll3vlh3tln3slo3lkt3cks38kx37kq2zkd2rkk2ikg2gks27kn24kj1rkn1pki1jkv1glp1ols1slo1ukz1tld23ld1ylm21lv1tm21vm01lmb1mmb1sn21knp1mnt1knr1gol1non1lof1ioe1coq14p017ox1ap41mov1uoz1up91op11ap715pd1bpc19pi17pw19pt12s90nt90usr10uk12v01dv319vv1avt17vx15xu1cy11izu1izz1kzz22zz1vzz1zzp20zw29zc2byz2iya2iy52oy92ry531xm3gxi2uye28xy2gxv2bxl2cxc2jxf2lw42lve32w138vw3qvd49uy4d,kz3zlb41l145kw41kz3z"
+    s = s & "Rusya/Russian Federation|r60arl0brt0frs0ir40gqw0dr60a,s30hsb0krq0ms30h,vr0swe0vv"
+    s = s & "s0yvl0wvr0s,n112nu0som0rnk0zn817ng1dmu1an112,w636wd3ow73mw93yw33zw237w636,uy4duz"
+    s = s & "43v642vd3puz3sud38ty37tm3mt93jso3mro3cri3lr03hqi3nq33gpr3gpf33p336on2znv34nw38np"
+    s = s & "3cnu3hmr3dmj3kmf3imb3qml3xmc44mj4fmf4hlb42ll3vlh3tln3slo3lkt3cks38kx37kq2zkd2rkk"
+    s = s & "2ikg2gks27kn24kj1rkn1pki1jkv1glp1ols1slo1ukz1tld23ld1ylm21lv1tm21vm01lmb1mmb1sn2"
+    s = s & "1knp1mnt1knr1gol1non1lof1ioe1coq14p017ox1ap41mov1uoz1up91op11ap715pd1bpc19pi17pw"
+    s = s & "19pt12s90nt90usr10uk12v01dv319vv1avt17vx15xu1cy11izu1izz1kzz22zz1vzz1zzp20zw29zc"
+    s = s & "2byz2iya2iy52oy92ry531xm3gxi2uye28xy2gxv2bxl2cxc2jxf2lw42lve32w138vw3qvd49uy4d,k"
+    s = s & "z3zlb41l145kw41kz3z"
     s = s & vbLf
     s = s & "Bahamalar/Bahamas|9l669n6b9l66"
     s = s & vbLf
@@ -16400,7 +16697,9 @@ Private Function MapData_world() As String
     s = s & vbLf
     s = s & TX("Norve\u00E7/Norway|j40fjs0ij70qin0fj40f,kr1hki1jke1fk31ljf1liv22iu2hip2mi52ni32ajj1gkg1bks1ekn1fkr1h")
     s = s & vbLf
-    s = s & TX("Gr\u00F6nland/Greenland|cs04et00fg03ed06gb09fj0dfr0dfk0jfo0pfd0rfj0tfg0wfl0zf613fa17f117fc1dey1aev1ffa1fdi1xd728d52hd02icn2eca24c21qcd1gbz1hc01dcb1ebv19bz16bl0vak0taa0par0oa30lav0gam0db607d008cs04")
+    s = s & TX("Gr\u00F6nland/Greenland|cs04et00fg03ed06gb09fj0dfr0dfk0jfo0pfd0rfj0tfg0wfl0zf613")
+    s = s & TX("fa17f117fc1dey1aev1ffa1fdi1xd728d52hd02icn2eca24c21qcd1gbz1hc01dcb1ebv19bz16bl0v")
+    s = s & TX("ak0taa0par0oa30lav0gam0db607d008cs04")
     s = s & vbLf
     s = s & TX("Frans\u0131z G\u00FCney Topraklar\u0131/French Southern Territories|omdyore2ole2omdy")
     s = s & vbLf
@@ -16632,7 +16931,9 @@ Private Function MapData_world() As String
     s = s & vbLf
     s = s & "Sri Lanka|px81ps87pr7spx81"
     s = s & vbLf
-    s = s & TX("\u00C7in/People's Republic of China|ps4dpr43qj3mqv3vqv42rb46rf4bsb4gsr4ct047t042tt3wte3ru237ug39um3luz3svd3pv642uz43ux4dty4qu04itl4qtt4wu34vtr55u15hu05utp68sv6osc6drz6hrz6lrq6hro6ark6bro5xre5qqn5ypm5ipn57p44ops4d")
+    s = s & TX("\u00C7in/People's Republic of China|ps4dpr43qj3mqv3vqv42rb46rf4bsb4gsr4ct047t042")
+    s = s & TX("tt3wte3ru237ug39um3luz3svd3pv642uz43ux4dty4qu04itl4qtt4wu34vtr55u15hu05utp68sv6o")
+    s = s & TX("sc6drz6hrz6lrq6hro6ark6bro5xre5qqn5ypm5ipn57p44ops4d")
     s = s & vbLf
     s = s & "Tayvan/Taiwan, Province of China|u169tx6itv6cu065u169"
     s = s & vbLf
@@ -16714,17 +17015,30 @@ Private Function MapData_eu() As String
     Dim s As String
     s = s & "1295|1128"
     s = s & vbLf
-    s = s & "Rusya/Russian Federation|oiecmwe9n0dvnqdloidwoiec,zzorzzdfzzpozzoizuoczjohyqnwxjnmxgnpwsmzw7movrm5w5m0wklawakyx1kmx1kfwkkkwlk6wujxxcjvxfjlxbj4xjiewgi5w4hqvqhvv2hkuwh1uhgzufgqukgju8g2tjg3tegat7g9syffthfdtof6tjeyt6ett7ensodxssdpsqdas8d3ryd6rvczrccrr4buqvbmr3bdqxakrba2r89xrt9fra91sv7ft26zsb6esi5us157se4grs3hs92urh29rj1ote0xu91gvo1oxn2ny131y23mxh42wn4aub3ntx3rus4euu5ovx65w05qvo5dw051xa5kxp5dxd4qyk3wz23xzj48zu3nze35zo2mza23zz2dzz3qzz00zzor,u2lju7lbuqljv5m0volyvkm9v0mfubmxu0mqu4mctkm3u5lmu2lj"
+    s = s & "Rusya/Russian Federation|oiecmwe9n0dvnqdloidwoiec,zzorzzdfzzpozzoizuoczjohyqnwxj"
+    s = s & "nmxgnpwsmzw7movrm5w5m0wklawakyx1kmx1kfwkkkwlk6wujxxcjvxfjlxbj4xjiewgi5w4hqvqhvv2"
+    s = s & "hkuwh1uhgzufgqukgju8g2tjg3tegat7g9syffthfdtof6tjeyt6ett7ensodxssdpsqdas8d3ryd6rv"
+    s = s & "czrccrr4buqvbmr3bdqxakrba2r89xrt9fra91sv7ft26zsb6esi5us157se4grs3hs92urh29rj1ote"
+    s = s & "0xu91gvo1oxn2ny131y23mxh42wn4aub3ntx3rus4euu5ovx65w05qvo5dw051xa5kxp5dxd4qyk3wz2"
+    s = s & "3xzj48zu3nze35zo2mza23zz2dzz3qzz00zzor,u2lju7lbuqljv5m0volyvkm9v0mfubmxu0mqu4mct"
+    s = s & "km3u5lmu2lj"
     s = s & vbLf
-    s = s & TX("Norve\u00E7/Norway|su18rj1orr12r30pqa10q11npj20oz1tob1unq1enf1mn31on028m123lw2kle2kjq5cjx5njq5zj75yiv6riw7xj88cj29dieagi29xh1axgcb4fmaof97rfr77h46hi55lkc2qmn10ns0non0opg00rb00sy0hsa0psu18")
+    s = s & TX("Norve\u00E7/Norway|su18rj1orr12r30pqa10q11npj20oz1tob1unq1enf1mn31on028m123lw2kl")
+    s = s & TX("e2kjq5cjx5njq5zj75yiv6riw7xj88cj29dieagi29xh1axgcb4fmaof97rfr77h46hi55lkc2qmn10n")
+    s = s & TX("s0non0opg00rb00sy0hsa0psu18")
     s = s & vbLf
-    s = s & "Fransa/France|fwijg5irgwiwgmjigkk4gfk9g6k6g7keftkvftl9g2l5g8ligdm3g6mcgbn0gln4gjnhg2nzf1nqeao1e8ojdmond1o9cuogbwo2bonqbyn7c1lhb4k5acjtaaj7ayj0btj8boi9c5imddhydjh9dzh2e2hdeaheewi5f6i2fqijfwij,h8oehko3hnothhphh8pbh4oqh8oe"
+    s = s & "Fransa/France|fwijg5irgwiwgmjigkk4gfk9g6k6g7keftkvftl9g2l5g8ligdm3g6mcgbn0gln4gj"
+    s = s & "nhg2nzf1nqeao1e8ojdmond1o9cuogbwo2bonqbyn7c1lhb4k5acjtaaj7ayj0btj8boi9c5imddhydj"
+    s = s & "h9dzh2e2hdeaheewi5f6i2fqijfwij,h8oehko3hnothhphh8pbh4oqh8oe"
     s = s & vbLf
     s = s & TX("\u0130sve\u00E7/Sweden|ieagj29dj88ciw7xiv6rj75yjq5zjx5njq5cle2klw2km123n028n31onf1mox2mox3yp44ao74jnp55ns5oly73ll8bly8xmg9elzadlfakl8c0kxctkbcqk0dfjedgj8cnieag")
     s = s & vbLf
     s = s & "Beyaz Rusya/Belarus|rccrrvczryd6s8d3sqdassdpsodxt7ent6ettjeytof6thfdsyfft7g9srgbslgiskgxrwgwrrgorkgupugfpgggoxgpoqfxp2froweppeeppyedq3dwqidmqgd8rccr"
     s = s & vbLf
-    s = s & "Ukrayna/Ukraine|t7g9tegatjg3u8g2ukgjufgquhgzuwh1v2hkvqhvw4hqwgi5xjiexbj4xfjlxcjvwujxwlk6wkkkw5kmvskwvbkyuvl9uwlquqlju7lbu2ljt7l8t5kwsol0s2m4rulyrlm3rdlyrqlarpl4sal5rzkcrsk7rtjxqzjdqbjlq6jspmk0pdjtopjpohjwogjno6jfoeiuoiiwoeiiovhsp4hpp6hgoxgppgggqdghrkgurrgorwgwskgxslgisrgbt7g9"
+    s = s & "Ukrayna/Ukraine|t7g9tegatjg3u8g2ukgjufgquhgzuwh1v2hkvqhvw4hqwgi5xjiexbj4xfjlxcjv"
+    s = s & "wujxwlk6wkkkw5kmvskwvbkyuvl9uwlquqlju7lbu2ljt7l8t5kwsol0s2m4rulyrlm3rdlyrqlarpl4"
+    s = s & "sal5rzkcrsk7rtjxqzjdqbjlq6jspmk0pdjtopjpohjwogjno6jfoeiuoiiwoeiiovhsp4hpp6hgoxgp"
+    s = s & "pgggqdghrkgurrgorwgwskgxslgisrgbt7g9"
     s = s & vbLf
     s = s & "Polonya/Poland|owepp2froqfxp6hgp4hpovhsoeiioiiwnxiinjinnaikmziqmqifmiikm8i2lui0lthrlghnldhvl3hpl4hgkqhekhh4k9gkk6ftjzfik5f9k0eukdelludwmde1mee9oiecorefowep"
     s = s & vbLf
@@ -16742,13 +17056,18 @@ Private Function MapData_eu() As String
     s = s & vbLf
     s = s & "Estonya/Estonia|r89xrba2qxakr3bdqvbmqgbmprb7pbbdpdaup7ayovanota5ph9xq49sr89x"
     s = s & vbLf
-    s = s & "Almanya/Germany|k0euk5f9jzfik6ftk9gkkhh4k9h7k4h3j1huj6igjqj1jkjfjdjjjek8j8k2izk1imk7i5k5i3kehtk5hok7h3jxh0k4gkk4gmjigwiwg5irfwijfthyfsghg3ghg8g5gdewgseugwf1h9elh4dshidwhudshue4idebidemiwegj6e8k0eu"
+    s = s & "Almanya/Germany|k0euk5f9jzfik6ftk9gkkhh4k9h7k4h3j1huj6igjqj1jkjfjdjjjek8j8k2izk1"
+    s = s & "imk7i5k5i3kehtk5hok7h3jxh0k4gkk4gmjigwiwg5irfwijfthyfsghg3ghg8g5gdewgseugwf1h9el"
+    s = s & "h4dshidwhudshue4idebidemiwegj6e8k0eu"
     s = s & vbLf
     s = s & "Bulgaristan/Bulgaria|ogn1omndpznhq8naqun2rjnhr9nur2ogr8oyqsotq9p3q9pjpspmpfpbp0pjompiokoyobooomnwodnjocn8ogn1"
     s = s & vbLf
     s = s & "Yunanistan/Greece|qcupqauypjv1pjuwowuqp0udpaunq3uoq2utqcup,ompip0pjpfpbpspmq9pjq9p3qipbq8pypnpup0q2pdqkotqpojq9ogqgokqyotrdomrkp6s7p6soopsgouswoiszoqtrodtrnytdnns4n5qznmpyo5poofppompi"
     s = s & vbLf
-    s = s & TX("T\u00FCrkiye|zzt3zqt9zjt1yxsxxut6x8thwttiwjtcvytkvstevrtwvhu9vatvvhtjv6tmuqtfudtxtlu0t6tksltjshtvs4tzrmtjr2tjqrsoqds7qmrjqar4qvqbroqarwpmsvpqtip6u4oxuzoxwmpux8pqxopsyapcyupbzcpqzeqgzzqxzmr5zss5zosfzzt3,q9p3qsotr8oyrbp9rrpjrnprr1ptqeqjq8pyqipbq9p3")
+    s = s & TX("T\u00FCrkiye|zzt3zqt9zjt1yxsxxut6x8thwttiwjtcvytkvstevrtwvhu9vatvvhtjv6tmuqtfudt")
+    s = s & TX("xtlu0t6tksltjshtvs4tzrmtjr2tjqrsoqds7qmrjqar4qvqbroqarwpmsvpqtip6u4oxuzoxwmpux8p")
+    s = s & TX("qxopsyapcyupbzcpqzeqgzzqxzmr5zss5zosfzzt3,q9p3qsotr8oyrbp9rrpjrnprr1ptqeqjq8pyqi")
+    s = s & TX("pbq9p3")
     s = s & vbLf
     s = s & "Arnavutluk/Albania|nmpyn5qzmrqgmup6mposmyocmzoin4ogncornepqnmpy"
     s = s & vbLf
@@ -16768,11 +17087,16 @@ Private Function MapData_eu() As String
     s = s & vbLf
     s = s & TX("\u0130rlanda/Ireland|9geq9jfc95g487gm7hgi7wfl7meq8qdn8ue48qek92ek9geq")
     s = s & vbLf
-    s = s & TX("\u0130talya/Italy|i3kqifkvihkpizkjj4kujul2jslhjxlvjilqj3m1j1mpj8n5jpnljzoakjozkyozl3p6kxpcm8qdm7qulwqflgqal8qullr6ljrmlbrol1sekushl2rkkpqmjrpnjdplihoni5o5hznahamxgjnhgln4gbn0g6mcgdm3g8ligglpgplnh0ldh3lihclhhgl4hul8i2l3i3kq,kcs9krs7kjtkj5sqj7sajtsdkcs9,h7pwhgpmhsq8hprdhgrbh9rmh2rdgxpuh7pw")
+    s = s & TX("\u0130talya/Italy|i3kqifkvihkpizkjj4kujul2jslhjxlvjilqj3m1j1mpj8n5jpnljzoakjozky")
+    s = s & TX("ozl3p6kxpcm8qdm7qulwqflgqal8qullr6ljrmlbrol1sekushl2rkkpqmjrpnjdplihoni5o5hznaha")
+    s = s & TX("mxgjnhgln4gbn0g6mcgdm3g8ligglpgplnh0ldh3lihclhhgl4hul8i2l3i3kq,kcs9krs7kjtkj5sqj")
+    s = s & TX("7sajtsdkcs9,h7pwhgpmhsq8hprdhgrbh9rmh2rdgxpuh7pw")
     s = s & vbLf
     s = s & "Danimarka/Denmark|hudshidwh4dsgwdbgvcfh4byhkbwi6bfi5bvi0c5i2cdiccii8cui2cqhpddhuds,j4ctj9d8iydxifdgicd3j4ct"
     s = s & vbLf
-    s = s & TX("Birle\u015Fik Krall\u0131k/United Kingdom|9geq92ek8qek8ue48qdn96dm9qe59geq,b2f5b5enase3a5dya1dpa7dba1d39rdh9qco9hc89nbca2anb3anajbkbnbgbic5b1cxblczc3e3cge8cxfjdjfpdhg9d7gidfgycyhec9hebdhnb4hgashvabhr9yi39ohxafh1awgua2gp9xgcahg3a6fmaaf2b2f5")
+    s = s & TX("Birle\u015Fik Krall\u0131k/United Kingdom|9geq92ek8qek8ue48qdn96dm9qe59geq,b2f5b")
+    s = s & TX("5enase3a5dya1dpa7dba1d39rdh9qco9hc89nbca2anb3anajbkbnbgbic5b1cxblczc3e3cge8cxfjd")
+    s = s & TX("jfpdhg9d7gidfgycyhec9hebdhnb4hgashvabhr9yi39ohxafh1awgua2gp9xgcahg3a6fmaaf2b2f5")
     s = s & vbLf
     s = s & TX("\u0130zlanda/Iceland|543w504g5l514w5p2y6g0t621c5o07591453134u004m0d42153y1y4j2r423e4b493u543w")
     s = s & vbLf
@@ -16806,7 +17130,16 @@ Private Function MapData_us() As String
     s = s & vbLf
     s = s & "Alabama|odbaoudfoodroqeen5een6ezmvenmsexmnewmrbaodba"
     s = s & vbLf
-    s = s & "Alaska|00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "Alaska|0000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    s = s & "000"
     s = s & vbLf
     s = s & "Arizona|9s9p9re58ie566d86ecy68ci6cc46lbt6abd67ae6lah6n9p9s9p"
     s = s & vbLf
@@ -16914,37 +17247,86 @@ Private Function MapData_de() As String
     Dim s As String
     s = s & "955|1295"
     s = s & vbLf
-    s = s & "Nordrhein-Westfalen|aefsa3fza3g79qgo9fgq96gf8ugk8xgy84h67whj80ho8bhj89ia7qic7tio7kj56sjk6mjs6qjy6mk86ek765ji5mj35cjt4gk54bkh3wkg35kt2yl92nl72rlq24ln1rlt1llm1olu1ilw1el60xl015kk0wki0ok30hk40cjq0mj70giw02ix00ik09im0vi20why0mhz0lhs10h611gn0qfs09fe08f00wew0tem1fez1jet2lel2sea2edv3ed247cw4ycg53by5pch5ycf65cp5xd76add5wdq65dz70dj7edn7ndc7icj73c27gc37nbt83bq8acb8mcd90c99ebv9hc993co92cx9bd293da94dj9jdk9me89yea9veia2eja1etagesa7fqaefs"
+    s = s & "Nordrhein-Westfalen|aefsa3fza3g79qgo9fgq96gf8ugk8xgy84h67whj80ho8bhj89ia7qic7tio"
+    s = s & "7kj56sjk6mjs6qjy6mk86ek765ji5mj35cjt4gk54bkh3wkg35kt2yl92nl72rlq24ln1rlt1llm1olu"
+    s = s & "1ilw1el60xl015kk0wki0ok30hk40cjq0mj70giw02ix00ik09im0vi20why0mhz0lhs10h611gn0qfs"
+    s = s & "09fe08f00wew0tem1fez1jet2lel2sea2edv3ed247cw4ycg53by5pch5ycf65cp5xd76add5wdq65dz"
+    s = s & "70dj7edn7ndc7icj73c27gc37nbt83bq8acb8mcd90c99ebv9hc993co92cx9bd293da94dj9jdk9me8"
+    s = s & "9yea9veia2eja1etagesa7fqaefs"
     s = s & vbLf
-    s = s & TX("Baden-W\u00FCrttemberg|aqyr9ny58uy88jxw8ay18axq83xl80xq7xxj7cy17jya7zy77uyi7qyd7fyk6wyd6cyn5pyh58yp53ym58yh51yj4txy54wr50w35iv15ots6hsw7mqm7oq07ipx7fpc7vpk80ph7yp786p48aph8tpo8mpu8oq68zpo9hpn9cpd9upc9zp3acp0acoqa6osa0ohahocb0oeb0otbfoobop6bjphbrpcbupsc3prc9phcdpncfr2csrbcorjctrrdcsad9t4dgted3tjcvtdcxu5cgugc7ugbyuvcfw6c9wrcexgc8xlcdy4c8y8c5y3bmy4aqyr")
+    s = s & TX("Baden-W\u00FCrttemberg|aqyr9ny58uy88jxw8ay18axq83xl80xq7xxj7cy17jya7zy77uyi7qyd7")
+    s = s & TX("fyk6wyd6cyn5pyh58yp53ym58yh51yj4txy54wr50w35iv15ots6hsw7mqm7oq07ipx7fpc7vpk80ph7")
+    s = s & TX("yp786p48aph8tpo8mpu8oq68zpo9hpn9cpd9upc9zp3acp0acoqa6osa0ohahocb0oeb0otbfoobop6b")
+    s = s & TX("jphbrpcbupsc3prc9phcdpncfr2csrbcorjctrrdcsad9t4dgted3tjcvtdcxu5cgugc7ugbyuvcfw6c")
+    s = s & TX("9wrcexgc8xlcdy4c8y8c5y3bmy4aqyr")
     s = s & vbLf
-    s = s & "Hessen|bvh0bvhdcohycli8cdi5ckisc5iqc4j1bvj2c6jbbvjmbnkfbukhbvkbc6kbc5l3bslhbdlhb1mbalmaalmwaamy9smq9jmx9gmt95mx97nt9jod9bp69hpn8zpo8ypx8lq58tpo8aph86p47yp780ph7vpk7fpc79ot7log7gog77nk6wn75vni5kn55tmu60mw60mg6km565lj68kz6kky6pko6mjs71jb7aje7kj67tio7qic89ia8bhj80ho7whi87h38xgy8ugk96gf9kgqa3g7a3fzaifraxfvb3g4augdaygwaoh4b7hfbeh7b6h3bfgwbmh2bqgubvh0"
+    s = s & "Hessen|bvh0bvhdcohycli8cdi5ckisc5iqc4j1bvj2c6jbbvjmbnkfbukhbvkbc6kbc5l3bslhbdlhb"
+    s = s & "1mbalmaalmwaamy9smq9jmx9gmt95mx97nt9jod9bp69hpn8zpo8ypx8lq58tpo8aph86p47yp780ph7"
+    s = s & "vpk7fpc79ot7log7gog77nk6wn75vni5kn55tmu60mw60mg6km565lj68kz6kky6pko6mjs71jb7aje7"
+    s = s & "kj67tio7qic89ia8bhj80ho7whi87h38xgy8ugk96gf9kgqa3g7a3fzaifraxfvb3g4augdaygwaoh4b"
+    s = s & "7hfbeh7b6h3bfgwbmh2bqgubvh0"
     s = s & vbLf
     s = s & "Bremen|7u8k8u8w8y8s919a8v9f899b808q7p8m7n8i7u8k,7u757p6p826r82757y7a7u75"
     s = s & vbLf
-    s = s & "Niedersachsen|bb70bg7ebr7mc97gck7od17jdn7ve27ue584f68vfd8qfw98g695gl9cg39zfna4ey9yesa6e7abecateubberbkewbueqc1f4cfewclf5d3eyd9f1dierdpesdvdxdydne4dvecdof2e1fudufzdwg6d3g2d1gacggsc4gsbvh0bpgubmh2bfgwb6h3beh7b7hfaoh3aygwaugdb3g4b0fya7fsagesa1eta2ej9vei9yea9me89jdk94dj93da9bd292cx93co9hc99ebv90c98mcd8acb83bq7nbt7gc373c27icj7ndc7edn70dj65dz5xdp6adc5xd765cp5ycf5pch53by4ycg47cw3ed23hch39c22ic12dbn2lbk2kb83db93iac3w9j3w8e44814e853j7z3e7t3h763q723l6u3z6g6b696p6z6e786g7d6t7n757c72736w74706p7t717n7a7o7w7p797u757y7a8374816r7p6p7m6e7x5j865f8u5p9q5i9x5kar6rbb70"
+    s = s & "Niedersachsen|bb70bg7ebr7mc97gck7od17jdn7ve27ue584f68vfd8qfw98g695gl9cg39zfna4ey"
+    s = s & "9yesa6e7abecateubberbkewbueqc1f4cfewclf5d3eyd9f1dierdpesdvdxdydne4dvecdof2e1fudu"
+    s = s & "fzdwg6d3g2d1gacggsc4gsbvh0bpgubmh2bfgwb6h3beh7b7hfaoh3aygwaugdb3g4b0fya7fsagesa1"
+    s = s & "eta2ej9vei9yea9me89jdk94dj93da9bd292cx93co9hc99ebv90c98mcd8acb83bq7nbt7gc373c27i"
+    s = s & "cj7ndc7edn70dj65dz5xdp6adc5xd765cp5ycf5pch53by4ycg47cw3ed23hch39c22ic12dbn2lbk2k"
+    s = s & "b83db93iac3w9j3w8e44814e853j7z3e7t3h763q723l6u3z6g6b696p6z6e786g7d6t7n757c72736w"
+    s = s & "74706p7t717n7a7o7w7p797u757y7a8374816r7p6p7m6e7x5j865f8u5p9q5i9x5kar6rbb70"
     s = s & vbLf
-    s = s & TX("Th\u00FCringen|ikiej7iijoj9ijjqiokdickii8kshrkvhfljgflng4lcg5l0fwkzfml7fnm4fbm0f8lpevlrejlke3lregm9e5m8e3mfdsmcdplvd5ljcyl4cdksc5l0c6kbbokgbvjmc6jbbvj2c4j1c5iqckiscdi5cli8cohybvhdbsh2cugid4g2dvg6dufze1fueqg0etgufzh4g7hifvhsg7icguibh1ipheiohsj0idj3iliqikie")
+    s = s & TX("Th\u00FCringen|ikiej7iijoj9ijjqiokdickii8kshrkvhfljgflng4lcg5l0fwkzfml7fnm4fbm0f")
+    s = s & TX("8lpevlrejlke3lregm9e5m8e3mfdsmcdplvd5ljcyl4cdksc5l0c6kbbokgbvjmc6jbbvj2c4j1c5iqc")
+    s = s & TX("kiscdi5cli8cohybvhdbsh2cugid4g2dvg6dufze1fueqg0etgufzh4g7hifvhsg7icguibh1ipheioh")
+    s = s & TX("sj0idj3iliqikie")
     s = s & vbLf
     s = s & "Hamburg|cy7jck7oc97gbz7mbl7jbc77bb70bj71b96wbc6nbh6tc968ck66cj73cy7j"
     s = s & vbLf
-    s = s & "Schleswig-Holstein|fn2qft30f830ex2rf92gfn2q,791n7e207922721u791n,7w1q7d1m7t1g7w1q,en53es5cek5ae85je763eq6der6xee6wee75dv7gdr7tcy7jck74ck66c968bh6tbc6nb96wat6pa95p8v578n4r944s964h8z488p4c8k438n3r903g863o7z3h8839823883318s30952p8s258m268k1r881j850s8u0s9o109t18af16as0xat13bi1fbv1cc21obt1tc41uc32cbj2qcf2ncl2scf3fcx2ve43heq36fa35f339f342e64pen53,7c0s840s770v711i720t7f007k027d047h06780g7c0s"
+    s = s & "Schleswig-Holstein|fn2qft30f830ex2rf92gfn2q,791n7e207922721u791n,7w1q7d1m7t1g7w1"
+    s = s & "q,en53es5cek5ae85je763eq6der6xee6wee75dv7gdr7tcy7jck74ck66c968bh6tbc6nb96wat6pa9"
+    s = s & "5p8v578n4r944s964h8z488p4c8k438n3r903g863o7z3h8839823883318s30952p8s258m268k1r88"
+    s = s & "1j850s8u0s9o109t18af16as0xat13bi1fbv1cc21obt1tc41uc32cbj2qcf2ncl2scf3fcx2ve43heq"
+    s = s & "36fa35f339f342e64pen53,7c0s840s770v711i720t7f007k027d047h06780g7c0s"
     s = s & vbLf
-    s = s & "Rheinland-Pfalz|6mk86okr6jky68kz65lj6km560mg60mw5tmu5kn55vni6wn777nk7gog7log79ox7ipx7oq07mqm6ts761ru56ru4prb4ar645qx4gqc42q048pr44pc36p326pk1gpk1loz1vop1woc1bo50pn60vme19lz1olu1llm1rlt24ln2rlq2nl72yl935kt3wkg4bkh4gk55cjt5mj365ji6ek76mk8"
+    s = s & "Rheinland-Pfalz|6mk86okr6jky68kz65lj6km560mg60mw5tmu5kn55vni6wn777nk7gog7log79ox"
+    s = s & "7ipx7oq07mqm6ts761ru56ru4prb4ar645qx4gqc42q048pr44pc36p326pk1gpk1loz1vop1woc1bo5"
+    s = s & "0pn60vme19lz1olu1llm1rlt24ln2rlq2nl72yl935kt3wkg4bkh4gk55cjt5mj365ji6ek76mk8"
     s = s & vbLf
     s = s & "Saarland|4er844ri3krc3gri3dr634r22ur12trb2ir91xq11fpw1gpk26pk36p344pc48pr42q04gqc45qx4er8"
     s = s & vbLf
-    s = s & "Bayern|hjlhi2lwi1m9ibmjiin6j4nhjbntiwokj8owjnq0k2qgkdqfkpqnlxs6mgs9mssmn2t3n0tumru7miu0m0tzlvuvkavpjxw3koxbkdxwkrxykwy7kpz3k2yok5yek0y5j8ycj1y1ihy3ihxuibxzibyggpyigiyvg3ywg0z6flzffgz9euzfeiyse7yvdpyndjysd9ykd9zecwzuchzzcmzic8zjc9z9buyqbjyrbdyib2ytaqyrbmy4c5y3c8y8cdy3c8xlcexgc9wrcfw6byuvc7ugcgugcxu5cvtdd3tjdgted9t4dcsactrrcorjcsrbcfr2cdpnc9phc3prbtpsbrpcbjphbop6bfoob0otb0oea3oea1omacoqacp09zp39upc9fpc9bp69jod9ao498nc92n596mw9gmt9jmx9smqaamyalmwalmab1mbbdlhbyldcdkscyl4d5ljdmlqdsmbe3mfe5m8egm8e3lweallf8lpfbm0fnm4fml7fwkzg5l0g4lcgflnhjlh"
+    s = s & "Bayern|hjlhi2lwi1m9ibmjiin6j4nhjbntiwokj8owjnq0k2qgkdqfkpqnlxs6mgs9mssmn2t3n0tum"
+    s = s & "ru7miu0m0tzlvuvkavpjxw3koxbkdxwkrxykwy7kpz3k2yok5yek0y5j8ycj1y1ihy3ihxuibxzibygg"
+    s = s & "pyigiyvg3ywg0z6flzffgz9euzfeiyse7yvdpyndjysd9ykd9zecwzuchzzcmzic8zjc9z9buyqbjyrb"
+    s = s & "dyib2ytaqyrbmy4c5y3c8y8cdy3c8xlcexgc9wrcfw6byuvc7ugcgugcxu5cvtdd3tjdgted9t4dcsac"
+    s = s & "trrcorjcsrbcfr2cdpnc9phc3prbtpsbrpcbjphbop6bfoob0otb0oea3oea1omacoqacp09zp39upc9"
+    s = s & "fpc9bp69jod9ao498nc92n596mw9gmt9jmx9smqaamyalmwalmab1mbbdlhbyldcdkscyl4d5ljdmlqd"
+    s = s & "smbe3mfe5m8egm8e3lweallf8lpfbm0fnm4fml7fwkzg5l0g4lcgflnhjlh"
     s = s & vbLf
     s = s & "Berlin|mibwmvc3mlckmicdm0c8lxcekyc9l4belbbgljb4lrbam2b3mkbomibw"
     s = s & vbLf
-    s = s & "Sachsen-Anhalt|kvfxkafojpg0ihg6i6hfi8hzikifidj3hsj0heioh1ipguibg5ibfvhsg7hifzh4etgueqg0e1fudpf6dvecdne4dxdyesdverdpf1dieyd9f5d3ewclf4cfeqc1ewbuerbkeubbecate8aaeqa7ey9yfna4g39zgp9bhia0iea5igb2i5bli9bsifbninbsiedcj0e3jkebjqe6kweuldetl5f6l7fkkvfx"
+    s = s & "Sachsen-Anhalt|kvfxkafojpg0ihg6i6hfi8hzikifidj3hsj0heioh1ipguibg5ibfvhsg7hifzh4e"
+    s = s & "tgueqg0e1fudpf6dvecdne4dxdyesdverdpf1dieyd9f5d3ewclf4cfeqc1ewbuerbkeubbecate8aae"
+    s = s & "qa7ey9yfna4g39zgp9bhia0iea5igb2i5bli9bsifbninbsiedcj0e3jkebjqe6kweuldetl5f6l7fkk"
+    s = s & "vfx"
     s = s & vbLf
-    s = s & "Sachsen|kvfxl9gcl8gzlvgtm8h3mxh6nih4o1gcokgfp9g6pmgaqcgrqjhoqcihpsjnpdjhpej5p6j6p9iwozilofiloaiuopj5oljbnhjon4k1mbk4lzkmlrkhlkkqldkpl5l3kql4kklik6lcjtlkjallimmnihm7hjlhhll3iokdijjqjoj9j7iiigidi8hzidgckafokvfx"
+    s = s & "Sachsen|kvfxl9gcl8gzlvgtm8h3mxh6nih4o1gcokgfp9g6pmgaqcgrqjhoqcihpsjnpdjhpej5p6j6"
+    s = s & "p9iwozilofiloaiuopj5oljbnhjon4k1mbk4lzkmlrkhlkkqldkpl5l3kql4kklik6lcjtlkjallimmn"
+    s = s & "ihm7hjlhhll3iokdijjqjoj9j7iiigidi8hzidgckafokvfx"
     s = s & vbLf
-    s = s & "Brandenburg|oq80ov8dom98o09qnya8pgbhpfbvp5c7pactpnd2pkdlpsdtpkekpaeyppfqpmgap9g6okgfo1gcnhh4m8h3lugtl8gzl9gckvfxl7fkl5f6ldetkweujqe6jkebj0e3iedcinbsifbni9bsi5bligb2iea6hia0gp9bfw98fp90gf8zgg8lgn8ghc8ih98ehu85hz7wic7uj18bkp8rl48cld8gli87lt8am185ma7on17bmy71nd7koa7knw8aob8coq80"
+    s = s & "Brandenburg|oq80ov8dom98o09qnya8pgbhpfbvp5c7pactpnd2pkdlpsdtpkekpaeyppfqpmgap9g6"
+    s = s & "okgfo1gcnhh4m8h3lugtl8gzl9gckvfxl7fkl5f6ldetkweujqe6jkebj0e3iedcinbsifbni9bsi5bl"
+    s = s & "igb2iea6hia0gp9bfw98fp90gf8zgg8lgn8ghc8ih98ehu85hz7wic7uj18bkp8rl48cld8gli87lt8a"
+    s = s & "m185ma7on17bmy71nd7koa7knw8aob8coq80"
     s = s & vbLf
-    s = s & "Mecklenburg-Vorpommern|nj4lo757o65hn45mne5enb4yni4znh57nq57nq4wnf4mn94vn74pmx4tn24gmv48n244nj4l,oq80ob8cnw8aoa7knd7kmy71n17bma7om185lt8ali87ld8gl48ckp8rjz8njx8hj28bi57uh98ehc8ign8ggf8ngh8yg38wg191fd8qf68ve584e27udr7tdv7gee75ee6wer6xeq6de763e85jek5aes5cen53ff4ufm56fv53g85dge4rgw47i241i44hi443is3jjc2oji2ukg2xj235iu3hiz3rjd37ju30js37ju33ka3akq2wkz37l13mlj3ulm45lv44m34im34cmr44n14gmu4rnb56n25lnp62oc62o769oc6boq80,lt1xlx28mm2bmd2rmg30mx3cms3nmk3kmr3emh3gmm3am33dlq3nlq3slw3plv3vll3rlo3mlh3ql43ll436lg35l52ylh2pl42flg2dlk2jlr28lp2ils2bly2nm52om72alz2clr23lf2blj1ylc1zle1vlw1rlt1x"
+    s = s & "Mecklenburg-Vorpommern|nj4lo757o65hn45mne5enb4yni4znh57nq57nq4wnf4mn94vn74pmx4tn"
+    s = s & "24gmv48n244nj4l,oq80ob8cnw8aoa7knd7kmy71n17bma7om185lt8ali87ld8gl48ckp8rjz8njx8h"
+    s = s & "j28bi57uh98ehc8ign8ggf8ngh8yg38wg191fd8qf68ve584e27udr7tdv7gee75ee6wer6xeq6de763"
+    s = s & "e85jek5aes5cen53ff4ufm56fv53g85dge4rgw47i241i44hi443is3jjc2oji2ukg2xj235iu3hiz3r"
+    s = s & "jd37ju30js37ju33ka3akq2wkz37l13mlj3ulm45lv44m34im34cmr44n14gmu4rnb56n25lnp62oc62"
+    s = s & "o769oc6boq80,lt1xlx28mm2bmd2rmg30mx3cms3nmk3kmr3emh3gmm3am33dlq3nlq3slw3plv3vll3"
+    s = s & "rlo3mlh3ql43ll436lg35l52ylh2pl42flg2dlk2jlr28lp2ils2bly2nm52om72alz2clr23lf2blj1"
+    s = s & "ylc1zle1vlw1rlt1x"
     s = s & vbLf
     MapData_de = Left$(s, Len(s) - 1)
 End Function
@@ -16996,7 +17378,9 @@ Private Function MapData_fr() As String
     s = s & vbLf
     s = s & "Charente|ejhjeui4ekiaegirebipdujadmjtd8k3d6kickkvcakocbkibvkfbyjrbjjcbiisc2iscaijc7i9cshndnhtdqhje1hqejhj"
     s = s & vbLf
-    s = s & "Charente-Maritime|9fi09oic9lio97i395ht9fi0,8yh49hhf8vh98rh38yh4,aqgxb0hgbxhrcdi6c7i9caijc2isbwipbgixbkixbjjcbyjrbvkfckkrcfl5bnkzbjkmb4kbaukfaijq9ij19pipa5j09qig9yic9vhya0hw9lhf9ugva7gqa7gvaqgx"
+    s = s & "Charente-Maritime|9fi09oic9lio97i395ht9fi0,8yh49hhf8vh98rh38yh4,aqgxb0hgbxhrcdi6"
+    s = s & "c7i9caijc2isbwipbgixbkixbjjcbyjrbvkfckkrcfl5bnkzbjkmb4kbaukfaijq9ij19pipa5j09qig"
+    s = s & "9yic9vhya0hw9lhf9ugva7gqa7gvaqgx"
     s = s & vbLf
     s = s & "Cher|jlcmjqcujldajudik3eak0f7j8ffivfoizg2htgihxfrhnfghseshme5gxe0hbdghtdghrd1i3cwhschhvccikcbj4crjlcm"
     s = s & vbLf
@@ -17024,7 +17408,9 @@ Private Function MapData_fr() As String
     s = s & vbLf
     s = s & "Eure-et-Loir|h99dhg9shea9h4amglaogaatgab0ftb4fjb2f2agemaletafeja9eg9sey9dek8kfa86fn8ag87lgi89gf8hgz9ah99d"
     s = s & vbLf
-    s = s & TX("Finist\u00E8re|3o8h3v9c3q9j3y9x3wa83fak3nay49b448be3qbq35bn2ybc2tb92qbg2gb72ibe2bbd2abm1vbm1pb00zas23ai1ua41la31fab1ga1199w1g9p1i9v2b9u209s249n1o9r229f0x9q0y8z1d8x1e8p1x8i218o2b8m2u8c2w8l318i358p388c3o8h")
+    s = s & TX("Finist\u00E8re|3o8h3v9c3q9j3y9x3wa83fak3nay49b448be3qbq35bn2ybc2tb92qbg2gb72ibe2")
+    s = s & TX("bbd2abm1vbm1pb00zas23ai1ua41la31fab1ga1199w1g9p1i9v2b9u209s249n1o9r229f0x9q0y8z1")
+    s = s & TX("d8x1e8p1x8i218o2b8m2u8c2w8l318i358p388c3o8h")
     s = s & vbLf
     s = s & "Gard|nzo2o4oqofp2nxpjnuq5njq5nhqimwr0moqwmlqjmsqdmpq0mbpsm7pilvpglup7lop6lapkkrpel0p2kloskrojleoolmofm1omm9o7m3npmdngmhnxmzo2nanvnfo2nknvnzo2"
     s = s & vbLf
@@ -17094,7 +17480,9 @@ Private Function MapData_fr() As String
     s = s & vbLf
     s = s & "Meuse|pz5nq15yqe5uqk61qn6zqv76ql89qo96pz9gov8qok84ow7eop6rp35wp25dpi5hpr58pz5n"
     s = s & vbLf
-    s = s & "Morbihan|4xda4zdf4odd4ld44xda,6zag78ao70aw7db27ebg7kbi7cbx7hcc77cs6yco6jcv6gcq6sco65cn69ci5ncp5gch5uci60c95qc65fcd5bc45ecg4xcc50cs4wcs4qc54xbv4rbt4pc44dc04jc14dby4jbo44bz3vbl48be49b43nay3fak3ua94iaf4vad4za65sal61ag64as6fac6zag"
+    s = s & "Morbihan|4xda4zdf4odd4ld44xda,6zag78ao70aw7db27ebg7kbi7cbx7hcc77cs6yco6jcv6gcq6s"
+    s = s & "co65cn69ci5ncp5gch5uci60c95qc65fcd5bc45ecg4xcc50cs4wcs4qc54xbv4rbt4pc44dc04jc14d"
+    s = s & "by4jbo44bz3vbl48be49b43nay3fak3ua94iaf4vad4za65sal61ag64as6fac6zag"
     s = s & vbLf
     s = s & "Moselle|va79v27muj7ltw75tn7qtx7vty85u77wuh88uc8xtx93tj8qs685rz7ws17orl7mr577rb6ir35prg5trt5msg5ut16utj6ott70tw6vud71up6tva79"
     s = s & vbLf
@@ -17456,11 +17844,24 @@ Private Function MapData_gb() As String
     s = s & vbLf
     s = s & "Orkney|jh6fjm6njh6rjp6pje6sj56gja6bjh6f,jn5ljy5ujp62kc63k96akg66kh6bka6gjz67jk6cji5yjc67jc5njn5l,l253ki5gko54l253,k14xjz51k958k55bjt50k14x"
     s = s & vbLf
-    s = s & "Highland|duckdsctdicmdocgduck,drabe2ape2bmejbuf0brefciebcjeccbenc0edc2e9bve6c7e1bzdrc3dubzdpc0dgbmdrbmddb9d9bid3bgcwb7d0ayd8b6d5andrb4dkaidrab,ijalilbbj0b4j8bdj1bmj4c0ikcdigcvhrcxh9ddh4dagrdtgcdrg2dxfmdrg8dkfrdkfzd8eyeaete1eme4ecdtendvesdmf7dmdxdme0dfetdcemd7ezd1eiczeocnf8cnercgevc9fgcaeyc4f5brfgbvfabqfebleubnfdb9f6bgf2b9epbgenaqf0ayf9auezauepajeqaceyabepa7ep9wex9sf3a3f29lfb9tfg9nft9ufj9jg39wfd92fn94fr8vfh8igc8mfw87fy7zg682g07pg87agi7dgk7mgm7dgu7jgn7wh17gha7kh57vhf7li17ej97dj874jw79jp85i29khx9hi29shj9thc9ni09yih9ti3achxa8hbani2adhvaqhlathmb0i0athxapijal"
+    s = s & "Highland|duckdsctdicmdocgduck,drabe2ape2bmejbuf0brefciebcjeccbenc0edc2e9bve6c7e1"
+    s = s & "bzdrc3dubzdpc0dgbmdrbmddb9d9bid3bgcwb7d0ayd8b6d5andrb4dkaidrab,ijalilbbj0b4j8bdj"
+    s = s & "1bmj4c0ikcdigcvhrcxh9ddh4dagrdtgcdrg2dxfmdrg8dkfrdkfzd8eyeaete1eme4ecdtendvesdmf"
+    s = s & "7dmdxdme0dfetdcemd7ezd1eiczeocnf8cnercgevc9fgcaeyc4f5brfgbvfabqfebleubnfdb9f6bgf"
+    s = s & "2b9epbgenaqf0ayf9auezauepajeqaceyabepa7ep9wex9sf3a3f29lfb9tfg9nft9ufj9jg39wfd92f"
+    s = s & "n94fr8vfh8igc8mfw87fy7zg682g07pg87agi7dgk7mgm7dgu7jgn7wh17gha7kh57vhf7li17ej97dj"
+    s = s & "874jw79jp85i29khx9hi29shj9thc9ni09yih9ti3achxa8hbani2adhvaqhlathmb0i0athxapijal"
     s = s & vbLf
-    s = s & "Argyll and Bute|fzhrfkhmfhh2fngtfyh1fzhr,e5ghebgydrhadwgndfgzdigfdqgadrgie3g3e5gh,erfuefgke8gje7g7ekfzeeg0effsevfeerfu,cpegcie9cye4cpeg,eadwefe6ewebezeleuekerepeweqepeveleqdsf1doetdweweaepdzeoecebdse5dqdxe4dreadw,grdtgxdsh1e1gse4gwedgiepgvevgzg3gjfngmfxghfwgof8ghfjgdfdgffygafxg9gcfzfvg2g8fvg0fughfngdflfxgdf0fjfvfeftfmgmfah3f4hsf8i0eti8eygzfdgff3goezglf5g4exg7f5fsewg3f8fmf9faf3fgfaf2f4f3f5eufdeqf7eqfdehftegg3e2fueefieefge9fdedffe5fre2fge4fndtgrdt"
+    s = s & "Argyll and Bute|fzhrfkhmfhh2fngtfyh1fzhr,e5ghebgydrhadwgndfgzdigfdqgadrgie3g3e5g"
+    s = s & "h,erfuefgke8gje7g7ekfzeeg0effsevfeerfu,cpegcie9cye4cpeg,eadwefe6ewebezeleuekerep"
+    s = s & "eweqepeveleqdsf1doetdweweaepdzeoecebdse5dqdxe4dreadw,grdtgxdsh1e1gse4gwedgiepgve"
+    s = s & "vgzg3gjfngmfxghfwgof8ghfjgdfdgffygafxg9gcfzfvg2g8fvg0fughfngdflfxgdf0fjfvfeftfmg"
+    s = s & "mfah3f4hsf8i0eti8eygzfdgff3goezglf5g4exg7f5fsewg3f8fmf9faf3fgfaf2f4f3f5eufdeqf7e"
+    s = s & "qfdehftegg3e2fueefieefge9fdedffe5fre2fge4fndtgrdt"
     s = s & vbLf
-    s = s & "Shetland Islands|n40tmz1hn915ne1inm1bng1jnj1mnc1nni1wn920ng2ana2fn539mz33n61zn224mw1yn023mt2amq1zmi22me1ums1rmt1vmw1qn01un61mmy1jmu16mj17mp0ymy14ms10mw0sn30un40on40t,nj0dno0enp0nnk0mnn13nh16nc0qnh0rnj0d,o307nz0knq0jnw00nv07o000o307"
+    s = s & "Shetland Islands|n40tmz1hn915ne1inm1bng1jnj1mnc1nni1wn920ng2ana2fn539mz33n61zn22"
+    s = s & "4mw1yn023mt2amq1zmi22me1ums1rmt1vmw1qn01un61mmy1jmu16mj17mp0ymy14ms10mw0sn30un40"
+    s = s & "on40t,nj0dno0enp0nnk0mnn13nh16nc0qnh0rnj0d,o307nz0knq0jnw00nv07o000o307"
     s = s & vbLf
     s = s & "West Sussex|pkvvpiwdpcwfp5wvo4x1o2x7nux2nrwonzw4p7vspkvv"
     s = s & vbLf
@@ -17510,7 +17911,10 @@ Private Function MapData_gb() As String
     s = s & vbLf
     s = s & "Southwark|pfunpeuypfun"
     s = s & vbLf
-    s = s & "Eilean Siar|btbac2bibsbgc4bmc0bubtbuc0c1buc5c1cbbtcbbnbubobdbtba,c4ahcdakc3ajc9arbwauc8auc7aybhaoblagbrajc5adc4ah,dz86do8ke28ie28ndl8odn8wd792dl90dp98dc9adi9gdb9md69id79md19cd995d295cx9cd49qcv9ocy9wcr9wcia8c99wcs9oca9ecm96cd98cf93ca91ce8lcn8ncr90cq8qd18qct8fdu7odz86"
+    s = s & "Eilean Siar|btbac2bibsbgc4bmc0bubtbuc0c1buc5c1cbbtcbbnbubobdbtba,c4ahcdakc3ajc9a"
+    s = s & "rbwauc8auc7aybhaoblagbrajc5adc4ah,dz86do8ke28ie28ndl8odn8wd792dl90dp98dc9adi9gdb"
+    s = s & "9md69id79md19cd995d295cx9cd49qcv9ocy9wcr9wcia8c99wcs9oca9ecm96cd98cf93ca91ce8lcn"
+    s = s & "8ncr90cq8qd18qct8fdu7odz86"
     s = s & vbLf
     s = s & "Moyle|eej0e3j8dxisdeipdcige5iie8iyeej0"
     s = s & vbLf
@@ -17638,26 +18042,90 @@ Private Function MapData_ca() As String
     s = s & vbLf
     s = s & "Alberta|chtmautmahs98ipp8gk2chk2chtm"
     s = s & vbLf
-    s = s & "British Columbia|5as069sg73tw71u76etu6ite68to62t85tt960t15lsv5lsm5asn5hs857sd52s35as0,3ppx3yqw3eq23ppx,4zq04yqi4zq64wqg4rq54tpv4zq0,38p53kp93gpn3rp53kq038po38p5,autm77tm76t071ta6tt271t06xsm6qsz6isp6psb6fsh6iry6esd69s466sd5xs766s567rs5zs65urt5ms15brq5lrl5brl5grc5sr95hra5ir45crh5ara5kqq5rr15nqa5eqr5aqi53qr58q852qa4upo5apy4wpl50p94qpt4epb4np248oy49oq4gp04aop4hoq4nnz4inv4eoe4enh3pn12fkg28k91xke1fl10sk28gk28ippahs9autm"
+    s = s & "British Columbia|5as069sg73tw71u76etu6ite68to62t85tt960t15lsv5lsm5asn5hs857sd52s"
+    s = s & "35as0,3ppx3yqw3eq23ppx,4zq04yqi4zq64wqg4rq54tpv4zq0,38p53kp93gpn3rp53kq038po38p5"
+    s = s & ",autm77tm76t071ta6tt271t06xsm6qsz6isp6psb6fsh6iry6esd69s466sd5xs766s567rs5zs65ur"
+    s = s & "t5ms15brq5lrl5brl5grc5sr95hra5ir45crh5ara5kqq5rr15nqa5eqr5aqi53qr58q852qa4upo5ap"
+    s = s & "y4wpl50p94qpt4epb4np248oy49oq4gp04aop4hoq4nnz4inv4eoe4enh3pn12fkg28k91xke1fl10sk"
+    s = s & "28gk28ippahs9autm"
     s = s & vbLf
-    s = s & "Nunavut|nzpyo9qenpq4nzpy,ori0omipogi7ori0,nphinrhqn2i7n5hknphi,mcf1mkfjmpfbnpg0nwgfnqglo6ghohgto3h2njgvnbgfmfhdm9gslogzm2gim2femcf1,msern8f6mvf2mser,qud2r7dbqqdaqnd2qud2,qbcuqkd0qidkpqdsptczqbcu,oobjotbnojbto7bnoobj,hkbqiecfhwcqgqcch5bzh2brhbbvhabhhkbq,ilk2fpk2fpgecwfxc7fbbhfa87d486bs9lccajcfawcsadczafdabqdecgd4dadrdcdyd1dvdlekdcd1dwd0e8ckdvcvdccudfczcycwe0cbepd3f4czfmdegxdeh6dah2d1hmdgh0cshycuhtd4i5cvhxdli2dtiadoiddzhxdyi9eai2e2ife0ibd2j6ckizc7inchitbzj3bvizc4j5bui7bmhwbai7axhvaphwaaiaa9i5a0io9rif9pj19vjaanjwb8jkb6jqbdjcbokebvjybykccdkfcxksc1lbcflfcul6cvl6d5lidwlxdom9cimmchmhcbmqc8mcc0mabinnbpn8bso0c3npcdo1cknhcro1dknye0n4ekmze3mte8mkdymge4mpe1n2eplteem7eqlkfgknewjxewlrfllcgfkqgnkmgdkfgxj0gfj2gpjogvjjh0jsguk7h4k9hfjjhmjrhtjhhsjji7j7i0jei5j2idj7ikivixilk2,9qbp9mbechbech8td196d69wdl9td98he88uera1enagg3b8g5bkf3bnf7c5flbtfsc3fccfegcceic6dxc3dubtdkc8cwchb6cqb2c3a2c09qbp,en8ied8xdo8def84en8i,"
-    s = s & "oe84pl8bq48woq90o78io785oe84,lw81ml85lu90ly9nmlaalsajmjacmnajmp9ym49nmc9fmv9nmk9emr9bmb99m98vmy90md8on38tmh8inx86og90nz9goc98o59rog9eoo9joh9dom98on9goy9fou9op59rp09ipg9vp09gpr9jp59api90qh98qj9hpz9sqg9lq79wqj9jqv9lqu9tqe9xqp9yqjadr29uqua6qvacr4a1r0ahr9a8r7ajrj9ys4aargaorpaorjavsbagrsb1s3axrybds6ausmamsdazssapt9ayshbdt4b8skbptbb4tmbbtqbmskbstwc0swc0tcc2szc2t6c3sycathc8t5catgcgstcdtccjt0cltwcqtfcwu2d0u0dbu7czu6dgu9d5ufdhued7uod4uidfusdav0dqundpuzdrupdzvddrv2e5v7e9vee0vfebvhe1vne8vqdyvye4w2ecvpebw0ejvfekvteuvcervnexvfeyvjf7v6exv6ftuvfdurfnumffutfbujfduof3udf2uueku7ewueeju6ertrebthedtnemtdeftpext1eptdestdfbtof6twfxtwfpu3g0uafvuag6ujg7ubgcupgkurh8uggruqhjughguihutxh5tyhhtegtthh5szgtu7i5u6ift5i4sthos4hhs7hbs0hfrph3s2gyrmgvrqgorkgsr7gdr8g0qxgbqpftqogaq8g2q9gapvgfpcg8p8fzplfbq8fjqefzqhfnq6fgr6fcqreqrodrrdcxqzcrr2cjqycpqkcfqoc8pwcjpwc8qbc6pwbsq3bopobpprbgpibmphb8oyatopb1p2bgnubao6bnncb4nvbgnoblm8b"
-    s = s & "elwb6lzaxleb6kyaxkpaglqajkka7kk99l18flw81,gk80gt87hn82hg8dhn8hh48whl8thm94hw90hz9ahr9dhv9thf9zh69qhaa2h0aafe91fp8pfy91gc90gb8rgh8uga8lgl8mfu8dgb8fg185gk80,jf7ukf81jo90is8zj499iw9oig9oi887io88id7zim7ujf7u,ez6tes71ei6xeq6oez6t,ir6jj46tj37chv72i26pir6j,ex5nfa5teq5wem5oex5n,h55mhg5rhc6ehl6pha6mhb71gc70gi6ug76ogx6ffc6jfp6gfl6ag46cfo5tgj6agq67gf62gq61g35rgn5mgv5uh55m,ch76ch6lcx6kch6acr65ch5rct5hd35jd365df67da6ddn69dq6hdu64eb6be370ch76,if5bj85jj45ujy5lkc5rjy5skt5xjv5ykg64k26bki66ku6dkm6jky6ol16glw6qmx6co36dop6nod70ot75of73og7fnt7jn574n57fmu7hmj7bmg7hmc7bl47hl475kr7gk47bk775jx7dji6vjo6bja5vic5zil5wi45tia5nhq5jhz5jhs5cif5b,ke4rkm53k14yke4r,eh4yeq55ed56e14oeh4y,ic4nja4qi44wi04pic4n,hr3uik44ic49ik4eho4mhe4fhr4chc49h53shr3u,f13afg3ofu3igi3tgw4jek45ei3zf240ev3wf63tes3leh3rem3ke93keb3af13a,gq2mgy2ngz30gf2sgq2m,je1kl42ml22dlg2clb2mlr2slj34m931mk3clq3jlh3wlf3il93lld3yl03xkz4bki3xkp4bjd43jv3yj73xiz3sja3s"
-    s = s & "is3lkd3djg3dk238ja35if3ci734is2wi630hs2mir2qil2miv2khu2fic2fi327j029ib1xj91riu1jje1k,sp00u206t40fup06v709v10cve0hv80lw50ruu18su18tx1esk1rup1isp2es828si2jrm2isd2ms02rs42wqv2tqm2ur72wr835pb39qr3doz3ipg3kp83spv3jqn3qqp3xpv40qj45ps49qb4cq64hp84gpg4sp251o851nr4qo251no52ou54oy5gpb5apa5qo462o85tng5hno5tn65jn95umj5omr5xlz5ulw5mlu5vli5nlk5vl65ul45hl35ukn5ol458lw56lg50l84kly4lm74ymr52n550n04xnl4fn24umm4vmr4omd4lmt4jm94imx4amk4amo3xmc4dm04dm644lj4clr3umi3nnl3yn83qny3jmn3jn73jly2xmf2slx2olx2gn02hnt32ob33on2zny2ynz2rn92fpy1yoz1ypt1goq1oou1wo725na28nu20n81zn028m329lu26ma1vnl1om81tlj26kr1wmn1lkl1uke1oky1mkk1jll1ekc1jkp1ajq19la0vmp12ls0tmd0kou15ng0nny0jnm0eob0inx09p40eod07pe06q70gq20lqe0gpp02rj0dr306rd01s807ry03s401sp00"
+    s = s & "Nunavut|nzpyo9qenpq4nzpy,ori0omipogi7ori0,nphinrhqn2i7n5hknphi,mcf1mkfjmpfbnpg0n"
+    s = s & "wgfnqglo6ghohgto3h2njgvnbgfmfhdm9gslogzm2gim2femcf1,msern8f6mvf2mser,qud2r7dbqqd"
+    s = s & "aqnd2qud2,qbcuqkd0qidkpqdsptczqbcu,oobjotbnojbto7bnoobj,hkbqiecfhwcqgqcch5bzh2br"
+    s = s & "hbbvhabhhkbq,ilk2fpk2fpgecwfxc7fbbhfa87d486bs9lccajcfawcsadczafdabqdecgd4dadrdcd"
+    s = s & "yd1dvdlekdcd1dwd0e8ckdvcvdccudfczcycwe0cbepd3f4czfmdegxdeh6dah2d1hmdgh0cshycuhtd"
+    s = s & "4i5cvhxdli2dtiadoiddzhxdyi9eai2e2ife0ibd2j6ckizc7inchitbzj3bvizc4j5bui7bmhwbai7a"
+    s = s & "xhvaphwaaiaa9i5a0io9rif9pj19vjaanjwb8jkb6jqbdjcbokebvjybykccdkfcxksc1lbcflfcul6c"
+    s = s & "vl6d5lidwlxdom9cimmchmhcbmqc8mcc0mabinnbpn8bso0c3npcdo1cknhcro1dknye0n4ekmze3mte"
+    s = s & "8mkdymge4mpe1n2eplteem7eqlkfgknewjxewlrfllcgfkqgnkmgdkfgxj0gfj2gpjogvjjh0jsguk7h"
+    s = s & "4k9hfjjhmjrhtjhhsjji7j7i0jei5j2idj7ikivixilk2,9qbp9mbechbech8td196d69wdl9td98he8"
+    s = s & "8uera1enagg3b8g5bkf3bnf7c5flbtfsc3fccfegcceic6dxc3dubtdkc8cwchb6cqb2c3a2c09qbp,e"
+    s = s & "n8ied8xdo8def84en8i,"
+    s = s & "oe84pl8bq48woq90o78io785oe84,lw81ml85lu90ly9nmlaalsajmjacmnajmp9ym49nmc9fmv9nmk9"
+    s = s & "emr9bmb99m98vmy90md8on38tmh8inx86og90nz9goc98o59rog9eoo9joh9dom98on9goy9fou9op59"
+    s = s & "rp09ipg9vp09gpr9jp59api90qh98qj9hpz9sqg9lq79wqj9jqv9lqu9tqe9xqp9yqjadr29uqua6qva"
+    s = s & "cr4a1r0ahr9a8r7ajrj9ys4aargaorpaorjavsbagrsb1s3axrybds6ausmamsdazssapt9ayshbdt4b"
+    s = s & "8skbptbb4tmbbtqbmskbstwc0swc0tcc2szc2t6c3sycathc8t5catgcgstcdtccjt0cltwcqtfcwu2d"
+    s = s & "0u0dbu7czu6dgu9d5ufdhued7uod4uidfusdav0dqundpuzdrupdzvddrv2e5v7e9vee0vfebvhe1vne"
+    s = s & "8vqdyvye4w2ecvpebw0ejvfekvteuvcervnexvfeyvjf7v6exv6ftuvfdurfnumffutfbujfduof3udf"
+    s = s & "2uueku7ewueeju6ertrebthedtnemtdeftpext1eptdestdfbtof6twfxtwfpu3g0uafvuag6ujg7ubg"
+    s = s & "cupgkurh8uggruqhjughguihutxh5tyhhtegtthh5szgtu7i5u6ift5i4sthos4hhs7hbs0hfrph3s2g"
+    s = s & "yrmgvrqgorkgsr7gdr8g0qxgbqpftqogaq8g2q9gapvgfpcg8p8fzplfbq8fjqefzqhfnq6fgr6fcqre"
+    s = s & "qrodrrdcxqzcrr2cjqycpqkcfqoc8pwcjpwc8qbc6pwbsq3bopobpprbgpibmphb8oyatopb1p2bgnub"
+    s = s & "ao6bnncb4nvbgnoblm8b"
+    s = s & "elwb6lzaxleb6kyaxkpaglqajkka7kk99l18flw81,gk80gt87hn82hg8dhn8hh48whl8thm94hw90hz"
+    s = s & "9ahr9dhv9thf9zh69qhaa2h0aafe91fp8pfy91gc90gb8rgh8uga8lgl8mfu8dgb8fg185gk80,jf7uk"
+    s = s & "f81jo90is8zj499iw9oig9oi887io88id7zim7ujf7u,ez6tes71ei6xeq6oez6t,ir6jj46tj37chv7"
+    s = s & "2i26pir6j,ex5nfa5teq5wem5oex5n,h55mhg5rhc6ehl6pha6mhb71gc70gi6ug76ogx6ffc6jfp6gf"
+    s = s & "l6ag46cfo5tgj6agq67gf62gq61g35rgn5mgv5uh55m,ch76ch6lcx6kch6acr65ch5rct5hd35jd365"
+    s = s & "df67da6ddn69dq6hdu64eb6be370ch76,if5bj85jj45ujy5lkc5rjy5skt5xjv5ykg64k26bki66ku6"
+    s = s & "dkm6jky6ol16glw6qmx6co36dop6nod70ot75of73og7fnt7jn574n57fmu7hmj7bmg7hmc7bl47hl47"
+    s = s & "5kr7gk47bk775jx7dji6vjo6bja5vic5zil5wi45tia5nhq5jhz5jhs5cif5b,ke4rkm53k14yke4r,e"
+    s = s & "h4yeq55ed56e14oeh4y,ic4nja4qi44wi04pic4n,hr3uik44ic49ik4eho4mhe4fhr4chc49h53shr3"
+    s = s & "u,f13afg3ofu3igi3tgw4jek45ei3zf240ev3wf63tes3leh3rem3ke93keb3af13a,gq2mgy2ngz30g"
+    s = s & "f2sgq2m,je1kl42ml22dlg2clb2mlr2slj34m931mk3clq3jlh3wlf3il93lld3yl03xkz4bki3xkp4b"
+    s = s & "jd43jv3yj73xiz3sja3s"
+    s = s & "is3lkd3djg3dk238ja35if3ci734is2wi630hs2mir2qil2miv2khu2fic2fi327j029ib1xj91riu1j"
+    s = s & "je1k,sp00u206t40fup06v709v10cve0hv80lw50ruu18su18tx1esk1rup1isp2es828si2jrm2isd2"
+    s = s & "ms02rs42wqv2tqm2ur72wr835pb39qr3doz3ipg3kp83spv3jqn3qqp3xpv40qj45ps49qb4cq64hp84"
+    s = s & "gpg4sp251o851nr4qo251no52ou54oy5gpb5apa5qo462o85tng5hno5tn65jn95umj5omr5xlz5ulw5"
+    s = s & "mlu5vli5nlk5vl65ul45hl35ukn5ol458lw56lg50l84kly4lm74ymr52n550n04xnl4fn24umm4vmr4"
+    s = s & "omd4lmt4jm94imx4amk4amo3xmc4dm04dm644lj4clr3umi3nnl3yn83qny3jmn3jn73jly2xmf2slx2"
+    s = s & "olx2gn02hnt32ob33on2zny2ynz2rn92fpy1yoz1ypt1goq1oou1wo725na28nu20n81zn028m329lu2"
+    s = s & "6ma1vnl1om81tlj26kr1wmn1lkl1uke1oky1mkk1jll1ekc1jkp1ajq19la0vmp12ls0tmd0kou15ng0"
+    s = s & "nny0jnm0eob0inx09p40eod07pe06q70gq20lqe0gpp02rj0dr306rd01s807ry03s401sp00"
     s = s & vbLf
-    s = s & "Northwest Territories|86bs87d4bhfac7fbcwfxfpgefpk26xk26mj85pje5lis4qi74egr3efx3iew2zew2wdz1ydz1ucc2dck21c229c623bz2nbv2mbm2xbs2qc44kb54mbd3bc131ce39cj32ce3fcf3ac73obw3xbt3vc03zbq42c54abn4vbf4vbo5fb758av69bz6lbe6dbe6mb96ubo6oby73bw79bj86bs,ch99chbe9mbe9tbp9kbl9ibca2b7bwb5avas9eau94aiaga297a79d9x8u9z9793an8gaw8oan96b98sbz91bs9hc795ch99,7t7f8n7q8k7w9i7qac8d8d9f87a377ag6t9x639o6x846j7m7t7f,9e62966j8p6j9e62,ch6lcg77bi7kap7bc36uax70b56oau6nag739e6tah6g9k6jaj6a9r68a060al61a35xai5qaw60bh61by6lch6l,a04wab519w57a45k9m5x985u9b5h8v5q915w8t648k5w8i6b8a6c84607x6978648s51a04w,aq4fb14mam4naf4haq4f,ch4dc44kcg4nce4vbm51b64tb74ich4d,ch3ucc47b545ch3u"
+    s = s & "Northwest Territories|86bs87d4bhfac7fbcwfxfpgefpk26xk26mj85pje5lis4qi74egr3efx3i"
+    s = s & "ew2zew2wdz1ydz1ucc2dck21c229c623bz2nbv2mbm2xbs2qc44kb54mbd3bc131ce39cj32ce3fcf3a"
+    s = s & "c73obw3xbt3vc03zbq42c54abn4vbf4vbo5fb758av69bz6lbe6dbe6mb96ubo6oby73bw79bj86bs,c"
+    s = s & "h99chbe9mbe9tbp9kbl9ibca2b7bwb5avas9eau94aiaga297a79d9x8u9z9793an8gaw8oan96b98sb"
+    s = s & "z91bs9hc795ch99,7t7f8n7q8k7w9i7qac8d8d9f87a377ag6t9x639o6x846j7m7t7f,9e62966j8p6"
+    s = s & "j9e62,ch6lcg77bi7kap7bc36uax70b56oau6nag739e6tah6g9k6jaj6a9r68a060al61a35xai5qaw"
+    s = s & "60bh61by6lch6l,a04wab519w57a45k9m5x985u9b5h8v5q915w8t648k5w8i6b8a6c84607x6978648"
+    s = s & "s51a04w,aq4fb14mam4naf4haq4f,ch4dc44kcg4nce4vbm51b64tb74ich4d,ch3ucc47b545ch3u"
     s = s & vbLf
     s = s & "Yukon|1ucc1ydz2wdz2zew3iew3dfw4egr4qi75lis5pjf6mj86xk20sk20sjs00jt00bp1ucc"
     s = s & vbLf
     s = s & "Ontario|oqrxopuyoyvrq0woqpwiqtwwptyap1yaoxz0nhzznaznnoybniwtmwvrl6u8ksuik6uajyugjctyinttigqbkzmslhnjmho4mdoemio5nmo9nmq6nyqrnsquobr9o5ruoerloqrx"
     s = s & vbLf
-    s = s & TX("Qu\u00E9bec|tuuhtbuht5uzsvuys7wwqox3rovrscvctatxu3tfurtjuuu4uguhu8uatuuh,uxssvwtjv5tauxss,urjtumkfuvkxuml0v6l5utlqv5m1uwn6v9o3v0orujogubontvo4twontmoctqoptgp9ttpstnq8ttqgu0q4u1qwurrdv5q9v3r0xrr0xrrix4rnwjsktzsispuds5u3soudsluos2vjqtwlqzwsqtwwqpwiq7wrp2vxopuyoqrep0rqoxr8p6qsoxp4onoppfo6pyn6pqlup4l9pok0pik0pjjcp9jepkiqpai3pkhtqqi8r3hxrii8rgihroigrniprxiorxj2sij4sljdsrj4sqk0s5k0sqk6ssl1smkwsgl5t8l4t8lpstm0tdlbthlvu0l2u5liu6l0ugkwuckiulkmudkburjt")
+    s = s & TX("Qu\u00E9bec|tuuhtbuht5uzsvuys7wwqox3rovrscvctatxu3tfurtjuuu4uguhu8uatuuh,uxssvwt")
+    s = s & TX("jv5tauxss,urjtumkfuvkxuml0v6l5utlqv5m1uwn6v9o3v0orujogubontvo4twontmoctqoptgp9tt")
+    s = s & TX("pstnq8ttqgu0q4u1qwurrdv5q9v3r0xrr0xrrix4rnwjsktzsispuds5u3soudsluos2vjqtwlqzwsqt")
+    s = s & TX("wwqpwiq7wrp2vxopuyoqrep0rqoxr8p6qsoxp4onoppfo6pyn6pqlup4l9pok0pik0pjjcp9jepkiqpa")
+    s = s & TX("i3pkhtqqi8r3hxrii8rgihroigrniprxiorxj2sij4sljdsrj4sqk0s5k0sqk6ssl1smkwsgl5t8l4t8")
+    s = s & TX("lpstm0tdlbthlvu0l2u5liu6l0ugkwuckiulkmudkburjt")
     s = s & vbLf
     s = s & "New Brunswick|uyw8urwguow5uowju8wwu6wotzx1tmwytgvat9v1syv3t8uju0ufubutununufvaunvauyw8"
     s = s & vbLf
     s = s & "Nova Scotia|uvwduzw8vlwkvtwbw7wuv4xcv4xkuvxgudyfu4y2u8xgu3xluswsuxx3v8wsulwtuvwd,wevcwfvzw4whwhvxwowaw2wmvzw6wevc"
     s = s & vbLf
-    s = s & "Newfoundland and Labrador|y8rcyfrey5rkybrtxut5y5smy4styfssy5t9yhtcyjt5ygtkytt5ytteyzt7z7tdyxu5zftyz1uaz5uwzhuezcvoz6v6yxviyzulygvhy7vdyqury5uyyaujxvuwwvutxau1wwu0x8thxftnxataxit8xns5y8rc,urjtunk3uujyuyklv8kpuykxvbkwvgl7v5ljvklev9ltvllnvilvvqltvum5vkm9w1mlvwn0vjmuvwn1vrnaw1ncwbnxwgnqwbofwoo4wmonwxo7wuofwzo9x1ojxnorwrp8x8p3wjpow8pfwkppwfpxxhp7xbp2xqpcxnpry0pgy7poybqgy0qiycqtxtrixrr0v3r0v5q9urrdu1qwu0q4ttqgtnq8ttpstgp9tqoptmoctwontvo4ubonujogv0orv9o3uwn6v5m1utlqv6l5uml0uvkxumkfurjt"
+    s = s & "Newfoundland and Labrador|y8rcyfrey5rkybrtxut5y5smy4styfssy5t9yhtcyjt5ygtkytt5yt"
+    s = s & "teyzt7z7tdyxu5zftyz1uaz5uwzhuezcvoz6v6yxviyzulygvhy7vdyqury5uyyaujxvuwwvutxau1ww"
+    s = s & "u0x8thxftnxataxit8xns5y8rc,urjtunk3uujyuyklv8kpuykxvbkwvgl7v5ljvklev9ltvllnvilvv"
+    s = s & "qltvum5vkm9w1mlvwn0vjmuvwn1vrnaw1ncwbnxwgnqwbofwoo4wmonwxo7wuofwzo9x1ojxnorwrp8x"
+    s = s & "8p3wjpow8pfwkppwfpxxhp7xbp2xqpcxnpry0pgy7poybqgy0qiycqtxtrixrr0v3r0v5q9urrdu1qwu"
+    s = s & "0q4ttqgtnq8ttpstgp9tqoptmoctwontvo4ubonujogv0orv9o3uwn6v5m1utlqv6l5uml0uvkxumkfu"
+    s = s & "rjt"
     s = s & vbLf
     s = s & "Prince Edward Island|vsvtvhw9vevyv5w1utvmuzvav0vtvsvt"
     s = s & vbLf
@@ -17673,19 +18141,32 @@ Private Function MapData_au() As String
     s = s & vbLf
     s = s & "Jervis Bay Territory|pakipdkhpaki"
     s = s & vbLf
-    s = s & "Northern Territory|fy3jg33mfy3xg43zfp3yfr3mfy3j,bp1rbv21bh21bn1obp1r,bs1mca1pcb1jch1rc325bs1xbs1m,gt5sgtd9asd9as4gax4rax4fb84qb84fbg4eb84dbb47b141be3bbo39bj2xbs2nbx2qbu2ic22pc02icb28cf2fcz2bd22hd32bdb2ad41scn1ncs1icx1qd11hd91sdf1odt23e31ze929en25ey2fff20f92cfi28fi2kfv24fx2eg52gfs2tfx2zfs36fp38fp30ff37fe3jfj3iff3xf24cfy5bg558gt5s"
+    s = s & "Northern Territory|fy3jg33mfy3xg43zfp3yfr3mfy3j,bp1rbv21bh21bn1obp1r,bs1mca1pcb1"
+    s = s & "jch1rc325bs1xbs1m,gt5sgtd9asd9as4gax4rax4fb84qb84fbg4eb84dbb47b141be3bbo39bj2xbs"
+    s = s & "2nbx2qbu2ic22pc02icb28cf2fcz2bd22hd32bdb2ad41scn1ncs1icx1qd11hd91sdf1odt23e31ze9"
+    s = s & "29en25ey2fff20f92cfi28fi2kfv24fx2eg52gfs2tfx2zfs36fp38fp30ff37fe3jfj3iff3xf24cfy"
+    s = s & "5bg558gt5s"
     s = s & vbLf
-    s = s & "Western Australia|as4gashr9ni78ri87kit74jj4rji4cjz3zjx3dkg22k81tjx1fjs1ej71nja1vj01wht1ggu1afp0uew0qea06dd09d90bdk0bd90gdp0ndo0ecv0kdf0nd70sdm0wdi0wd40bc00pa20u9x0tah0yah169z2m8x2o9338913j8s3y8q458h4h8k5i855z7a6c71676c6n5z6p5o756m75657d6b7e60725r785p765h7c5p7d5j815o7p5m7x577r5c7o4z7w4x7v4r884z804o834j8e4o874c8i478i3y8j498l438p4a8t468s3p8z3y943p963y9d3k9q3qaa4ca54ya74pab4vad4eas4g"
+    s = s & "Western Australia|as4gashr9ni78ri87kit74jj4rji4cjz3zjx3dkg22k81tjx1fjs1ej71nja1v"
+    s = s & "j01wht1ggu1afp0uew0qea06dd09d90bdk0bd90gdp0ndo0ecv0kdf0nd70sdm0wdi0wd40bc00pa20u"
+    s = s & "9x0tah0yah169z2m8x2o9338913j8s3y8q458h4h8k5i855z7a6c71676c6n5z6p5o756m75657d6b7e"
+    s = s & "60725r785p765h7c5p7d5j815o7p5m7x577r5c7o4z7w4x7v4r884z804o834j8e4o874c8i478i3y8j"
+    s = s & "498l438p4a8t468s3p8z3y943p963y9d3k9q3qaa4ca54ya74pab4vad4eas4g"
     s = s & vbLf
     s = s & "Australian Capital Territory|ofkno5l2o2kmoakhofkn"
     s = s & vbLf
     s = s & "New South Wales|pckgoxl8oumcnmlsngl6myl7mxlclul1lil2lcl9kkknkek7k1k1jvk6jjjoiujmiufmo6fmoifap2f9pkffpsfrq7fkq6f9qjf1qyf4r9ezrafiquhlqkicppj7pqjjpek0pckg"
     s = s & vbLf
-    s = s & "South Australia|gkkugul3ggl8ful3gkku,iujlitmsimmsi1m6hzlghfkthylchikuhqkxhqkogwkvh4knh7k7gvjognkhg1kkg6kaggkbggjpgsjagpizguivgoiegoisgbjbffk0fgkdewk2eyjxf5k2ezjlemixe9itebife1ifdxi3cyi1c8hlashrasd9iud9iujl"
+    s = s & "South Australia|gkkugul3ggl8ful3gkku,iujlitmsimmsi1m6hzlghfkthylchikuhqkxhqkogwk"
+    s = s & "vh4knh7k7gvjognkhg1kkg6kaggkbggjpgsjagpizguivgoiegoisgbjbffk0fgkdewk2eyjxf5k2ezj"
+    s = s & "lemixe9itebife1ifdxi3cyi1c8hlashrasd9iud9iujl"
     s = s & vbLf
     s = s & "Victoria|oumcoimkndmqmrnamcnbmdngmindmgnnlrn6ltmxlhn5lan0llmvlhmnl3mulamzkjnfjun1j3n2itmsitjkjojqjvk7k1k1kek7kkknlcl9lil2lul1mxlcmyl7ngl6nmlsoumc"
     s = s & vbLf
-    s = s & "Queensland|r2c9qxd3qwcmr2c9,r8eyqyf4qjf1q6f9q7fkpsfrpkffp2f9oifao6fmiufmiud9gtd9gt5shi62hn6ei66piq6hja4nj82yji2rj82mje27ji29jl1djt16k11gk322kc26k82gkg2okf2wkj2ukp44l63wla47lr4ils5pm164m561md7mmy81n57znb8dne8ao18po58xny8yoj9qonahoqaeowalowa7paalp8acpdagpfbapwbrq2bpqlcmqtcpqsd0r0d7qwe7r8ey"
+    s = s & "Queensland|r2c9qxd3qwcmr2c9,r8eyqyf4qjf1q6f9q7fkpsfrpkffp2f9oifao6fmiufmiud9gtd9"
+    s = s & "gt5shi62hn6ei66piq6hja4nj82yji2rj82mje27ji29jl1djt16k11gk322kc26k82gkg2okf2wkj2u"
+    s = s & "kp44l63wla47lr4ils5pm164m561md7mmy81n57znb8dne8ao18po58xny8yoj9qonahoqaeowalowa7"
+    s = s & "paalp8acpdagpfbapwbrq2bpqlcmqtcpqsd0r0d7qwe7r8ey"
     s = s & vbLf
     s = s & "Tasmania|ldowmkp9niownooznrq2nnpvngqcnjqvnaqqneqmn7qkn5qqn1qin1qwmuqsmtr6m7r4m5qzmcqym2qxlpqdlnq2luqblwq6lcpgldow"
     s = s & vbLf
@@ -17697,7 +18178,9 @@ Private Function MapData_br() As String
     Dim s As String
     s = s & "1295|1155"
     s = s & vbLf
-    s = s & TX("Goi\u00E1s|m5evmaezm4fqmeg5meggm6gmlxgflwgplmgplnhelahjl7h3klh2kihckjhilahjl6hwlfibl4iolbislbj6ktjijzjejnjnjjjjiwjpigkdgujogyjhgpjeglijh2hxh0hqhnhbhugti9gligfmiwemj2ekiyeyjmf8jyeqk5fck8f5kmf3l0fbl0f4l4fam5ev")
+    s = s & TX("Goi\u00E1s|m5evmaezm4fqmeg5meggm6gmlxgflwgplmgplnhelahjl7h3klh2kihckjhilahjl6hwl")
+    s = s & TX("fibl4iolbislbj6ktjijzjejnjnjjjjiwjpigkdgujogyjhgpjeglijh2hxh0hqhnhbhugti9gligfmi")
+    s = s & TX("wemj2ekiyeyjmf8jyeqk5fck8f5kmf3l0fbl0f4l4fam5ev")
     s = s & vbLf
     s = s & TX("S\u00E3o Paulo|n9mrnsmznan8ncnjmtnrmsnxmgnvm3o3m1nykqowkop5kkowkaoxkaomjpomjrocjgnyjfngj6n6ijn7himugmn0him5hwl9iskljrkrjrl0jykwk1l5k3kwl6krlckyljlxlxlzlsmom1mvm2n4min4mkmwn9mr")
     s = s & vbLf
@@ -17705,11 +18188,21 @@ Private Function MapData_br() As String
     s = s & vbLf
     s = s & "Acre|5qcf5vci5jcr4bdh3pdc2pde2sc326ck1gck1dc60nc20ubq0eb701ae08ad06a72xb15qcf"
     s = s & vbLf
-    s = s & "Amazonas|c345c64vci59dr64e466ce9ucoadccbj9tbh9nbm8zay8dax80b97wbp7dbq75c371by6lc763c25qcf2xb106a70p9o0n9c0w8k1p822g7y2l7r387v3o5b3i4r354h363u3w3t3s3h3c3h3b2x4o2x4n2o4v2w592l5i2x5j3d5p3c663q6q3j6r3t733f7o337p37802q8o2j912r8y30983o944c9c4u964z9p5h9w5i9y4ya74ral51ax4wb546c345"
+    s = s & "Amazonas|c345c64vci59dr64e466ce9ucoadccbj9tbh9nbm8zay8dax80b97wbp7dbq75c371by6lc"
+    s = s & "763c25qcf2xb106a70p9o0n9c0w8k1p822g7y2l7r387v3o5b3i4r354h363u3w3t3s3h3c3h3b2x4o2"
+    s = s & "x4n2o4v2w592l5i2x5j3d5p3c663q6q3j6r3t733f7o337p37802q8o2j912r8y30983o944c9c4u964"
+    s = s & "z9p5h9w5i9y4ya74ral51ax4wb546c345"
     s = s & vbLf
-    s = s & TX("Maranh\u00E3o|pn6mpk6yp476oq7tow8lon8yov9kos9uny9vndafmranmcbomic4mdctm2cpltcclwc5lhbrlobalyb8lyawljaykya9l79ol58vkh8lk58ql283lh7jmc57mh5fmk59ml5gmt5emr5mmw5fmv5rn85ina5uni5vna67ne6cnk63nn69ne6hna72nl6rnn6fnv6bnn6nnr6pnz6fod6foe69pc6opn6m")
+    s = s & TX("Maranh\u00E3o|pn6mpk6yp476oq7tow8lon8yov9kos9uny9vndafmranmcbomic4mdctm2cpltcclw")
+    s = s & TX("c5lhbrlobalyb8lyawljaykya9l79ol58vkh8lk58ql283lh7jmc57mh5fmk59ml5gmt5emr5mmw5fmv")
+    s = s & TX("5rn85ina5uni5vna67ne6cnk63nn69ne6hna72nl6rnn6fnv6bnn6nnr6pnz6fod6foe69pc6opn6m")
     s = s & vbLf
-    s = s & TX("Par\u00E1|i64si456hm5jhx4vi64s,j24gkg4kk857k05ak35ijy5ek25jjs5hjn5pji5kjb5uiz5riy5kiw5tio5sii59ir57ii56ik4sip4wil4nj24g,jj43j54diu48jj43,fc2bfd2vgf3bh552hm5ahk5hgz5nhc5lhe5qih53ie59im5rih5yio5uit61j65uja62j95wjh5zjm5tjf6jjz5njx5vk85hke5pkd5ekw4tl850l64tlf50lh4wlh52lk4wll53lo4xlq54lv52lq56lz52m259m653m45bma59m463lh7jl283k58qkm8xkk98k79tjsa1jpb8iycfdqc2d3bjd2b3cfa0e466dr64c74wc039cd3aci31cr33dh2oee2te92hee29el2df727fc2b")
+    s = s & TX("Par\u00E1|i64si456hm5jhx4vi64s,j24gkg4kk857k05ak35ijy5ek25jjs5hjn5pji5kjb5uiz5ri")
+    s = s & TX("y5kiw5tio5sii59ir57ii56ik4sip4wil4nj24g,jj43j54diu48jj43,fc2bfd2vgf3bh552hm5ahk5")
+    s = s & TX("hgz5nhc5lhe5qih53ie59im5rih5yio5uit61j65uja62j95wjh5zjm5tjf6jjz5njx5vk85hke5pkd5")
+    s = s & TX("ekw4tl850l64tlf50lh4wlh52lk4wll53lo4xlq54lv52lq56lz52m259m653m45bma59m463lh7jl28")
+    s = s & TX("3k58qkm8xkk98k79tjsa1jpb8iycfdqc2d3bjd2b3cfa0e466dr64c74wc039cd3aci31cr33dh2oee2")
+    s = s & TX("te92hee29el2df727fc2b")
     s = s & vbLf
     s = s & TX("Rond\u00F4nia|9wbj9zddatdeb6dib9dpb3dxbbejalfkacfe9pfh9if58zf18qeq7oel77e76xdp6wcb5qcf63c26lc771by75c37dbq7wbp80b98dax8zay9hbk9wbj")
     s = s & vbLf
@@ -17719,11 +18212,16 @@ Private Function MapData_br() As String
     s = s & vbLf
     s = s & "Mato Grosso do Sul|gpj5gqjfgyjhgujoiak8idkvhwl9h9migan6fwo1fro4fgnwevo2ehmoe1mhdomocsmhcxlkcnkxcwkrcokkd7jbczixd7j3drike9ihf0ivfhiqfvitg7iifzj3gpj5"
     s = s & vbLf
-    s = s & "Minas Gerais|qyj4qej3qij9q7jdqejsq4juqdk2qckcq1kypnl2pam7ommio3mhmtmymkmwmin4m2n5m1mvltmrlxlzljlxlckyl6krk3kwk1l5jykwjrl0jqkrisklidkvidkciwjpjjjjjnjnjzjektjilbj6lbisl4iolfial6hwlahjlohdlmgqlwgplxgfmbgkmagvnog2o3g4o5ggolgdpggtpogrq2haqgh8r6hiqnikqyj4"
+    s = s & "Minas Gerais|qyj4qej3qij9q7jdqejsq4juqdk2qckcq1kypnl2pam7ommio3mhmtmymkmwmin4m2n"
+    s = s & "5m1mvltmrlxlzljlxlckyl6krk3kwk1l5jykwjrl0jqkrisklidkvidkciwjpjjjjjnjnjzjektjilbj"
+    s = s & "6lbisl4iolfial6hwlahjlohdlmgqlwgplxgfmbgkmagvnog2o3g4o5ggolgdpggtpogrq2haqgh8r6h"
+    s = s & "iqnikqyj4"
     s = s & vbLf
     s = s & "Mato Grosso|iycfikdrimeqirexidgbi7gnhuguhnhbh4hmgqi7gkitgpj5fzj3g7iifvitfhiqf0iveaihdrikd7j3cgiicihqb2hpazh2apgraygqavftalfkbbejb3dxb9doatde9zdd9wbjccbjcoadd2b3d3bjdqc2iycf"
     s = s & vbLf
-    s = s & "Rio Grande do Sul|jdsgiktvhiushhuii5u7i8twidtxidtqiltliktbiptdint5iftdi4t0i3t6iatai5tni2tji0twhlu3hdujhhush2vkggw3gcvmgov8g5uoezu1eptpedtwedtndpt3ddt8d3t5egroemroekrjg2qngqqlhzr0inrojcrrj0sfjdsg"
+    s = s & "Rio Grande do Sul|jdsgiktvhiushhuii5u7i8twidtxidtqiltliktbiptdint5iftdi4t0i3t6ia"
+    s = s & "tai5tni2tji0twhlu3hdujhhush2vkggw3gcvmgov8g5uoezu1eptpedtwedtndpt3ddt8d3t5egroem"
+    s = s & "roekrjg2qngqqlhzr0inrojcrrj0sfjdsg"
     s = s & vbLf
     s = s & TX("Paran\u00E1|kop5kkp9kmp4kdp3kdpak5p6kgpdk4plkappjjpwiopqikpwi6pyi1qag8pxg1pefvpaflpgfhpafpo6gan6gsmwhhmuijn7j6n6jfngjgnyjrocjpomkaomkaoxkkowkop5")
     s = s & vbLf
@@ -17735,7 +18233,10 @@ Private Function MapData_br() As String
     s = s & vbLf
     s = s & "Alagoas|uzboujcaucc8ugcctzcztjcjsjc0swbmtkc1uabnuzbo"
     s = s & vbLf
-    s = s & "Bahia|sjc0swcnsvd3sidasvdtt8drsgezsaf1s5eos2ewrzets5exrtfirwfgrxfprsfmrvfzrzfrrvges1hdrrigrsiwrdjeqzj5qminqpi8qxi6qwhzr8hlqyhcq2hapogrpggtolgdo2gfo3g4nrg1m9gvmeg5m4fqmaezm2ehm9dwlvdnm3d6micumvd7nadao0cxo6cgo2c3odbzp1c7pnbxq1biqebmqlc5rmbcs7bqsbblsjc0"
+    s = s & "Bahia|sjc0swcnsvd3sidasvdtt8drsgezsaf1s5eos2ewrzets5exrtfirwfgrxfprsfmrvfzrzfrrv"
+    s = s & "ges1hdrrigrsiwrdjeqzj5qminqpi8qxi6qwhzr8hlqyhcq2hapogrpggtolgdo2gfo3g4nrg1m9gvme"
+    s = s & "g5m4fqmaezm2ehm9dwlvdnm3d6micumvd7nadao0cxo6cgo2c3odbzp1c7pnbxq1biqebmqlc5rmbcs7"
+    s = s & "bqsbblsjc0"
     s = s & vbLf
     s = s & TX("Esp\u00EDrito Santo|qyj4rdjerakgqcluprlppnl2q1kyqdk9q4juqejsq7jdqij9qej3qyj4")
     s = s & vbLf
@@ -17769,21 +18270,36 @@ Private Function MapData_in() As String
     s = s & vbLf
     s = s & "Jammu and Kashmir|by3qbu3rby3fbj3mb634ar3a9t2u8y38933m8l407n3s7n3c783f77356u2w712i6t27751x6r1u6u1n6l1d6s12790x8x1997119y0yae0hba00bk00bi0abv13cn1hcd1scf2gcs2vd42xd236d93hcm3ycc3lby3q"
     s = s & vbLf
-    s = s & "Andhra Pradesh|e6l0emlceplpezlpf1m6fkm6gklugpl9gxlmh4ldhdlfhdl3i2khiekwipkxjbkgjfkjinljgmn0ghn8gmn9gjnofuo0fenyf1ooewodesoremoie6osdwpje2q7dwqne6rhe0r8dxrfe5rkdwrhdlrvd8rqcvs3cds3bysmbsscc2sbc6rtbyrrbyrfblrcbgqyaxraair0air7abr7a7qpasr1aqqrawqja8qla9qba1q4a2pjaepnaiphabp0aeokavogazo0annuavnlasmvb5mgatmdb2lzaxlebekub8klbdk9bpkbbvk1bwjjcgjpcojxdmjwdtk4drkve6l0"
+    s = s & "Andhra Pradesh|e6l0emlceplpezlpf1m6fkm6gklugpl9gxlmh4ldhdlfhdl3i2khiekwipkxjbkgj"
+    s = s & "fkjinljgmn0ghn8gmn9gjnofuo0fenyf1ooewodesoremoie6osdwpje2q7dwqne6rhe0r8dxrfe5rkd"
+    s = s & "wrhdlrvd8rqcvs3cds3bysmbsscc2sbc6rtbyrrbyrfblrcbgqyaxraair0air7abr7a7qpasr1aqqra"
+    s = s & "wqja8qla9qba1q4a2pjaepnaiphabp0aeokavogazo0annuavnlasmvb5mgatmdb2lzaxlebekub8klb"
+    s = s & "dk9bpkbbvk1bwjjcgjpcojxdmjwdtk4drkve6l0"
     s = s & vbLf
     s = s & "Kerala|9ott9gu09tu89puea0ud9zupa7uxa6viabvmakvhaovnakwfatwlajx5aoxrahy29tx99yx59sx89gvz9lwi9rwh9evs9gvm8vu78etj8ht888td7usg8bsn8nt79ott"
     s = s & vbLf
-    s = s & "Orissa|lngmm2h0m8gymkhdm5hilvhtlvifm2iilcjel1j7lajfk7jtkcjkk7jjjtk2jzjtk5jsk2jxkdjsj2kmiwkwiekwi2khhwkkhpkohtkuhdl3hdlfh4ldgxlmgpl9gklufhm5fnlkggkqg8jofzjfg4j9gjjmh0jlgzjegojbglibgyhyhjhzhshphzgriggfihg8ivghjrg9jogrjxgvk7gokqgwkwg7lngm"
+    s = s & "Orissa|lngmm2h0m8gymkhdm5hilvhtlvifm2iilcjel1j7lajfk7jtkcjkk7jjjtk2jzjtk5jsk2jxk"
+    s = s & "djsj2kmiwkwiekwi2khhwkkhpkohtkuhdl3hdlfh4ldgxlmgpl9gklufhm5fnlkggkqg8jofzjfg4j9g"
+    s = s & "jjmh0jlgzjegojbglibgyhyhjhzhshphzgriggfihg8ivghjrg9jogrjxgvk7gokqgwkwg7lngm"
     s = s & vbLf
     s = s & "Dadra and Nagar Haveli|5vj95ojc5kj25riz5qj75vj9"
     s = s & vbLf
-    s = s & "Karnataka|azlib2lzatmdb5mgasmvavnlannuazo0avogaeokabp0aiphaepna2pja1q5a9qba8qlawqjaqqrasr1a7qpabr7air7air0axrabgqybfr4bkr1blrcbyrfbxrpc6rvc2sbbxs9bssgbcsbb2skawt3b7t6b4tgautoactma5tv9vtv99tg8ytg8gt18bsn7usg7ysb7ssc7prc7cqb6ypw74pt6yps74pp77pb74ov6yot78op7eo974nq7mnn7zn787nb8qn68qmk93mq9lmp9jme9sm69zm9a8lpanlcazli"
+    s = s & "Karnataka|azlib2lzatmdb5mgasmvavnlannuazo0avogaeokabp0aiphaepna2pja1q5a9qba8qlaw"
+    s = s & "qjaqqrasr1a7qpabr7air7air0axrabgqybfr4bkr1blrcbyrfbxrpc6rvc2sbbxs9bssgbcsbb2skaw"
+    s = s & "t3b7t6b4tgautoactma5tv9vtv99tg8ytg8gt18bsn7usg7ysb7ssc7prc7cqb6ypw74pt6yps74pp77"
+    s = s & "pb74ov6yot78op7eo974nq7mnn7zn787nb8qn68qmk93mq9lmp9jme9sm69zm9a8lpanlcazli"
     s = s & vbLf
-    s = s & "Maharashtra|enhpeci4eiiaefinelirekizecj3eijcebjnewk3eokbeik5ebkce6l0drkvdtk4dmjwcojxcgjpbwjjbvk1bpkbbdk9b8klbekub0l9azlianlca8lp9zm99sm69jme9lmp93mq8qmk8qn687nb7zn77mnn74nq7eo478op6uow6noo6foq61nr5xmf5llm5rlk5klg5kl95plb5ikx5okz5kks5qkm5nkg5ekp5fk95qkd5ek65jjz5cjz59jl5cjb5ujd64j666ii6hip6qig6pi66bhw6hhx77hg6nhi6mh37bgv7khb8dho9aho9ahy9ii29whwa4heaqh6azhaaxhnbehnbxhdc0hicghjczh9dchhe2hcebhnenhp"
+    s = s & "Maharashtra|enhpeci4eiiaefinelirekizecj3eijcebjnewk3eokbeik5ebkce6l0drkvdtk4dmjw"
+    s = s & "cojxcgjpbwjjbvk1bpkbbdk9b8klbekub0l9azlianlca8lp9zm99sm69jme9lmp93mq8qmk8qn687nb"
+    s = s & "7zn77mnn74nq7eo478op6uow6noo6foq61nr5xmf5llm5rlk5klg5kl95plb5ikx5okz5kks5qkm5nkg"
+    s = s & "5ekp5fk95qkd5ek65jjz5cjz59jl5cjb5ujd64j666ii6hip6qig6pi66bhw6hhx77hg6nhi6mh37bgv"
+    s = s & "7khb8dho9aho9ahy9ii29whwa4heaqh6azhaaxhnbehnbxhdc0hicghjczh9dchhe2hcebhnenhp"
     s = s & vbLf
     s = s & "Andaman and Nicobar|u0zeu0zztsziu0ze,sjuxshv9sav9sauxshussjux,t1rgt2s1svs9t0srsusvsou1shtlsnt4sst6spset1rg"
     s = s & vbLf
-    s = s & "Assam|vkalulbauib7u4c1ttbztfcgtkcqt2dvsudxsqdssee8s4e2s3dasedbsbd5stcusjcjsncdsac6s2cas6bsrmbsrgbzrdbuqyc8qnbypobxpaclpbbxp4bnpbbhpcazpwasr1axr6asrpawsoaktlaptzaiuh9tus9ww79ewh9ew99qwja6vzaavkal"
+    s = s & "Assam|vkalulbauib7u4c1ttbztfcgtkcqt2dvsudxsqdssee8s4e2s3dasedbsbd5stcusjcjsncdsa"
+    s = s & "c6s2cas6bsrmbsrgbzrdbuqyc8qnbypobxpaclpbbxp4bnpbbhpcazpwasr1axr6asrpawsoaktlaptz"
+    s = s & "aiuh9tus9ww79ewh9ew99qwja6vzaavkal"
     s = s & vbLf
     s = s & "Manipur|uycluucwv0d4ucekt0e9t5detjcrtqcwtxchukciuucauycl"
     s = s & vbLf
@@ -17793,29 +18309,55 @@ Private Function MapData_in() As String
     s = s & vbLf
     s = s & "Punjab|a25ra55v9z5xa863a86fa06d9s6s9f6p9g7197778j748a7f846z6p6w6t6n6o6f7m5j7f5f7k527h4m8c478d3y8l40903q923v8q428o4a914f9d579l53a25r"
     s = s & vbLf
-    s = s & "Rajasthan|7g6y7j7p8g7t8q8m99969498969l9f9l9d9c9k9b9j959u9fa693a89sao9mb4aeaxajb6anataxb6aqbsaqblb1agbm9qc89tcka3cqarcmascya6d4a3dcafdoa4doa6e69edy95eg8pem8lee8ye98ydh89dh88da8hd98ad98ed280db7sd87zdf7vdk7qdf7odr7udu7pe27zec7yes7gfa7off78fl6sf76ef363en64eb5yed5re55xdx5sdr5kdy55dr51du4wdl4kdi3edj2xcn2xc92hc92abz2db81jav1oae2k9d2s9d359r4d9f4x8f5l83646y6s6m6p6w7g6y"
+    s = s & "Rajasthan|7g6y7j7p8g7t8q8m99969498969l9f9l9d9c9k9b9j959u9fa693a89sao9mb4aeaxajb6"
+    s = s & "anataxb6aqbsaqblb1agbm9qc89tcka3cqarcmascya6d4a3dcafdoa4doa6e69edy95eg8pem8lee8y"
+    s = s & "e98ydh89dh88da8hd98ad98ed280db7sd87zdf7vdk7qdf7odr7udu7pe27zec7yes7gfa7off78fl6s"
+    s = s & "f76ef363en64eb5yed5re55xdx5sdr5kdy55dr51du4wdl4kdi3edj2xcn2xc92hc92abz2db81jav1o"
+    s = s & "ae2k9d2s9d359r4d9f4x8f5l83646y6s6m6p6w7g6y"
     s = s & vbLf
-    s = s & "Uttar Pradesh|dx8df78xfd98g09kg79ign9sgz9rh2a0hoa8hta1ica7izb2imb3ifbaiqbeiiblilbrj8c7iuccioc8hrcwhydqhtdshvdyhleghaehh1ebh5dnh0dhgjdlgfdcg4dbfncwfacxf4d9eqd5etcve7d4eccwe2cmdocyd3d1d7crd1cud1cod0cxcpcxcpcscjcxckchc4csccdkcndvcfe4c3dvbwdzbpdbbxcwbtcncecccqbcclb0bravbpapataxb6amaxajb4aeap9vao9may9gaz93al8dag7bb46ebg6lb76xbb7bbp7abr6ycl7mcc7rcl80cq7yd78bdm8adt8hdx8d"
+    s = s & "Uttar Pradesh|dx8df78xfd98g09kg79ign9sgz9rh2a0hoa8hta1ica7izb2imb3ifbaiqbeiiblil"
+    s = s & "brj8c7iuccioc8hrcwhydqhtdshvdyhleghaehh1ebh5dnh0dhgjdlgfdcg4dbfncwfacxf4d9eqd5et"
+    s = s & "cve7d4eccwe2cmdocyd3d1d7crd1cud1cod0cxcpcxcpcscjcxckchc4csccdkcndvcfe4c3dvbwdzbp"
+    s = s & "dbbxcwbtcncecccqbcclb0bravbpapataxb6amaxajb4aeap9vao9may9gaz93al8dag7bb46ebg6lb7"
+    s = s & "6xbb7bbp7abr6ycl7mcc7rcl80cq7yd78bdm8adt8hdx8d"
     s = s & vbLf
     s = s & "Uttaranchal|dx8ddt8hdm8ad78bcq7ycl80cc7rcl7mbr6ybp7abb7bb76xbg6lb06dba68b65wbe5gbv59cn5hcj59cr53d55ldo5pe45ze266ez6kea76dx8d"
     s = s & vbLf
-    s = s & "Jharkhand|mxcvn2dmmwdnmse6maecm7emlveilseql5f3kwewknf2kqfflgfnlbfxlpg7lugjlngmkwg7kqgwk7gojxgvjogrjrg9ivghihg8iwfoijfgiieui9ewhyeahqe7htdrijdlj3e0jgdrjsdykfdpkndfkwdglddzljdpm2dnmdcwmmcqmxcv"
+    s = s & "Jharkhand|mxcvn2dmmwdnmse6maecm7emlveilseql5f3kwewknf2kqfflgfnlbfxlpg7lugjlngmkw"
+    s = s & "g7kqgwk7gojxgvjogrjrg9ivghihg8iwfoijfgiieui9ewhyeahqe7htdrijdlj3e0jgdrjsdykfdpkn"
+    s = s & "dfkwdglddzljdpm2dnmdcwmmcqmxcv"
     s = s & vbLf
-    s = s & "West Bengal|o1agogavpcazpeb8ozbyoibqoabcodblnybknnb4nkbbnrbgndbpnac0occso9cxnpcwnkdanbd8n7dlnqe0o1e1nteuo3f1o0fbobfeo6fooggpofgzo8gxoghco6h6o0hfo2gqnxgynygnnuhgnrgynphdnkh8njhdnhh5nhhgnfgon2gdndgsn1h7mkhdm8gym2h0m0gtlognlugilpg7lbfxlgfnkqffknf2kwewl5f3lseqlveim7emmaecmkedmse5mwdnn2dmmwcnn9cjmxc0njbgnab7ndaxn6adnlajo1ag"
+    s = s & "West Bengal|o1agogavpcazpeb8ozbyoibqoabcodblnybknnb4nkbbnrbgndbpnac0occso9cxnpcw"
+    s = s & "nkdanbd8n7dlnqe0o1e1nteuo3f1o0fbobfeo6fooggpofgzo8gxoghco6h6o0hfo2gqnxgynygnnuhg"
+    s = s & "nrgynphdnkh8njhdnhh5nhhgnfgon2gdndgsn1h7mkhdm8gym2h0m0gtlognlugilpg7lbfxlgfnkqff"
+    s = s & "knf2kwewl5f3lseqlveim7emmaecmkedmse5mwdnn2dmmwcnn9cjmxc0njbgnab7ndaxn6adnlajo1ag"
     s = s & vbLf
     s = s & "Bihar|nab7njbgmxc0n9cjmxclmxcvmmcqmdcwm2dnljdplddykwdgkkdfkadrjsdyjgdrj3e0ijdlhydqhydghrdbhscuioc8iuccj8c5iibmiqbeifb7izb2ilaqica3im9zj7a8j9alk0aykeatknb6l7b4lobdm2b6mdbgn1bbn7bfnab7"
     s = s & vbLf
     s = s & "Sikkim|o1agnlajn7abnb9gnv99o59eo29zo8a8o1ag"
     s = s & vbLf
-    s = s & "Chhattisgarh|ihg8iggfhzgrhshphjhzgyhygpicgliagojbgzjeh0jlgjjmgajbg0jcgdk5ggkrfnlkfhm5f1m6ezlpeplpenlde5kzebkceik5eokbewk3ebjneijcecj3ekizelirefineiiaeci4f6gdfrg7gdfggef9g3f1fqf0fqekgteoh4eehheihwe9i9ewiieuinfniwfoihg8"
+    s = s & "Chhattisgarh|ihg8iggfhzgrhshphjhzgyhygpicgliagojbgzjeh0jlgjjmgajbg0jcgdk5ggkrfnl"
+    s = s & "kfhm5f1m6ezlpeplpenlde5kzebkceik5eokbewk3ebjneijcecj3ekizelirefineiiaeci4f6gdfrg"
+    s = s & "7gdfggef9g3f1fqf0fqekgteoh4eehheihwe9i9ewiieuinfniwfoihg8"
     s = s & vbLf
-    s = s & "Madhya Pradesh|h4eegteofqekfqf0g3f1gef9gdfgfrg7f7gbelhqe2hcdchhczh9cghjc0hibxhdbehnaxhnazhaaqh6a4he9whw9ei19aho89hn7gh97bgv6zgy6xgh74ge6wg97ag37dfv78fl7off7gfa7yes7zec7pe27udu7odr7qdf7vdk7zdf7sd880db8ed28ad98hd988da89dh8ydh8ye98lee8pem95eg9edya6e6a4doafdoa3dca6d4ascyarcma3cq9tck9qc8buatclb0crbgceccbtcnbxcwbpdbbxe0c3dvcge4cndvccdkc4csckchcjcxcpcscpcxd0cxd1cod1cud7crd3d1docye2cmeccwe7d4etcveqd5f4d9facxfncwg4dbgfdcgjdlh3dkgye6h4ee"
+    s = s & "Madhya Pradesh|h4eegteofqekfqf0g3f1gef9gdfgfrg7f7gbelhqe2hcdchhczh9cghjc0hibxhdb"
+    s = s & "ehnaxhnazhaaqh6a4he9whw9ei19aho89hn7gh97bgv6zgy6xgh74ge6wg97ag37dfv78fl7off7gfa7"
+    s = s & "yes7zec7pe27udu7odr7qdf7vdk7zdf7sd880db8ed28ad98hd988da89dh8ydh8ye98lee8pem95eg9"
+    s = s & "edya6e6a4doafdoa3dca6d4ascyarcma3cq9tck9qc8buatclb0crbgceccbtcnbxcwbpdbbxe0c3dvc"
+    s = s & "ge4cndvccdkc4csckchcjcxcpcscpcxd0cxd1cod1cud7crd3d1docye2cmeccwe7d4etcveqd5f4d9f"
+    s = s & "acxfncwg4dbgfdcgjdlh3dkgye6h4ee"
     s = s & vbLf
     s = s & "Puducherry|dotgdjtmdgtfdotg"
     s = s & vbLf
-    s = s & "Tamil Nadu|e5rke9rre1stdotgdgtfdmtmdnu6dhuadnu8douodiuqdouwdovkd0vlclwkd7wycowtbzx1bqxbbkxyb0ybapy9ahy2aoxrajx5atwlakwfaovnakvhabvma6vja7ux9zupa0ud9pue9tu89gtw9qtra5tva9tnattob4tgb7t6awt2bascc0smcds3cvs3d8rqdlrvdwrhe5rk"
+    s = s & "Tamil Nadu|e5rke9rre1stdotgdgtfdmtmdnu6dhuadnu8douodiuqdouwdovkd0vlclwkd7wycowtb"
+    s = s & "zx1bqxbbkxyb0ybapy9ahy2aoxrajx5atwlakwfaovnakvhabvma6vja7ux9zupa0ud9pue9tu89gtw9"
+    s = s & "qtra5tva9tnattob4tgb7t6awt2bascc0smcds3cvs3d8rqdlrvdwrhe5rk"
     s = s & vbLf
-    s = s & "Gujarat|78fl7dfv7ag36vga74ge6xgh6zgy6mh36khd6nhi77hh6bhw6pi66qig6hip63il64j65qj85riz5kj25mj85cjb5mig5ghz58i05dhw56ho5uh755hb5dgw53gx57gn5lgk52gl4zgf4ogj4vgm4vgs4ih54vhd4mhw3iif31ih28hy0ygj13ga19gk2dg72sfj2nfp2bfn1pfy0ufm0cf30bev0sej08ew00ev06et01ep05eh0oef0pdz25e62sdv32e33gdv3ado3edj4kdi4wdl52du55dr5kdy5sdr5xdx5re55yed64eb63en6ef36sf778fl"
+    s = s & "Gujarat|78fl7dfv7ag36vga74ge6xgh6zgy6mh36khd6nhi77hh6bhw6pi66qig6hip63il64j65qj8"
+    s = s & "5riz5kj25mj85cjb5mig5ghz58i05dhw56ho5uh755hb5dgw53gx57gn5lgk52gl4zgf4ogj4vgm4vgs"
+    s = s & "4ih54vhd4mhw3iif31ih28hy0ygj13ga19gk2dg72sfj2nfp2bfn1pfy0ufm0cf30bev0sej08ew00ev"
+    s = s & "06et01ep05eh0oef0pdz25e62sdv32e33gdv3ado3edj4kdi4wdl52du55dr5kdy5sdr5xdx5re55yed"
+    s = s & "64eb63en6ef36sf778fl"
     s = s & vbLf
     s = s & "Goa|6you74ov77pb74pp6yps6lp56tp66kp06not6hor6noo6you"
     s = s & vbLf
@@ -17839,7 +18381,9 @@ Private Function MapData_mx() As String
     s = s & vbLf
     s = s & "Baja California|5j3y5o485x495z4m5f435j3y,3x10431b3y1z462849384j3n5d495i4r5o4o5z586a5b6d5u4w5u4r513v45313o2x302n2s2n2d2b262b1v1u1720131q0v1f0845003s0j3x10"
     s = s & vbLf
-    s = s & "Baja California Sur|729l76a56w9u7398729l,4q5u6d5u6g667b6z78747h7m7m7m7g787v7p818m8r9t8oa48tai94ao99ae9jar9paq9vb8a4bda1bx9ic694bc7ma37ga6789q7a9w759v729m778z708c627m5z7c5v7e5y745t7e5f7g54744h6w4e6l3u673r614e644m604u6c52674w634u674q5u"
+    s = s & "Baja California Sur|729l76a56w9u7398729l,4q5u6d5u6g667b6z78747h7m7m7m7g787v7p818"
+    s = s & "m8r9t8oa48tai94ao99ae9jar9paq9vb8a4bda1bx9ic694bc7ma37ga6789q7a9w759v729m778z708"
+    s = s & "c627m5z7c5v7e5y745t7e5f7g54744h6w4e6l3u673r614e644m604u6c52674w634u674q5u"
     s = s & vbLf
     s = s & "Coahuila|l365kw6ako64ki68kd6njy6uk072k871k67gjh7vk88wk38ykn98jz9fjxa4jh9sj19vj29qie9dhv9fhn9wh79pgw97h57ygr7jgd5yh44lhb4mhm4bht3pi83ija3nk44hkk5il365"
     s = s & vbLf
@@ -17853,7 +18397,9 @@ Private Function MapData_mx() As String
     s = s & vbLf
     s = s & "Zacatecas|jxa4jhati9bqifcbitcpjcckjdd6j5dhi9cphuczhmdhhvdxhpe6hfe6heehgme9gmdvgvdsgvdihadbhfcxh1cngwd4gqd5gscngncjgid2glcdgcccgecufycyg7bigjb8giaph5a7i1a8hw9fiq9gj29qj19vjh9sjxa4"
     s = s & vbLf
-    s = s & TX("Nuevo Le\u00F3n|l365l769kz6gl56jl676ld7al97hlj7klj7ult7zlv89mi8cmi8ymn91lu9ilt9ulo9sl6a3lba6lbapliayl2b4kzblkqbmktbrkhbtk6afjxa4k19mjx9ik49bkn98k38yk88wjh7vk67gk871k072jy6ukd6nki68ko64kw6al365")
+    s = s & TX("Nuevo Le\u00F3n|l365l769kz6gl56jl676ld7al97hlj7klj7ult7zlv89mi8cmi8ymn91lu9ilt9u")
+    s = s & TX("lo9sl6a3lba6lbapliayl2b4kzblkqbmktbrkhbtk6afjxa4k19mjx9ik49bkn98k38yk88wjh7vk67g")
+    s = s & TX("k871k072jy6ukd6nki68ko64kw6al365")
     s = s & vbLf
     s = s & TX("San Luis Potos\u00ED|ktbrkzc2kvcblecjlecellcglrcqmecqmqczmndbmhdbmmdjmfdomhe9lve6lsdqlde1kfdpk6dxjsdlj5dhjdd6jecpj5cjiucqihcci9briebkijbljhatjxa4k6afkdbrktbr")
     s = s & vbLf
@@ -17863,7 +18409,9 @@ Private Function MapData_mx() As String
     s = s & vbLf
     s = s & "Colima|gxh2gmhefngsg9gcgigigqgegxh2"
     s = s & vbLf
-    s = s & "Jalisco|hqdlicdpisd9j5dhj3e3iiesinf1ihfahdfnhsfyhog1hrgfhzgihvgqhah2h5gygxh2gqgegigig9gcfngtf7gleef9euf4f1eoffeig0ewg2ebgee2g3dwg8dkfvd6fycygecugcccglcdgid2gncjgscngqd5gwd4h1cnhfcxhadbgvdigvdsgmdvgme9heehhfe6hudzhqdl"
+    s = s & "Jalisco|hqdlicdpisd9j5dhj3e3iiesinf1ihfahdfnhsfyhog1hrgfhzgihvgqhah2h5gygxh2gqge"
+    s = s & "gigig9gcfngtf7gleef9euf4f1eoffeig0ewg2ebgee2g3dwg8dkfvd6fycygecugcccglcdgid2gncj"
+    s = s & "gscngqd5gwd4h1cnhfcxhadbgvdigvdsgmdvgme9heehhfe6hudzhqdl"
     s = s & vbLf
     s = s & TX("Michoac\u00E1n|kkfikqfukpghjzh9k5hujyhmithiieich2hxgohigrh5h5gyhah2hzgjhrgfhqfuhffthefmimf9iqfjj7fcjafqjpfnjqfuk9fwkkfi")
     s = s & vbLf
@@ -17893,7 +18441,10 @@ Private Function MapData_mx() As String
     s = s & vbLf
     s = s & TX("Quer\u00E9taro|lye7lkeflgeyl3f5l0fjkoftk8ewkcelkpeokuebl7e8l5dwlhe1lsdqlye7")
     s = s & vbLf
-    s = s & "Veracruz|necynldinxdunte7nvdvned6o2euowfxp3glpph9pgh7pkhcqchdqshmr2i1rjhzrlies4its3j4rujbqmj8q9irqbilpoiupjikpli3p8i2oohfolhqoihko6hno4hgnxhfnzgtobgontggo4flntfgnmfmneffnef8nnf5neern5f6n2ewmmfcmif5moepmweqn0egmle8mfdsmmdjmhdbmndbmrd0mgcrmxcpnecy"
+    s = s & "Veracruz|necynldinxdunte7nvdvned6o2euowfxp3glpph9pgh7pkhcqchdqshmr2i1rjhzrlies4i"
+    s = s & "ts3j4rujbqmj8q9irqbilpoiupjikpli3p8i2oohfolhqoihko6hno4hgnxhfnzgtobgontggo4flntf"
+    s = s & "gnmfmneffnef8nnf5neern5f6n2ewmmfcmif5moepmweqn0egmle8mfdsmmdjmhdbmndbmrd0mgcrmxc"
+    s = s & "pnecy"
     s = s & vbLf
     s = s & "Chiapas|umj6vejtvik4vsk7vqklu9kntqlntvlvtomjt3lrrlkjrnjqsii9suicsuitt3j1tkimu6ieumj6"
     s = s & vbLf
@@ -17921,15 +18472,21 @@ Private Function MapData_es() As String
     s = s & vbLf
     s = s & TX("\u00C1vila|c491c399ch9qcia5cpa5cvatdkamdhavd7avd4bkcwblcqbwckbtchc9bvc2bgckb9cgawcoahclaec39xcb9fbz9jbj9sbd9ybja4bda6b39zaza9axava9b39mb094bc90bp98c491")
     s = s & vbLf
-    s = s & "Badajoz|b8hcawhd9uid9xj99gji9gj794j88tjs88k17ljm77jq72jj6kjf6lj868j35sj854ia5chb5xgw64gc62g45ng15dfm5rf35yfb5xew6lf46ofr78fv7ufr7vg08bga8nfy8pg697fw9ig49pg29ufoaaftaffaavfcb3f1bnf5c5evbzfbc8ftbufqbog1bsg8bgg8brgrb8hc"
+    s = s & "Badajoz|b8hcawhd9uid9xj99gji9gj794j88tjs88k17ljm77jq72jj6kjf6lj868j35sj854ia5chb"
+    s = s & "5xgw64gc62g45ng15dfm5rf35yfb5xew6lf46ofr78fv7ufr7vg08bga8nfy8pg697fw9ig49pg29ufo"
+    s = s & "aaftaffaavfcb3f1bnf5c5evbzfbc8ftbufqbog1bsg8bgg8brgrb8hc"
     s = s & vbLf
     s = s & "Baleares|sch9sphlsehhs6hmsch9,spg1stgas8gzrrgsrrgkrzgis4g4spg1,wxd3wpdax0dcwtdpx1duxedqxpdyx4f2wnfgwbf5vwf4vmehv6esv0ekutelurebvodlwxd3,zecszsd1zzdfzwddzwdlz1d7ynd7ymctzecs"
     s = s & vbLf
     s = s & "Barcelona|vv7cul7ztz8mst8ws57isc7ds96vsm6ysu6qsv69t267sx64t45ksz59tl52tx55tz5ouk5nv25xv16guo6juo6qv973vs71vv7c"
     s = s & vbLf
-    s = s & "Burgos|hu3ygz3kh33fho3hhu3y,h13ygf3zgb49gh4mga5ggj5ugt5wgo6dg66ufw6lfw6xfe7jew7mel7zdw7edq6le967dx6ae15zdr60dn5pdf5od94td44rd54ldc4ld83sdz3be23jeg3eef35e734ed2xe02zef2few24fi28fy21g824g62mgi2jgo2xge31g12xfw35g13bgb34g93igj3ih13y"
+    s = s & "Burgos|hu3ygz3kh33fho3hhu3y,h13ygf3zgb49gh4mga5ggj5ugt5wgo6dg66ufw6lfw6xfe7jew7m"
+    s = s & "el7zdw7edq6le967dx6ae15zdr60dn5pdf5od94td44rd54ldc4ld83sdz3be23jeg3eef35e734ed2x"
+    s = s & "e02zef2few24fi28fy21g824g62mgi2jgo2xge31g12xfw35g13bgb34g93igj3ih13y"
     s = s & vbLf
-    s = s & TX("C\u00E1ceres|9fbz9xcbafc4abdeakdgaidtawdpateebhf2b6f5b3f1avfcaffaaaft9ufo9pg29ig497fw8pg68nfy8bga7vg07ufr78fv6ofr6pfd6jf25xew5yfb5rf35ifh58fa58eu4le260e16dcy5zcj60c76ec16jc575c17cbs84bc8qby8xc097bt99bz9fbz")
+    s = s & TX("C\u00E1ceres|9fbz9xcbafc4abdeakdgaidtawdpateebhf2b6f5b3f1avfcaffaaaft9ufo9pg29ig")
+    s = s & TX("497fw8pg68nfy8bga7vg07ufr78fv6ofr6pfd6jf25xew5yfb5rf35ifh58fa58eu4le260e16dcy5zc")
+    s = s & TX("j60c76ec16jc575c17cbs84bc8qby8xc097bt99bz9fbz")
     s = s & vbLf
     s = s & TX("C\u00E1diz|ayn8b2npatntajnpagod9qova7owahpjalpiagq6a7q1a6qg9qqn8xq18lq07vou83p188ow7yok7poi7ko77tnn8zns94nj9knd9wnha3n3a6neain6apneayn8")
     s = s & vbLf
@@ -17939,7 +18496,9 @@ Private Function MapData_es() As String
     s = s & vbLf
     s = s & "Ceuta|afr6aaqxalqyafr6"
     s = s & vbLf
-    s = s & "Ciudad Real|bhf2boeibzeobyf0bhf2,gtesgxf7h6f1hcfhh1fxh4g7gxgnh9gthkhch9i0gyi8gmicggi6fri6feiff5iaf1igekide9iidbigd7imb8hcbrgrbgg8bsg8bog1bufqc8ftbzfbc5evcceuckejcqeqdcerdkefdvefdlf6e2f7e2fdeefif5fdfuesgtes"
+    s = s & "Ciudad Real|bhf2boeibzeobyf0bhf2,gtesgxf7h6f1hcfhh1fxh4g7gxgnh9gthkhch9i0gyi8gmi"
+    s = s & "cggi6fri6feiff5iaf1igekide9iidbigd7imb8hcbrgrbgg8bsg8bog1bufqc8ftbzfbc5evcceucke"
+    s = s & "jcqeqdcerdkefdvefdlf6e2f7e2fdeefif5fdfuesgtes"
     s = s & vbLf
     s = s & TX("C\u00F3rdoba|d9imdjjcd8jtd8kfdikudfl3dzlvdem1d4mlcymacemhc5m1btm0bckuaal3aikl9tjf9zj29tigawhdb8hcbohhbqhpcsihd9im")
     s = s & vbLf
@@ -17999,7 +18558,9 @@ Private Function MapData_es() As String
     s = s & vbLf
     s = s & "Tarragona|st8wr59fqfa7quakqbb1q3azqhatq4awpxb6ozahp9a6pb9mp395pq8fpw8kr28crc7xrm7wrp7msb7ls87usg7xst8w"
     s = s & vbLf
-    s = s & "Teruel|p39bpb9mp8a7onalo1abnxalnkapnjavnrawntbcnnbgnsbpngc4n3c5mxcqmcd2mgdembdhm3d4lid2lgcxlpcsl4cakzchkpchkqcbk0bzjrbmk4azkgaykha8k99qko9qkv9bl79cl893lo90m19am794mf98mk90mp96mx8wmv8gn68sn18en88cng8mog93ol9dp39b"
+    s = s & "Teruel|p39bpb9mp8a7onalo1abnxalnkapnjavnrawntbcnnbgnsbpngc4n3c5mxcqmcd2mgdembdhm"
+    s = s & "3d4lid2lgcxlpcsl4cakzchkpchkqcbk0bzjrbmk4azkgaykha8k99qko9qkv9bl79cl893lo90m19am"
+    s = s & "794mf98mk90mp96mx8wmv8gn68sn18en88cng8mog93ol9dp39b"
     s = s & vbLf
     s = s & "Toledo|g6crgdd1gadegve7gtesfuesf5fdeefie2fde2f7dlf6dvefdkefdcercqeqckejcceubzezbzeobpeibhf2ateeawdpaidtakdgabdcaecmaxcobacgbfckbvc2clcad0bxd7c8dic0ezcleycuebd8efdcfactg6cr"
     s = s & vbLf
@@ -18011,7 +18572,9 @@ Private Function MapData_es() As String
     s = s & vbLf
     s = s & "Zamora|9y5ta267a669ac60al67al6sab6yaq7rag7zai959k8q8y8r8w918p928j8u7f8j857m7v7c797b7b6l756a6s6d6j67676c5z5w6m5a7e5i7v5f865m9j5n9v5x9y5t"
     s = s & vbLf
-    s = s & "Zaragoza|pf86ph8rp395p39bol9dog93n38cn68rmv8gmx8wmp96mk90mf98m794m19alo90la93l79ckv9bko9qkf9rje90iw8yis8kiy82j688je85ja7jjt75jn65kt6fl25yks5fl54bm53lm54nmc4um359mf56mh4tml53mk5uma5wma65mr6an56on971nu7lo17joc8aot8dp683pf86"
+    s = s & "Zaragoza|pf86ph8rp395p39bol9dog93n38cn68rmv8gmx8wmp96mk90mf98m794m19alo90la93l79"
+    s = s & "ckv9bko9qkf9rje90iw8yis8kiy82j688je85ja7jjt75jn65kt6fl25yks5fl54bm53lm54nmc4um35"
+    s = s & "9mf56mh4tml53mk5uma5wma65mr6an56on971nu7lo17joc8aot8dp683pf86"
     s = s & vbLf
     MapData_es = Left$(s, Len(s) - 1)
 End Function
@@ -18291,7 +18854,9 @@ Private Function MapData_jp() As String
     s = s & vbLf
     s = s & "Toyama|h5ccgycwgmctg1d1g7c4gncdh0c2h5cc"
     s = s & vbLf
-    s = s & "Hokkaido|m403n81bo51wo31zok1zol24op1zov28pb29py1opn2hq134pv33q638qj31pk3los3koa3snn4jnj52lv44lf46kw4kkm46kd45k44ml659ky5dkj58ka5njw5tjr5kjy50jj4mjl43k33wkd3kk537kb31l43dle36lb2klo28lu1blm0elp04m403"
+    s = s & "Hokkaido|m403n81bo51wo31zok1zol24op1zov28pb29py1opn2hq134pv33q638qj31pk3los3koa3"
+    s = s & "snn4jnj52lv44lf46kw4kkm46kd45k44ml659ky5dkj58ka5njw5tjr5kjy50jj4mjl43k33wkd3kk53"
+    s = s & "7kb31l43dle36lb2klo28lu1blm0elp04m403"
     s = s & vbLf
     s = s & "Fukui|fzdcg0dqfidseuedeie8eje3eye3f6drf8dxf3dhfad3fzdc"
     s = s & vbLf
@@ -18349,8 +18914,25 @@ End Function
 
 Public Function IlRegion(ByVal f As String) As String
     Dim s As String, p As Long, q As Long
-    s = s & "balikesir:marmara;bilecik:marmara;bursa:marmara;canakkale:marmara;edirne:marmara;istanbul:marmara;kirklareli:marmara;kocaeli:marmara;sakarya:marmara;tekirdag:marmara;yalova:marmara;afyonkarahisar:ege;aydin:ege;denizli:ege;izmir:ege;kutahya:ege;manisa:ege;mugla:ege;usak:ege;adana:akdeniz;antalya:akdeniz;burdur:akdeniz;hatay:akdeniz;isparta:akdeniz;mersin:akdeniz;kahramanmaras:akdeniz;osmaniye:akdeniz;aksaray:ic anadolu;ankara:ic anadolu;cankiri:ic anadolu;eskisehir:ic anadolu;karaman:ic anadolu;kayseri:ic anadolu;kirikkale:ic anadolu;kirsehir:ic anadolu;konya:ic anadolu;nevsehir:ic anadolu;nigde:ic anadolu;sivas:ic anadolu;yozgat:ic anadolu;amasya:karadeniz;artvin:karadeniz;bartin:karadeniz;bayburt:karadeniz;bolu:karadeniz;corum:karadeniz;duzce:karadeniz;giresun:karadeniz;gumushane:karadeni"
-    s = s & TX("z;karabuk:karadeniz;kastamonu:karadeniz;ordu:karadeniz;rize:karadeniz;samsun:karadeniz;sinop:karadeniz;tokat:karadeniz;trabzon:karadeniz;zonguldak:karadeniz;agri:dogu anadolu;ardahan:dogu anadolu;bingol:dogu anadolu;bitlis:dogu anadolu;elazig:dogu anadolu;erzincan:dogu anadolu;erzurum:dogu anadolu;hakk\u00E2ri:dogu anadolu;igdir:dogu anadolu;kars:dogu anadolu;malatya:dogu anadolu;mus:dogu anadolu;tunceli:dogu anadolu;van:dogu anadolu;adiyaman:guneydogu anadolu;batman:guneydogu anadolu;diyarbakir:guneydogu anadolu;gaziantep:guneydogu anadolu;kilis:guneydogu anadolu;mardin:guneydogu anadolu;siirt:guneydogu anadolu;sanliurfa:guneydogu anadolu;sirnak:guneydogu anadolu")
+    s = s & "balikesir:marmara;bilecik:marmara;bursa:marmara;canakkale:marmara;edirne:marmara"
+    s = s & ";istanbul:marmara;kirklareli:marmara;kocaeli:marmara;sakarya:marmara;tekirdag:ma"
+    s = s & "rmara;yalova:marmara;afyonkarahisar:ege;aydin:ege;denizli:ege;izmir:ege;kutahya:"
+    s = s & "ege;manisa:ege;mugla:ege;usak:ege;adana:akdeniz;antalya:akdeniz;burdur:akdeniz;h"
+    s = s & "atay:akdeniz;isparta:akdeniz;mersin:akdeniz;kahramanmaras:akdeniz;osmaniye:akden"
+    s = s & "iz;aksaray:ic anadolu;ankara:ic anadolu;cankiri:ic anadolu;eskisehir:ic anadolu;"
+    s = s & "karaman:ic anadolu;kayseri:ic anadolu;kirikkale:ic anadolu;kirsehir:ic anadolu;k"
+    s = s & "onya:ic anadolu;nevsehir:ic anadolu;nigde:ic anadolu;sivas:ic anadolu;yozgat:ic "
+    s = s & "anadolu;amasya:karadeniz;artvin:karadeniz;bartin:karadeniz;bayburt:karadeniz;bol"
+    s = s & "u:karadeniz;corum:karadeniz;duzce:karadeniz;giresun:karadeniz;gumushane:karadeni"
+    s = s & TX("z;karabuk:karadeniz;kastamonu:karadeniz;ordu:karadeniz;rize:karadeniz;samsun:kar")
+    s = s & TX("adeniz;sinop:karadeniz;tokat:karadeniz;trabzon:karadeniz;zonguldak:karadeniz;agr")
+    s = s & TX("i:dogu anadolu;ardahan:dogu anadolu;bingol:dogu anadolu;bitlis:dogu anadolu;elaz")
+    s = s & TX("ig:dogu anadolu;erzincan:dogu anadolu;erzurum:dogu anadolu;hakk\u00E2ri:dogu ana")
+    s = s & TX("dolu;igdir:dogu anadolu;kars:dogu anadolu;malatya:dogu anadolu;mus:dogu anadolu;")
+    s = s & TX("tunceli:dogu anadolu;van:dogu anadolu;adiyaman:guneydogu anadolu;batman:guneydog")
+    s = s & TX("u anadolu;diyarbakir:guneydogu anadolu;gaziantep:guneydogu anadolu;kilis:guneydo")
+    s = s & TX("gu anadolu;mardin:guneydogu anadolu;siirt:guneydogu anadolu;sanliurfa:guneydogu ")
+    s = s & TX("anadolu;sirnak:guneydogu anadolu")
     p = InStr(";" & s & ";", ";" & f & ":")
     If p = 0 Then Exit Function
     q = InStr(p + Len(f), s & ";", ";")
@@ -20736,8 +21318,17 @@ End Function
 Public Function CmdHidden(ByVal cmd As String) As Boolean
     Dim s As String
     s = "|F_Toplam|F_Ortalama|F_Say|F_DoluSay|F_Mak|F_Min|F_Kirp|F_Birlestir|F_Buyuk|F_Kucuk|F_Yazim|F_Soldan|F_Sagdan|F_Parcaal|F_Uzunluk|F_SayiyaCevir|F_Yil|F_Ay|F_Gun|F_BugunFark|F_TarihFarki|F_Yuvarla|F_Pay|F_YuzdeDegisim|F_Sira|F_YurumeToplam|F_Temizle|F_YerineKoy|F_YinelenenSay|F_EsitMi|F_Ceyrek|F_Hafta|F_HaftaGunu|F_AySonu|F_AyEkle|F_IsGunu|"
-    s = s & "F_Mutlak|F_Tamsayi|F_YukariYuvarla|F_AsagiYuvarla|F_Mod|F_ArtiYuzde|F_Medyan|F_StdSapma|F_AltToplam|F_Bul|F_IlkKelime|F_BosMu|F_SayiMi|F_Arada|F_IkiSutun|F_SatirHesap|F_Karekok|F_Kuvvet|F_Tavan|F_Taban|F_YilAy|F_IsGunuEkle|F_TarihYap|F_Yas|F_Kur|F_KdvDahil|F_KdvHaric|F_Taksit|F_EnCok|F_Varyans|F_Ceyrek1|F_Ceyrek3|"
+    s = s & "F_Mutlak|F_Tamsayi|F_YukariYuvarla|F_AsagiYuvarla|F_Mod|F_ArtiYuzde|F_Medyan|F_S"
+    s = s & "tdSapma|F_AltToplam|F_Bul|F_IlkKelime|F_BosMu|F_SayiMi|F_Arada|F_IkiSutun|F_Sati"
+    s = s & "rHesap|F_Karekok|F_Kuvvet|F_Tavan|F_Taban|F_YilAy|F_IsGunuEkle|F_TarihYap|F_Yas|"
+    s = s & "F_Kur|F_KdvDahil|F_KdvHaric|F_Taksit|F_EnCok|F_Varyans|F_Ceyrek1|F_Ceyrek3|"
     s = s & "F_CumleDuzeni|F_BasaSona|F_Iceriyor|F_TarihKontrol|F_YilCeyrek|F_AyBasi|F_OncekiFark|F_Olcekle|F_EnBuyugeOran|F_GrupSay|F_AralikGrubu|F_Oran|"
+    ' Excel'in kendisinin tek adimda yaptigi isler menude tekrar verilmez (Ozel Git, kosullu bicim, tablo bicimi, PDF, izleme oklari,
+    ' baglantilari duzenle, deger olarak yapistir, Excel'in hazir grafik turleri). Kod duruyor; eski senaryolar calisir.
+    s = s & "X_YinelenenVurgula|X_BenzersizVurgula|X_BenzersizListe|X_SatirRenklendir|X_FormulluSec|X_SabitSec|X_BosSec|X_GorunurSec|X_GizliSayfalarAc|X_Madde|X_PdfAktar|"
+    s = s & "X_OncuIz|X_ArdilIz|X_IzTemizle|X_FormulGoster|X_OtoSigdir|X_TabloBicim|X_OnayKutusu|X_AcilirListe|X_DisBaglanti|X_BaglantiKir|X_Dongusel|F_DegereCevir|"
+    s = s & "K_line|K_bar|K_column|K_pie|K_donut|K_area|K_scatter|K_stackC|K_stack100C|K_stackB|K_stack100B|K_cluster|K_lineMark|K_lineStack|K_area100|K_multiLine|"
+    s = s & "K_treemap|K_sunburst|K_funnel|K_waterfall|K_hist|K_box|K_bubble|K_radar|K_radarFill|K_pareto|K_combo|K_scatterL|"
     CmdHidden = (InStr(s, "|" & cmd & "|") > 0)
 End Function
 
@@ -21015,14 +21606,14 @@ Public Function DisplayGroup(ByVal g As String) As String
         Case "Tarih: ek", TX("Tarih: ad ve i\u015F g\u00FCn\u00FC"), TX("Tarih: ara\u00E7lar"): DisplayGroup = LX("Tarih")
         Case TX("Say\u0131"), TX("Say\u0131: ek"), TX("Say\u0131: s\u00FCtun hesab\u0131"), TX("\u0130statistik sat\u0131r\u0131"), TX("\u0130statistik ve s\u00FCtun hesab\u0131"): DisplayGroup = LX(TX("Say\u0131 ve istatistik"))
         Case TX("Toplam sat\u0131r\u0131"), TX("Toplam sat\u0131r\u0131: ek"): DisplayGroup = LX(TX("Say\u0131 ve istatistik"))
-        Case TX("Form\u00FCl denetimi"), TX("Form\u00FCl denetimi: ek"): DisplayGroup = TX("Denetim ara\u00E7lar\u0131")
-        Case TX("Form\u00FCl denetimi: vurgula"): DisplayGroup = "Vurgula"
-        Case TX("Form\u00FCl denetimi: liste"): DisplayGroup = TX("Listele ve \u00F6zetle")
-        Case "Pratik: ek", TX("H\u0131zl\u0131"): DisplayGroup = "Pratik"
-        Case TX("Temizleme (se\u00E7im)"), TX("Temizle ve ay\u0131kla: ek"): DisplayGroup = "Temizleme"
-        Case TX("Kar\u015F\u0131la\u015Ft\u0131rma ve renk"): DisplayGroup = TX("Kar\u015F\u0131la\u015Ft\u0131r")
+        Case TX("Form\u00FCl denetimi"), TX("Form\u00FCl denetimi: ek"): DisplayGroup = LX(TX("Denetim ara\u00E7lar\u0131"))
+        Case TX("Form\u00FCl denetimi: vurgula"): DisplayGroup = LX("Vurgula")
+        Case TX("Form\u00FCl denetimi: liste"): DisplayGroup = LX(TX("Listele ve \u00F6zetle"))
+        Case "Pratik: ek", TX("H\u0131zl\u0131"): DisplayGroup = LX("Pratik")
+        Case TX("Temizleme (se\u00E7im)"), TX("Temizle ve ay\u0131kla: ek"): DisplayGroup = LX("Temizleme")
+        Case TX("Kar\u015F\u0131la\u015Ft\u0131rma ve renk"): DisplayGroup = LX(TX("Kar\u015F\u0131la\u015Ft\u0131r"))
         Case TX("\u00D6zet ve d\u00F6n\u00FC\u015Ft\u00FCrme"), TX("Birle\u015Ftir ve \u00F6zetle"): DisplayGroup = TX("Birle\u015Ftir ve \u00F6zetle")
-        Case TX("Ay\u0131klama ve maskeleme"): DisplayGroup = TX("Ay\u0131kla ve maskele")
+        Case TX("Ay\u0131klama ve maskeleme"): DisplayGroup = LX(TX("Ay\u0131kla ve maskele"))
         Case Else: DisplayGroup = g
     End Select
 End Function
@@ -21998,12 +22589,38 @@ Private Function OzCover(ByVal d As Long) As Double
 End Function
 
 
+'  c sutununun her degeri p sutununda tek bir degere mi denk geliyor (harf ve bosluk farki sayilmaz)?
+Private Function OzDet(ByVal c As Long, ByVal p As Long) As Boolean
+    Dim vc As Variant, vp As Variant, i As Long, a As String, b As String, m As Object, n As Long, ix As Long, vals() As String
+    vc = OzCol(c)
+    vp = OzCol(p)
+    Set m = NewSet()
+    ReDim vals(1 To oRows)
+    For i = 1 To oRows
+        a = Trim$(Fold(OzKey(vc(i))))
+        b = Trim$(Fold(OzKey(vp(i))))
+        If Len(a) > 0 And Len(b) > 0 Then
+            ix = IndexGet(m, a)
+            If ix = 0 Then
+                n = n + 1
+                vals(n) = b
+                IndexPut m, a, n
+            ElseIf vals(ix) <> b Then
+                Exit Function
+            End If
+        End If
+    Next i
+    OzDet = (n > 0)
+End Function
+
+
 Private Sub OzRoles(ByVal keepProf As String)
     Dim c As Long, i As Long, j As Long, k As Long, d As Long, a As Long, b As Long, t As Long, q As Long, ser As Long, ent As Boolean, evLog As Boolean
     Dim x As Double, y As Double, z As Double, n As Long, ok As Long, best As Double, sc As Double, per As Double, r As Double, f As Double, mr As Double
     Dim past() As Long, nPast As Long, plan As Long, act As Long, prQ As Long, prP As Long, prV As Long, thT As Long, thQ As Long
     Dim meas() As Long, nM As Long, pm() As Long, nPm As Long, va As Variant, vb As Variant, vc As Variant, tc() As Long, nT As Long
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
+    Dim kid() As Boolean
     OzPrep
     oNotes = ""
     oTplName = ""
@@ -22335,6 +22952,23 @@ Private Sub OzRoles(ByVal keepProf As String)
             sco(c) = sc
         End If
     Next c
+    ' Alt kirilim sona: degeri baska bir kirilimi belirleyen (her urun kodu tek kategoride, her magaza tek bolgede)
+    ' ve ondan cok degerli sutun, ust kirilimin arkasina gider. Yonetici once bolge ve kategoriyle dusunur (tarayicidaki gibi).
+    ReDim kid(1 To mPN)
+    For c = 1 To mPN
+        If sco(c) > -1E+299 Then
+            For k = 1 To mPN
+                If k <> c And sco(k) > -1E+299 Then
+                    If mPUniq(k) < mPUniq(c) Then
+                        If OzDet(c, k) Then kid(c) = True
+                    End If
+                End If
+            Next k
+        End If
+    Next c
+    For c = 1 To mPN
+        If kid(c) Then sco(c) = sco(c) - 1000
+    Next c
     For k = 1 To 4
         bestC = 0
         For c = 1 To mPN
@@ -22502,7 +23136,7 @@ End Function
 
 ' ---------- Bicim yardimcilari (formul parcalari; yerel ayardan bagimsiz) ----------
 Private Function OzFN(ByVal a As String) As String
-    OzFN = "IF(ABS(" & a & ")>=1E6,FIXED(" & a & "/1E6,1)&""" & T2(LX(" Mn"), "M") & """,IF(ABS(" & a & ")>=1E4,FIXED(" & a & "/1E3,1)&""" & T2(" B", "K") & """,FIXED(" & a & ",IF(ABS(" & a & ")<100,1,0))))"
+    OzFN = "IF(ABS(" & a & ")>=1E6,FIXED(" & a & "/1E6,1)&""" & T2(LX(" Mn"), "M") & """,IF(ABS(" & a & ")>=1E4,FIXED(" & a & "/1E3,1)&""" & T2(" bin", "K") & """,FIXED(" & a & ",IF(ABS(" & a & ")<100,1,0))))"
 End Function
 
 Private Function OzFP(ByVal a As String, ByVal signed As Boolean) As String
@@ -22567,7 +23201,7 @@ Private Function OzTxtNum(ByVal x As Double) As String
     If Abs(x) >= 1000000# Then
         OzTxtNum = Format$(x / 1000000#, "0.0") & T2(LX(" Mn"), "M")
     ElseIf Abs(x) >= 10000# Then
-        OzTxtNum = Format$(x / 1000#, "0.0") & T2(" B", "K")
+        OzTxtNum = Format$(x / 1000#, "0.0") & T2(" bin", "K")
     Else
         OzTxtNum = Format$(x, "#,##0")
     End If
@@ -22634,32 +23268,160 @@ Private Function OzNF(ByVal c As Long, ByVal agg As String) As String
 End Function
 
 
-' Grafik etiketleri icin kisa sayi bicimi (1,2 Mn / 45,3 B)
-Private Function OzLblFmt(ByVal yr As Object) As String
-    Dim c As Object, mx As Double, mn As Double, x As Double, allInt As Boolean
-    allInt = True
-    On Error Resume Next
-    yr.Calculate
-    For Each c In yr.Cells
-        If Not IsEmpty(c.Value2) And IsNumeric(c.Value2) And VarType(c.Value2) <> vbString Then
-            x = CDbl(c.Value2)
-            If x < mn Then mn = x
-            If Abs(x) > mx Then mx = Abs(x)
-            If x <> Int(x) Then allInt = False
-        End If
-    Next c
-    Err.Clear
-    On Error GoTo 0
-    If mn < 0 Then
-        If allInt Then OzLblFmt = "#,##0;-#,##0;0" Else OzLblFmt = "#,##0.0#;-#,##0.0#;0"
-    ElseIf mx >= 10000# Then
-        OzLblFmt = T2("[>=1000000]#,##0.0,,"" Mn"";[>=1000]#,##0.0,"" B"";#,##0", "[>=1000000]#,##0.0,,""M"";[>=1000]#,##0.0,""K"";#,##0")
-    ElseIf allInt Or mx >= 100# Then
-        OzLblFmt = "#,##0"
-    Else
-        OzLblFmt = "#,##0.0#"
+' Kaynak sutunun ozet sayfasindaki adi. Ad, ilk veri satirindan son dolu satira kadar uzanir
+' (INDEX ile; gecici olmayan formul): veri altina yeni ay yapistirilinca ozet onu da hesaba katar.
+' Ad tanimlanamazsa (eski surum, koruma) sabit araliga doner.
+Private Function OzSrc(ByVal c As Long) As String
+    Dim ws As String, cl As String, nm As String, f As String, k As Long, i As Long
+    If mOzNoNm Then
+        OzSrc = SrcRef(c)
+        Exit Function
     End If
+    On Error GoTo Fixed
+    If mOzNmN = 0 Then
+        ReDim mOzNames(1 To mPN)
+        mOzNmN = mPN
+    End If
+    If Len(mOzNames(c)) > 0 Then
+        OzSrc = mOzNames(c)
+        Exit Function
+    End If
+    ws = "'" & Replace(mPWs.Name, "'", "''") & "'!"
+    If Len(mOzLastNm) = 0 Then
+        f = ""
+        For i = 1 To mPN
+            cl = ColLetters(mPCol1 + i - 1)
+            f = f & IIf(Len(f) > 0, ",", "") & "COUNTA(" & ws & "$" & cl & "$" & mPFirst & ":$" & cl & "$1048576)"
+        Next i
+        mOzLastNm = T2("Son_satir", "Last_row")
+        mOS.Names.Add Name:=mOzLastNm, RefersTo:="=" & (mPFirst - 1) & "+MAX(" & f & ")"
+    End If
+    cl = ColLetters(mPCol1 + c - 1)
+    nm = OzNameSafe(mPNames(c))
+    k = 1
+    Do While OzNameUsed(nm & IIf(k > 1, "_" & k, ""))
+        k = k + 1
+    Loop
+    If k > 1 Then nm = nm & "_" & k
+    mOS.Names.Add Name:=nm, RefersTo:="=" & ws & "$" & cl & "$" & mPFirst & ":INDEX(" & ws & "$" & cl & ":$" & cl & "," & mOzLastNm & ")"
+    mOzNames(c) = nm
+    ' Ilk adda saglama: ad bu veride dogru satir sayisini vermiyorsa (or. ayraclari farkli okuyan uygulama) adsiz devam
+    If Not OzNameOk(nm) Then GoTo Fixed
+    OzSrc = nm
+    Exit Function
+Fixed:
+    Err.Clear
+    mOzNoNm = True
+    OzSrc = SrcRef(c)
 End Function
+
+
+Private Function OzNameOk(ByVal nm As String) As Boolean
+    Dim t As Object, v As Variant
+    On Error GoTo No
+    Set t = mOS.Range("AQ8")
+    t.Formula = "=ROWS(" & nm & ")"
+    t.Calculate
+    v = t.Value
+    t.ClearContents
+    If Not IsError(v) Then
+        If IsNumeric(v) Then OzNameOk = (CLng(v) >= mPLast - mPFirst + 1)
+    End If
+    If Not OzNameOk Then OzDropNames
+    Exit Function
+No:
+    Err.Clear
+    OzDropNames
+End Function
+
+
+Private Sub OzDropNames()
+    Dim n As Object
+    On Error Resume Next
+    For Each n In mOS.Names
+        If InStr(1, n.Name, "!v_", vbTextCompare) > 0 Or Left$(LCase$(n.Name), 2) = "v_" Or InStr(1, n.Name, mOzLastNm, vbTextCompare) > 0 Then n.Delete
+    Next n
+    Err.Clear
+End Sub
+
+
+Private Function OzNameUsed(ByVal nm As String) As Boolean
+    Dim i As Long
+    If LCase$(nm) = LCase$(mOzLastNm) Then
+        OzNameUsed = True
+        Exit Function
+    End If
+    For i = 1 To mOzNmN
+        If LCase$(mOzNames(i)) = LCase$(nm) Then
+            OzNameUsed = True
+            Exit Function
+        End If
+    Next i
+End Function
+
+
+' Sutun basligindan Excel adi: Turkce harfler sadelesir, harf/rakam disi _ olur, basa v_ (hucre adresine benzemesin)
+Private Function OzNameSafe(ByVal s As String) As String
+    Dim i As Long, ch As String, o As String, a As String, b As String
+    a = TX("\u00E7\u011F\u0131\u00F6\u015F\u00FC\u00C7\u011E\u0130\u00D6\u015E\u00DC")
+    b = "cgiosuCGIOSU"
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If InStr(1, a, ch, vbBinaryCompare) > 0 Then ch = Mid$(b, InStr(1, a, ch, vbBinaryCompare), 1)
+        If ch Like "[A-Za-z0-9]" Then o = o & ch Else o = o & "_"
+    Next i
+    Do While InStr(o, "__") > 0
+        o = Replace(o, "__", "_")
+    Loop
+    If Right$(o, 1) = "_" Then o = Left$(o, Len(o) - 1)
+    If Left$(o, 1) = "_" Then o = Mid$(o, 2)
+    If Len(o) = 0 Then o = "sutun"
+    OzNameSafe = Left$("v_" & o, 40)
+End Function
+
+
+' Grafik olcegi (tarayici ciktisindaki ozxl.js ile ayni): degerler 60 sutun sagdaki yardimci sutunda canli formulle
+' bine ya da milyona bolunur, baslik birimi hucreden alir. Etiket ve eksen yerlesik General biciminde: ozel bicim
+' Turkce Windows'ta grafige baglaninca ayraclariyla saklanip yanlis okunuyor ("#.##0" -> 40,0).
+' Satirlar: r1-1 baslik kopyasi, r1-2 en buyuk mutlak deger, r1-3 olcek (10 bin ve ustu bin, 1 milyon ve ustu milyon), r1-4 grafik basligi.
+Private Sub OzScaleSetup(ByRef yr As Object, ByRef y2 As Object, ByVal title As String, ByRef tCell As Object)
+    Dim r1 As Long, r2 As Long, h As Long, mx As String, m As String, sc As String, r As Long, c2 As Long
+    r1 = yr.Row
+    r2 = r1 + yr.Rows.Count - 1
+    h = yr.Column + 60
+    mx = "MAX(" & yr.Address & "),-MIN(" & yr.Address & ")"
+    If Not y2 Is Nothing Then mx = mx & ",MAX(" & y2.Address & "),-MIN(" & y2.Address & ")"
+    OzHelp r1 - 1, h, "=" & mOS.Cells(r1 - 1, yr.Column).Address
+    OzHelp r1 - 2, h, "=MAX(" & mx & ")"
+    m = mOS.Cells(r1 - 2, h).Address
+    sc = mOS.Cells(r1 - 3, h).Address
+    OzHelp r1 - 3, h, "=IF(" & m & ">=1000000,1000000,IF(" & m & ">=10000,1000,1))"
+    OzHelp r1 - 4, h, "=""" & OzQ(title) & """&IF(" & sc & "=1000,""" & T2(" (bin)", " (thousands)") & """,IF(" & sc & "=1000000,""" & T2(" (milyon)", " (millions)") & """,""""))"
+    Set tCell = mOS.Cells(r1 - 4, h)
+    For r = r1 To r2
+        OzHelp r, h, OzScaleF(mOS.Cells(r, yr.Column).Address, m, sc)
+    Next r
+    Set yr = mOS.Range(mOS.Cells(r1, h), mOS.Cells(r2, h))
+    If Not y2 Is Nothing Then
+        c2 = y2.Column
+        If c2 + 60 <> h Then OzHelp r1 - 1, c2 + 60, "=" & mOS.Cells(r1 - 1, c2).Address
+        For r = r1 To r2
+            OzHelp r, c2 + 60, OzScaleF(mOS.Cells(r, c2).Address, m, sc)
+        Next r
+        Set y2 = mOS.Range(mOS.Cells(r1, c2 + 60), mOS.Cells(r2, c2 + 60))
+    End If
+End Sub
+
+
+Private Function OzScaleF(ByVal x As String, ByVal m As String, ByVal sc As String) As String
+    OzScaleF = "=IF(ISNUMBER(" & x & "),ROUND(" & x & "/" & sc & ",IF(" & m & "/" & sc & "<10,2,IF(" & m & "/" & sc & "<100,1,0))),"""")"
+End Function
+
+
+Private Sub OzHelp(ByVal r As Long, ByVal c As Long, ByVal f As String)
+    mOS.Cells(r, c).Formula = f
+    mOS.Cells(r, c).Font.Color = RGB(150, 150, 150)
+End Sub
 
 
 ' Kartin altindaki Hesap satiri: sayinin nasil bulundugu
@@ -22700,7 +23462,8 @@ End Sub
 
 
 Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long, ByVal r2 As Long, ByVal c2 As Long, ByVal title As String, ByVal xr As Object, ByVal yr As Object, ByVal y2 As Object, ByVal n2 As String) As Object
-    Dim co As Object, ch As Object, s As Object, x As Double, y As Double, w As Double, h As Double, lf As String
+    Dim co As Object, ch As Object, s As Object, x As Double, y As Double, w As Double, h As Double, tCell As Object
+    OzScaleSetup yr, y2, title, tCell
     ' Grafik cizilemezse ozet yine kurulur
     On Error GoTo Fail
     x = mOS.Cells(r1, c1).Left
@@ -22717,12 +23480,17 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
     s.XValues = xr
     s.Values = yr
     On Error Resume Next
-    s.Name = title
+    ' Seri adi tablo basligindan (tarayici ciktisinda da oyle): lejantta olcunun adi gorunur
+    s.Name = "='" & mOS.Name & "'!" & mOS.Cells(yr.Row - 1, yr.Column).Address
     ch.HasTitle = True
     ch.ChartTitle.Text = title
+    ' Baslik hucreden: olcek birimi (bin/milyon) donem degisince de dogru kalir
+    ch.ChartTitle.Formula = "='" & mOS.Name & "'!" & tCell.Address
     ch.ChartTitle.Font.Size = 12
     ch.ChartTitle.Font.Bold = True
     ch.HasLegend = Not (y2 Is Nothing)
+    ' Yardimci sutunlar gizli: grafik gizli hucreleri de cizsin
+    ch.PlotVisibleOnly = False
     If kind = 57 Then
         ch.Axes(1).ReversePlotOrder = True
         ' Kategori adlari eksi cubuklarin ustune binmesin: eksenin disinda
@@ -22731,8 +23499,8 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
     End If
     ' Veri etiketleri: cubukta hepsi, cizgide 13 noktaya kadar hepsi, fazlasinda son nokta
     ' Bicim kaynak hucrelere yazilir (hucre bicimi Windows dilinden bagimsizdir); etiket ve eksen ona baglanir
-    lf = OzLblFmt(yr)
-    yr.NumberFormat = lf
+    yr.NumberFormat = "General"
+    If Not y2 Is Nothing Then y2.NumberFormat = "General"
     ch.Axes(2).TickLabels.NumberFormatLinked = True
     ch.Axes(2).TickLabels.Font.Size = 9
     ch.Axes(1).TickLabels.Font.Size = 9
@@ -22847,7 +23615,118 @@ Private Sub OzFindTotals()
             Next i
         End If
     Next c
+    OzFindOutliers
 End Sub
+
+
+' Aykiri satir: sayi sutununda ceyrekler acikliginin 10 kati disinda, sutunun %1'inden az, geri kalan en buyuk degerin
+' en az 10 kati (basamak kaymasi), toplam en cok 5 satir
+' (tarayicidaki data.js ile ayni). Bu satirlar hesaba katilmaz; $B$4 "Dahil" yapilinca formuller onlari da sayar.
+Private Sub OzFindOutliers()
+    Dim c As Long, v As Variant, i As Long, x As Double, xs() As Double, n As Long, q1 As Double, q3 As Double, iqr As Double
+    Dim hi As Double, lo As Double, cnt As Long, mark() As Boolean, nRow As Long, k As Long, j As Long, dup As Boolean
+    Dim tc() As Long, tv() As Double, nT As Long, maxN As Double, minN As Double
+    oNOut = 0
+    ReDim mark(1 To oRows)
+    ReDim tc(1 To 6)
+    ReDim tv(1 To 6)
+    For c = 1 To mPN
+        If mPKind(c) = K_NUM Then
+            v = OzCol(c)
+            n = 0
+            ReDim xs(1 To oRows)
+            For i = 1 To oRows
+                If Not oSkip(i) Then
+                    If OzNum(v(i), x) Then
+                        n = n + 1
+                        xs(n) = x
+                    End If
+                End If
+            Next i
+            If n >= 20 Then
+                QuickSortD xs, 1, n
+                q1 = xs(Int((n - 1) * 0.25) + 1)
+                q3 = xs(Int((n - 1) * 0.75) + 1)
+                iqr = q3 - q1
+                If iqr > 0 Then
+                    hi = q3 + 10 * iqr
+                    lo = q1 - 10 * iqr
+                    cnt = 0
+                    maxN = -1E+300
+                    minN = 1E+300
+                    For i = 1 To oRows
+                        If Not oSkip(i) Then
+                            If OzNum(v(i), x) Then
+                                If x > hi Or x < lo Then cnt = cnt + 1
+                                If x <= hi And x > maxN Then maxN = x
+                                If x >= lo And x < minN Then minN = x
+                            End If
+                        End If
+                    Next i
+                    ' Yalniz basamak kaymasi gibi duranlar: geri kalan en buyuk degerin en az 10 kati (tarayicidaki gibi)
+                    If cnt > 0 And cnt < n * 0.01 Then
+                        For i = 1 To oRows
+                            If Not oSkip(i) Then
+                                If OzNum(v(i), x) Then
+                                    If (x > hi And maxN > 0 And x >= 10 * maxN) Or (x < lo And minN < 0 And x <= 10 * minN) Then
+                                        If Not mark(i) Then
+                                            mark(i) = True
+                                            nRow = nRow + 1
+                                        End If
+                                        dup = False
+                                        For j = 1 To nT
+                                            If tc(j) = c And tv(j) = x Then dup = True
+                                        Next j
+                                        If Not dup And nT < 6 Then
+                                            nT = nT + 1
+                                            tc(nT) = c
+                                            tv(nT) = x
+                                        End If
+                                    End If
+                                End If
+                            End If
+                        Next i
+                    End If
+                End If
+            End If
+        End If
+    Next c
+    If nRow = 0 Or nRow > 5 Then Exit Sub
+    oNOut = nRow
+    ReDim oOutC(1 To nT)
+    ReDim oOutV(1 To nT)
+    For k = 1 To nT
+        oOutC(k) = tc(k)
+        oOutV(k) = tv(k)
+    Next k
+    For i = 1 To oRows
+        If mark(i) Then oSkip(i) = True
+    Next i
+End Sub
+
+
+Private Function OzOutIn() As String
+    OzOutIn = T2("Dahil", "Included")
+End Function
+
+
+' Aykiri satir notu: hangi deger hesaba katilmadi (tarayicidaki ozOutNote ile ayni)
+Private Function OzOutNote() As String
+    Dim k As Long, ex As String
+    For k = 1 To UBound(oOutC)
+        If k <= 2 Then
+            If Len(ex) > 0 Then ex = ex & ", "
+            ex = ex & mPNames(oOutC(k)) & " " & Format$(oOutV(k), "#,##0")
+        End If
+    Next k
+    OzOutNote = oNOut & T2(TX(" ayk\u0131r\u0131 sat\u0131r hesaba kat\u0131lmad\u0131 ("), " outlier rows were left out (") & ex & ")."
+End Function
+
+
+' Sayi, formulde yerel ayardan bagimsiz yazilir (olcut metni Excel'de birlestirilirken yerel ayara cevrilir)
+Private Function OzNumLit(ByVal x As Double) As String
+    OzNumLit = Trim$(Str$(x))
+End Function
 
 
 ' ---------- Suzgecler: acilir listeler, butun formullere bagli ----------
@@ -22906,13 +23785,17 @@ Private Function OzFS(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            s = s & "," & SrcRef(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
+            s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
         End If
     Next k
     If oTotCol > 0 Then
-        r = SrcRef(oTotCol)
+        r = OzSrc(oTotCol)
         s = s & "," & r & ",""<>*toplam""," & r & ",""<>*total"""
     End If
+    For k = 1 To oNOut
+        If k > UBound(oOutC) Then Exit For
+        s = s & "," & OzSrc(oOutC(k)) & ",IF($B$4=""" & OzOutIn() & """,""<>""&CHAR(1),""<>""&" & OzNumLit(oOutV(k)) & ")"
+    Next k
     OzFS = s
 End Function
 
@@ -22922,31 +23805,264 @@ Private Function OzFM(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & SrcRef(oFDim(k)) & "=" & oFCell(k) & ")>0)"
+            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
         End If
     Next k
     If oTotCol > 0 Then
-        r = SrcRef(oTotCol)
+        r = OzSrc(oTotCol)
         s = s & "*(RIGHT(LOWER(" & r & "),6)<>""toplam"")*(RIGHT(LOWER(" & r & "),5)<>""total"")"
     End If
+    For k = 1 To oNOut
+        If k > UBound(oOutC) Then Exit For
+        s = s & "*(($B$4=""" & OzOutIn() & """)+(" & OzSrc(oOutC(k)) & "<>" & OzNumLit(oOutV(k)) & ")>0)"
+    Next k
     OzFM = s
+End Function
+
+
+' Bozuk kodlanmis Turkce ( - I) veri araliginda: sayar, fixIt ise hucreye onarilmis degeri yazar.
+' Formullu hucreye dokunmaz. Tarayicidaki gibi yalniz iki baytlik kaliplar (FixMojibakePairs).
+Private Function OzMojScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
+    Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, f As String, n As Long
+    Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
+    If rng.Cells.Count = 1 Then Exit Function
+    v = rng.Value
+    fm = rng.Formula
+    ex = ""
+    For r = 1 To UBound(v, 1)
+        For c = 1 To UBound(v, 2)
+            If VarType(v(r, c)) = vbString Then
+                If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                    t = CStr(v(r, c))
+                    f = FixMojibakePairs(t)
+                    If f <> t Then
+                        n = n + 1
+                        If Len(ex) = 0 Then ex = t & TX(" \u2192 ") & f
+                        If fixIt Then rng.Cells(r, c).Value = f
+                    End If
+                End If
+            End If
+        Next c
+    Next r
+    OzMojScan = n
+End Function
+
+
+' Farkli yazimlar (tarayicidaki "Farkli yazimlari birlestir" ile ayni kural): harf buyuklugu, Turkce karakter,
+' bastaki/sondaki bosluk ve noktalama farki ayni deger sayilir. Dogru yazim: once duzgun buyuk/kucuk harf, sonra Turkce
+' karakterli olan, sonra en sik gecen. Sayi ve tarih sutunlarina, formullu hucrelere dokunulmaz.
+' fixIt ise farkli yazilmis hucrelere dogru yazim yazilir. ex: ilk ornek, notes: sutun basina not (vbLf ile).
+Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef notes As String) As Long
+    Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, n As Long, k As String
+    Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, best As Long, vv() As String, vc() As Long
+    Dim i As Long, nMul As Long, colEx As String, shown As Long
+    Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
+    If rng.Cells.Count = 1 Then Exit Function
+    v = rng.Value
+    fm = rng.Formula
+    ex = ""
+    notes = ""
+    For c = 1 To mPN
+        If mPKind(c) <> K_NUM And mPKind(c) <> K_DATE Then
+            Set m = NewSet()
+            nG = 0
+            ' Her grup icin en cok 16 farkli yazim tutulur
+            ReDim gN(1 To 1)
+            ReDim vv(1 To 16, 1 To 1)
+            ReDim vc(1 To 16, 1 To 1)
+            For r = 1 To UBound(v, 1)
+                If VarType(v(r, c)) = vbString Then
+                    If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                        t = OzVarClean(CStr(v(r, c)))
+                        k = OzVarKey(t)
+                        If Len(k) > 0 Then
+                            ix = IndexGet(m, k)
+                            If ix = 0 Then
+                                nG = nG + 1
+                                ReDim Preserve gN(1 To nG)
+                                ReDim Preserve vv(1 To 16, 1 To nG)
+                                ReDim Preserve vc(1 To 16, 1 To nG)
+                                IndexPut m, k, nG
+                                ix = nG
+                            End If
+                            For j = 1 To gN(ix)
+                                If vv(j, ix) = t Then Exit For
+                            Next j
+                            If j > gN(ix) And j <= 16 Then
+                                gN(ix) = j
+                                vv(j, ix) = t
+                            End If
+                            If j <= 16 Then vc(j, ix) = vc(j, ix) + 1
+                        End If
+                    End If
+                End If
+            Next r
+            If nG > 0 Then
+                ReDim gTo(1 To nG)
+                nMul = 0
+                colEx = ""
+                For i = 1 To nG
+                    best = 1
+                    For j = 2 To gN(i)
+                        If OzVarBetter(vv(j, i), vc(j, i), vv(best, i), vc(best, i)) Then best = j
+                    Next j
+                    gTo(i) = vv(best, i)
+                    If gN(i) > 1 Then
+                        nMul = nMul + 1
+                        If Len(colEx) = 0 Then
+                            shown = 0
+                            For j = 1 To gN(i)
+                                If j <> best And shown < 3 Then
+                                    colEx = colEx & IIf(shown > 0, ", ", "") & vv(j, i)
+                                    shown = shown + 1
+                                End If
+                            Next j
+                            colEx = colEx & TX(" \u2192 ") & gTo(i)
+                        End If
+                    End If
+                Next i
+                For r = 1 To UBound(v, 1)
+                    If VarType(v(r, c)) = vbString Then
+                        If Left$(CStr(fm(r, c)), 1) <> "=" Then
+                            k = OzVarKey(OzVarClean(CStr(v(r, c))))
+                            If Len(k) > 0 Then
+                                ix = IndexGet(m, k)
+                                If CStr(v(r, c)) <> gTo(ix) Then
+                                    n = n + 1
+                                    If fixIt Then rng.Cells(r, c).Value = gTo(ix)
+                                End If
+                            End If
+                        End If
+                    End If
+                Next r
+                If nMul > 0 Then
+                    notes = notes & mPNames(c) & ": " & nMul & T2(TX(" de\u011Ferin farkl\u0131 yaz\u0131mlar\u0131 birle\u015Fti. \u00D6rnek: "), " values had spelling variants merged. Example: ") & colEx & vbLf
+                    If Len(ex) = 0 Then ex = mPNames(c) & ": " & colEx
+                End If
+            End If
+        End If
+    Next c
+    OzVarScan = n
+End Function
+
+
+' Bosluklari tek bosluga indirip bastan/sondan kirpar (tarayici okurken aynisini yapar)
+Private Function OzVarClean(ByVal s As String) As String
+    s = Replace(s, vbTab, " ")
+    s = Replace(s, ChrW$(160), " ")
+    s = Replace(s, vbCr, " ")
+    s = Replace(s, vbLf, " ")
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    OzVarClean = Trim$(s)
+End Function
+
+
+' Birlestirme anahtari: sadelestirilmis harf, bastaki ve sondaki harf/rakam disi isaretler atilir
+Private Function OzVarKey(ByVal s As String) As String
+    Dim k As String
+    ' Eksik deger isaretleri (n/a, -, ERROR...) birlestirilmez (tarayicida zaten bos sayilir)
+    If IsMissingToken(s) Then Exit Function
+    k = LCase$(Fold(s))
+    Do While Len(k) > 0
+        If OzVarAlnum(Left$(k, 1)) Then Exit Do
+        k = Mid$(k, 2)
+    Loop
+    Do While Len(k) > 0
+        If OzVarAlnum(Right$(k, 1)) Then Exit Do
+        k = Left$(k, Len(k) - 1)
+    Loop
+    OzVarKey = k
+End Function
+
+
+Private Function OzVarAlnum(ByVal ch As String) As Boolean
+    Dim a As Long
+    a = AscW(ch)
+    OzVarAlnum = (a >= 48 And a <= 57) Or (a >= 97 And a <= 122) Or (a >= 65 And a <= 90) Or a > 127
+End Function
+
+
+' Turkce kurala gore kucuk harf (I - i, I - i)
+Private Function OzTrLower(ByVal s As String) As String
+    s = Replace(s, "I", ChrW$(305))
+    s = Replace(s, ChrW$(304), "i")
+    OzTrLower = LCase$(s)
+End Function
+
+
+Private Function OzTrUpper(ByVal s As String) As String
+    s = Replace(s, "i", ChrW$(304))
+    s = Replace(s, ChrW$(305), "I")
+    OzTrUpper = UCase$(s)
+End Function
+
+
+Private Function OzVarMixed(ByVal s As String) As Long
+    If s <> OzTrUpper(s) And s <> OzTrLower(s) Then OzVarMixed = 1
+End Function
+
+
+Private Function OzVarTr(ByVal s As String) As Long
+    Dim l As String, i As Long, ch As String
+    l = OzTrLower(s)
+    For i = 1 To Len(l)
+        ch = Mid$(l, i, 1)
+        If ch = ChrW$(231) Or ch = ChrW$(287) Or ch = ChrW$(305) Or ch = ChrW$(246) Or ch = ChrW$(351) Or ch = ChrW$(252) Then OzVarTr = OzVarTr + 1
+    Next i
+    If InStr(s, ChrW$(304)) > 0 And OzVarMixed(s) = 1 Then OzVarTr = OzVarTr + 1
+End Function
+
+
+' a, b'den iyi bir dogru yazim mi (tarayicidaki siralama: duzgun harf, Turkce karakter, siklik; esitlikte once gorulen)
+Private Function OzVarBetter(ByVal a As String, ByVal na As Long, ByVal b As String, ByVal nb As Long) As Boolean
+    If OzVarMixed(a) <> OzVarMixed(b) Then
+        OzVarBetter = (OzVarMixed(a) > OzVarMixed(b))
+    ElseIf OzVarTr(a) <> OzVarTr(b) Then
+        OzVarBetter = (OzVarTr(a) > OzVarTr(b))
+    Else
+        OzVarBetter = (na > nb)
+    End If
 End Function
 
 
 ' ---------- Giris ----------
 Public Sub X_YoneticiOzeti()
-    Dim s As String, ans As Long
+    Dim s As String, ans As Long, mz As Long, mzEx As String, nv As Long, nvEx As String, nvNotes As String, manual As Boolean, ln As Variant
     On Error GoTo Fail
+    ' Ozet sayfasinin ustunde basilirsa: o sayfa korumali ve veri degil. Excel'in Ingilizce hatasi yerine
+    ' kaynak veri sayfasina gecmeyi oner (Excel denemesi, 7 Aralik).
+    If Not OzFromSummary() Then Exit Sub
     If Not ProfileActive() Then Exit Sub
     OzRoles ""
     If oMain = 0 And oProf <> "liste" Then oProf = "liste"
+    mz = OzMojScan(False, mzEx)
+    nv = OzVarScan(False, nvEx, nvNotes)
     Do
-        s = LX(TX("Program bu veriyi \u015F\u00F6yle okudu:")) & vbCrLf & OzRolesText() & vbCrLf & vbCrLf & LX(TX("Evet: \u00F6zeti kur")) & vbCrLf & LX(TX("Hay\u0131r: d\u00FCzelteyim"))
+        s = LX(TX("Program bu veriyi \u015F\u00F6yle okudu:")) & vbCrLf & OzRolesText() & vbCrLf & vbCrLf
+        If mz > 0 Then s = s & mz & T2(TX(" h\u00FCcrede bozuk T\u00FCrk\u00E7e karakter var; \u00F6zet kurulurken onar\u0131l\u0131r. \u00D6rnek: "), " cells have broken Turkish characters; they are repaired when the summary is built. Example: ") & mzEx & vbCrLf & vbCrLf
+        ' Excel denemesi (7 Aralik): "Ic Anadolu", "ic anadolu", sonda bosluklu yazim ayri bolge sayiliyordu
+        If nv > 0 Then s = s & nv & T2(TX(" h\u00FCcrede ayn\u0131 de\u011Fer farkl\u0131 yaz\u0131lm\u0131\u015F; \u00F6zet kurulurken birle\u015Ftirilir. \u00D6rnek: "), " cells spell the same value differently; they are merged when the summary is built. Example: ") & nvEx & vbCrLf & vbCrLf
+        s = s & LX(TX("Evet: \u00F6zeti kur")) & vbCrLf & LX(TX("Hay\u0131r: d\u00FCzelteyim"))
         ans = AskThree(s)
         If ans = 1 Then Exit Do
         If ans <> 2 Then Exit Sub
         If Not OzFix() Then Exit Sub
+        manual = True
     Loop
+    If mz > 0 Then mz = OzMojScan(True, mzEx)
+    If mz > 0 Or nv > 0 Then
+        nv = OzVarScan(True, nvEx, nvNotes)
+        ' Temizlenen veriyle roller yeniden okunur (tarayici da temiz veriden okur); elle duzeltildiyse kullanicinin secimi korunur
+        If Not manual Then
+            If ProfileActive() Then OzRoles oProf
+        End If
+    End If
+    If mz > 0 Then OzNoteAdd mz & T2(TX(" h\u00FCcrede bozuk T\u00FCrk\u00E7e karakter onar\u0131ld\u0131. \u00D6rnek: "), " cells had broken Turkish characters repaired. Example: ") & mzEx
+    For Each ln In Split(nvNotes, vbLf)
+        If Len(ln) > 0 Then OzNoteAdd CStr(ln)
+    Next ln
     OzBuildSheet
     Exit Sub
 Fail:
@@ -22981,6 +24097,128 @@ End Sub
 
 
 ' Tek sayfa cikti: yatay A4, bir sayfaya sigdir, altbilgide kaynak ve tarih
+' Girdi adlari (tarayici ciktisiyla ayni): formullerde $C$5 yerine Donem_Basi okunur
+Private Sub OzInputNames()
+    Dim a(1 To 5) As String, n(1 To 5) As String, k As Long, m As Long, c As Object, f As String, g As String
+    If oProf <> "zaman" Or mOzNoNm Or mOzNmN = 0 Then Exit Sub
+    On Error GoTo Done
+    a(1) = "$C$5": n(1) = T2("Donem_Basi", "Period_Start")
+    a(2) = "$E$5": n(2) = T2("Donem_Sonu", "Period_End")
+    a(3) = "$G$5": n(3) = T2("Kiyas_Basi", "Compare_Start")
+    a(4) = "$I$5": n(4) = T2("Kiyas_Sonu", "Compare_End")
+    m = 4
+    If mOS.Range("C7").Interior.Color = RGB(255, 247, 214) Then
+        m = 5
+        a(5) = "$C$7": n(5) = T2(LX("Hedef"), "Target")
+    End If
+    For k = 1 To m
+        mOS.Names.Add Name:=n(k), RefersTo:="='" & Replace(mOS.Name, "'", "''") & "'!" & a(k)
+    Next k
+    For Each c In mOS.UsedRange.Cells
+        If c.HasFormula Then
+            f = c.Formula
+            g = f
+            For k = 1 To m
+                g = OzRepRef(g, a(k), n(k))
+            Next k
+            If g <> f Then c.Formula = g
+        End If
+    Next c
+Done:
+    Err.Clear
+End Sub
+
+
+' Hucre adresini ada cevirir; onunde harf ya da _ (baska sutun/ad), arkasinda rakam (baska satir) varsa dokunmaz
+Private Function OzRepRef(ByVal f As String, ByVal a As String, ByVal n As String) As String
+    Dim p As Long, st As Long, o As String, pc As String, nc As String
+    st = 1
+    Do
+        p = InStr(st, f, a, vbBinaryCompare)
+        If p = 0 Then Exit Do
+        pc = ""
+        nc = ""
+        If p > 1 Then pc = Mid$(f, p - 1, 1)
+        If p + Len(a) <= Len(f) Then nc = Mid$(f, p + Len(a), 1)
+        o = o & Mid$(f, st, p - st)
+        If (pc Like "[A-Za-z_]") Or (nc Like "[0-9]") Then o = o & a Else o = o & n
+        st = p + Len(a)
+    Loop
+    OzRepRef = o & Mid$(f, st)
+End Function
+
+
+' Ozet cumlesi uzun tek formul olmasin (tarayici ciktisiyla ayni): ust duzey & yerlerinden ~400 karakterlik
+' parcalara bolunur, parcalar AJ sutununda, B3 onlari birlestirir
+Private Sub OzLeadSplit()
+    Dim f As String, i As Long, ch As String, d As Long, q As Boolean, cur As String, toks() As String, nT As Long
+    Dim parts() As String, nP As Long, pc As String, k As Long, b As String
+    On Error GoTo Done
+    If Not mOS.Range("B3").HasFormula Then Exit Sub
+    f = Mid$(mOS.Range("B3").Formula, 2)
+    If Len(f) <= 400 Then Exit Sub
+    ReDim toks(1 To 1)
+    For i = 1 To Len(f)
+        ch = Mid$(f, i, 1)
+        If ch = """" Then q = Not q
+        If Not q And ch = "(" Then d = d + 1
+        If Not q And ch = ")" Then d = d - 1
+        If Not q And ch = "&" And d = 0 Then
+            nT = nT + 1
+            ReDim Preserve toks(1 To nT)
+            toks(nT) = cur
+            cur = ""
+        Else
+            cur = cur & ch
+        End If
+    Next i
+    nT = nT + 1
+    ReDim Preserve toks(1 To nT)
+    toks(nT) = cur
+    ReDim parts(1 To nT)
+    For k = 1 To nT
+        If Len(pc) > 0 And Len(pc) + Len(toks(k)) + 1 > 400 Then
+            nP = nP + 1
+            parts(nP) = pc
+            pc = ""
+        End If
+        pc = pc & IIf(Len(pc) > 0, "&", "") & toks(k)
+    Next k
+    If Len(pc) > 0 Then
+        nP = nP + 1
+        parts(nP) = pc
+    End If
+    If nP < 2 Then Exit Sub
+    For k = 1 To nP
+        mOS.Cells(3 + k, 35).Value = "'" & T2(TX("C\u00FCmle par\u00E7as\u0131 "), "Sentence part ") & k
+        mOS.Cells(3 + k, 35).Font.Color = RGB(110, 108, 104)
+        mOS.Cells(3 + k, 36).Formula = "=" & parts(k)
+        b = b & IIf(Len(b) > 0, "&", "") & "$AJ$" & (3 + k)
+    Next k
+    mOS.Range("B3").Formula = "=" & b
+Done:
+    Err.Clear
+End Sub
+
+
+' Hesap sutunlari (AA:AQ) ve grafik yardimcilari (BH:DF) gruplanip gizlenir, sayfa sifresiz korunur;
+' yalniz sari hucreler (donem, hedef, suzgec) yazilabilir (tarayici ciktisiyla ayni)
+Private Sub OzLockUp()
+    Dim c As Object
+    On Error Resume Next
+    mOS.Range("AA:AQ").EntireColumn.Group
+    mOS.Range("BH:DF").EntireColumn.Group
+    mOS.Range("AA:AQ").EntireColumn.Hidden = True
+    mOS.Range("BH:DF").EntireColumn.Hidden = True
+    mOS.Outline.SummaryColumn = 0
+    For Each c In mOS.Range("A1:S60").Cells
+        If c.Interior.Color = RGB(255, 247, 214) Then c.Locked = False
+    Next c
+    mOS.Protect DrawingObjects:=False, Contents:=True, Scenarios:=True, AllowFormattingColumns:=True, AllowFormattingRows:=True
+    Err.Clear
+End Sub
+
+
 Private Sub OzPageSetup()
     On Error Resume Next
     Application.PrintCommunication = False
@@ -23095,6 +24333,27 @@ Private Function OzDateVal(ByVal v As Variant, ByRef d As Double) As Boolean
 End Function
 
 
+' Etkin sayfa bir ozet sayfasiysa kaynak veri sayfasina gecilir; gecilemezse anlasilir uyari verilir.
+' Dondurdugu deger: ozet kurmaya devam edilsin mi.
+Private Function OzFromSummary() As Boolean
+    Dim src As String, ws As Object
+    OzFromSummary = True
+    If Not OzIsSheet(ActiveSheet) Then Exit Function
+    OzFromSummary = False
+    src = CStr(ActiveSheet.Range("AO1").Value)
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(src)
+    On Error GoTo 0
+    If ws Is Nothing Then
+        Say T2(TX("Bu sayfa Otopano'nun y\u00F6netici \u00F6zeti; korumal\u0131 ve veri i\u00E7ermiyor. \u00D6zeti kurmak i\u00E7in veri sayfas\u0131na ge\u00E7ip Otomatik tasarla'ya yeniden bas."), "This sheet is an Otopano executive summary; it is protected and holds no data. Go to the data sheet and press Auto design again.")
+        Exit Function
+    End If
+    If Not AskYesUI(T2(TX("Bu sayfa Otopano'nun y\u00F6netici \u00F6zeti; korumal\u0131 ve veri i\u00E7ermiyor.") & vbCrLf & TX("\u00D6zet """) & src & TX(""" sayfas\u0131ndaki veriden kurulur. O sayfaya ge\u00E7ip \u00F6zeti yeniden kuray\u0131m m\u0131?"), "This sheet is an Otopano executive summary; it is protected and holds no data." & vbCrLf & "The summary is built from the data on """ & src & """. Go there and rebuild the summary?")) Then Exit Function
+    ws.Activate
+    OzFromSummary = True
+End Function
+
+
 ' Etkin sayfa bir Otopano ozeti mi
 Private Function OzIsSheet(ByVal ws As Object) As Boolean
     On Error Resume Next
@@ -23117,6 +24376,10 @@ Public Sub X_OzetSatirlar()
     lastR = CLng(os.Range("AP2").Value)
     c1 = CLng(os.Range("AO3").Value)
     c2 = CLng(os.Range("AP3").Value)
+    ' Ozet kurulduktan sonra eklenen satirlar da suzulsun
+    For k = c1 To c2
+        If ws.Cells(ws.Rows.Count, k).End(-4162).Row > lastR Then lastR = ws.Cells(ws.Rows.Count, k).End(-4162).Row
+    Next k
     Set rng = ws.Range(ws.Cells(hdr, c1), ws.Cells(lastR, c2))
     If ws.AutoFilterMode Then ws.AutoFilterMode = False
     rng.AutoFilter
@@ -23180,6 +24443,9 @@ Private Sub OzBuildSheet()
     OzFindTotals
     Application.ScreenUpdating = False
     Set mOS = NewReport(LX(TX("Y\u00F6netici \u00F6zeti")))
+    mOzNmN = 0
+    mOzLastNm = ""
+    mOzNoNm = False
     mOS.Cells.Font.Size = 11
     mOS.Columns("A").ColumnWidth = 2
     If Len(oTplName) > 0 Then
@@ -23199,7 +24465,31 @@ Private Sub OzBuildSheet()
     mOS.Range("B13").Value = LX("'Dikkat edilecekler")
     mOS.Range("B13").Font.Bold = True
     mOS.Range("B13").Font.Size = 12
-    If oNSkip > 0 Then mOS.Range("B4").Value = "'" & oNSkip & LX(TX(" ara toplam sat\u0131r\u0131 (Toplam, Genel toplam) hesaba kat\u0131lmad\u0131."))
+    If oNOut > 0 Then
+        ' $B$4: Haric / Dahil secimi; formuller bu hucreye bakar
+        mOS.Range("B4").Value = "'" & T2(TX("Hari\u00E7"), "Excluded")
+        mOS.Range("B4").Interior.Color = RGB(255, 247, 214)
+        ' Gercek Excel'de OzLockUp renge bakarak bu hucreyi acmadi (3 Aralik denemesi); acikca acilir
+        mOS.Range("B4").Locked = False
+        mOS.Range("AQ10").Value = "'" & T2(TX("Hari\u00E7"), "Excluded")
+        mOS.Range("AQ11").Value = "'" & OzOutIn()
+        On Error Resume Next
+        mOS.Range("B4").Validation.Delete
+        mOS.Range("B4").Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$AQ$10:$AQ$11"
+        Err.Clear
+        On Error GoTo Fail
+        mOS.Range("C4").Value = "'" & IIf(oNSkip > 0, oNSkip & T2(LX(TX(" ara toplam sat\u0131r\u0131 (Toplam, Genel toplam) hesaba kat\u0131lmad\u0131. ")), " subtotal rows (Total, Grand total) were left out. "), "") & OzOutNote() & T2(TX(" Katmak i\u00E7in soldaki sar\u0131 h\u00FCcreyi Dahil yap."), " To include them, set the yellow cell on the left to Included.")
+        ' Not uzun: K4'teki suzgec notuyla cakismasin diye C4:J4 birlesik ve kaydirmali
+        With mOS.Range("C4:J4")
+            .Merge
+            .WrapText = True
+            .VerticalAlignment = -4160
+            .Font.Size = 9
+        End With
+        mOS.Rows(4).RowHeight = 36
+    ElseIf oNSkip > 0 Then
+        mOS.Range("B4").Value = "'" & oNSkip & LX(TX(" ara toplam sat\u0131r\u0131 (Toplam, Genel toplam) hesaba kat\u0131lmad\u0131."))
+    End If
     mOS.Range("F13").Value = "'" & T2(TX("Kart\u0131n alt\u0131ndaki Hesap sat\u0131r\u0131 say\u0131n\u0131n nas\u0131l bulundu\u011Funu s\u00F6yler. Sat\u0131rlar\u0131 g\u00F6rmek i\u00E7in: Otopano > \u00D6zet > Sat\u0131rlar\u0131 g\u00F6ster."), "The Calc line under each card says how the number was found. To see the rows: Otopano > Summary > Show rows.")
     mOS.Range("F13").Font.Color = RGB(110, 108, 104)
     mOzDrill = ""
@@ -23235,9 +24525,12 @@ Private Sub OzBuildSheet()
         .VerticalAlignment = -4160
     End With
     mOS.Rows(2).RowHeight = 30
+    OzInputNames
+    OzLeadSplit
     OzMeta
     OzPageSetup
     OzMemLine
+    OzLockUp
     mOS.Activate
     mOS.Range("A1").Select
     Application.ScreenUpdating = True
@@ -23306,9 +24599,9 @@ Private Sub OzZaman()
             cmpWord = T2(LX(TX("\u00D6nceki g\u00FCne")), "the previous day")
         End If
     End If
-    dRef = SrcRef(oDate)
-    If oMain > 0 Then mRef = SrcRef(oMain)
-    If oTgt > 0 Then tRef = SrcRef(oTgt)
+    dRef = OzSrc(oDate)
+    If oMain > 0 Then mRef = OzSrc(oMain)
+    If oTgt > 0 Then tRef = OzSrc(oTgt)
     If oMain > 0 Then nm = mPNames(oMain) Else nm = LX(TX("Kay\u0131t say\u0131s\u0131"))
     ' Donem girisleri
     mOzDrill = "per"
@@ -23381,15 +24674,15 @@ Private Sub OzZaman()
             card = card + 1
             j = 15 + (k - 1) * 4
             mOS.Cells(j, 27).Value = "'" & oRLab(k) & LX(TX(" (pay, bu d\u00F6nem)"))
-            mOS.Cells(j, 28).Formula = "=SUMIFS(" & SrcRef(oRNum(k)) & "," & curC & ")"
+            mOS.Cells(j, 28).Formula = "=SUMIFS(" & OzSrc(oRNum(k)) & "," & curC & ")"
             mOS.Cells(j + 1, 27).Value = "'" & oRLab(k) & LX(TX(" (payda, bu d\u00F6nem)"))
-            mOS.Cells(j + 1, 28).Formula = "=SUMIFS(" & SrcRef(oRDen(k)) & "," & curC & ")"
+            mOS.Cells(j + 1, 28).Formula = "=SUMIFS(" & OzSrc(oRDen(k)) & "," & curC & ")"
             mOS.Cells(j, 29).Formula = "=IF(N(" & OA(j + 1, 28) & ")=0,0," & OA(j, 28) & "/" & OA(j + 1, 28) & ")"
             If pIdx > 0 Then
                 mOS.Cells(j + 2, 27).Value = "'" & oRLab(k) & LX(TX(" (pay, k\u0131yas)"))
-                mOS.Cells(j + 2, 28).Formula = "=SUMIFS(" & SrcRef(oRNum(k)) & "," & prevC & ")"
+                mOS.Cells(j + 2, 28).Formula = "=SUMIFS(" & OzSrc(oRNum(k)) & "," & prevC & ")"
                 mOS.Cells(j + 3, 27).Value = "'" & oRLab(k) & LX(TX(" (payda, k\u0131yas)"))
-                mOS.Cells(j + 3, 28).Formula = "=SUMIFS(" & SrcRef(oRDen(k)) & "," & prevC & ")"
+                mOS.Cells(j + 3, 28).Formula = "=SUMIFS(" & OzSrc(oRDen(k)) & "," & prevC & ")"
                 mOS.Cells(j + 1, 29).Formula = "=IF(N(" & OA(j + 3, 28) & ")=0,0," & OA(j + 2, 28) & "/" & OA(j + 3, 28) & ")"
             End If
             If oRPct(k) Then
@@ -23414,9 +24707,9 @@ Private Sub OzZaman()
         If card < 5 Then
             card = card + 1
             mOS.Cells(5 + 4 + k, 27).Value = "'" & mPNames(oExtra(k))
-            mOS.Cells(5 + 4 + k, 28).Formula = "=" & ValF(SrcRef(oExtra(k)), oXAgg(k), curC)
+            mOS.Cells(5 + 4 + k, 28).Formula = "=" & ValF(OzSrc(oExtra(k)), oXAgg(k), curC)
             mOS.Cells(5 + 6 + k, 27).Value = "'" & mPNames(oExtra(k)) & T2(LX(TX(" k\u0131yas")), " comparison")
-            If pIdx > 0 Then mOS.Cells(5 + 6 + k, 28).Formula = "=" & ValF(SrcRef(oExtra(k)), oXAgg(k), prevC)
+            If pIdx > 0 Then mOS.Cells(5 + 6 + k, 28).Formula = "=" & ValF(OzSrc(oExtra(k)), oXAgg(k), prevC)
             OzCard card, mPNames(oExtra(k)) & IIf(oXAgg(k) = "mean", LX(" (ortalama)"), ""), "=" & OzFD("$C$5", g), "=" & OA(9 + k, 28), OzNF(oExtra(k), oXAgg(k)), IIf(pIdx > 0, OzDelta(OA(9 + k, 28), OA(11 + k, 28), OzVS(cmpWord)), "")
             If oXAgg(k) = "mean" Then
                 OzCalc card, "=""" & hs & """&COUNTIFS(" & curC & ")&""" & rw & T2(", " & OzQ(mPNames(oExtra(k))) & LX(TX(" ortalamas\u0131")), ", average of " & OzQ(mPNames(oExtra(k)))) & """"
@@ -23493,9 +24786,14 @@ Private Sub OzZaman()
     End If
     mOS.Range("B3").Formula = lead
     ' Kirilimlar
+    mBrkDv = dv
+    mBrkLo = ps(e)
+    mBrkHi = OzPNext(ps(e), g)
     For k = 1 To IIf(oND > 2, 2, oND)
         OzBreak k, oDims(k), mRef, oAgg, curB & OzFS(oDims(k)), IIf(pIdx > 0, prevB & OzFS(oDims(k)), ""), 37, 2 + (k - 1) * 7, 52, 9 + (k - 1) * 7, 17 + (k - 1) * 5
     Next k
+    mBrkLo = 0
+    mBrkHi = 0
 End Sub
 
 
@@ -23641,10 +24939,10 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
         j = ord(i)
         rr = r0 + i
         mOS.Cells(rr, 2).Value = "'" & k1(j)
-        crit = CatCrit(SrcRef(d1), OA(rr, 2))
+        crit = CatCrit(OzSrc(d1), OA(rr, 2))
         If d2 > 0 Then
             mOS.Cells(rr, 3).Value = "'" & k2(j)
-            crit = crit & "," & CatCrit(SrcRef(d2), OA(rr, 3))
+            crit = crit & "," & CatCrit(OzSrc(d2), OA(rr, 3))
         End If
         mOS.Cells(rr, 4).Formula = "=" & ValF(mRef, oAgg, curC & "," & crit)
         mOS.Cells(rr, 5).Formula = "=" & ValF(mRef, oAgg, prevC & "," & crit)
@@ -23676,6 +24974,7 @@ End Function
 ' Bir kirilimin tablosu ve cubuk grafigi; anahtarlar bu donemin buyuklugune gore ilk 8
 Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByVal agg As String, ByVal curC As String, ByVal prevC As String, ByVal ch1 As Long, ByVal cc1 As Long, ByVal ch2 As Long, ByVal cc2 As Long, ByVal tc As Long)
     Dim v As Variant, mv As Variant, keys As Object, kName() As String, tot() As Double, cnt() As Long, i As Long, n As Long, idx As Long, key As String, y As Double, ord() As Long, j As Long, tmp As Long, r0 As Long, rr As Long, nShow As Long
+    Dim ct() As Double, cc() As Long, inP As Boolean, dx As Double, ttl As String
     v = OzCol(dc)
     If oMain > 0 Then mv = OzCol(oMain)
     Set keys = NewSet()
@@ -23692,6 +24991,8 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
                 ReDim Preserve kName(1 To n)
                 ReDim Preserve tot(1 To n)
                 ReDim Preserve cnt(1 To n)
+                ReDim Preserve ct(1 To n)
+                ReDim Preserve cc(1 To n)
                 kName(n) = key
             End If
             y = 1
@@ -23700,6 +25001,14 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
             End If
             tot(idx) = tot(idx) + y
             cnt(idx) = cnt(idx) + 1
+            inP = False
+            If mBrkHi > mBrkLo Then
+                If OzNum(mBrkDv(i), dx) Then inP = (dx >= mBrkLo And dx < mBrkHi)
+            End If
+            If inP Then
+                ct(idx) = ct(idx) + y
+                cc(idx) = cc(idx) + 1
+            End If
         End If
     Next i
     If n = 0 Then Exit Sub
@@ -23707,10 +25016,12 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
     For i = 1 To n
         ord(i) = i
         If agg = "mean" And cnt(i) > 0 Then tot(i) = tot(i) / cnt(i)
+        If agg = "mean" And cc(i) > 0 Then ct(i) = ct(i) / cc(i)
     Next i
+    ' Sira: bu donemin degeri (grafikte gorunen), esitse tum kayitlar
     For i = 1 To n - 1
         For j = i + 1 To n
-            If tot(ord(j)) > tot(ord(i)) Then
+            If ct(ord(j)) > ct(ord(i)) Or (ct(ord(j)) = ct(ord(i)) And tot(ord(j)) > tot(ord(i))) Then
                 tmp = ord(i)
                 ord(i) = ord(j)
                 ord(j) = tmp
@@ -23731,16 +25042,23 @@ Private Sub OzBreak(ByVal k As Long, ByVal dc As Long, ByVal mRef As String, ByV
     For i = 1 To n
         rr = r0 + i
         mOS.Cells(rr, tc).Value = "'" & kName(ord(i))
-        mOS.Cells(rr, tc + 1).Formula = "=" & OzBreakVal(mRef, agg, curC, CatCrit(SrcRef(dc), OA(rr, tc)))
+        mOS.Cells(rr, tc + 1).Formula = "=" & OzBreakVal(mRef, agg, curC, CatCrit(OzSrc(dc), OA(rr, tc)))
         mOS.Cells(rr, tc + 1).NumberFormat = OzNF(oMain, agg)
         If Len(prevC) > 0 Then
-            mOS.Cells(rr, tc + 2).Formula = "=" & OzBreakVal(mRef, agg, prevC, CatCrit(SrcRef(dc), OA(rr, tc)))
+            mOS.Cells(rr, tc + 2).Formula = "=" & OzBreakVal(mRef, agg, prevC, CatCrit(OzSrc(dc), OA(rr, tc)))
             mOS.Cells(rr, tc + 2).NumberFormat = OzNF(oMain, agg)
             mOS.Cells(rr, tc + 3).Formula = "=IF(N(" & OA(rr, tc + 2) & ")=0,""""," & OA(rr, tc + 1) & "/" & OA(rr, tc + 2) & "-1)"
             mOS.Cells(rr, tc + 3).NumberFormat = "+0.0%;-0.0%;0.0%"
         End If
     Next i
-    OzChart 57, ch1, cc1, ch2, cc2, mPNames(dc), mOS.Range(mOS.Cells(r0 + 1, tc), mOS.Cells(r0 + n, tc)), mOS.Range(mOS.Cells(r0 + 1, tc + 1), mOS.Cells(r0 + n, tc + 1)), Nothing, ""
+    If oMain = 0 Then
+        ttl = T2(mPNames(dc) & TX(" baz\u0131nda kay\u0131t say\u0131s\u0131"), "Records by " & mPNames(dc))
+    ElseIf agg = "mean" Then
+        ttl = T2(mPNames(dc) & TX(" baz\u0131nda ortalama ") & mPNames(oMain), "Average " & mPNames(oMain) & " by " & mPNames(dc))
+    Else
+        ttl = T2(mPNames(dc) & TX(" baz\u0131nda ") & mPNames(oMain), mPNames(oMain) & " by " & mPNames(dc))
+    End If
+    OzChart 57, ch1, cc1, ch2, cc2, ttl, mOS.Range(mOS.Cells(r0 + 1, tc), mOS.Cells(r0 + n, tc)), mOS.Range(mOS.Cells(r0 + 1, tc + 1), mOS.Cells(r0 + n, tc + 1)), Nothing, ""
 End Sub
 
 
@@ -23758,10 +25076,10 @@ End Function
 Private Sub OzListe()
     Dim mRef As String, nm As String, card As Long, k As Long, firstRef As String, lead As String, mv As Variant, xs() As Double, n As Long, i As Long, x As Double, q1 As Double, q3 As Double, kk As Double, lab As Variant, c As Long
     If oMain > 0 Then
-        mRef = SrcRef(oMain)
+        mRef = OzSrc(oMain)
         nm = mPNames(oMain)
     End If
-    firstRef = SrcRef(1)
+    firstRef = OzSrc(1)
     mOS.Range("AA5").Value = LX(TX("'Kay\u0131t"))
     OzFilters
     If Len(OzFS(0)) = 0 Then
@@ -23802,11 +25120,11 @@ Private Sub OzListe()
             mOS.Cells(6 + k, 27).Value = "'" & mPNames(oExtra(k)) & T2(" toplam", " total")
             mOS.Cells(10 + k, 27).Value = "'" & mPNames(oExtra(k)) & T2(" ortalama", " average")
             If Len(OzFS(0)) = 0 Then
-                mOS.Cells(6 + k, 28).Formula = "=SUM(" & SrcRef(oExtra(k)) & ")"
-                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGE(" & SrcRef(oExtra(k)) & "),0)"
+                mOS.Cells(6 + k, 28).Formula = "=SUM(" & OzSrc(oExtra(k)) & ")"
+                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGE(" & OzSrc(oExtra(k)) & "),0)"
             Else
-                mOS.Cells(6 + k, 28).Formula = "=SUMIFS(" & SrcRef(oExtra(k)) & OzFS(0) & ")"
-                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGEIFS(" & SrcRef(oExtra(k)) & OzFS(0) & "),0)"
+                mOS.Cells(6 + k, 28).Formula = "=SUMIFS(" & OzSrc(oExtra(k)) & OzFS(0) & ")"
+                mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGEIFS(" & OzSrc(oExtra(k)) & OzFS(0) & "),0)"
             End If
             If oXAgg(k) = "mean" Then
                 OzCard card, mPNames(oExtra(k)), T2(LX("Ortalama"), "Average"), "=" & OA(10 + k, 28), OzNF(oExtra(k), "mean"), "=""" & T2(LX("Toplam "), "Total ") & """&" & OzFN(OA(6 + k, 28))
@@ -23871,13 +25189,13 @@ Private Sub OzStok()
     Dim M0 As String, vn As String, qn As String
     Dim qRef As String, pRef As String, vRef As String, minRef As String, maxRef As String, mvRef As String, xRef As String, dRef As String, M As String, VE As String, lead As String, card As Long
     Dim dv As Variant, x As Double, mx As Double, prv As Double, i As Long, ds() As Double, nD As Long, j As Long, found As Boolean, k As Long, refCell As String
-    If oQty > 0 Then qRef = SrcRef(oQty)
-    If oPrice > 0 Then pRef = SrcRef(oPrice)
-    If oVal > 0 Then vRef = SrcRef(oVal)
-    If oMin > 0 Then minRef = SrcRef(oMin)
-    If oMax > 0 Then maxRef = SrcRef(oMax)
-    If oMove > 0 Then mvRef = SrcRef(oMove)
-    If oExp > 0 Then xRef = SrcRef(oExp)
+    If oQty > 0 Then qRef = OzSrc(oQty)
+    If oPrice > 0 Then pRef = OzSrc(oPrice)
+    If oVal > 0 Then vRef = OzSrc(oVal)
+    If oMin > 0 Then minRef = OzSrc(oMin)
+    If oMax > 0 Then maxRef = OzSrc(oMax)
+    If oMove > 0 Then mvRef = OzSrc(oMove)
+    If oExp > 0 Then xRef = OzSrc(oExp)
     If Len(vRef) > 0 Then
         VE = vRef
     ElseIf Len(qRef) > 0 And Len(pRef) > 0 Then
@@ -23897,7 +25215,7 @@ Private Sub OzStok()
     M = "1"
     ' Donemli kayit: son sayim tarihi
     If oSeries Then
-        dRef = SrcRef(oDate)
+        dRef = OzSrc(oDate)
         dv = OzCol(oDate)
         mx = -1E+300
         prv = -1E+300
@@ -24064,7 +25382,7 @@ Private Sub OzStokBreak(ByVal k As Long, ByVal dc As Long, ByVal M As String, By
     For i = 1 To n
         rr = r0 + i
         mOS.Cells(rr, tc).Value = "'" & kName(i)
-        mOS.Cells(rr, tc + 1).Formula = "=SUMPRODUCT(" & M & "*(" & SrcRef(dc) & "=" & OA(rr, tc) & ")*" & VE & ")"
+        mOS.Cells(rr, tc + 1).Formula = "=SUMPRODUCT(" & M & "*(" & OzSrc(dc) & "=" & OA(rr, tc) & ")*" & VE & ")"
         mOS.Cells(rr, tc + 1).NumberFormat = "#,##0"
         mOS.Cells(rr, tc + 2).Formula = "=IF(SUM(" & OA(r0 + 1, tc + 1) & ":" & OA(r0 + n, tc + 1) & ")=0,""""," & OA(rr, tc + 1) & "/SUM(" & OA(r0 + 1, tc + 1) & ":" & OA(r0 + n, tc + 1) & "))"
         mOS.Cells(rr, tc + 2).NumberFormat = "0.0%"
@@ -25870,11 +27188,15 @@ Private Sub LxLoad1()
     LxAdd "Aranan metin?", "Text to find?"
     LxAdd TX("Ard\u0131llar\u0131 izle"), "Trace dependents"
     LxAdd TX("Art\u0131\u015F"), "Increase"
-    LxAdd "Atlanan:", "Skipped:"
-    LxAdd TX("Avrupa haritas\u0131"), "Europe map"
+    LxAdd TX("Ar\u015Fiv analizi"), "Archive analyses"
+    LxAdd TX("Ar\u015Fiv demosu"), "Archive demo"
 End Sub
 
 Private Sub LxLoad2()
+    LxAdd TX("Ar\u015Fiv klas\u00F6r\u00FC"), "Archive folder"
+    LxAdd TX("Ar\u015Fiv raporu"), "Archive report"
+    LxAdd "Atlanan:", "Skipped:"
+    LxAdd TX("Avrupa haritas\u0131"), "Europe map"
     LxAdd TX("Avustralya haritas\u0131"), "Australia map"
     LxAdd "Ay", "Month"
     LxAdd TX("Ay ad\u0131"), "Month name"
@@ -26051,13 +27373,13 @@ Private Sub LxLoad2()
     LxAdd "Denetim raporu", "Audit report"
     LxAdd TX("Desen fonksiyonlar\u0131 (REGEX):"), "Pattern functions (REGEX):"
     LxAdd "Desenle bul", "Find by pattern"
+End Sub
+
+Private Sub LxLoad3()
     LxAdd "Detay", "Detail"
     LxAdd "Detaya git (drillthrough)", "Drill through"
     LxAdd TX("De\u011Fer"), "Value"
     LxAdd TX("De\u011Fer ="), "Value ="
-End Sub
-
-Private Sub LxLoad3()
     LxAdd TX("De\u011Fer alt\u0131 mini s\u00FCtunlar"), "Mini columns under value"
     LxAdd TX("De\u011Fer belirtmedin,"), "You gave no value,"
     LxAdd TX("De\u011Fer bulunamad\u0131:"), "Value not found:"
@@ -26080,6 +27402,7 @@ Private Sub LxLoad3()
     LxAdd TX("Dikkat: Listede ayn\u0131 de\u011Fer birden \u00E7ok kez ge\u00E7iyor. \u0130lk e\u015Fle\u015Fen sat\u0131r getirilir, sonu\u00E7lar yan\u0131lt\u0131c\u0131 olabilir. Devam edilsin mi?"), "Note: the same value appears more than once in the list. The first match is returned, so results may mislead. Continue?"
     LxAdd "Dilimleyici ekle", "Add slicer"
     LxAdd TX("Di\u011Fer"), "Other"
+    LxAdd TX("Di\u011Fer ara\u00E7lar"), "Other tools"
     LxAdd TX("Di\u011Fer listede e\u015Fle\u015Fecek s\u00FCtundan bir h\u00FCcre se\u00E7."), "Select a cell in the matching column of the other list."
     LxAdd "Dolgulu radar", "Filled radar"
     LxAdd "Dolu", "Filled"
@@ -26144,6 +27467,7 @@ Private Sub LxLoad3()
     LxAdd TX("Enf. \u00E7arpan\u0131"), "Infl. factor"
     LxAdd "Enflasyon", "Inflation"
     LxAdd TX("Enflasyon nas\u0131l verili?"), "How is inflation given?"
+    LxAdd TX("Enflasyon ve b\u00FCt\u00E7e"), "Inflation and budget"
     LxAdd TX("Enflasyon, ciro ve b\u00FCt\u00E7e analizi"), "Inflation, revenue and budget analysis"
     LxAdd TX("Enflasyonlu ge\u00E7en y\u0131l"), "Last year with inflation"
     LxAdd TX("Enflasyonlu ge\u00E7en y\u0131l ve bu y\u0131l"), "Last year with inflation and this year"
@@ -26184,6 +27508,7 @@ Private Sub LxLoad3()
     LxAdd TX("E\u015Fik s\u00FCtunu (miktar bunun alt\u0131nda m\u0131)?"), "Threshold column (is quantity below it)?"
     LxAdd TX("E\u015Fle\u015Fme d\u00FCzeltmelerini geri al"), "Undo match fixes"
     LxAdd TX("E\u015Fle\u015Fme d\u00FCzeltmelerini uygula"), "Apply match fixes"
+    LxAdd TX("E\u015Fle\u015Fme kontrol\u00FC"), "Match check"
     LxAdd TX("E\u015Fle\u015Fme kontrol\u00FC: neden e\u015Fle\u015Fmiyor?"), "Match check: why no match?"
     LxAdd TX("E\u015Fle\u015Fme raporu"), "Match report"
     LxAdd TX("E\u015Fle\u015Ftirme kurulamad\u0131."), "The mapping could not be built."
@@ -26209,7 +27534,8 @@ Private Sub LxLoad3()
     LxAdd TX("Form\u00FCl metinleri"), "Formula texts"
     LxAdd TX("Form\u00FCl paketini bu kitaba ekle (=OTO.)"), "Add the formula pack to this workbook (=OTO.)"
     LxAdd TX("Form\u00FCl pay\u0131"), "Formula share"
-    LxAdd TX("Form\u00FCller"), "Formulas"
+    LxAdd TX("Form\u00FCl ve ara\u00E7lar"), "Formulas and tools"
+    LxAdd TX("Form\u00FCl yaz"), "Write a formula"
     LxAdd TX("Form\u00FClleri de\u011Fere \u00E7evir"), "Convert formulas to values"
     LxAdd TX("Form\u00FClleri g\u00F6ster veya gizle"), "Show or hide formulas"
     LxAdd TX("Form\u00FClleri metin olarak \u00E7\u0131kar"), "Export formulas as text"
@@ -26230,6 +27556,9 @@ Private Sub LxLoad3()
     LxAdd TX("Gider/Ciro oran\u0131"), "Cost/Revenue ratio"
     LxAdd TX("Gizlemek veya geri a\u00E7mak istediklerinin numaras\u0131n\u0131 yaz (\u00F6rnek: 2,4). Kal\u0131c\u0131 silmek i\u00E7in grafi\u011Fi se\u00E7ip Delete'e bas."), "Type the numbers to hide or show (e.g. 2,4). To delete for good, select the chart and press Delete."
     LxAdd "Gizli", "Hidden"
+End Sub
+
+Private Sub LxLoad4()
     LxAdd TX("Gizli sat\u0131r s\u00FCtun"), "Hidden rows and columns"
     LxAdd TX("Gizli sat\u0131r ve s\u00FCtunlar\u0131 listele"), "List hidden rows and columns"
     LxAdd "Gizli sayfa", "Hidden sheet"
@@ -26238,9 +27567,7 @@ Private Sub LxLoad3()
     LxAdd TX("Gizli sayfalar\u0131 a\u00E7"), "Unhide hidden sheets"
     LxAdd TX("Gizli sayfalar\u0131 listele"), "List hidden sheets"
     LxAdd "Grafik", "Chart"
-End Sub
-
-Private Sub LxLoad4()
+    LxAdd "Grafik ekle", "Add chart"
     LxAdd TX("Grafik i\u00E7in k\u0131r\u0131l\u0131m ekle: b\u00F6lge baz\u0131nda, ayl\u0131k gibi."), "Add a breakdown for the chart, such as by region or monthly."
     LxAdd "Grafik listesi", "Chart list"
     LxAdd TX("Grafik listesi (hepsi, s\u00FCz\u00FClebilir)"), "Chart list (all, filterable)"
@@ -26412,6 +27739,9 @@ Private Sub LxLoad4()
     LxAdd TX("Ko\u015Fullar nas\u0131l ba\u011Flans\u0131n?"), "How should the conditions combine?"
     LxAdd TX("Ko\u015Fullu bi\u00E7imli h\u00FCcreleri vurgula"), "Highlight cells with conditional formats"
     LxAdd TX("Ko\u015Fulun bak\u0131laca\u011F\u0131 s\u00FCtundan bir h\u00FCcre se\u00E7."), "Select a cell in the column the condition checks."
+End Sub
+
+Private Sub LxLoad5()
     LxAdd TX("Kullanamad\u0131\u011F\u0131m kelimeler:"), "Words I could not use:"
     LxAdd TX("Kullan\u0131lacak numara:"), "Number to use:"
     LxAdd TX("Kullan\u0131m"), "Usage"
@@ -26421,9 +27751,6 @@ Private Sub LxLoad4()
     LxAdd TX("Kural: de\u011Fer:sonu\u00E7 bi\u00E7iminde"), "Rule: in value:result form"
     LxAdd TX("Kurala uymayan h\u00FCcre yok."), "No cells break the rule."
     LxAdd TX("Kurla \u00E7evir (kuru sen yazars\u0131n)"), "Convert at a rate (you type the rate)"
-End Sub
-
-Private Sub LxLoad5()
     LxAdd TX("Kurulum bitti. D\u00FC\u011Fmeler Eklentiler sekmesinde, Otopano men\u00FCs\u00FCnde. K\u0131sayol: Ctrl+Shift+Q."), "Setup finished. The buttons are on the Add-ins tab, in the Otopano menu. Shortcut: Ctrl+Shift+Q."
     LxAdd TX("Kurulum bitti. \u015Eeritte Otopano sekmesi a\u00E7\u0131ld\u0131. G\u00F6r\u00FCnmezse Excel'i kapat\u0131p a\u00E7."), "Setup finished. The Otopano tab is on the ribbon. If you do not see it, restart Excel."
     LxAdd TX("Kurulum olmad\u0131:"), "Setup failed:"
@@ -26437,6 +27764,7 @@ Private Sub LxLoad5()
     LxAdd TX("K\u00FCm\u00FClatif da\u011F\u0131l\u0131m"), "Cumulative distribution"
     LxAdd TX("K\u00FCp"), "Cube"
     LxAdd TX("K\u00FCp filtreleri"), "Cube filters"
+    LxAdd TX("K\u00FCp ve ar\u015Fiv"), "Cube and archive"
     LxAdd TX("K\u00FC\u00E7\u00FCk \u00E7izgili tablo"), "Table with sparklines"
     LxAdd TX("K\u00FC\u00E7\u00FCk \u00E7oklu grafikler"), "Small multiples"
     LxAdd TX("K\u0131r\u0131l\u0131m"), "Breakdown"
@@ -26522,6 +27850,7 @@ Private Sub LxLoad5()
     LxAdd TX("PAR\u00C7AAL"), "MID"
     LxAdd "PDF olarak kaydet", "Save as PDF"
     LxAdd "Pano", "Dashboard"
+    LxAdd "Pano kur", "Build dashboard"
     LxAdd "Pano kur (dosyalardan)", "Build dashboard (from files)"
     LxAdd TX("Pano kurulamad\u0131:"), "Dashboard could not be built:"
     LxAdd "Pano: grup", "Dashboard: group"
@@ -26576,7 +27905,7 @@ Private Sub LxLoad5()
     LxAdd TX("Sabit say\u0131 adedi"), "Constant number count"
     LxAdd TX("Sabit say\u0131l\u0131 form\u00FCl"), "Formula with hard-coded number"
     LxAdd "Sapma %", "Deviation %"
-    LxAdd TX("Sar\u0131 s\u00FCtuna de\u011Fer yaz. Birden \u00E7ok de\u011Feri ; ile ay\u0131r. Filtreyi kald\u0131rmak i\u00E7in T\u00FCm\u00FC yaz. Bo\u015F sat\u0131ra dokunulmaz."), TX("Type values in the yellow column. Separate several values with ;. Type T\u00FCm\u00FC to clear a filter. Empty rows are left alone.")
+    LxAdd TX("Sar\u0131 s\u00FCtuna de\u011Fer yaz. Birden \u00E7ok de\u011Feri ; ile ay\u0131r. Filtreyi kald\u0131rmak i\u00E7in T\u00FCm\u00FC yaz. Bo\u015F sat\u0131ra dokunulmaz. G\u00FCncellenen veri ar\u015Five de yaz\u0131l\u0131r."), TX("Type values in the yellow column. Separate several values with ;. Type T\u00FCm\u00FC to clear a filter. Empty rows are left alone. Updated data is also written to the archive.")
     LxAdd TX("Sat\u0131n alma panosu"), "Purchasing dashboard"
     LxAdd TX("Sat\u0131r"), "Row"
     LxAdd TX("Sat\u0131r en b\u00FCy\u00FC\u011F\u00FC"), "Row maximum"
@@ -26593,20 +27922,19 @@ Private Sub LxLoad5()
     LxAdd TX("Sat\u0131\u015F raporu"), "Sales report"
     LxAdd TX("Sat\u0131\u015F seyri"), "Sales trend"
     LxAdd "Sayfa", "Sheet"
+End Sub
+
+Private Sub LxLoad6()
     LxAdd TX("Sayfa bulunamad\u0131."), "Sheet not found."
     LxAdd TX("Sayfa i\u00E7indekiler listesi"), "Sheet table of contents"
     LxAdd "Sayfa koruma", "Sheet protection"
     LxAdd TX("Sayfa koruma \u00F6zeti"), "Sheet protection summary"
-    LxAdd TX("Sayfa korumal\u0131 veya h\u00FCcreler birle\u015Ftirilmi\u015F olabilir."), "The sheet may be protected or cells may be merged."
     LxAdd "Sayfalar", "Sheets"
     LxAdd TX("Sayfalar\u0131 alt alta birle\u015Ftir"), "Stack sheets"
     LxAdd TX("Sayfalar\u0131 listele"), "List sheets"
     LxAdd TX("Sayfay\u0131 PDF yap"), "Save sheet as PDF"
     LxAdd TX("Say\u0131"), "Number"
     LxAdd TX("Say\u0131 adedi"), "Count of numbers"
-End Sub
-
-Private Sub LxLoad6()
     LxAdd TX("Say\u0131 ay\u0131kla"), "Extract numbers"
     LxAdd TX("Say\u0131 metin olarak kay\u0131tl\u0131"), "Number stored as text"
     LxAdd TX("Say\u0131 m\u0131 (ESAYIYSA)"), "Is number (ISNUMBER)"
@@ -26725,6 +28053,7 @@ Private Sub LxLoad6()
     LxAdd TX("Telefonu 10 hane olarak ay\u0131klar"), "Extracts a phone number as 10 digits"
     LxAdd "Tem", "Jul"
     LxAdd "Temel grafikler", "Basic charts"
+    LxAdd TX("Temizle ve kar\u015F\u0131la\u015Ft\u0131r"), "Clean and compare"
     LxAdd "Temizleme", "Cleaning"
     LxAdd TX("Temizleme (se\u00E7im)"), "Cleaning (selection)"
     LxAdd "Termometre", "Thermometer"
@@ -26763,6 +28092,7 @@ Private Sub LxLoad6()
     LxAdd "Veri kalitesi", "Data quality"
     LxAdd "Veri profili", "Data profile"
     LxAdd TX("Veri sat\u0131r\u0131 kalmad\u0131."), "No data rows left."
+    LxAdd TX("Veriyi d\u00FCzelt"), "Fix data"
     LxAdd "Veriyi maskele", "Mask data"
     LxAdd TX("Virg\u00FClden sonra basamak?"), "Decimal places?"
     LxAdd TX("Virg\u00FClden sonra ka\u00E7 basamak?"), "How many decimal places?"
@@ -26775,6 +28105,9 @@ Private Sub LxLoad6()
     LxAdd "YUVARLA", "ROUND"
     LxAdd TX("Yak\u0131n bir de\u011Fer bulunamad\u0131. Do\u011Frusunu biliyorsan Yeni de\u011Fer s\u00FCtununa yaz."), "No close value found. If you know the right one, type it in the new value column."
     LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
+End Sub
+
+Private Sub LxLoad7()
     LxAdd TX("Yaln\u0131z bu listede"), "Only in this list"
     LxAdd TX("Yaln\u0131z bu listede:"), "Only in this list:"
     LxAdd TX("Yaln\u0131z di\u011Fer listede"), "Only in the other list"
@@ -26787,9 +28120,6 @@ Private Sub LxLoad6()
     LxAdd TX("Yard\u0131mc\u0131: \u00FC\u00E7 haneyi yaz\u0131yla"), "Helper: three digits in words"
     LxAdd "Yatay eksen?", "Horizontal axis?"
     LxAdd "Yazan", "Author"
-End Sub
-
-Private Sub LxLoad7()
     LxAdd "Yazarak grafik iste", "Ask for a chart in words"
     LxAdd TX("Yaz\u0131"), "Text"
     LxAdd TX("Ya\u015F"), "Age"
@@ -26835,6 +28165,7 @@ Private Sub LxLoad7()
     LxAdd TX("Y\u0131ll\u0131k"), "Yearly"
     LxAdd TX("Y\u0131ll\u0131k (yaln\u0131z kapanan aylar)"), "Yearly (closed months only)"
     LxAdd TX("Y\u0131ll\u0131k enflasyon y\u00FCzdesi?"), "Yearly inflation percentage?"
+    LxAdd TX("Y\u0131l\u0131 ar\u015Fivle"), "Archive a year"
     LxAdd TX("Y\u0131\u011F\u0131lm\u0131\u015F alan"), "Stacked area"
     LxAdd TX("Y\u0131\u011F\u0131lm\u0131\u015F s\u00FCtun"), "Stacked column"
     LxAdd TX("Y\u0131\u011F\u0131lm\u0131\u015F \u00E7ubuk"), "Stacked bar"
@@ -26957,6 +28288,9 @@ Private Sub LxLoad7()
     LxAdd TX("kategori ve tarih s\u00FCtunu"), "a category and a date column"
     LxAdd "kaydedildi.", "saved."
     LxAdd TX("kay\u0131t tarihi (ya\u015F hesab\u0131)"), "record date (age)"
+End Sub
+
+Private Sub LxLoad8()
     LxAdd TX("kay\u0131t)."), "records)."
     LxAdd TX("kay\u0131t."), "records."
     LxAdd TX("kay\u0131tlar\u0131n tarihi"), "date of the records"
@@ -26970,9 +28304,6 @@ Private Sub LxLoad7()
     LxAdd TX("k\u00F6pr\u00FC listelendi."), "hyperlinks listed."
     LxAdd TX("k\u00FCp yenilendi."), "cubes refreshed."
     LxAdd TX("k\u0131r\u0131l\u0131m\u0131"), "breakdown"
-End Sub
-
-Private Sub LxLoad8()
     LxAdd TX("k\u0131yas"), "comparison"
     LxAdd TX("miktar baz\u0131 sat\u0131rlarda bunun alt\u0131nda"), "quantity falls below it in some rows"
     LxAdd TX("miktar \u00D7 birim ile ayn\u0131"), TX("equals quantity \u00D7 unit")
@@ -27140,6 +28471,9 @@ Private Sub LxLoad8()
     LxAdd TX("\u00C7APRAZARA"), "XLOOKUP"
     LxAdd TX("\u00C7OKETOPLA: ko\u015Fullu toplam"), "SUMIFS: conditional sum"
     LxAdd TX("\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), "AVERAGEIFS: conditional average"
+End Sub
+
+Private Sub LxLoad9()
     LxAdd TX("\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), "COUNTIFS: conditional count"
     LxAdd TX("\u00C7apraz \u00F6zet tablo"), "Cross summary table"
     LxAdd TX("\u00C7ar"), "Wed"
@@ -27153,9 +28487,6 @@ Private Sub LxLoad8()
     LxAdd TX("\u00C7izgili da\u011F\u0131l\u0131m"), "Scatter with lines"
     LxAdd TX("\u00C7ok fazla s\u00FCtun oldu\u011Fu i\u00E7in ilk 20.000 grafik listelendi. Ara kutusuna yaz, Enter'a bas."), "There are many columns, so the first 20,000 charts are listed. Type in the search box and press Enter."
     LxAdd TX("\u00C7ok gizli"), "Very hidden"
-End Sub
-
-Private Sub LxLoad9()
     LxAdd TX("\u00C7ok seri \u00E7izgi"), "Multi-series line"
     LxAdd TX("\u00C7oklu arama"), "Multi lookup"
     LxAdd TX("\u00C7ubuk"), "Bar"
@@ -27246,7 +28577,6 @@ Private Sub LxLoad9()
     LxAdd TX("\u0130\u015Faretten \u00F6ncesi"), "Text before marker"
     LxAdd TX("\u0130\u015Flem + - * / olmal\u0131."), "The operation must be + - * /."
     LxAdd TX("\u0130\u015Flem durdu:"), "Stopped:"
-    LxAdd TX("\u0130\u015Flem yap\u0131lamad\u0131:"), "The action could not be done:"
     LxAdd TX("\u0130\u015Flem? + - * /"), "Operation? + - * /"
     LxAdd TX("\u0130\u015Flev"), "Function"
     LxAdd TX("\u015Eablon ve rapor"), "Template and report"
@@ -27268,6 +28598,2446 @@ Public Sub LxBuild()
     LxLoad7
     LxLoad8
     LxLoad9
+End Sub
+
+' ---------- Ortak yardimcilar ----------
+Private Function ArsFS() As String
+    ArsFS = ChrW(31)
+End Function
+
+
+Private Function ArsRS() As String
+    ArsRS = ChrW(30)
+End Function
+
+
+Private Function ArsNow() As String
+    ArsNow = Format$(Now, "yyyy-mm-dd hh:nn:ss")
+End Function
+
+
+' Sozluk: Excel'de Scripting.Dictionary (ikili karsilastirma); yoksa Collection, anahtar onaltilik yazilir (Collection buyuk/kucuk harf ayirmaz)
+Private Function ArsMapNew() As Object
+    Dim d As Object
+    On Error Resume Next
+    Set d = CreateObject("Scripting.Dictionary")
+    If Err.Number = 0 And Not d Is Nothing Then
+        d.CompareMode = 0
+        Set ArsMapNew = d
+    Else
+        Err.Clear
+        Set ArsMapNew = New Collection
+    End If
+    On Error GoTo 0
+End Function
+
+
+Private Function ArsMapKey(ByVal k As String) As String
+    Dim i As Long, a() As String
+    If Len(k) = 0 Then
+        ArsMapKey = "k"
+        Exit Function
+    End If
+    ReDim a(1 To Len(k))
+    For i = 1 To Len(k)
+        a(i) = Right$("000" & Hex$(AscW(Mid$(k, i, 1)) And &HFFFF&), 4)
+    Next i
+    ArsMapKey = "k" & Join(a, "")
+End Function
+
+
+Private Function ArsMapHas(ByVal m As Object, ByVal k As String) As Boolean
+    Dim v As Variant
+    If TypeName(m) = "Dictionary" Then
+        ArsMapHas = m.Exists(k)
+    Else
+        On Error Resume Next
+        v = m(ArsMapKey(k))
+        ArsMapHas = (Err.Number = 0)
+        Err.Clear
+        On Error GoTo 0
+    End If
+End Function
+
+
+Private Function ArsMapGet(ByVal m As Object, ByVal k As String) As Variant
+    If TypeName(m) = "Dictionary" Then
+        ArsMapGet = m(k)
+    Else
+        ArsMapGet = m(ArsMapKey(k))
+    End If
+End Function
+
+
+Private Sub ArsMapSet(ByVal m As Object, ByVal k As String, ByVal v As Variant)
+    If TypeName(m) = "Dictionary" Then
+        m(k) = v
+    Else
+        If ArsMapHas(m, k) Then m.Remove ArsMapKey(k)
+        m.Add v, ArsMapKey(k)
+    End If
+End Sub
+
+
+' Kararli birlestirme siralamasi; karsilastirma kod birimi sirasiyla (JS ve SQLite ile ayni)
+Private Sub ArsSortIdx(ByRef keys() As String, ByRef idx() As Long, ByVal n As Long)
+    Dim tmp() As Long, w As Long, lo As Long, md As Long, hi As Long, i As Long, j As Long, k As Long
+    If n < 2 Then Exit Sub
+    ReDim tmp(1 To n)
+    w = 1
+    Do While w < n
+        lo = 1
+        Do While lo <= n
+            md = lo + w - 1
+            If md > n Then md = n
+            hi = lo + 2 * w - 1
+            If hi > n Then hi = n
+            i = lo
+            j = md + 1
+            k = lo
+            Do While i <= md And j <= hi
+                If keys(idx(j)) < keys(idx(i)) Then
+                    tmp(k) = idx(j)
+                    j = j + 1
+                Else
+                    tmp(k) = idx(i)
+                    i = i + 1
+                End If
+                k = k + 1
+            Loop
+            Do While i <= md
+                tmp(k) = idx(i)
+                i = i + 1
+                k = k + 1
+            Loop
+            Do While j <= hi
+                tmp(k) = idx(j)
+                j = j + 1
+                k = k + 1
+            Loop
+            lo = lo + 2 * w
+        Loop
+        For i = 1 To n
+            idx(i) = tmp(i)
+        Next i
+        w = w * 2
+    Loop
+End Sub
+
+
+Private Sub ArsIdxFill(ByRef a() As Long, ByVal n As Long)
+    Dim i As Long
+    ReDim a(1 To IIf(n < 1, 1, n))
+    For i = 1 To n
+        a(i) = i
+    Next i
+End Sub
+
+
+' Degerden yil: 1900-2099 arasi dort hane, oncesi ve sonrasi rakam degil (JS: /(?:^|\D)((?:19|20)\d\d)(?!\d)/)
+Private Function ArsYearOf(ByVal v As String) As Variant
+    Dim i As Long, n As Long, ok As Boolean, k As Long, c As String
+    ArsYearOf = Null
+    n = Len(v)
+    For i = 1 To n - 3
+        ok = True
+        For k = 0 To 3
+            c = Mid$(v, i + k, 1)
+            If c < "0" Or c > "9" Then
+                ok = False
+                Exit For
+            End If
+        Next k
+        If ok And i > 1 Then
+            c = Mid$(v, i - 1, 1)
+            If c >= "0" And c <= "9" Then ok = False
+        End If
+        If ok And i + 4 <= n Then
+            c = Mid$(v, i + 4, 1)
+            If c >= "0" And c <= "9" Then ok = False
+        End If
+        If ok Then
+            c = Mid$(v, i, 2)
+            If c = "19" Or c = "20" Then
+                ArsYearOf = CLng(Mid$(v, i, 4))
+                Exit Function
+            End If
+        End If
+    Next i
+End Function
+
+
+' Satirin yili: ada gore sirali alanlardan yil veren ilki (anahtar zaten sirali)
+Private Function ArsKeyYear(ByVal rk As String) As Variant
+    Dim p As Variant, i As Long, q As Long, y As Variant
+    ArsKeyYear = Null
+    If Len(rk) = 0 Then Exit Function
+    p = Split(rk, ArsRS())
+    For i = 0 To UBound(p)
+        q = InStr(p(i), ArsFS())
+        y = ArsYearOf(Mid$(p(i), q + 1))
+        If Not IsNull(y) Then
+            ArsKeyYear = y
+            Exit Function
+        End If
+    Next i
+End Function
+
+
+Private Function ArsKeyVal(ByVal rk As String, ByVal f As String) As String
+    Dim s As String, k As String, a As Long, b As Long
+    s = ArsRS() & rk & ArsRS()
+    k = ArsRS() & f & ArsFS()
+    a = InStr(s, k)
+    If a = 0 Then Exit Function
+    a = a + Len(k)
+    b = InStr(a, s, ArsRS())
+    ArsKeyVal = Mid$(s, a, b - a)
+End Function
+
+
+Private Function ArsNumLike(ByVal s As String) As Boolean
+    Dim i As Long, n As Long, c As String, dig As Long, st As Long
+    n = Len(s)
+    i = 1
+    If i <= n Then
+        c = Mid$(s, i, 1)
+        If c = "+" Or c = "-" Then i = i + 1
+    End If
+    Do While i <= n
+        c = Mid$(s, i, 1)
+        If c >= "0" And c <= "9" Then
+            dig = dig + 1
+        ElseIf c = "." And st = 0 Then
+            st = 1
+        Else
+            Exit Do
+        End If
+        i = i + 1
+    Loop
+    If dig = 0 Then Exit Function
+    If i <= n Then
+        c = Mid$(s, i, 1)
+        If c <> "e" And c <> "E" Then Exit Function
+        i = i + 1
+        If i <= n Then
+            c = Mid$(s, i, 1)
+            If c = "+" Or c = "-" Then i = i + 1
+        End If
+        If i > n Then Exit Function
+        Do While i <= n
+            c = Mid$(s, i, 1)
+            If c < "0" Or c > "9" Then Exit Function
+            i = i + 1
+        Loop
+    End If
+    ArsNumLike = True
+End Function
+
+
+Private Function ArsNum(ByVal v As Variant, ByRef x As Double) As Boolean
+    Dim s As String
+    Select Case VarType(v)
+        Case vbEmpty, vbNull, vbError, vbBoolean, vbObject
+            Exit Function
+        Case vbString
+            s = Trim$(CStr(v))
+            If Len(s) = 0 Then Exit Function
+            s = Replace(s, ",", ".", 1, 1)
+            If Not ArsNumLike(s) Then Exit Function
+            x = Val(s)
+            ArsNum = True
+        Case Else
+            x = CDbl(v)
+            ArsNum = True
+    End Select
+End Function
+
+
+Private Function ArsSame(ByVal a As Double, ByVal b As Double) As Boolean
+    Dim m As Double
+    m = 1
+    If Abs(a) > m Then m = Abs(a)
+    If Abs(b) > m Then m = Abs(b)
+    ArsSame = (Abs(a - b) <= 0.000000001 * m)
+End Function
+
+
+Private Function ArsNumTxt(ByVal v As Variant) As String
+    Dim x As Double
+    If IsNull(v) Or IsEmpty(v) Then
+        ArsNumTxt = "null"
+        Exit Function
+    End If
+    x = CDbl(v)
+    If x = Int(x) And Abs(x) < 1E+15 Then
+        ArsNumTxt = Format$(x, "0")
+    Else
+        ArsNumTxt = Replace(CStr(x), ",", ".")
+    End If
+End Function
+
+
+' ---------- Cekim kurma ----------
+Private Sub ArsPullBegin(ByVal kup As String)
+    arKup = kup
+    arNF = 0
+    arNR = 0
+    arNV = 0
+    arLay = ""
+    arFtext = ""
+    ReDim arFlN(1 To 8)
+    ReDim arFlV(1 To 8)
+    ReDim arRK(1 To 64)
+    ReDim arVR(1 To 128)
+    ReDim arVM(1 To 128)
+    ReDim arVV(1 To 128)
+End Sub
+
+
+Private Sub ArsPullFilter(ByVal f As String, ByVal v As String)
+    arNF = arNF + 1
+    If arNF > UBound(arFlN) Then
+        ReDim Preserve arFlN(1 To arNF * 2)
+        ReDim Preserve arFlV(1 To arNF * 2)
+    End If
+    arFlN(arNF) = f
+    arFlV(arNF) = v
+End Sub
+
+
+Private Sub ArsRowBegin()
+    arRwND = 0
+    arRwNV = 0
+    ReDim arRwN(1 To 8)
+    ReDim arRwV(1 To 8)
+    ReDim arRwM(1 To 4)
+    ReDim arRwX(1 To 4)
+End Sub
+
+
+Private Sub ArsRowDim(ByVal f As String, ByVal v As String)
+    arRwND = arRwND + 1
+    If arRwND > UBound(arRwN) Then
+        ReDim Preserve arRwN(1 To arRwND * 2)
+        ReDim Preserve arRwV(1 To arRwND * 2)
+    End If
+    arRwN(arRwND) = f
+    arRwV(arRwND) = v
+End Sub
+
+
+Private Sub ArsRowVal(ByVal m As String, ByVal v As Variant)
+    arRwNV = arRwNV + 1
+    If arRwNV > UBound(arRwM) Then
+        ReDim Preserve arRwM(1 To arRwNV * 2)
+        ReDim Preserve arRwX(1 To arRwNV * 2)
+    End If
+    arRwM(arRwNV) = m
+    arRwX(arRwNV) = v
+End Sub
+
+
+' Alan adina gore kararli siralama (az sayida alan)
+Private Sub ArsSortPairs(ByRef n() As String, ByRef v() As String, ByVal cnt As Long)
+    Dim i As Long, j As Long, tn As String, tv As String
+    For i = 2 To cnt
+        tn = n(i)
+        tv = v(i)
+        j = i - 1
+        Do While j >= 1
+            If Not (tn < n(j)) Then Exit Do
+            n(j + 1) = n(j)
+            v(j + 1) = v(j)
+            j = j - 1
+        Loop
+        n(j + 1) = tn
+        v(j + 1) = tv
+    Next i
+End Sub
+
+
+Private Sub ArsRowEnd()
+    Dim i As Long, j As Long, has As Boolean, x As Double, nv As Long, k As String, lay As String
+    Dim vm() As String, vx() As Double
+    ' Filtre alanlari satirin alanlarina eklenir
+    For j = 1 To arNF
+        has = False
+        For i = 1 To arRwND
+            If arRwN(i) = arFlN(j) Then
+                has = True
+                Exit For
+            End If
+        Next i
+        If Not has Then ArsRowDim arFlN(j), arFlV(j)
+    Next j
+    ReDim vm(1 To arRwNV + 1)
+    ReDim vx(1 To arRwNV + 1)
+    For i = 1 To arRwNV
+        If ArsNum(arRwX(i), x) Then
+            nv = nv + 1
+            vm(nv) = arRwM(i)
+            vx(nv) = x
+        End If
+    Next i
+    If nv = 0 Then Exit Sub
+    ArsSortPairs arRwN, arRwV, arRwND
+    For i = 1 To arRwND
+        k = k & IIf(i > 1, ArsRS(), "") & arRwN(i) & ArsFS() & arRwV(i)
+        lay = lay & IIf(i > 1, ArsFS(), "") & arRwN(i)
+    Next i
+    arNR = arNR + 1
+    If arNR > UBound(arRK) Then
+        ReDim Preserve arRK(1 To arNR * 2)
+    End If
+    arRK(arNR) = k
+    If arNR = 1 Then arLay = lay
+    For i = 1 To nv
+        arNV = arNV + 1
+        If arNV > UBound(arVR) Then
+            ReDim Preserve arVR(1 To arNV * 2)
+            ReDim Preserve arVM(1 To arNV * 2)
+            ReDim Preserve arVV(1 To arNV * 2)
+        End If
+        arVR(arNV) = arNR
+        arVM(arNV) = vm(i)
+        arVV(arNV) = vx(i)
+    Next i
+End Sub
+
+
+Private Sub ArsPullEnd()
+    Dim i As Long
+    ArsSortPairs arFlN, arFlV, arNF
+    arFtext = ""
+    For i = 1 To arNF
+        arFtext = arFtext & IIf(i > 1, "; ", "") & arFlN(i) & "=" & arFlV(i)
+    Next i
+    If arNR = 0 Then
+        arLay = ""
+        For i = 1 To arNF
+            arLay = arLay & IIf(i > 1, ArsFS(), "") & arFlN(i)
+        Next i
+    End If
+End Sub
+
+
+' ---------- Depo ----------
+Private Function ArsSqlSchema() As Variant
+    ArsSqlSchema = Array( _
+        "CREATE TABLE IF NOT EXISTS arsiv_bilgi(anahtar TEXT PRIMARY KEY, deger TEXT)", _
+        "CREATE TABLE IF NOT EXISTS arsiv_calisma(run_id INTEGER PRIMARY KEY, zaman TEXT, kup TEXT, filtreler TEXT, duzen TEXT, satir INTEGER, yeni INTEGER, degisen INTEGER, kalkan INTEGER, geri INTEGER, tur TEXT)", _
+        "CREATE TABLE IF NOT EXISTS arsiv_anahtar(sid INTEGER PRIMARY KEY, kup TEXT, duzen TEXT, rkey TEXT, yil INTEGER)", _
+        "CREATE TABLE IF NOT EXISTS arsiv_boyut(sid INTEGER, alan TEXT, deger TEXT, PRIMARY KEY(sid, alan))", _
+        "CREATE TABLE IF NOT EXISTS arsiv_satir(sid INTEGER, olcu TEXT, deger REAL, durum TEXT, ilk_run INTEGER, son_run INTEGER, kalkis_run INTEGER, PRIMARY KEY(sid, olcu))", _
+        "CREATE TABLE IF NOT EXISTS arsiv_gunluk(run_id INTEGER, sid INTEGER, olcu TEXT, eski REAL, yeni REAL, zaman TEXT, tur TEXT)", _
+        "CREATE INDEX IF NOT EXISTS ix_anahtar ON arsiv_anahtar(kup, duzen, rkey)", _
+        "INSERT OR IGNORE INTO arsiv_bilgi VALUES('surum','1')")
+End Function
+
+
+' Access: ayni tablolar; uzun metinler MEMO, karsilastirilan kup ve duzen TEXT(255)
+Private Function ArsAccSchema() As Variant
+    ArsAccSchema = Array( _
+        "CREATE TABLE arsiv_bilgi(anahtar TEXT(255) PRIMARY KEY, deger TEXT(255))", _
+        "CREATE TABLE arsiv_calisma(run_id LONG PRIMARY KEY, zaman TEXT(19), kup TEXT(255), filtreler MEMO, duzen TEXT(255), satir LONG, yeni LONG, degisen LONG, kalkan LONG, geri LONG, tur TEXT(20))", _
+        "CREATE TABLE arsiv_anahtar(sid LONG PRIMARY KEY, kup TEXT(255), duzen TEXT(255), rkey MEMO, yil LONG)", _
+        "CREATE TABLE arsiv_boyut(sid LONG, alan TEXT(255), deger MEMO, CONSTRAINT pk_boyut PRIMARY KEY(sid, alan))", _
+        "CREATE TABLE arsiv_satir(sid LONG, olcu TEXT(255), deger DOUBLE, durum TEXT(20), ilk_run LONG, son_run LONG, kalkis_run LONG, CONSTRAINT pk_satir PRIMARY KEY(sid, olcu))", _
+        "CREATE TABLE arsiv_gunluk(run_id LONG, sid LONG, olcu TEXT(255), eski DOUBLE, yeni DOUBLE, zaman TEXT(19), tur TEXT(20))", _
+        "CREATE INDEX ix_anahtar ON arsiv_anahtar(kup, duzen)", _
+        "INSERT INTO arsiv_bilgi VALUES('surum','1')")
+End Function
+
+
+Private Function ArsCmd(ByVal sql As String, ByVal prm As Variant) As Object
+    Dim c As Object, i As Long, v As Variant, s As String
+    Set c = CreateObject("ADODB.Command")
+    Set c.ActiveConnection = arCn
+    c.CommandText = sql
+    c.CommandType = 1
+    If IsArray(prm) Then
+        For i = LBound(prm) To UBound(prm)
+            v = prm(i)
+            Select Case VarType(v)
+                Case vbString
+                    s = CStr(v)
+                    If Len(s) > 250 Then
+                        c.Parameters.Append c.CreateParameter("p" & i, 203, 1, Len(s) + 1, s)
+                    Else
+                        c.Parameters.Append c.CreateParameter("p" & i, 202, 1, 255, s)
+                    End If
+                Case vbNull, vbEmpty
+                    c.Parameters.Append c.CreateParameter("p" & i, 5, 1, , Null)
+                Case vbLong, vbInteger, vbByte
+                    c.Parameters.Append c.CreateParameter("p" & i, 3, 1, , CLng(v))
+                Case Else
+                    c.Parameters.Append c.CreateParameter("p" & i, 5, 1, , CDbl(v))
+            End Select
+        Next i
+    End If
+    Set ArsCmd = c
+End Function
+
+
+Private Sub ArsExec(ByVal sql As String, ByVal prm As Variant)
+    ArsCmd(sql, prm).Execute , , 128
+End Sub
+
+
+' Sonuc: GetRows dizisi (alan, satir) ya da Empty
+Private Function ArsRows(ByVal sql As String, ByVal prm As Variant) As Variant
+    Dim rs As Object
+    Set rs = ArsCmd(sql, prm).Execute
+    If rs.EOF Then
+        ArsRows = Empty
+    Else
+        ArsRows = rs.GetRows
+    End If
+    rs.Close
+End Function
+
+
+Private Function ArsScalar(ByVal sql As String) As Double
+    Dim r As Variant
+    r = ArsRows(sql, Empty)
+    If IsArray(r) Then
+        If Not IsNull(r(0, 0)) Then ArsScalar = CDbl(r(0, 0))
+    End If
+End Function
+
+
+Private Function ArsDocs() As String
+    Dim s As String
+    On Error Resume Next
+    s = CreateObject("WScript.Shell").SpecialFolders("MyDocuments")
+    Err.Clear
+    On Error GoTo 0
+    If Len(s) = 0 Then s = Environ$("USERPROFILE") & "\Documents"
+    ArsDocs = s
+End Function
+
+
+Private Function ArsFolder() As String
+    Dim f As String
+    f = OzRegGet("ArsivKlasor")
+    If Len(f) = 0 Then f = ArsDocs() & TX("\Otopano Ar\u015Fiv")
+    ArsFolder = f
+End Function
+
+
+Private Function ArsExists(ByVal p As String) As Boolean
+    On Error Resume Next
+    ArsExists = (Len(Dir$(p)) > 0)
+    Err.Clear
+    On Error GoTo 0
+End Function
+
+
+Private Sub ArsMkDir(ByVal p As String)
+    Dim parts As Variant, i As Long, cur As String
+    On Error Resume Next
+    parts = Split(p, "\")
+    For i = 0 To UBound(parts)
+        cur = cur & IIf(i > 0, "\", "") & parts(i)
+        If i > 0 And Len(Dir$(cur, vbDirectory)) = 0 Then MkDir cur
+    Next i
+    Err.Clear
+    On Error GoTo 0
+End Sub
+
+
+Private Function ArsHasAdo() As Boolean
+    Dim o As Object
+    On Error Resume Next
+    Set o = CreateObject("ADODB.Connection")
+    ArsHasAdo = (Err.Number = 0 And Not o Is Nothing)
+    Err.Clear
+    On Error GoTo 0
+End Function
+
+
+' Yedek: dosyanin o anki hli Yedek\ altina; en yeni 20 yedek kalir
+Private Function ArsDoBackup(ByVal pth As String) As String
+    Dim dirp As String, bnm As String, ext As String, nm As String, k As Long, f As String, lst() As String, n As Long, i As Long, ix() As Long
+    k = InStrRev(pth, "\")
+    dirp = Left$(pth, k) & "Yedek"
+    ArsMkDir dirp
+    bnm = Mid$(pth, k + 1)
+    ext = Mid$(bnm, InStrRev(bnm, "."))
+    bnm = Left$(bnm, InStrRev(bnm, ".") - 1)
+    nm = bnm & "_" & Format$(Now, "yyyymmdd_hhnnss") & ext
+    k = 1
+    Do While ArsExists(dirp & "\" & nm)
+        k = k + 1
+        nm = bnm & "_" & Format$(Now, "yyyymmdd_hhnnss") & "_" & k & ext
+    Loop
+    FileCopy pth, dirp & "\" & nm
+    ' Eski yedekler
+    ReDim lst(1 To 64)
+    f = Dir$(dirp & "\" & bnm & "_*" & ext)
+    Do While Len(f) > 0
+        n = n + 1
+        If n > UBound(lst) Then
+            ReDim Preserve lst(1 To n * 2)
+        End If
+        lst(n) = f
+        f = Dir$()
+    Loop
+    If n > 20 Then
+        ArsIdxFill ix, n
+        ArsSortIdx lst, ix, n
+        For i = 1 To n - 20
+            On Error Resume Next
+            Kill dirp & "\" & lst(ix(i))
+            Err.Clear
+            On Error GoTo 0
+        Next i
+    End If
+    ArsDoBackup = nm
+End Function
+
+
+' Arsivi acar: once yedek, sonra baglanti. Dosya yoksa SQLite denenir, olmazsa Access kurulur.
+Private Function ArsOpen(ByVal folder As String, ByVal allowMem As Boolean) As Boolean
+    Dim pS As String, pA As String, cat As Object, s As Variant, i As Long
+    arErr = ""
+    arBackup = ""
+    Set arCn = Nothing
+    If Not ArsHasAdo() Then
+        If allowMem Or arMemOk Then
+            arBk = "mem"
+            arPath = ""
+            ArsOpen = True
+        Else
+            arErr = T2(TX("Bu bilgisayarda veritaban\u0131 ba\u011Flant\u0131s\u0131 (ADO) yok."), "No database connection (ADO) on this computer.")
+        End If
+        Exit Function
+    End If
+    ArsMkDir folder
+    pS = folder & "\otopano_arsiv.sqlite"
+    pA = folder & "\otopano_arsiv.accdb"
+    On Error GoTo Fail
+    If ArsExists(pS) Then
+        arPath = pS
+        arBk = "sqlite"
+    ElseIf ArsExists(pA) Then
+        arPath = pA
+        arBk = "access"
+    Else
+        arPath = ""
+    End If
+    If Len(arPath) > 0 And Not arSkipBk Then arBackup = ArsDoBackup(arPath)
+    If arBk = "sqlite" And Len(arPath) > 0 Then
+        Set arCn = CreateObject("ADODB.Connection")
+        ArsCnOpen "DRIVER=SQLite3 ODBC Driver;Database=" & arPath & ";"
+    ElseIf arBk = "access" And Len(arPath) > 0 Then
+        Set arCn = CreateObject("ADODB.Connection")
+        ArsCnOpen "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=" & arPath & ";"
+    Else
+        ' Yeni arsiv: SQLite surucusu varsa SQLite, yoksa Access
+        On Error Resume Next
+        Set arCn = CreateObject("ADODB.Connection")
+        ArsCnOpen "DRIVER=SQLite3 ODBC Driver;Database=" & pS & ";"
+        If Err.Number = 0 Then
+            arBk = "sqlite"
+            arPath = pS
+        Else
+            Err.Clear
+            Set arCn = Nothing
+            Set cat = CreateObject("ADOX.Catalog")
+            cat.Create "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=" & pA & ";"
+            If Err.Number = 0 Then
+                Set arCn = cat.ActiveConnection
+                arBk = "access"
+                arPath = pA
+            End If
+            Err.Clear
+        End If
+        On Error GoTo Fail
+        If arCn Is Nothing Then
+            If allowMem Or arMemOk Then
+                arBk = "mem"
+                arPath = ""
+                ArsOpen = True
+            Else
+                arErr = T2(TX("Ar\u015Fiv i\u00E7in SQLite ODBC s\u00FCr\u00FCc\u00FCs\u00FC ya da Microsoft Access Database Engine gerekli. Kurulum: proje dok\u00FCman\u0131, K\u00FCp ar\u015Fivi b\u00F6l\u00FCm\u00FC."), "The archive needs the SQLite ODBC driver or the Microsoft Access Database Engine. See the project document, Cube archive section.")
+            End If
+            Exit Function
+        End If
+    End If
+    If arBk = "sqlite" Then
+        s = ArsSqlSchema()
+    Else
+        s = ArsAccSchema()
+    End If
+    For i = 0 To UBound(s)
+        On Error Resume Next
+        arCn.Execute CStr(s(i)), , 128
+        Err.Clear
+        On Error GoTo Fail
+    Next i
+    ArsOpen = True
+    Exit Function
+Fail:
+    arErr = Err.Description
+    Err.Clear
+    On Error Resume Next
+    If Not arCn Is Nothing Then CallByName arCn, "Close", 1
+    Set arCn = Nothing
+End Function
+
+
+' LibreOffice Basic ".Open" yazimini dosya acma deyimi sanir: baglanti CallByName ile acilir
+Private Sub ArsCnOpen(ByVal cs As String)
+    CallByName arCn, "Open", 1, cs
+End Sub
+
+
+Private Sub ArsClose()
+    On Error Resume Next
+    If Not arCn Is Nothing Then CallByName arCn, "Close", 1
+    Set arCn = Nothing
+    Err.Clear
+End Sub
+
+
+Private Sub ArsMemReset()
+    arkN = 0
+    arsN = 0
+    argN = 0
+    arrN = 0
+    ReDim arkKup(1 To 64)
+    ReDim arkDuz(1 To 64)
+    ReDim arkRk(1 To 64)
+    ReDim arkYil(1 To 64)
+    ReDim arsSid(1 To 128)
+    ReDim arsOl(1 To 128)
+    ReDim arsDg(1 To 128)
+    ReDim arsDu(1 To 128)
+    ReDim arsIlk(1 To 128)
+    ReDim arsSon(1 To 128)
+    ReDim arsKal(1 To 128)
+    ReDim argRun(1 To 64)
+    ReDim argSid(1 To 64)
+    ReDim argOl(1 To 64)
+    ReDim argEs(1 To 64)
+    ReDim argYe(1 To 64)
+    ReDim argZ(1 To 64)
+    ReDim argTur(1 To 64)
+    ArsRunsAlloc 16
+    Set arsIdx = ArsMapNew()
+End Sub
+
+
+Private Sub ArsRunsAlloc(ByVal n As Long)
+    ReDim Preserve arrId(1 To n)
+    ReDim Preserve arrZ(1 To n)
+    ReDim Preserve arrKup(1 To n)
+    ReDim Preserve arrDuz(1 To n)
+    ReDim Preserve arrTur(1 To n)
+    ReDim Preserve arrFil(1 To n)
+    ReDim Preserve arrSat(1 To n)
+    ReDim Preserve arrYeni(1 To n)
+    ReDim Preserve arrDeg(1 To n)
+    ReDim Preserve arrKal(1 To n)
+    ReDim Preserve arrGeri(1 To n)
+End Sub
+
+
+' Bir kup ve duzenin kayitlari
+Private Sub ArsFetch(ByVal kup As String, ByVal lay As String)
+    Dim r As Variant, i As Long, j As Long
+    arfN = 0
+    If arBk = "mem" Then
+        ReDim arfSid(1 To arsN + 1)
+        ReDim arfRk(1 To arsN + 1)
+        ReDim arfYil(1 To arsN + 1)
+        ReDim arfOl(1 To arsN + 1)
+        ReDim arfDg(1 To arsN + 1)
+        ReDim arfDu(1 To arsN + 1)
+        ReDim arfIlk(1 To arsN + 1)
+        For i = 1 To arsN
+            j = arsSid(i)
+            If arkKup(j) = kup And arkDuz(j) = lay Then
+                arfN = arfN + 1
+                arfSid(arfN) = j
+                arfRk(arfN) = arkRk(j)
+                arfYil(arfN) = arkYil(j)
+                arfOl(arfN) = arsOl(i)
+                arfDg(arfN) = arsDg(i)
+                arfDu(arfN) = arsDu(i)
+                arfIlk(arfN) = arsIlk(i)
+            End If
+        Next i
+        Exit Sub
+    End If
+    r = ArsRows("SELECT a.sid, a.rkey, a.yil, s.olcu, s.deger, s.durum, s.ilk_run FROM arsiv_anahtar AS a INNER JOIN arsiv_satir AS s ON s.sid = a.sid WHERE a.kup = ? AND a.duzen = ?", Array(kup, lay))
+    If Not IsArray(r) Then
+        ReDim arfSid(1 To 1)
+        Exit Sub
+    End If
+    arfN = UBound(r, 2) + 1
+    ReDim arfSid(1 To arfN)
+    ReDim arfRk(1 To arfN)
+    ReDim arfYil(1 To arfN)
+    ReDim arfOl(1 To arfN)
+    ReDim arfDg(1 To arfN)
+    ReDim arfDu(1 To arfN)
+    ReDim arfIlk(1 To arfN)
+    For i = 1 To arfN
+        arfSid(i) = CLng(r(0, i - 1))
+        arfRk(i) = CStr(r(1, i - 1))
+        arfYil(i) = IIf(IsNull(r(2, i - 1)), Null, r(2, i - 1))
+        If Not IsNull(arfYil(i)) Then arfYil(i) = CLng(arfYil(i))
+        arfOl(i) = CStr(r(3, i - 1))
+        arfDg(i) = CDbl(r(4, i - 1))
+        arfDu(i) = CStr(r(5, i - 1))
+        arfIlk(i) = CLng(r(6, i - 1))
+    Next i
+End Sub
+
+
+Private Sub ArsFetchRuns()
+    Dim r As Variant, i As Long
+    If arBk = "mem" Then Exit Sub
+    arrN = 0
+    r = ArsRows("SELECT run_id, zaman, kup, duzen, tur, filtreler, satir, yeni, degisen, kalkan, geri FROM arsiv_calisma ORDER BY run_id", Empty)
+    If Not IsArray(r) Then Exit Sub
+    arrN = UBound(r, 2) + 1
+    ArsRunsAlloc arrN
+    For i = 1 To arrN
+        arrId(i) = CLng(r(0, i - 1))
+        arrZ(i) = CStr(r(1, i - 1))
+        arrKup(i) = CStr(r(2, i - 1))
+        arrDuz(i) = CStr(r(3, i - 1))
+        arrTur(i) = CStr(r(4, i - 1))
+        arrFil(i) = "" & r(5, i - 1)
+        arrSat(i) = CLng(r(6, i - 1))
+        arrYeni(i) = CLng(r(7, i - 1))
+        arrDeg(i) = CLng(r(8, i - 1))
+        arrKal(i) = CLng(r(9, i - 1))
+        arrGeri(i) = CLng(r(10, i - 1))
+    Next i
+End Sub
+
+
+Private Function ArsMaxRun() As Long
+    Dim i As Long
+    If arBk = "mem" Then
+        For i = 1 To arrN
+            If arrId(i) > ArsMaxRun Then ArsMaxRun = arrId(i)
+        Next i
+    Else
+        ArsMaxRun = CLng(ArsScalar("SELECT MAX(run_id) FROM arsiv_calisma"))
+    End If
+End Function
+
+
+Private Function ArsMaxSid() As Long
+    If arBk = "mem" Then
+        ArsMaxSid = arkN
+    Else
+        ArsMaxSid = CLng(ArsScalar("SELECT MAX(sid) FROM arsiv_anahtar"))
+    End If
+End Function
+
+
+Private Sub ArsInsKey(ByVal sid As Long, ByVal kup As String, ByVal lay As String, ByVal rk As String, ByVal y As Variant)
+    Dim p As Variant, i As Long, q As Long
+    If arBk = "mem" Then
+        arkN = sid
+        If sid > UBound(arkKup) Then
+            ReDim Preserve arkKup(1 To sid * 2)
+            ReDim Preserve arkDuz(1 To sid * 2)
+            ReDim Preserve arkRk(1 To sid * 2)
+            ReDim Preserve arkYil(1 To sid * 2)
+        End If
+        arkKup(sid) = kup
+        arkDuz(sid) = lay
+        arkRk(sid) = rk
+        arkYil(sid) = y
+        Exit Sub
+    End If
+    ArsExec "INSERT INTO arsiv_anahtar VALUES(?,?,?,?,?)", Array(sid, kup, lay, rk, y)
+    p = Split(rk, ArsRS())
+    For i = 0 To UBound(p)
+        q = InStr(p(i), ArsFS())
+        ArsExec "INSERT INTO arsiv_boyut VALUES(?,?,?)", Array(sid, Left$(p(i), q - 1), Mid$(p(i), q + 1))
+    Next i
+End Sub
+
+
+Private Sub ArsInsSatir(ByVal sid As Long, ByVal ol As String, ByVal v As Double, ByVal run As Long)
+    If arBk = "mem" Then
+        arsN = arsN + 1
+        If arsN > UBound(arsSid) Then
+            ReDim Preserve arsSid(1 To arsN * 2)
+            ReDim Preserve arsOl(1 To arsN * 2)
+            ReDim Preserve arsDg(1 To arsN * 2)
+            ReDim Preserve arsDu(1 To arsN * 2)
+            ReDim Preserve arsIlk(1 To arsN * 2)
+            ReDim Preserve arsSon(1 To arsN * 2)
+            ReDim Preserve arsKal(1 To arsN * 2)
+        End If
+        arsSid(arsN) = sid
+        arsOl(arsN) = ol
+        arsDg(arsN) = v
+        arsDu(arsN) = "aktif"
+        arsIlk(arsN) = run
+        arsSon(arsN) = run
+        arsKal(arsN) = Null
+        ArsMapSet arsIdx, sid & ArsFS() & ol, arsN
+        Exit Sub
+    End If
+    ArsExec "INSERT INTO arsiv_satir VALUES(?,?,?,?,?,?,?)", Array(sid, ol, v, "aktif", run, run, Null)
+End Sub
+
+
+' tur: degisti, geri_geldi, kalkti
+Private Sub ArsUpdSatir(ByVal tur As String, ByVal sid As Long, ByVal ol As String, ByVal eski As Double, ByVal v As Double, ByVal run As Long, ByVal zaman As String)
+    Dim i As Long, yeni As Variant
+    yeni = v
+    If tur = "kalkti" Then yeni = Null
+    If arBk = "mem" Then
+        i = ArsMapGet(arsIdx, sid & ArsFS() & ol)
+        If tur = "degisti" Then
+            arsDg(i) = v
+            arsSon(i) = run
+        ElseIf tur = "geri_geldi" Then
+            arsDg(i) = v
+            arsDu(i) = "aktif"
+            arsSon(i) = run
+            arsKal(i) = Null
+        Else
+            arsDu(i) = "kaynakta_yok"
+            arsKal(i) = run
+        End If
+        argN = argN + 1
+        If argN > UBound(argRun) Then
+            ReDim Preserve argRun(1 To argN * 2)
+            ReDim Preserve argSid(1 To argN * 2)
+            ReDim Preserve argOl(1 To argN * 2)
+            ReDim Preserve argEs(1 To argN * 2)
+            ReDim Preserve argYe(1 To argN * 2)
+            ReDim Preserve argZ(1 To argN * 2)
+            ReDim Preserve argTur(1 To argN * 2)
+        End If
+        argRun(argN) = run
+        argSid(argN) = sid
+        argOl(argN) = ol
+        argEs(argN) = eski
+        argYe(argN) = yeni
+        argZ(argN) = zaman
+        argTur(argN) = tur
+        Exit Sub
+    End If
+    If tur = "degisti" Then
+        ArsExec "UPDATE arsiv_satir SET deger = ?, son_run = ? WHERE sid = ? AND olcu = ?", Array(v, run, sid, ol)
+    ElseIf tur = "geri_geldi" Then
+        ArsExec "UPDATE arsiv_satir SET deger = ?, durum = 'aktif', son_run = ?, kalkis_run = NULL WHERE sid = ? AND olcu = ?", Array(v, run, sid, ol)
+    Else
+        ArsExec "UPDATE arsiv_satir SET durum = 'kaynakta_yok', kalkis_run = ? WHERE sid = ? AND olcu = ?", Array(run, sid, ol)
+    End If
+    ArsExec "INSERT INTO arsiv_gunluk VALUES(?,?,?,?,?,?,?)", Array(run, sid, ol, eski, yeni, zaman, tur)
+End Sub
+
+
+Private Sub ArsInsRun(ByVal run As Long, ByVal zaman As String, ByVal tur As String)
+    If arBk = "mem" Then
+        arrN = arrN + 1
+        If arrN > UBound(arrId) Then ArsRunsAlloc arrN * 2
+        arrId(arrN) = run
+        arrZ(arrN) = zaman
+        arrKup(arrN) = arKup
+        arrDuz(arrN) = arLay
+        arrTur(arrN) = tur
+        arrFil(arrN) = arFtext
+        arrSat(arrN) = arResSatir
+        arrYeni(arrN) = arResYeni
+        arrDeg(arrN) = arResDeg
+        arrKal(arrN) = arResKal
+        arrGeri(arrN) = arResGeri
+        Exit Sub
+    End If
+    ArsExec "INSERT INTO arsiv_calisma VALUES(?,?,?,?,?,?,?,?,?,?,?)", Array(run, zaman, arKup, arFtext, arLay, arResSatir, arResYeni, arResDeg, arResKal, arResGeri, tur)
+End Sub
+
+
+' ---------- Fark ve yazim (JS: arsDiff + ArsStore.apply) ----------
+Private Sub ArsApply(ByVal zaman As String, ByVal tur As String)
+    Dim ex As Object, seen As Object, sidOf As Object, i As Long, k As String, e As Long, rk As String
+    Dim opT() As String, opKey() As String, opE() As Long, opV() As Long, opN As Long, ix() As Long, srt() As String
+    Dim run As Long, nextSid As Long, sid As Long, inScope As Boolean, j As Long, inTx As Boolean, en As Long, ed As String
+    ArsFetch arKup, arLay
+    Set ex = ArsMapNew()
+    Set sidOf = ArsMapNew()
+    For i = 1 To arfN
+        ArsMapSet ex, arfRk(i) & ArsRS() & ArsRS() & arfOl(i), i
+        If Not ArsMapHas(sidOf, arfRk(i)) Then ArsMapSet sidOf, arfRk(i), arfSid(i)
+    Next i
+    Set seen = ArsMapNew()
+    ReDim opT(1 To arNV + arfN + 1)
+    ReDim opKey(1 To arNV + arfN + 1)
+    ReDim opE(1 To arNV + arfN + 1)
+    ReDim opV(1 To arNV + arfN + 1)
+    For i = 1 To arNV
+        rk = arRK(arVR(i))
+        k = rk & ArsRS() & ArsRS() & arVM(i)
+        If Not ArsMapHas(seen, k) Then
+            ArsMapSet seen, k, 1
+            e = 0
+            If ArsMapHas(ex, k) Then e = ArsMapGet(ex, k)
+            If e = 0 Then
+                opN = opN + 1
+                opT(opN) = "yeni"
+                opKey(opN) = rk & ArsRS() & arVM(i)
+                opE(opN) = 0
+                opV(opN) = i
+            ElseIf arfDu(e) <> "aktif" Then
+                opN = opN + 1
+                opT(opN) = "geri"
+                opKey(opN) = arfRk(e) & ArsRS() & arfOl(e)
+                opE(opN) = e
+                opV(opN) = i
+            ElseIf Not ArsSame(arfDg(e), arVV(i)) Then
+                opN = opN + 1
+                opT(opN) = "degisti"
+                opKey(opN) = arfRk(e) & ArsRS() & arfOl(e)
+                opE(opN) = e
+                opV(opN) = i
+            End If
+        End If
+    Next i
+    For e = 1 To arfN
+        If arfDu(e) = "aktif" Then
+            If Not ArsMapHas(seen, arfRk(e) & ArsRS() & ArsRS() & arfOl(e)) Then
+                inScope = True
+                For j = 1 To arNF
+                    If InStr(ArsRS() & arfRk(e) & ArsRS(), ArsRS() & arFlN(j) & ArsFS() & arFlV(j) & ArsRS()) = 0 Then
+                        inScope = False
+                        Exit For
+                    End If
+                Next j
+                If inScope Then
+                    opN = opN + 1
+                    opT(opN) = "kalkti"
+                    opKey(opN) = arfRk(e) & ArsRS() & arfOl(e)
+                    opE(opN) = e
+                    opV(opN) = 0
+                End If
+            End If
+        End If
+    Next e
+    ' Tur, sonra anahtar sirasi
+    ReDim srt(1 To opN + 1)
+    For i = 1 To opN
+        srt(i) = opT(i) & ChrW(1) & opKey(i)
+    Next i
+    ArsIdxFill ix, opN
+    ArsSortIdx srt, ix, opN
+    ArsFetchRuns
+    run = ArsMaxRun() + 1
+    nextSid = ArsMaxSid()
+    arResRun = run
+    arResSatir = arNV
+    arResYeni = 0
+    arResDeg = 0
+    arResKal = 0
+    arResGeri = 0
+    On Error GoTo Fail
+    If arBk <> "mem" Then
+        arCn.BeginTrans
+        inTx = True
+    End If
+    For j = 1 To opN
+        i = ix(j)
+        e = opE(i)
+        Select Case opT(i)
+            Case "yeni"
+                arResYeni = arResYeni + 1
+                rk = arRK(arVR(opV(i)))
+                If ArsMapHas(sidOf, rk) Then
+                    sid = ArsMapGet(sidOf, rk)
+                Else
+                    nextSid = nextSid + 1
+                    sid = nextSid
+                    ArsInsKey sid, arKup, arLay, rk, ArsKeyYear(rk)
+                    ArsMapSet sidOf, rk, sid
+                End If
+                ArsInsSatir sid, arVM(opV(i)), arVV(opV(i)), run
+            Case "degisti"
+                arResDeg = arResDeg + 1
+                ArsUpdSatir "degisti", arfSid(e), arfOl(e), arfDg(e), arVV(opV(i)), run, zaman
+            Case "geri"
+                arResGeri = arResGeri + 1
+                ArsUpdSatir "geri_geldi", arfSid(e), arfOl(e), arfDg(e), arVV(opV(i)), run, zaman
+            Case Else
+                arResKal = arResKal + 1
+                ArsUpdSatir "kalkti", arfSid(e), arfOl(e), arfDg(e), 0, run, zaman
+        End Select
+    Next j
+    ArsInsRun run, zaman, tur
+    If inTx Then arCn.CommitTrans
+    Exit Sub
+Fail:
+    en = Err.Number
+    ed = Err.Description
+    If inTx Then
+        On Error Resume Next
+        arCn.RollbackTrans
+    End If
+    On Error GoTo 0
+    Err.Raise en, , ed
+End Sub
+
+
+' ---------- Rapor (JS: arsReport) ----------
+Private Function ArsMainLayout(ByVal kup As String) As String
+    Dim i As Long, best As Long, bestG As Long
+    ArsFetchRuns
+    For i = 1 To arrN
+        If arrKup(i) = kup Then
+            If arrTur(i) = "guncelle" Then
+                If bestG = 0 Then
+                    bestG = i
+                ElseIf arrId(i) > arrId(bestG) Then
+                    bestG = i
+                End If
+            End If
+            If best = 0 Then
+                best = i
+            ElseIf arrId(i) > arrId(best) Then
+                best = i
+            End If
+        End If
+    Next i
+    If bestG > 0 Then
+        ArsMainLayout = arrDuz(bestG)
+    ElseIf best > 0 Then
+        ArsMainLayout = arrDuz(best)
+    End If
+End Function
+
+
+Private Function ArsLastCube() As String
+    Dim i As Long, best As Long
+    ArsFetchRuns
+    For i = 1 To arrN
+        If best = 0 Then
+            best = i
+        ElseIf arrId(i) > arrId(best) Then
+            best = i
+        End If
+    Next i
+    If best > 0 Then ArsLastCube = arrKup(best)
+End Function
+
+
+Private Function ArsYearsTxt(ByVal m As Object, ByRef keys() As String, ByVal n As Long) As String
+    Dim ix() As Long, i As Long
+    ArsIdxFill ix, n
+    ArsSortIdx keys, ix, n
+    For i = 1 To n
+        ArsYearsTxt = ArsYearsTxt & IIf(i > 1, ",", "") & keys(ix(i))
+    Next i
+End Function
+
+
+Private Function ArsReport(ByVal kup As String) As Boolean
+    Dim lay As String, i As Long, j As Long, g As Long, live As Object, liveK() As String, nLive As Long, mm As Object, mK() As String, ix() As Long
+    Dim grp As Object, fromArc As Boolean, gRk() As String, gYil() As Variant, gKay() As String, gIlk() As Long, gV() As Variant, nG As Long, runT As Object
+    Dim yk As String, ym As Object, ysrt() As String, yArcM As Object, yArcK() As String, nArc As Long, mi As Long
+    arpN = 0
+    aryyN = 0
+    arpNM = 0
+    lay = ArsMainLayout(kup)
+    If Len(lay) = 0 Then Exit Function
+    arpF = Split(lay, ArsFS())
+    arpNF = UBound(arpF) + 1
+    ArsFetch kup, lay
+    Set runT = ArsMapNew()
+    For i = 1 To arrN
+        ArsMapSet runT, CStr(arrId(i)), arrZ(i)
+    Next i
+    Set live = ArsMapNew()
+    ReDim liveK(1 To arfN + 1)
+    Set mm = ArsMapNew()
+    ReDim mK(1 To arfN + 1)
+    For i = 1 To arfN
+        If arfDu(i) = "aktif" And Not IsNull(arfYil(i)) Then
+            If Not ArsMapHas(live, CStr(arfYil(i))) Then
+                ArsMapSet live, CStr(arfYil(i)), 1
+                nLive = nLive + 1
+                liveK(nLive) = CStr(arfYil(i))
+            End If
+        End If
+        If Not ArsMapHas(mm, arfOl(i)) Then
+            arpNM = arpNM + 1
+            ArsMapSet mm, arfOl(i), 0
+            mK(arpNM) = arfOl(i)
+        End If
+    Next i
+    ArsIdxFill ix, arpNM
+    ArsSortIdx mK, ix, arpNM
+    ReDim arpM(1 To arpNM + 1)
+    For i = 1 To arpNM
+        arpM(i) = mK(ix(i))
+        ArsMapSet mm, arpM(i), i
+    Next i
+    Set grp = ArsMapNew()
+    ReDim gRk(1 To arfN + 1)
+    ReDim gYil(1 To arfN + 1)
+    ReDim gKay(1 To arfN + 1)
+    ReDim gIlk(1 To arfN + 1)
+    ReDim gV(1 To arfN + 1, 1 To arpNM + 1)
+    For i = 1 To arfN
+        fromArc = (arfDu(i) <> "aktif")
+        If fromArc And Not IsNull(arfYil(i)) Then
+            If ArsMapHas(live, CStr(arfYil(i))) Then GoTo NextRow
+        End If
+        If ArsMapHas(grp, arfRk(i)) Then
+            g = ArsMapGet(grp, arfRk(i))
+        Else
+            nG = nG + 1
+            g = nG
+            ArsMapSet grp, arfRk(i), g
+            gRk(g) = arfRk(i)
+            gYil(g) = arfYil(i)
+            gKay(g) = IIf(fromArc, TX("Ar\u015Fiv"), TX("K\u00FCp"))
+            gIlk(g) = arfIlk(i)
+            For j = 1 To arpNM
+                gV(g, j) = Null
+            Next j
+        End If
+        mi = ArsMapGet(mm, arfOl(i))
+        gV(g, mi) = arfDg(i)
+        If arfIlk(i) < gIlk(g) Then gIlk(g) = arfIlk(i)
+NextRow:
+    Next i
+    ArsIdxFill ix, nG
+    ArsSortIdx gRk, ix, nG
+    arpN = nG
+    ReDim arpRk(1 To nG + 1)
+    ReDim arpV(1 To nG + 1, 1 To arpNF + arpNM + 1)
+    ReDim arpKay(1 To nG + 1)
+    ReDim arpYil(1 To nG + 1)
+    ReDim arpGir(1 To nG + 1)
+    Set ym = ArsMapNew()
+    ReDim aryyYil(1 To nG + 1)
+    ReDim aryyKay(1 To nG + 1)
+    ReDim aryySat(1 To nG + 1)
+    ReDim aryyTop(1 To nG + 1, 1 To arpNM + 1)
+    ReDim ysrt(1 To nG + 1)
+    Set yArcM = ArsMapNew()
+    ReDim yArcK(1 To nG + 1)
+    For i = 1 To nG
+        g = ix(i)
+        arpRk(i) = gRk(g)
+        For j = 1 To arpNF
+            arpV(i, j) = ArsKeyVal(gRk(g), arpF(j - 1))
+        Next j
+        For j = 1 To arpNM
+            arpV(i, arpNF + j) = gV(g, j)
+        Next j
+        arpKay(i) = gKay(g)
+        arpYil(i) = gYil(g)
+        arpGir(i) = ""
+        If ArsMapHas(runT, CStr(gIlk(g))) Then arpGir(i) = ArsMapGet(runT, CStr(gIlk(g)))
+        yk = IIf(IsNull(gYil(g)), "?", CStr(gYil(g))) & vbTab & gKay(g)
+        If ArsMapHas(ym, yk) Then
+            j = ArsMapGet(ym, yk)
+        Else
+            aryyN = aryyN + 1
+            j = aryyN
+            ArsMapSet ym, yk, j
+            aryyYil(j) = gYil(g)
+            aryyKay(j) = gKay(g)
+            ysrt(j) = Format$(IIf(IsNull(gYil(g)), 0, gYil(g)), "0000000000") & ChrW(1) & gKay(g)
+        End If
+        aryySat(j) = aryySat(j) + 1
+        For mi = 1 To arpNM
+            If Not IsNull(gV(g, mi)) Then aryyTop(j, mi) = aryyTop(j, mi) + gV(g, mi)
+        Next mi
+        If gKay(g) = TX("Ar\u015Fiv") Then
+            If Not ArsMapHas(yArcM, IIf(IsNull(gYil(g)), "null", CStr(gYil(g)))) Then
+                ArsMapSet yArcM, IIf(IsNull(gYil(g)), "null", CStr(gYil(g))), 1
+                nArc = nArc + 1
+                yArcK(nArc) = IIf(IsNull(gYil(g)), "null", CStr(gYil(g)))
+            End If
+        End If
+    Next i
+    ' Yil tablosu: yil, sonra kaynak
+    ArsSortYears ysrt
+    arpLive = ArsYearsTxt(live, liveK, nLive)
+    arpArc = ArsYearsTxt(yArcM, yArcK, nArc)
+    ArsReport = True
+End Function
+
+
+Private Sub ArsSortYears(ByRef ysrt() As String)
+    Dim ix() As Long, i As Long, j As Long, y() As Variant, k() As String, s() As Long, t() As Double
+    If aryyN < 2 Then Exit Sub
+    ArsIdxFill ix, aryyN
+    ArsSortIdx ysrt, ix, aryyN
+    ReDim y(1 To aryyN)
+    ReDim k(1 To aryyN)
+    ReDim s(1 To aryyN)
+    ReDim t(1 To aryyN, 1 To arpNM + 1)
+    For i = 1 To aryyN
+        y(i) = aryyYil(ix(i))
+        k(i) = aryyKay(ix(i))
+        s(i) = aryySat(ix(i))
+        For j = 1 To arpNM
+            t(i, j) = aryyTop(ix(i), j)
+        Next j
+    Next i
+    For i = 1 To aryyN
+        aryyYil(i) = y(i)
+        aryyKay(i) = k(i)
+        aryySat(i) = s(i)
+        For j = 1 To arpNM
+            aryyTop(i, j) = t(i, j)
+        Next j
+    Next i
+End Sub
+
+
+' ---------- Kaynaklar: demo kup ve gercek PivotTable ----------
+Private Function ArsPM(ByVal s As Double) As Double
+    Dim x As Double, q As Double
+    x = s * 16807#
+    q = Int(x / 2147483647#)
+    x = x - q * 2147483647#
+    If x < 0 Then x = x + 2147483647#
+    If x >= 2147483647# Then x = x - 2147483647#
+    ArsPM = x
+End Function
+
+
+Private Function ArsDMod(ByVal x As Double, ByVal m As Double) As Double
+    ArsDMod = x - Int(x / m) * m
+End Function
+
+
+Private Function ArsDemoRegions() As Variant
+    ArsDemoRegions = Array("Akdeniz", "Ege", TX("\u0130\u00E7 Anadolu"), "Marmara")
+End Function
+
+
+Private Function ArsDemoGroups() As Variant
+    ArsDemoGroups = Array(TX("Ayd\u0131nlatma"), "Mobilya", "Tekstil")
+End Function
+
+
+Private Sub ArsDemoCell(ByVal y As Long, ByVal m As Long, ByVal ri As Long, ByVal gi As Long, ByRef adet As Double, ByRef ciro As Double)
+    Dim s As Double, price As Variant
+    price = Array(400, 1500, 250)
+    s = ((CDbl(y) * 13 + m) * 7 + ri) * 5 + gi + 1
+    s = ArsPM(ArsPM(s))
+    adet = 20 + ArsDMod(s, 81)
+    If ardVer >= 2 And y = 2026 And m = 11 And ri = 1 Then adet = adet + 5
+    If ardVer >= 2 And y = 2025 And m = 6 And ri = 0 Then adet = adet - 3
+    ciro = adet * price(gi) + ArsDMod(s, 997)
+End Sub
+
+
+Private Function ArsDemoMonths() As String
+    Dim y As Long, m As Long, last As Long, s As String
+    For y = ardFrom To ardTo
+        last = 12
+        If y = ardTo Then last = ardLast
+        For m = 1 To last
+            s = s & IIf(Len(s) > 0, ";", "") & y & "-" & Format$(m, "00")
+        Next m
+    Next y
+    ArsDemoMonths = s
+End Function
+
+
+Private Sub ArsDemoInit()
+    ardFrom = 2024
+    ardTo = 2026
+    ardLast = 12
+    ardVer = 1
+    ardLay = "ana"
+    ardPageG = TX("(T\u00FCm\u00FC)")
+    ardPageAy = TX("(T\u00FCm\u00FC)")
+End Sub
+
+
+Private Sub ArsDemoPull()
+    Dim gSel As Variant, gIdx() As Long, nG As Long, months As Variant, i As Long, ri As Long, gi As Long, y As Long, m As Long
+    Dim a As Double, c As Double, x As Double, z As Double, agg As Object, kk() As String, ka() As Double, kc() As Double, nk As Long, k As String, reg As Variant, p As Variant, grp As Variant
+    gSel = Split(ardPageG, ";")
+    grp = ArsDemoGroups()
+    If gSel(0) = TX("(T\u00FCm\u00FC)") Then
+        nG = 3
+        ReDim gIdx(1 To 3)
+        For i = 1 To 3
+            gIdx(i) = i - 1
+        Next i
+    Else
+        nG = UBound(gSel) + 1
+        ReDim gIdx(1 To nG)
+        For i = 1 To nG
+            For gi = 0 To 2
+                If grp(gi) = gSel(i - 1) Then gIdx(i) = gi
+            Next gi
+        Next i
+    End If
+    If ardLay = "ana" Then months = Split(ArsDemoMonths(), ";") Else months = Split(ardPageAy, ";")
+    ArsPullBegin TX("Sat\u0131\u015F k\u00FCp\u00FC (demo)")
+    ArsPullFilter TX("\u00DCr\u00FCn grubu"), ardPageG
+    If ardLay <> "ana" Then ArsPullFilter "Ay", ardPageAy
+    reg = ArsDemoRegions()
+    Set agg = ArsMapNew()
+    ReDim kk(1 To (UBound(months) + 1) * 4 + 1)
+    ReDim ka(1 To (UBound(months) + 1) * 4 + 1)
+    ReDim kc(1 To (UBound(months) + 1) * 4 + 1)
+    For i = 0 To UBound(months)
+        y = CLng(Left$(months(i), 4))
+        m = CLng(Mid$(months(i), 6, 2))
+        For ri = 0 To 3
+            a = 0
+            c = 0
+            For gi = 1 To nG
+                ArsDemoCell y, m, ri, gIdx(gi), x, z
+                a = a + x
+                c = c + z
+            Next gi
+            If ardLay = "ana" Then k = y & vbTab & months(i) & vbTab & reg(ri) Else k = reg(ri)
+            If ArsMapHas(agg, k) Then
+                gi = ArsMapGet(agg, k)
+            Else
+                nk = nk + 1
+                gi = nk
+                ArsMapSet agg, k, gi
+                kk(gi) = k
+            End If
+            ka(gi) = ka(gi) + a
+            kc(gi) = kc(gi) + c
+        Next ri
+    Next i
+    For i = 1 To nk
+        p = Split(kk(i), vbTab)
+        ArsRowBegin
+        If ardLay = "ana" Then
+            ArsRowDim TX("Y\u0131l"), CStr(p(0))
+            ArsRowDim "Ay", CStr(p(1))
+            ArsRowDim TX("B\u00F6lge"), CStr(p(2))
+        Else
+            ArsRowDim TX("B\u00F6lge"), CStr(p(0))
+        End If
+        ArsRowVal "Adet", ka(i)
+        ArsRowVal "Ciro", kc(i)
+        ArsRowEnd
+    Next i
+    ArsPullEnd
+End Sub
+
+
+' Rapor filtresinin secili degeri: baslik (caption) olarak; yoksa teknik ad
+Private Function ArsPageText(ByVal cf As Object) As String
+    Dim pf As Object, a As Variant, i As Long, s As String, u As String, cp As String
+    On Error Resume Next
+    Set pf = cf.PivotFields(1)
+    If pf.EnableMultiplePageItems Then
+        a = pf.VisibleItemsList
+        If IsArray(a) Then
+            For i = LBound(a) To UBound(a)
+                u = CStr(a(i))
+                cp = ""
+                cp = pf.PivotItems(u).Caption
+                If Len(cp) = 0 Then cp = u
+                s = s & IIf(Len(s) > 0, ";", "") & cp
+            Next i
+        End If
+    Else
+        u = pf.CurrentPageName
+        cp = ""
+        cp = pf.PivotItems(u).Caption
+        If Len(cp) = 0 Then cp = u
+        s = cp
+    End If
+    Err.Clear
+    On Error GoTo 0
+    If Len(s) = 0 Or InStr(1, s, "[All]", vbTextCompare) > 0 Or KupIsAll(s) Or LCase$(s) = "all" Then s = TX("(T\u00FCm\u00FC)")
+    ArsPageText = s
+End Function
+
+
+' Gercek kup: deger hucreleri tek tek okunur (alt toplam ve genel toplam alinmaz)
+Private Sub ArsPullPivot(ByVal pt As Object)
+    Dim cf As Object, c As Object, pc As Object, it As Object, typ As Long, n As Long, tot As Long
+    ArsPullBegin KupConn(pt)
+    For Each cf In pt.CubeFields
+        If cf.CubeFieldType = 1 Then
+            If cf.Orientation = 3 Then ArsPullFilter cf.Caption, ArsPageText(cf)
+        End If
+    Next cf
+    tot = pt.DataBodyRange.Cells.Count
+    For Each c In pt.DataBodyRange.Cells
+        n = n + 1
+        If n Mod 500 = 0 Then
+            Application.StatusBar = T2(TX("Ar\u015Fiv: "), "Archive: ") & n & " / " & tot
+        End If
+        Set pc = Nothing
+        typ = -1
+        On Error Resume Next
+        Set pc = c.PivotCell
+        typ = pc.PivotCellType
+        Err.Clear
+        On Error GoTo 0
+        If typ = 0 Then
+            ArsRowBegin
+            For Each it In pc.RowItems
+                If it.Parent.Orientation <> 4 Then ArsRowDim it.Parent.Caption, it.Caption
+            Next it
+            For Each it In pc.ColumnItems
+                If it.Parent.Orientation <> 4 Then ArsRowDim it.Parent.Caption, it.Caption
+            Next it
+            ArsRowVal pc.DataField.Caption, c.Value
+            ArsRowEnd
+        End If
+    Next c
+    ArsPullEnd
+    Application.StatusBar = False
+End Sub
+
+
+Private Function ArsSrcMembers(ByVal f As String) As Variant
+    Dim pf As Object, it As Object, s As String
+    If arSrc = "demo" Then
+        If f = "Ay" Then ArsSrcMembers = Split(ArsDemoMonths(), ";")
+        Exit Function
+    End If
+    Set pf = arPt.CubeFields(arTech).PivotFields(1)
+    For Each it In pf.PivotItems
+        s = s & IIf(Len(s) > 0, vbLf, "") & it.Caption
+    Next it
+    ArsSrcMembers = Split(s, vbLf)
+End Function
+
+
+Private Function ArsSrcGetPage(ByVal f As String) As String
+    If arSrc = "demo" Then
+        ArsSrcGetPage = ardPageAy
+    Else
+        ArsSrcGetPage = KupCurrent(arPt.CubeFields(arTech))
+        If Len(ArsSrcGetPage) = 0 Or InStr(1, ArsSrcGetPage, "[All]", vbTextCompare) > 0 Then ArsSrcGetPage = TX("T\u00FCm\u00FC")
+    End If
+End Function
+
+
+Private Sub ArsSrcSetPage(ByVal f As String, ByVal v As String)
+    Dim m As String
+    If arSrc = "demo" Then
+        ardPageAy = v
+    Else
+        m = KupApplyOne(arPt, arTech, v)
+        If Len(m) > 0 Then Err.Raise 1004, , m
+    End If
+End Sub
+
+
+Private Sub ArsSrcPull()
+    If arSrc = "demo" Then ArsDemoPull Else ArsPullPivot arPt
+End Sub
+
+
+' ---------- Yili arsivle (JS: arsYearArchive) ----------
+Private Function ArsYearZaman(ByVal i As Long) As String
+    If arSrc = "demo" Then
+        ArsYearZaman = "2026-12-31 18:" & Format$(30 + i, "00") & ":00"
+    Else
+        ArsYearZaman = ArsNow()
+    End If
+End Function
+
+
+Private Sub ArsYearArchive(ByVal f As String, ByVal yr As Long)
+    Dim mem As Variant, sel() As String, n As Long, i As Long, keep As String, sm As Object, smK() As String, smV() As Double, nS As Long
+    Dim j As Long, k As Long, tot As Object, tV() As Double, nm As Long, ix() As Long, allM As String, en As Long, ed As String
+    aryN = 0
+    arcCnt = 0
+    aryOk = False
+    aryErr = ""
+    mem = ArsSrcMembers(f)
+    ReDim sel(1 To UBound(mem) + 2)
+    For i = 0 To UBound(mem)
+        If Not IsNull(ArsYearOf(CStr(mem(i)))) Then
+            If ArsYearOf(CStr(mem(i))) = yr Then
+                n = n + 1
+                sel(n) = CStr(mem(i))
+            End If
+        End If
+    Next i
+    If n = 0 Then
+        aryErr = T2(TX("Bu y\u0131la ait ay bulunamad\u0131."), "No months found for this year.")
+        Exit Sub
+    End If
+    keep = ArsSrcGetPage(f)
+    ReDim aryUye(1 To n)
+    ReDim aryRun(1 To n)
+    ReDim arySat(1 To n)
+    ReDim aryYeni(1 To n)
+    ReDim aryDeg(1 To n)
+    ReDim aryKal(1 To n)
+    Set sm = ArsMapNew()
+    ReDim smK(1 To 16)
+    ReDim smV(1 To 16)
+    On Error GoTo Fail
+    For i = 1 To n
+        ArsSrcSetPage f, sel(i)
+        ArsSrcPull
+        ArsApply ArsYearZaman(i - 1), "yil_arsiv"
+        aryN = i
+        aryUye(i) = sel(i)
+        aryRun(i) = arResRun
+        arySat(i) = arResSatir
+        aryYeni(i) = arResYeni
+        aryDeg(i) = arResDeg
+        aryKal(i) = arResKal
+        For j = 1 To arNV
+            If ArsMapHas(sm, arVM(j)) Then
+                k = ArsMapGet(sm, arVM(j))
+            Else
+                nS = nS + 1
+                If nS > UBound(smK) Then
+                    ReDim Preserve smK(1 To nS * 2)
+                    ReDim Preserve smV(1 To nS * 2)
+                End If
+                k = nS
+                ArsMapSet sm, arVM(j), k
+                smK(k) = arVM(j)
+            End If
+            smV(k) = smV(k) + arVV(j)
+        Next j
+    Next i
+    For i = 1 To n
+        allM = allM & IIf(i > 1, ";", "") & sel(i)
+    Next i
+    ArsSrcSetPage f, allM
+    ArsSrcPull
+    ReDim tV(1 To nS + arNV + 1)
+    For j = 1 To arNV
+        If ArsMapHas(sm, arVM(j)) Then
+            k = ArsMapGet(sm, arVM(j))
+        Else
+            nS = nS + 1
+            If nS > UBound(smK) Then
+                ReDim Preserve smK(1 To nS * 2)
+                ReDim Preserve smV(1 To nS * 2)
+            End If
+            k = nS
+            ArsMapSet sm, arVM(j), k
+            smK(k) = arVM(j)
+        End If
+        tV(k) = tV(k) + arVV(j)
+    Next j
+    ArsIdxFill ix, nS
+    ArsSortIdx smK, ix, nS
+    arcCnt = nS
+    ReDim arcM(1 To nS + 1)
+    ReDim arcA(1 To nS + 1)
+    ReDim arcY(1 To nS + 1)
+    ReDim arcOk(1 To nS + 1)
+    aryOk = True
+    For i = 1 To nS
+        k = ix(i)
+        arcM(i) = smK(k)
+        arcA(i) = smV(k)
+        arcY(i) = tV(k)
+        arcOk(i) = (Abs(arcA(i) - arcY(i)) <= 0.000001 * IIf(Abs(arcY(i)) > 1, Abs(arcY(i)), 1))
+        If Not arcOk(i) Then aryOk = False
+    Next i
+    ArsSrcSetPage f, keep
+    Exit Sub
+Fail:
+    en = Err.Number
+    ed = Err.Description
+    On Error Resume Next
+    ArsSrcSetPage f, keep
+    On Error GoTo 0
+    Err.Raise en, , ed
+End Sub
+
+
+' ---------- Demo senaryosu (JS: ARS_DEMO_STEPS) ----------
+Private Sub ArsTr(ByVal s As String)
+    arTrace = arTrace & s & vbLf
+End Sub
+
+
+Private Function ArsStepName(ByVal i As Long) As String
+    Select Case i
+        Case 1: ArsStepName = T2(TX("K\u00FCp bug\u00FCn: 2024, 2025, 2026"), "The cube today: 2024, 2025, 2026")
+        Case 2: ArsStepName = T2(TX("Ay sonu d\u00FCzeltmesi: iki b\u00F6lgede adet de\u011Fi\u015Fti"), "Month-end correction: units changed in two regions")
+        Case 3: ArsStepName = T2(TX("Y\u0131l kapanmadan 2024 ay ay ar\u015Fivlenir"), "Before year-end, 2024 is archived month by month")
+        Case 4: ArsStepName = T2(TX("Y\u0131lba\u015F\u0131: k\u00FCp 2024'\u00FC sildi, Ocak 2027 geldi"), "New year: the cube dropped 2024, January 2027 arrived")
+        Case 5: ArsStepName = T2(TX("Rapor: 2024 ar\u015Fivden geri gelir"), "Report: 2024 comes back from the archive")
+    End Select
+End Function
+
+
+Private Function ArsStepTime(ByVal i As Long) As String
+    ArsStepTime = Choose(i, "2026-12-01 09:00:00", "2026-12-31 18:00:00", "2026-12-31 18:30:00", "2027-01-02 09:00:00", "2027-01-02 09:05:00")
+End Function
+
+
+Private Function ArsRunLine() As String
+    ArsRunLine = T2(Format$(arResSatir, "#,##0") & TX(" de\u011Fer okundu: ") & arResYeni & " yeni, " & arResDeg & TX(" de\u011Fi\u015Fen, ") & arResKal & " kaynaktan kalkan, " & arResGeri & " geri gelen.", _
+        Format$(arResSatir, "#,##0") & " values read: " & arResYeni & " new, " & arResDeg & " changed, " & arResKal & " removed at source, " & arResGeri & " returned.")
+End Function
+
+
+Private Sub ArsTraceRun(ByVal stepId As Long)
+    ArsTr "ADIM|" & stepId & "|" & arResRun & "|" & arResSatir & "|" & arResYeni & "|" & arResDeg & "|" & arResKal & "|" & arResGeri & "|" & arFtext
+End Sub
+
+
+' Demo: adimlari sirayla calistirir; ws verilirse sonucu sayfaya yazar
+Private Sub ArsDemoSteps(ByVal ws As Object, ByRef r As Long)
+    Dim s As Long, i As Long, j As Long, g As Variant, a() As Variant, n As Long
+    ArsDemoInit
+    arSrc = "demo"
+    arTrace = ""
+    arDemoBk = 0
+    For s = 1 To 5
+        If s >= 2 Then ArsDemoReopen (s <= 4)
+        If s >= 2 And s <= 4 Then arDemoBk = arDemoBk + 1
+        If Not ws Is Nothing Then
+            r = r + 2
+            ws.Cells(r, 1).Value = "'" & s & ". " & ArsStepName(s)
+            ws.Cells(r, 1).Font.Bold = True
+            ws.Cells(r, 6).Value = "'" & ArsStepTime(s)
+            If s >= 2 And s <= 4 Then
+                r = r + 1
+                ws.Cells(r, 1).Value = "'" & T2(TX("\u00D6nce ar\u015Fivin yede\u011Fi al\u0131nd\u0131 (") & arDemoBk & ". yedek)" & IIf(arBk = "mem", "", ": " & arBackup) & ".", "The archive was backed up first (backup " & arDemoBk & ")" & IIf(arBk = "mem", "", ": " & arBackup) & ".")
+            End If
+        End If
+        Select Case s
+            Case 1, 2, 4
+                If s = 2 Then ardVer = 2
+                If s = 4 Then
+                    ardFrom = 2025
+                    ardTo = 2027
+                    ardLast = 1
+                End If
+                ArsDemoPull
+                ArsApply ArsStepTime(s), "guncelle"
+                ArsTraceRun s
+                If Not ws Is Nothing Then
+                    r = r + 1
+                    ws.Cells(r, 1).Value = "'" & ArsRunLine()
+                    If arResDeg > 0 Then r = ArsWriteChanges(ws, r, arResRun)
+                    If arResKal > 0 Then
+                        r = r + 1
+                        ws.Cells(r, 1).Value = "'" & T2(arResKal & TX(" de\u011Fer k\u00FCpten kalkt\u0131: silinmedi, ""kaynakta yok"" diye i\u015Faretlendi."), arResKal & " values left the cube: not deleted, flagged as ""not in source"".")
+                    End If
+                End If
+            Case 3
+                ardLay = "yil"
+                ArsYearArchive "Ay", 2024
+                ardLay = "ana"
+                g = ""
+                For i = 1 To arcCnt
+                    g = g & IIf(i > 1, ";", "") & arcM(i) & "=" & ArsNumTxt(arcA(i)) & "/" & ArsNumTxt(arcY(i))
+                Next i
+                ArsTr "YIL|2024|" & aryN & "|" & IIf(aryOk, "true", "false") & "|" & g
+                For i = 1 To aryN
+                    ArsTr "AY|" & aryUye(i) & "|" & aryRun(i) & "|" & arySat(i) & "|" & aryYeni(i) & "|" & aryDeg(i) & "|" & aryKal(i)
+                Next i
+                If Not ws Is Nothing Then r = ArsWriteYear(ws, r, 2024)
+            Case 5
+                ArsReport TX("Sat\u0131\u015F k\u00FCp\u00FC (demo)")
+                ArsTr "RAPOR|" & arpN & "|" & arpLive & "|" & arpArc
+                For i = 1 To aryyN
+                    g = ""
+                    For j = 1 To arpNM
+                        g = g & IIf(j > 1, ";", "") & ArsNumTxt(Int(aryyTop(i, j) + 0.5))
+                    Next j
+                    ArsTr "RYIL|" & ArsNumTxt(aryyYil(i)) & "|" & aryyKay(i) & "|" & aryySat(i) & "|" & g
+                Next i
+                If Not ws Is Nothing Then r = ArsWriteReport(ws, r + 1, 24)
+        End Select
+    Next s
+End Sub
+
+
+' Esitlik testi icin: gunluk ve ozet (yalniz bellek deposu)
+Private Sub ArsTraceTail()
+    Dim i As Long, k() As String, ix() As Long, a As Long, aktif As Long
+    ReDim k(1 To argN + 1)
+    For i = 1 To argN
+        k(i) = Format$(argRun(i), "0000000000") & ChrW(1) & arkRk(argSid(i)) & ChrW(1) & argOl(i) & ChrW(1) & argTur(i)
+    Next i
+    ArsIdxFill ix, argN
+    ArsSortIdx k, ix, argN
+    For i = 1 To argN
+        a = ix(i)
+        ArsTr "GUNLUK|" & argRun(a) & "|" & Replace(Replace(arkRk(argSid(a)), ArsRS(), " | "), ArsFS(), "=") & "|" & argOl(a) & "|" & ArsNumTxt(argEs(a)) & "|" & ArsNumTxt(argYe(a)) & "|" & argTur(a)
+    Next i
+    For i = 1 To arsN
+        If arsDu(i) = "aktif" Then aktif = aktif + 1
+    Next i
+    ArsTr "OZET|" & arrN & "|" & arsN & "|" & aktif & "|" & (arsN - aktif) & "|" & argN
+End Sub
+
+
+' ---------- Sayfaya yazim ----------
+Private Function ArsSheet(ByVal wb As Object, ByVal nm As String) As Object
+    Dim ws As Object
+    Set ws = FindInBook(wb.Worksheets(1), nm)
+    If ws Is Nothing Then
+        Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+        ws.Name = nm
+    Else
+        ws.Cells.Clear
+    End If
+    Set ArsSheet = ws
+End Function
+
+
+Private Function ArsWriteChanges(ByVal ws As Object, ByVal r As Long, ByVal run As Long) As Long
+    Dim i As Long, k() As String, ix() As Long, n As Long, a As Long, r0 As Long, idx() As Long, rs As Variant
+    r = r + 1
+    HeaderRowAt ws, r, 1, Array(T2(TX("Kay\u0131t"), "Record"), T2(TX("\u00D6l\u00E7\u00FC"), "Measure"), T2("Eski", "Old"), T2("Yeni", "New"))
+    r0 = r
+    If arBk = "mem" Then
+        ReDim k(1 To argN + 1)
+        ReDim idx(1 To argN + 1)
+        For i = 1 To argN
+            If argRun(i) = run And argTur(i) = "degisti" Then
+                n = n + 1
+                k(n) = arkRk(argSid(i)) & ChrW(1) & argOl(i)
+                idx(n) = i
+            End If
+        Next i
+        ArsIdxFill ix, n
+        ArsSortIdx k, ix, n
+        For i = 1 To n
+            a = idx(ix(i))
+            r = r + 1
+            ws.Cells(r, 1).Value = "'" & Replace(Replace(arkRk(argSid(a)), ArsRS(), " | "), ArsFS(), " = ")
+            ws.Cells(r, 2).Value = "'" & argOl(a)
+            ws.Cells(r, 3).Value = argEs(a)
+            ws.Cells(r, 4).Value = argYe(a)
+        Next i
+    Else
+        rs = ArsRows("SELECT a.rkey, g.olcu, g.eski, g.yeni FROM arsiv_gunluk AS g INNER JOIN arsiv_anahtar AS a ON a.sid = g.sid WHERE g.run_id = ? AND g.tur = 'degisti' ORDER BY a.sid, g.olcu", Array(run))
+        If IsArray(rs) Then
+            For i = 0 To UBound(rs, 2)
+                r = r + 1
+                ws.Cells(r, 1).Value = "'" & Replace(Replace(CStr(rs(0, i)), ArsRS(), " | "), ArsFS(), " = ")
+                ws.Cells(r, 2).Value = "'" & rs(1, i)
+                ws.Cells(r, 3).Value = rs(2, i)
+                ws.Cells(r, 4).Value = rs(3, i)
+            Next i
+        End If
+    End If
+    If r > r0 Then ArsFmtNum ws.Range(ws.Cells(r0 + 1, 3), ws.Cells(r, 4))
+    ArsWriteChanges = r
+End Function
+
+
+Private Function ArsWriteYear(ByVal ws As Object, ByVal r As Long, ByVal yr As Long) As Long
+    Dim i As Long
+    r = r + 1
+    If Len(aryErr) > 0 Then
+        ws.Cells(r, 1).Value = "'" & aryErr
+        ArsWriteYear = r
+        Exit Function
+    End If
+    ws.Cells(r, 1).Value = "'" & T2(yr & ": " & aryN & TX(" ay tek tek \u00E7ekildi ve ar\u015Five yaz\u0131ld\u0131. Aylar\u0131n toplam\u0131 y\u0131l\u0131n toplam\u0131yla ") & IIf(aryOk, "tutuyor.", "TUTMUYOR."), _
+        yr & ": " & aryN & " months pulled one by one and archived. Monthly totals " & IIf(aryOk, "match", "DO NOT match") & " the year total.")
+    r = r + 1
+    HeaderRowAt ws, r, 1, Array(T2(TX("\u00D6l\u00E7\u00FC"), "Measure"), T2(TX("Aylar\u0131n toplam\u0131"), "Sum of months"), T2(TX("Y\u0131l toplam\u0131"), "Year total"), T2("Fark", "Difference"), T2("Durum", "Status"))
+    For i = 1 To arcCnt
+        r = r + 1
+        ws.Cells(r, 1).Value = "'" & arcM(i)
+        ws.Cells(r, 2).Value = arcA(i)
+        ws.Cells(r, 3).Value = arcY(i)
+        ws.Cells(r, 4).Value = arcA(i) - arcY(i)
+        ws.Cells(r, 5).Value = "'" & IIf(arcOk(i), T2("Tutuyor", "Matches"), T2("Tutmuyor", "Mismatch"))
+        ArsFmtNum ws.Range(ws.Cells(r, 2), ws.Cells(r, 4))
+    Next i
+    ArsWriteYear = r
+End Function
+
+
+' Rapor: yillar tablosu + satirlar (limit > 0 ise arsivden gelenler onde, ilk limit satir)
+Private Function ArsWriteReport(ByVal ws As Object, ByVal r As Long, ByVal limit As Long) As Long
+    Dim i As Long, j As Long, c As Long, hdr() As Variant, ord() As Long, n As Long, k As Long, data() As Variant, r0 As Long
+    ws.Cells(r, 1).Value = "'" & T2(TX("K\u00FCpteki y\u0131llar: ") & IIf(Len(arpLive) > 0, Replace(arpLive, ",", ", "), "-") & TX(". Yaln\u0131z ar\u015Fivde kalan y\u0131llar: ") & IIf(Len(arpArc) > 0, Replace(arpArc, ",", ", "), "yok") & ". " & Format$(arpN, "#,##0") & TX(" sat\u0131r."), _
+        "Years in the cube: " & IIf(Len(arpLive) > 0, Replace(arpLive, ",", ", "), "-") & ". Years only in the archive: " & IIf(Len(arpArc) > 0, Replace(arpArc, ",", ", "), "none") & ". " & Format$(arpN, "#,##0") & " rows.")
+    r = r + 2
+    ws.Cells(r, 1).Value = "'" & T2(TX("Y\u0131llara g\u00F6re"), "By year")
+    ws.Cells(r, 1).Font.Bold = True
+    r = r + 1
+    ReDim hdr(0 To 2 + arpNM)
+    hdr(0) = T2(TX("Y\u0131l"), "Year")
+    hdr(1) = T2("Kaynak", "Source")
+    hdr(2) = T2(TX("Sat\u0131r"), "Rows")
+    For j = 1 To arpNM
+        hdr(2 + j) = arpM(j)
+    Next j
+    HeaderRowAt ws, r, 1, hdr
+    For i = 1 To aryyN
+        r = r + 1
+        ws.Cells(r, 1).Value = "'" & IIf(IsNull(aryyYil(i)), "?", CStr(aryyYil(i)))
+        ws.Cells(r, 2).Value = "'" & ArsKayTxt(aryyKay(i))
+        ws.Cells(r, 3).Value = aryySat(i)
+        For j = 1 To arpNM
+            ws.Cells(r, 3 + j).Value = aryyTop(i, j)
+        Next j
+        ArsFmtNum ws.Range(ws.Cells(r, 4), ws.Cells(r, 3 + arpNM))
+    Next i
+    r = r + 2
+    ws.Cells(r, 1).Value = "'" & T2(TX("Sat\u0131rlar"), "Rows") & IIf(limit > 0 And arpN > limit, T2(" (ilk " & limit & TX(", ar\u015Fivden gelenler \u00F6nde)"), " (first " & limit & ", archived first)"), "")
+    ws.Cells(r, 1).Font.Bold = True
+    r = r + 1
+    ReDim hdr(0 To arpNF + arpNM + 1)
+    For j = 1 To arpNF
+        hdr(j - 1) = arpF(j - 1)
+    Next j
+    For j = 1 To arpNM
+        hdr(arpNF + j - 1) = arpM(j)
+    Next j
+    hdr(arpNF + arpNM) = T2("Kaynak", "Source")
+    hdr(arpNF + arpNM + 1) = T2(TX("Ar\u015Five giri\u015F"), "Archived on")
+    HeaderRowAt ws, r, 1, hdr
+    r0 = r
+    ' Sira: arsivden gelenler, sonra kupten gelenler
+    ReDim ord(1 To arpN + 1)
+    For i = 1 To arpN
+        If arpKay(i) = TX("Ar\u015Fiv") Then
+            n = n + 1
+            ord(n) = i
+        End If
+    Next i
+    If limit = 0 Then n = 0
+    For i = 1 To arpN
+        If limit = 0 Or arpKay(i) <> TX("Ar\u015Fiv") Then
+            n = n + 1
+            ord(n) = i
+        End If
+    Next i
+    If limit > 0 And n > limit Then n = limit
+    If n > 0 Then
+        ReDim data(1 To n, 1 To arpNF + arpNM + 2)
+        For i = 1 To n
+            k = ord(i)
+            For c = 1 To arpNF
+                data(i, c) = arpV(k, c)
+            Next c
+            For c = 1 To arpNM
+                data(i, arpNF + c) = arpV(k, arpNF + c)
+            Next c
+            data(i, arpNF + arpNM + 1) = ArsKayTxt(arpKay(k))
+            data(i, arpNF + arpNM + 2) = arpGir(k)
+        Next i
+        ' Alan degerleri metin kalir (2024 sayiya, 2024-01 tarihe donmesin)
+        ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + n, arpNF)).NumberFormat = "@"
+        ws.Range(ws.Cells(r + 1, arpNF + arpNM + 1), ws.Cells(r + n, arpNF + arpNM + 2)).NumberFormat = "@"
+        ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + n, arpNF + arpNM + 2)).Value = data
+        ArsFmtNum ws.Range(ws.Cells(r + 1, arpNF + 1), ws.Cells(r + n, arpNF + arpNM))
+        r = r + n
+    End If
+    If limit = 0 And n > 0 Then
+        On Error Resume Next
+        ws.Range(ws.Cells(r0, 1), ws.Cells(r, arpNF + arpNM + 2)).AutoFilter
+        Err.Clear
+        On Error GoTo 0
+    End If
+    ArsWriteReport = r
+End Function
+
+
+' Sayi bicimi: tam sayilar "#,##0", kesirliler "#,##0.##" (sondaki ayirici gorunmesin)
+Private Sub ArsFmtNum(ByVal rg As Object)
+    Dim c As Object
+    For Each c In rg.Cells
+        If VarType(c.Value) = vbDouble Then
+            If c.Value = Int(c.Value) Then
+                c.NumberFormat = "#,##0"
+            Else
+                c.NumberFormat = "#,##0.##"
+            End If
+        End If
+    Next c
+End Sub
+
+
+' Sutun genislikleri: A uzun cumleler icin sabit, digerleri icerige gore (en cok 40)
+Private Sub ArsFitCols(ByVal ws As Object)
+    Dim c As Long
+    On Error Resume Next
+    ws.Columns(1).ColumnWidth = 30
+    For c = 2 To 20
+        ws.Columns(c).AutoFit
+        If ws.Columns(c).ColumnWidth > 40 Then
+            ws.Columns(c).ColumnWidth = 40
+        End If
+    Next c
+    Err.Clear
+    On Error GoTo 0
+End Sub
+
+
+Private Function ArsKayTxt(ByVal k As String) As String
+    If k = TX("Ar\u015Fiv") Then ArsKayTxt = T2(TX("Ar\u015Fiv"), "Archive") Else ArsKayTxt = T2(TX("K\u00FCp"), "Cube")
+End Function
+
+
+Private Sub ArsSheetTitle(ByVal ws As Object, ByVal t As String, ByVal sub1 As String)
+    On Error Resume Next
+    ws.Range("A1").Value = "'" & t
+    ws.Range("A1").Font.Size = 16
+    ws.Range("A1").Font.Bold = True
+    ws.Range("A2").Value = "'" & sub1
+    ws.Columns(1).ColumnWidth = 18
+    Err.Clear
+    On Error GoTo 0
+End Sub
+
+
+' ---------- Komutlar ----------
+' Kup paneli "Uygula ve guncelle" sonrasi: paneldeki kuplere bagli her PivotTable arsive yazilir (once tek yedek)
+Private Function ArsAfterApply(ByVal wb As Object, ByVal conns As String) As String
+    Dim sh As Object, pt As Object, n As Long, tS As Long, tY As Long, tD As Long, tK As Long, tG As Long, opened As Boolean
+    On Error GoTo Fail
+    For Each sh In wb.Worksheets
+        For Each pt In sh.PivotTables
+            If KupIsOlap(pt) Then
+                If InStr(vbLf & conns, vbLf & KupConn(pt) & vbLf) > 0 Then
+                    If Not opened Then
+                        If Not ArsOpen(ArsFolder(), False) Then
+                            ArsAfterApply = T2(TX("Ar\u015Five yaz\u0131lamad\u0131: "), "Could not archive: ") & arErr
+                            Exit Function
+                        End If
+                        opened = True
+                    End If
+                    ArsPullPivot pt
+                    ArsApply ArsNow(), "guncelle"
+                    n = n + 1
+                    tS = tS + arResSatir
+                    tY = tY + arResYeni
+                    tD = tD + arResDeg
+                    tK = tK + arResKal
+                    tG = tG + arResGeri
+                End If
+            End If
+        Next pt
+    Next sh
+    ArsClose
+    If n = 0 Then Exit Function
+    ArsAfterApply = T2(TX("Ar\u015Fiv: ") & n & TX(" PivotTable yaz\u0131ld\u0131. ") & Format$(tS, "#,##0") & TX(" de\u011Fer: ") & tY & " yeni, " & tD & TX(" de\u011Fi\u015Fen, ") & tK & " kaynaktan kalkan, " & tG & " geri gelen.", _
+        "Archive: " & n & " PivotTables written. " & Format$(tS, "#,##0") & " values: " & tY & " new, " & tD & " changed, " & tK & " removed at source, " & tG & " returned.") & _
+        IIf(Len(arBackup) > 0, " " & T2(TX("\u00D6nce yedek al\u0131nd\u0131: "), "Backed up first: ") & arBackup, "")
+    Exit Function
+Fail:
+    ArsAfterApply = T2(TX("Ar\u015Five yaz\u0131lamad\u0131: "), "Could not archive: ") & Err.Description
+    Err.Clear
+    ArsClose
+    Application.StatusBar = False
+End Function
+
+
+' Panelde secili satirin PivotTable'i
+Private Function ArsPanelPivot(ByRef conn As String, ByRef tech As String) As Object
+    Dim ws As Object, r As Long, sh As Object, pt As Object
+    Set ws = Application.ActiveSheet
+    If ws.Name <> "Kup_Panel" Then Exit Function
+    r = Application.ActiveCell.Row
+    If r < 6 Or Len(CStr(ws.Cells(r, 3).Value)) = 0 Then Exit Function
+    conn = CStr(ws.Cells(r, 1).Value)
+    tech = CStr(ws.Cells(r, 3).Value)
+    For Each sh In Application.ActiveWorkbook.Worksheets
+        For Each pt In sh.PivotTables
+            If KupIsOlap(pt) Then
+                If KupConn(pt) = conn Then
+                    Set ArsPanelPivot = pt
+                    Exit Function
+                End If
+            End If
+        Next pt
+    Next sh
+End Function
+
+
+Public Sub G_ArsYil()
+    Dim pt As Object, conn As String, tech As String, cf As Object, oldOr As Long, oldPos As Long, mem As Variant, i As Long, ys As String, y As Variant, ans As String, yr As Long, ws As Object, r As Long, minY As Long
+    On Error GoTo Fail
+    Set pt = ArsPanelPivot(conn, tech)
+    If pt Is Nothing Then
+        Say T2(TX("K\u00FCp filtre panelinde ay alan\u0131n\u0131n sat\u0131r\u0131n\u0131 se\u00E7, sonra Y\u0131l\u0131 ar\u015Fivle'ye bas."), "On the cube filter panel, select the month field's row, then press Archive a year.")
+        Exit Sub
+    End If
+    Set cf = pt.CubeFields(tech)
+    oldOr = cf.Orientation
+    If oldOr <> 0 Then oldPos = cf.Position
+    Application.ScreenUpdating = False
+    If oldOr <> 3 Then cf.Orientation = 3
+    arSrc = "pivot"
+    Set arPt = pt
+    arTech = tech
+    mem = ArsSrcMembers(tech)
+    For i = 0 To UBound(mem)
+        y = ArsYearOf(CStr(mem(i)))
+        If Not IsNull(y) Then
+            If InStr("," & ys & ",", "," & y & ",") = 0 Then ys = ys & IIf(Len(ys) > 0, ",", "") & y
+            If minY = 0 Or y < minY Then minY = y
+        End If
+    Next i
+    If Len(ys) = 0 Then
+        ArsRestoreField cf, oldOr, oldPos
+        Application.ScreenUpdating = True
+        Say T2(TX("Bu alan\u0131n de\u011Ferlerinde y\u0131l bulunamad\u0131. Ay alan\u0131n\u0131 se\u00E7 (\u00F6r. 2024-01, Ocak 2024)."), "No year found in this field's values. Select the month field (e.g. 2024-01, January 2024).")
+        Exit Sub
+    End If
+    Application.ScreenUpdating = True
+    If Not AskTextUI(T2(TX("Hangi y\u0131l ay ay ar\u015Fivlensin? Bu alandaki y\u0131llar: "), "Which year should be archived month by month? Years in this field: ") & Replace(ys, ",", ", "), CStr(minY), ans) Then
+        ArsRestoreField cf, oldOr, oldPos
+        Exit Sub
+    End If
+    If Not IsNumeric(Trim$(ans)) Then
+        ArsRestoreField cf, oldOr, oldPos
+        Exit Sub
+    End If
+    yr = CLng(Trim$(ans))
+    Application.ScreenUpdating = False
+    Application.Cursor = 2
+    If Not ArsOpen(ArsFolder(), False) Then
+        ArsRestoreField cf, oldOr, oldPos
+        Application.Cursor = -4143
+        Application.ScreenUpdating = True
+        Say T2(TX("Ar\u015Fiv a\u00E7\u0131lamad\u0131: "), "Could not open the archive: ") & arErr
+        Exit Sub
+    End If
+    ArsYearArchive tech, yr
+    ArsClose
+    ArsRestoreField cf, oldOr, oldPos
+    Set ws = ArsSheet(Application.ActiveWorkbook, T2(TX("Ar\u015Fiv y\u0131l\u0131"), "Archive year"))
+    ArsSheetTitle ws, T2(TX("Y\u0131l\u0131 ar\u015Fivle: "), "Archive a year: ") & yr, conn & IIf(Len(arBackup) > 0, TX(" \u00B7 ") & T2(TX("\u00D6nce yedek al\u0131nd\u0131: "), "Backed up first: ") & arBackup, "")
+    r = ArsWriteYear(ws, 3, yr)
+    r = r + 2
+    HeaderRowAt ws, r, 1, Array(T2("Ay", "Month"), T2(TX("\u00C7al\u0131\u015Ft\u0131rma"), "Run"), T2("Okunan", "Read"), T2("Yeni", "New"), T2(TX("De\u011Fi\u015Fen"), "Changed"), T2("Kalkan", "Removed"))
+    For i = 1 To aryN
+        r = r + 1
+        ws.Cells(r, 1).Value = "'" & aryUye(i)
+        ws.Cells(r, 2).Value = aryRun(i)
+        ws.Cells(r, 3).Value = arySat(i)
+        ws.Cells(r, 4).Value = aryYeni(i)
+        ws.Cells(r, 5).Value = aryDeg(i)
+        ws.Cells(r, 6).Value = aryKal(i)
+    Next i
+    Application.Cursor = -4143
+    Application.ScreenUpdating = True
+    ArsFitCols ws
+    ws.Activate
+    If Len(aryErr) > 0 Then Say aryErr
+    Exit Sub
+Fail:
+    ArsClose
+    On Error Resume Next
+    If Not cf Is Nothing Then ArsRestoreField cf, oldOr, oldPos
+    Application.Cursor = -4143
+    Application.ScreenUpdating = True
+    Application.StatusBar = False
+    On Error GoTo 0
+    Oops
+End Sub
+
+
+Private Sub ArsRestoreField(ByVal cf As Object, ByVal oldOr As Long, ByVal oldPos As Long)
+    On Error Resume Next
+    If cf.Orientation <> oldOr Then
+        cf.Orientation = oldOr
+        If oldOr <> 0 And oldPos > 0 Then cf.Position = oldPos
+    End If
+    Err.Clear
+    On Error GoTo 0
+End Sub
+
+
+' Okuma isleri (rapor, analiz) arsiv yoksa dosya kurmaz ve yedek almaz
+Private Function ArsOpenRead() As Boolean
+    Dim f As String
+    f = ArsFolder()
+    If ArsHasAdo() Then
+        If Not ArsExists(f & "\otopano_arsiv.sqlite") And Not ArsExists(f & "\otopano_arsiv.accdb") Then
+            arErr = ""
+            Exit Function
+        End If
+    End If
+    arSkipBk = True
+    ArsOpenRead = ArsOpen(f, False)
+    arSkipBk = False
+End Function
+
+
+Public Sub G_ArsRapor()
+    Dim kup As String, conn As String, tech As String, pt As Object, ws As Object, r As Long
+    On Error GoTo Fail
+    Set pt = ArsPanelPivot(conn, tech)
+    If Not ArsOpenRead() Then
+        If Len(arErr) > 0 Then
+            Say T2(TX("Ar\u015Fiv a\u00E7\u0131lamad\u0131: "), "Could not open the archive: ") & arErr
+        Else
+            Say T2(TX("Ar\u015Fivde hen\u00FCz \u00E7ekim yok. K\u00FCp panelinde Uygula ve g\u00FCncelle'ye bast\u0131\u011F\u0131nda ar\u015Fiv kendili\u011Finden dolar."), "The archive has no pulls yet. It fills itself when you press Apply and update on the cube panel.")
+        End If
+        Exit Sub
+    End If
+    If Len(conn) > 0 Then kup = conn Else kup = ArsLastCube()
+    If Len(kup) = 0 Or Not ArsReport(kup) Then
+        ArsClose
+        Say T2(TX("Ar\u015Fivde hen\u00FCz \u00E7ekim yok. K\u00FCp panelinde Uygula ve g\u00FCncelle'ye bast\u0131\u011F\u0131nda ar\u015Fiv kendili\u011Finden dolar."), "The archive has no pulls yet. It fills itself when you press Apply and update on the cube panel.")
+        Exit Sub
+    End If
+    ArsClose
+    Application.ScreenUpdating = False
+    Set ws = ArsSheet(Application.ActiveWorkbook, T2(TX("Ar\u015Fiv raporu"), "Archive report"))
+    ArsSheetTitle ws, T2(TX("Ar\u015Fiv raporu: "), "Archive report: ") & kup, T2(TX("K\u00FCpteki y\u0131llar ile yaln\u0131z ar\u015Fivde kalan eski y\u0131llar birlikte. Kaynak s\u00FCtunu sat\u0131r\u0131n nereden geldi\u011Fini s\u00F6yler."), "Years in the cube together with older years kept only in the archive. The Source column tells where each row comes from.")
+    r = ArsWriteReport(ws, 4, 0)
+    Application.ScreenUpdating = True
+    ArsFitCols ws
+    ws.Activate
+    Exit Sub
+Fail:
+    ArsClose
+    Application.ScreenUpdating = True
+    Oops
+End Sub
+
+
+' Analizler (SQLite: CTE ve pencere fonksiyonlari). Sorgular HTML'dekiyle ayni metin.
+Private Function ArsQuerySql(ByVal i As Long) As String
+    Dim L As String
+    L = vbLf
+    Select Case i
+        Case 1
+            ArsQuerySql = "WITH son AS (" & L & "  SELECT a.yil, s.olcu, s.deger," & L & TX("         CASE s.durum WHEN 'aktif' THEN 'K\u00FCp' ELSE 'Ar\u015Fiv' END AS kaynak") & L & "  FROM arsiv_satir s JOIN arsiv_anahtar a ON a.sid = s.sid" & L & "  WHERE a.kup = :kup AND a.duzen = :duzen" & L & ")" & L & _
+                "SELECT yil, olcu, kaynak, COUNT(*) AS satir, ROUND(SUM(deger), 2) AS toplam" & L & "FROM son GROUP BY yil, olcu, kaynak ORDER BY yil, olcu, kaynak"
+        Case 2
+            ArsQuerySql = "WITH donemsel AS (" & L & "  SELECT b.deger AS donem, s.olcu, SUM(s.deger) AS toplam" & L & "  FROM arsiv_satir s" & L & "  JOIN arsiv_anahtar a ON a.sid = s.sid" & L & "  JOIN arsiv_boyut b ON b.sid = a.sid AND b.alan = :alan" & L & "  WHERE a.kup = :kup AND a.duzen = :duzen" & L & "  GROUP BY b.deger, s.olcu" & L & ")" & L & _
+                "SELECT donem, olcu, toplam," & L & "       toplam - LAG(toplam) OVER w AS fark," & L & "       ROUND(100.0 * (toplam - LAG(toplam) OVER w) / LAG(toplam) OVER w, 1) AS yuzde" & L & "FROM donemsel" & L & "WINDOW w AS (PARTITION BY olcu ORDER BY donem)" & L & "ORDER BY olcu, donem"
+        Case 3
+            ArsQuerySql = "WITH donemsel AS (" & L & "  SELECT a.yil, b.deger AS donem, s.olcu, SUM(s.deger) AS toplam" & L & "  FROM arsiv_satir s" & L & "  JOIN arsiv_anahtar a ON a.sid = s.sid" & L & "  JOIN arsiv_boyut b ON b.sid = a.sid AND b.alan = :alan" & L & "  WHERE a.kup = :kup AND a.duzen = :duzen" & L & "  GROUP BY a.yil, b.deger, s.olcu" & L & ")" & L & _
+                "SELECT yil, donem, olcu, toplam," & L & "       SUM(toplam) OVER (PARTITION BY olcu, yil ORDER BY donem) AS yil_ici_kumulatif," & L & "       RANK() OVER (PARTITION BY olcu, yil ORDER BY toplam DESC) AS yil_ici_sira" & L & "FROM donemsel ORDER BY olcu, yil, donem"
+        Case 4
+            ArsQuerySql = "WITH g AS (" & L & "  SELECT run_id," & L & "         SUM(tur = 'degisti') AS degisti, SUM(tur = 'kalkti') AS kalkti, SUM(tur = 'geri_geldi') AS geri_geldi" & L & "  FROM arsiv_gunluk GROUP BY run_id" & L & ")" & L & _
+                "SELECT c.run_id, c.zaman, c.kup, c.tur, c.filtreler, c.satir, c.yeni," & L & "       COALESCE(g.degisti, 0) AS degisti, COALESCE(g.kalkti, 0) AS kalkti, COALESCE(g.geri_geldi, 0) AS geri_geldi" & L & "FROM arsiv_calisma c LEFT JOIN g ON g.run_id = c.run_id" & L & "ORDER BY c.run_id"
+        Case 5
+            ArsQuerySql = "SELECT g.zaman, g.run_id, replace(replace(a.rkey, char(30), ' | '), char(31), ' = ') AS kayit, g.olcu, g.eski, g.yeni," & L & "       ROUND(g.yeni - g.eski, 2) AS fark" & L & "FROM arsiv_gunluk g JOIN arsiv_anahtar a ON a.sid = g.sid" & L & "WHERE g.tur = 'degisti' ORDER BY g.run_id, kayit, g.olcu"
+    End Select
+End Function
+
+
+Private Function ArsQueryName(ByVal i As Long) As String
+    ArsQueryName = Choose(i, T2(TX("Y\u0131l ve kayna\u011Fa g\u00F6re toplam (CTE)"), "Totals by year and source (CTE)"), T2(TX("D\u00F6nemden d\u00F6neme de\u011Fi\u015Fim (LAG)"), "Period-over-period change (LAG)"), _
+        T2(TX("Y\u0131l i\u00E7i k\u00FCm\u00FClatif (SUM OVER)"), "Year-to-date running total (SUM OVER)"), T2(TX("\u00C7al\u0131\u015Ft\u0131rma g\u00FCnl\u00FC\u011F\u00FC"), "Run log"), T2(TX("De\u011Fer de\u011Fi\u015Fiklikleri (eski \u2192 yeni)"), TX("Value changes (old \u2192 new)")))
+End Function
+
+
+' Donem alani: duzendeki alanlardan butun degerleri yil veren ilki
+Private Function ArsPeriodField(ByVal kup As String, ByVal lay As String) As String
+    Dim f As Variant, i As Long, r As Variant, j As Long, ok As Boolean
+    f = Split(lay, ArsFS())
+    For i = 0 To UBound(f)
+        r = ArsRows("SELECT b.deger FROM arsiv_boyut AS b INNER JOIN arsiv_anahtar AS a ON a.sid = b.sid WHERE a.kup = ? AND a.duzen = ? AND b.alan = ? LIMIT 20", Array(kup, lay, CStr(f(i))))
+        If IsArray(r) Then
+            ok = True
+            For j = 0 To UBound(r, 2)
+                If IsNull(ArsYearOf("" & r(0, j))) Then ok = False
+            Next j
+            If ok Then
+                ArsPeriodField = CStr(f(i))
+                Exit Function
+            End If
+        End If
+    Next i
+End Function
+
+
+Private Sub ArsFirstParam(ByVal sql As String, ByVal tok As String, ByRef p As Long, ByRef nm As String)
+    Dim k As Long
+    k = InStr(sql, tok)
+    If k > 0 Then
+        If p = 0 Or k < p Then
+            p = k
+            nm = Mid$(tok, 2)
+        End If
+    End If
+End Sub
+
+
+Public Sub G_ArsAnaliz()
+    Dim kup As String, lay As String, alan As String, ws As Object, r As Long, q As Long, sql As String, prm() As Variant, np As Long, p As Long, nm As String, rs As Object, c As Long, data As Variant, i As Long, j As Long
+    On Error GoTo Fail
+    If Not ArsOpenRead() Then
+        If Len(arErr) > 0 Then
+            Say T2(TX("Ar\u015Fiv a\u00E7\u0131lamad\u0131: "), "Could not open the archive: ") & arErr
+        Else
+            Say T2(TX("Ar\u015Fivde hen\u00FCz \u00E7ekim yok."), "The archive has no pulls yet.")
+        End If
+        Exit Sub
+    End If
+    If arBk <> "sqlite" Then
+        ArsClose
+        Say T2(TX("Analiz sorgular\u0131 (CTE ve pencere fonksiyonlar\u0131) SQLite ar\u015Fivinde \u00E7al\u0131\u015F\u0131r. Bu ar\u015Fiv Access'te: SQLite ODBC s\u00FCr\u00FCc\u00FCs\u00FCn\u00FC kurup ar\u015Fivi yeniden ba\u015Flatabilir ya da HTML s\u00FCr\u00FCm\u00FCnde ar\u015Fiv dosyas\u0131n\u0131 a\u00E7abilirsin."), "The analysis queries (CTEs and window functions) need a SQLite archive. This archive is in Access: install the SQLite ODBC driver, or open the archive file in the HTML version.")
+        Exit Sub
+    End If
+    kup = ArsLastCube()
+    If Len(kup) = 0 Then
+        ArsClose
+        Say T2(TX("Ar\u015Fivde hen\u00FCz \u00E7ekim yok."), "The archive has no pulls yet.")
+        Exit Sub
+    End If
+    lay = ArsMainLayout(kup)
+    alan = ArsPeriodField(kup, lay)
+    Application.ScreenUpdating = False
+    Set ws = ArsSheet(Application.ActiveWorkbook, T2(TX("Ar\u015Fiv analizleri"), "Archive analyses"))
+    ArsSheetTitle ws, T2(TX("Ar\u015Fiv analizleri: "), "Archive analyses: ") & kup, T2(TX("SQLite sorgular\u0131: CTE (WITH), LAG, SUM OVER, RANK. Sorgu metni her ba\u015Fl\u0131\u011F\u0131n alt\u0131nda."), "SQLite queries: CTE (WITH), LAG, SUM OVER, RANK. The query text is under each title.")
+    r = 3
+    For q = 1 To 5
+        sql = ArsQuerySql(q)
+        ' :ad parametreleri sirayla ? olur
+        np = 0
+        ReDim prm(0 To 8)
+        Do
+            p = 0
+            nm = ""
+            ArsFirstParam sql, ":kup", p, nm
+            ArsFirstParam sql, ":duzen", p, nm
+            ArsFirstParam sql, ":alan", p, nm
+            If p = 0 Then Exit Do
+            sql = Left$(sql, p - 1) & "?" & Mid$(sql, p + Len(nm) + 1)
+            prm(np) = IIf(nm = "kup", kup, IIf(nm = "duzen", lay, alan))
+            np = np + 1
+        Loop
+        r = r + 2
+        ws.Cells(r, 1).Value = "'" & ArsQueryName(q)
+        ws.Cells(r, 1).Font.Bold = True
+        r = r + 1
+        ws.Cells(r, 1).Value = "'" & ArsQuerySql(q)
+        ws.Cells(r, 1).WrapText = False
+        If np > 0 Then
+            ReDim Preserve prm(0 To np - 1)
+            Set rs = ArsCmd(sql, prm).Execute
+        Else
+            Set rs = ArsCmd(sql, Empty).Execute
+        End If
+        r = r + 1
+        For c = 0 To rs.Fields.Count - 1
+            ws.Cells(r, c + 1).Value = "'" & rs.Fields(c).Name
+            ws.Cells(r, c + 1).Font.Bold = True
+        Next c
+        If Not rs.EOF Then
+            data = rs.GetRows(200)
+            For j = 0 To UBound(data, 2)
+                For i = 0 To UBound(data, 1)
+                    If VarType(data(i, j)) = vbString Then
+                        ' SQLite ODBC hesaplanan sutunlari metin dondurur: sayi gibi durani sayi yaz
+                        If ArsNumLike(Trim$(CStr(data(i, j)))) Then
+                            ws.Cells(r + 1 + j, i + 1).Value = Val(Trim$(CStr(data(i, j))))
+                        Else
+                            ws.Cells(r + 1 + j, i + 1).Value = "'" & data(i, j)
+                        End If
+                    Else
+                        ws.Cells(r + 1 + j, i + 1).Value = data(i, j)
+                    End If
+                Next i
+            Next j
+            r = r + 1 + UBound(data, 2)
+        End If
+        rs.Close
+    Next q
+    ArsClose
+    Application.ScreenUpdating = True
+    ArsFitCols ws
+    ws.Activate
+    Exit Sub
+Fail:
+    ArsClose
+    Application.ScreenUpdating = True
+    Oops
+End Sub
+
+
+Public Sub G_ArsKlasor()
+    Dim f As String, ans As String, kind As String
+    f = ArsFolder()
+    If ArsExists(f & "\otopano_arsiv.sqlite") Then
+        kind = "SQLite"
+    ElseIf ArsExists(f & "\otopano_arsiv.accdb") Then
+        kind = "Access"
+    Else
+        kind = T2(TX("hen\u00FCz yok (ilk \u00E7ekimde kurulur)"), "not created yet (created on the first pull)")
+    End If
+    If Not AskTextUI(T2(TX("Ar\u015Fiv klas\u00F6r\u00FC. Ar\u015Fiv: "), "Archive folder. Archive: ") & kind & T2(TX(". Yedekler bu klas\u00F6r\u00FCn Yedek alt klas\u00F6r\u00FCnde (son 20). De\u011Fi\u015Ftirmek i\u00E7in yeni klas\u00F6r\u00FC yaz:"), ". Backups are in its Yedek subfolder (last 20). To change it, type a new folder:"), f, ans) Then Exit Sub
+    ans = Trim$(ans)
+    If Right$(ans, 1) = "\" Then ans = Left$(ans, Len(ans) - 1)
+    If Len(ans) = 0 Or ans = f Then Exit Sub
+    OzRegSet "ArsivKlasor", ans
+    Say T2(TX("Ar\u015Fiv klas\u00F6r\u00FC: "), "Archive folder: ") & ans & T2(TX(". Eski klas\u00F6rdeki ar\u015Fiv ta\u015F\u0131nmad\u0131; istersen dosyay\u0131 kendin ta\u015F\u0131."), ". The archive in the old folder was not moved; move the file yourself if you want.")
+End Sub
+
+
+' Demo: 3 yillik sentetik kup; arsiv ayri bir demo dosyasinda (gercek arsive dokunmaz)
+Public Sub G_ArsDemo()
+    Dim ws As Object, r As Long, f As String
+    On Error GoTo Fail
+    f = ArsFolder() & "\Demo"
+    If ArsHasAdo() Then
+        ArsMkDir f
+        On Error Resume Next
+        Kill f & "\otopano_arsiv.sqlite"
+        Kill f & "\otopano_arsiv.accdb"
+        Err.Clear
+        On Error GoTo Fail
+    End If
+    Application.ScreenUpdating = False
+    Set ws = ArsSheet(Application.ActiveWorkbook, T2(TX("Ar\u015Fiv demosu"), "Archive demo"))
+    ArsSheetTitle ws, T2(TX("K\u00FCp ar\u015Fivi demosu: 3 y\u0131ll\u0131k sentetik k\u00FCp"), "Cube archive demo: 3-year synthetic cube"), T2(TX("Kurgusal sat\u0131\u015F k\u00FCp\u00FC: 2024-2026, 4 b\u00F6lge, 3 \u00FCr\u00FCn grubu. \u015Eirket verisi yok."), "A fictional sales cube: 2024-2026, 4 regions, 3 product groups. No company data.")
+    ArsMemReset
+    r = 2
+    ArsDemoRun ws, r, f
+    Application.ScreenUpdating = True
+    ArsFitCols ws
+    ws.Activate
+    Exit Sub
+Fail:
+    ArsClose
+    Application.ScreenUpdating = True
+    Oops
+End Sub
+
+
+' Demo adimlari: dosya deposunda her yazan adimdan once kapatilir, yedeklenir, yeniden acilir
+Private Sub ArsDemoRun(ByVal ws As Object, ByRef r As Long, ByVal folder As String)
+    arDemoDir = folder
+    arSkipBk = False
+    If Not ArsOpen(folder, True) Then Err.Raise 1004, , arErr
+    ArsDemoSteps ws, r
+    ArsClose
+    If arBk = "mem" And Not ws Is Nothing And Not arMemOk Then
+        r = r + 2
+        ws.Cells(r, 1).Value = "'" & T2(TX("Bu bilgisayarda SQLite ODBC s\u00FCr\u00FCc\u00FCs\u00FC ya da Access motoru bulunamad\u0131; demo bellekte \u00E7al\u0131\u015Ft\u0131. Ger\u00E7ek ar\u015Fiv i\u00E7in proje dok\u00FCman\u0131ndaki kurulum ad\u0131mlar\u0131na bak."), "No SQLite ODBC driver or Access engine on this computer; the demo ran in memory. See the project document for the setup steps.")
+    End If
+End Sub
+
+
+Private Sub ArsDemoReopen(ByVal withBackup As Boolean)
+    If arBk = "mem" Then Exit Sub
+    ArsClose
+    arSkipBk = Not withBackup
+    If Not ArsOpen(arDemoDir, True) Then
+        arSkipBk = False
+        Err.Raise 1004, , arErr
+    End If
+    arSkipBk = False
 End Sub
 
 
