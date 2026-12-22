@@ -6,7 +6,7 @@ function bookFrom(fileName,wb,prev){
   const meta=(wb.Workbook&&wb.Workbook.Sheets)||[];
   const sheets=wb.SheetNames.map(name=>{
     const ws=wb.Sheets[name],m=meta.find(x=>x.name===name);
-    const out={name,hidden:!!(m&&m.Hidden),rows:0,cols:0,head:[],sig:null,usable:false,chosen:false};
+    const out={num:0,name,hidden:!!(m&&m.Hidden),rows:0,cols:0,head:[],sig:null,usable:false,chosen:false};
     if(!ws||!ws['!ref']) return out;
     const r=XLSX.utils.decode_range(ws['!ref']);
     out.rows=r.e.r-r.s.r+1;out.cols=r.e.c-r.s.c+1;
@@ -18,7 +18,7 @@ function bookFrom(fileName,wb,prev){
       copy['!merges']=(ws['!merges']||[]).filter(m=>m.s.r<=lim.e.r);
       const rr=sheetRows(copy);fillMerged(rr,rr.merges);const part=splitTables(rr)[0].rows;part.merged=0;
       const sh=shapeTable(part,{file:fileName,sheet:name});
-      if(sh&&sh.data.length){out.usable=true;out.head=sh.names;out.sig=sh.names.map(fold).sort().join('|')}
+      if(sh&&sh.data.length){out.usable=true;out.num=sh.data.reduce((a,r)=>a+r.filter(v=>typeof v==='number').length,0);out.head=sh.names;out.sig=sh.names.map(fold).sort().join('|')}
     }catch(e){console.error(e)}
     return out;
   });
@@ -27,7 +27,7 @@ function bookFrom(fileName,wb,prev){
   sheets.forEach(s=>{if(old&&s.usable)s.chosen=old.has(s.name)});
   /* Aynı biçimdeki sayfalar (her ay, her şube ayrı sayfada) birlikte seçili gelir; yoksa kullanıcı yalnız ilk ayı görürdü */
   if(usable.length&&!sheets.some(s=>s.chosen)){const n=new Map();usable.forEach(s=>n.set(s.sig,(n.get(s.sig)||0)+1));
-    const best=[...n.entries()].sort((a,b)=>b[1]-a[1])[0];if(best[1]>1) usable.forEach(s=>{s.chosen=s.sig===best[0]});else usable[0].chosen=true}
+    const best=[...n.entries()].sort((a,b)=>b[1]-a[1])[0];if(best[1]>1) usable.forEach(s=>{s.chosen=s.sig===best[0]});else (usable.find(s=>s.num>=3)||usable[0]).chosen=true}   /* kapak ya da içindekiler sayfası değil, sayı taşıyan ilk sayfa */
   return {file:fileName,wb,sheets,ask:usable.length>1};
 }
 const PICK={from:'start'};

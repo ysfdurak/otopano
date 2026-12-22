@@ -42,9 +42,10 @@ const dayRun=a=>a.length>=20&&a.length<=31&&a.every((x,i)=>x===i+1);
 function periodRun(r){
   const ys=[],ds=[],days=[];let other=0;
   for(const v of r){if(isBlank(v))continue;
-    if(typeof v==='number'){days.push(v);if(Number.isInteger(v)&&v>=1990&&v<=2100)ys.push(v);else other++}
+    if(typeof v==='number'){days.push(v);if(Number.isInteger(v)&&v>=1850&&v<=2100)ys.push(v);else other++}
     else if(/^\d{4}-\d{2}-\d{2}$/.test(v))ds.push(v)}
   const inc=a=>a.every((x,i)=>i===0||x>a[i-1]);
+  if(ys.some(y=>y<1990)&&ys.length<4) return false;
   if(!ys.length&&!ds.length&&dayRun(days)) return true;
   return other===0&&((ys.length>=2&&inc(ys)&&!ds.length)||(ds.length>=3&&inc(ds)&&!ys.length));
 }
@@ -71,6 +72,28 @@ function joinHeads(top,sub){
     if(g===null||(isBlank(t)&&c>0&&isBlank(sub[c-1])&&isBlank(top[c-1]))) {out.push(s);continue}
     out.push(fold(g)===fold(s)?s:`${g} ${s}`)}
   return out;
+}
+/* Yıllar her grubun altında yineleniyor (Alan: 2007 2010 2013, Tahıl: 2007 2010 2013) */
+const yearSub=r=>{let n=0;for(const v of r)if(typeof v==='number'){if(!Number.isInteger(v)||v<1990||v>2100)return false;n++}return n>=2};
+/* Girintili kalem adları: her düzey ayrı sütunda, satırda yalnız biri dolu. Tek sütunda toplanır */
+function mergeIndent(names,data,keep,header){
+  const cs=[];for(let k=0;k<names.length&&k<8;k++){let t=0,num=0;for(const r of data){const v=r[k];if(isBlank(v))continue;if(typeof v==='string'&&!looksNumeric(v))t++;else num++}
+    if(isBlank(header[keep[k]])&&t&&!num&&(!cs.length||cs[cs.length-1]===k-1))cs.push(k);else if(cs.length)break}
+  if(cs.length<2) return null;
+  let two=0,one=0;for(const r of data){const n=cs.filter(k=>!isBlank(r[k])).length;if(n>1)two++;else if(n)one++}
+  if(!one||two>one*.05) return null;
+  const nm=tt('Kalem','Item');let q=nm,i=2;while(names.some((x,k)=>!cs.includes(k)&&fold(x)===fold(q)))q=`${nm} ${i++}`;
+  data.forEach(r=>{const v=cs.map(k=>r[k]).filter(v=>!isBlank(v)).join(' · ');r.splice(cs[0],cs.length,v||null)});
+  names.splice(cs[0],cs.length,q);keep.splice(cs[0]+1,cs.length-1);
+  return {k:tt('Girintili adlar:','Indented labels:'),t:tt(`${cs.length} sütuna yayılmış kalem adları ${q} sütununda toplandı.`,`Item names spread over ${cs.length} columns were gathered in the ${q} column.`)};
+}
+/* Uzun başlık iki satıra bölünmüş: "Total U.S." altında "enrollment". Her sütunun üstü de altı da dolu */
+function wrapHeads(top,sub){
+  const w=Math.max(top.length,sub.length);let t=0,s=0;
+  for(let c=0;c<w;c++){if(!isBlank(sub[c])){if(typeof sub[c]!=='string'||looksNumeric(sub[c])) return null;s++}
+    if(!isBlank(top[c])){if(typeof top[c]!=='string'||looksNumeric(top[c])||isBlank(sub[c])||top[c].length>40) return null;t++}}
+  if(t<3||t<s*.7) return null;
+  return Array.from({length:w},(_,c)=>isBlank(top[c])||isBlank(sub[c])||fold(top[c])===fold(sub[c])?sub[c]:`${String(top[c]).trim()} ${sub[c]}`);
 }
 /* Birleştirilmiş hücre: aynı metin alttaki satırlara da ait. Sayı yayılmaz, yoksa toplam katlanır. */
 function fillMerged(rows,merges){
@@ -167,7 +190,8 @@ function unpivotPeriods(names,data,ctx){
     +(guess?tt(` Tabloda yıl yazmıyor, ${year} sayıldı.`,` The table does not state a year; ${year} was assumed.`):'')
     +(cut?tt(` Sondaki ${cut} boş dönem alınmadı.`,` The last ${cut} empty periods were left out.`):'')
     +(drop.length?tt(` İki kez sayılmaması için alınmayan sütunlar: ${drop.join(', ')}.`,` Columns left out to avoid double counting: ${drop.join(', ')}.`):'')}];
-  return {names:[...keep.map(c=>names[c]),dn,...mn],data:out,notes,nums:mn,audit,kind:kind[0]};
+  const ind=ms.length===1&&!ctx.additive&&isIndicator(names,data,keep,cols)?names[keep[0]]:null;
+  return {names:[...keep.map(c=>names[c]),dn,...mn],ind,data:out,notes,nums:mn,audit,kind:kind[0]};
 }
 /* Süre: 7:30 gibi değerler dakikaya çevrilir (saat 08:30 gibi bir an ise metin kalır) */
 const CLOCK_RE=/^(\d{1,4}):([0-5]\d)(?::([0-5]\d))?$/;

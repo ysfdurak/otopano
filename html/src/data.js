@@ -100,14 +100,17 @@ function shapeTable(rows,ctx){
   let widest=0;
   rows.slice(0,50).forEach(r=>{widest=Math.max(widest,filled(r))});
   let h=-1;
-  for(let i=0;i<Math.min(rows.length,15);i++){
+  for(let i=0;i<Math.min(rows.length,25);i++){
     const r=rows[i];
-    if(filled(r)>=Math.max(1,widest*.6)&&(r.filter(isTextCell).length>=filled(r)*.7||(r.some(isTextCell)&&periodRun(r)))){h=i;break}
+    const f0=r.find(v=>!isBlank(v));
+    /* "Created Date: | 01.09.2019" gibi süzgeç satırları başlık değildir */
+    if(typeof f0==='string'&&/:\s*$/.test(f0)&&i+1<rows.length&&r.filter(isTextCell).filter(v=>/:\s*$/.test(v)).length>=r.filter(isTextCell).length*.5&&rows.slice(i+1,i+25).some(q=>filled(q)>filled(r))) continue;
+    if(filled(r)>=Math.max(1,widest*.6)&&(r.filter(isTextCell).length>=filled(r)*.7||(periodRun(r)&&(r.some(isTextCell)||(isBlank(r[0])&&rows.slice(i+1,i+6).some(q=>q.slice(0,6).some(isTextCell))))||(i>0&&yearSub(r)&&joinHeads(rows[i-1],r))))){h=i;break}
   }
   const notes=[];
   let header,joined=null,above=[];
   /* İki satırlı başlık: seçilen satırın üstü ya da altı grup başlığı olabilir */
-  if(h>0) joined=joinHeads(rows[h-1],rows[h]);
+  if(h>0) joined=joinHeads(rows[h-1],rows[h])||wrapHeads(rows[h-1],rows[h]);
   if(joined) above=rows.slice(0,h-1);
   else if(h>=0){above=rows.slice(0,h);if(h+1<rows.length&&(joined=joinHeads(rows[h],rows[h+1]))) h++}
   if(joined){
@@ -115,12 +118,17 @@ function shapeTable(rows,ctx){
     if(above.length) notes.push({k:`Üstteki ${above.length} satır atlandı.`,t:tt('Başlık olarak iki satır birlikte okundu.','Two rows were read together as the heading.')});
     else notes.push({k:tt('İki satırlı başlık:','Two-row heading:'),t:tt('Üst ve alt başlık birleştirildi.','The upper and lower headings were joined.')});
   }
-  else if(h<0){ header=Array.from({length:width},(_,i)=>`Sütun ${i+1}`); notes.push({k:'Başlık satırı bulunamadı.',t:'Sütunlar numaralandırıldı.'}); h=-1; }
+  else if(h<0){ header=Array.from({length:width},(_,i)=>tt(`Sütun ${i+1}`,`Column ${i+1}`)); notes.push({k:'Başlık satırı bulunamadı.',t:'Sütunlar numaralandırıldı.'}); h=-1; }
   else{
     header=rows[h].slice();
     if(h>0) notes.push({k:`Üstteki ${h} satır atlandı.`,t:'Başlık satırı olarak '+(h+1)+'. dolu satır seçildi.'});
   }
-  const body=rows.slice(h+1);
+  let body=rows.slice(h+1);
+  /* Tablonun altındaki dipnotlar (Kaynak: …, * notu, atıf) satır sayılmaz */
+  if(width>=3){const cut=body.findIndex((r,i)=>i>=3&&filled(r)===1&&/^(notes?|notlar|dipnot(lar)?|aciklamalar|footnotes?|sources?|kaynak(lar)?) ?:?$/.test(fold(r.find(v=>!isBlank(v)))));
+    let e=cut>0?cut:body.length,k=body.length-e;while(e>1&&filled(body[e-1])<=1&&body[e-1].every(v=>isBlank(v)||typeof v==='string')&&k<40){e--;k++}
+    const long=cut>0||body.slice(e).some(r=>{const v=String(r.find(v=>!isBlank(v))||'');return v.length>45||/^([*(†‡]|\d?\)|not|note|kaynak|source|suggested|\u00a9)/i.test(v)});
+    if(k&&long){body=body.slice(0,e);notes.push({k:tt('Dipnotlar:','Footnotes:'),t:tt(`Tablonun altındaki ${fmtInt(k)} not satırı veri sayılmadı.`,`${fmtInt(k)} note rows under the table were not counted as data.`)})}}
   const w=Math.max(width,header.length);
   const keep=[];
   for(let c=0;c<w;c++){
@@ -129,21 +137,23 @@ function shapeTable(rows,ctx){
   }
   const seen=new Map();
   const names=keep.map(c=>{
-    let n=isBlank(header[c])?`Sütun ${c+1}`:String(header[c]).replace(/\s+/g,' ').trim();
+    let n=isBlank(header[c])?tt(`Sütun ${c+1}`,`Column ${c+1}`):String(header[c]).replace(/\s+/g,' ').trim();
     const k=fold(n);
     if(seen.has(k)){seen.set(k,seen.get(k)+1);n=`${n} (${seen.get(k)})`}else seen.set(k,1);
     return n;
   });
   /* Okurken kırpılan boşluklar sayılır: Eşleşme kontrolü, Excel'deki dosyada DÜŞEYARA'nın #YOK vereceği satırları söyleyebilsin */
   const trims={};
-  const data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
+  let data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
     const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
   if(nMerge) notes.push({k:tt('Birleştirilmiş hücreler:','Merged cells:'),t:tt(`Metin, altındaki ${fmtInt(nMerge)} hücreye de yazıldı; yoksa o satırlar gruplara girmezdi.`,`The text was also written to the ${fmtInt(nMerge)} cells below, so those rows are counted in their group.`)});
+  {const g=h>=0&&mergeIndent(names,data,keep,header);if(g) notes.push(g)}
   notes.push(...fillOutline(names,data),...durationCols(names,data));
-  const nos=body.map(r=>r.no),aud=auditTotals(names,data,nos);
+  const T=auditTotals(names,data,body.map(r=>r.no)),A=applyTotals(names,data,body,T),aud=T.audit;data=A.data;body=A.body;notes.push(...A.notes);if(A.shift) keep.unshift(-1);
+  const nos=body.map(r=>r.no);
   const cn=currencyCol(names,data,body,keep);if(cn) notes.push(cn);
-  const wide=unpivotPeriods(names,data,{...(ctx||{}),nos,above:above.flat().filter(v=>!isBlank(v)).map(String)})||unpivotSurvey(names,data);
-  if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,survey:wide.survey||null,ids:wide.ids||[],kind:wide.kind||null,audit:auditJoin([aud,wide.audit]),alt:{names,data,notes}};
+  const wide=unpivotPeriods(names,data,{...(ctx||{}),nos,additive:!!(aud&&aud.ok)||!!T.up,above:above.flat().filter(v=>!isBlank(v)).map(String)})||unpivotSurvey(names,data);
+  if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,survey:wide.survey||null,ids:wide.ids||[],kind:wide.kind||null,ind:wide.ind||null,audit:auditJoin([aud,wide.audit]),alt:{names,data,notes}};
   return {names,data,notes,trims,audit:aud};
 }
 const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
@@ -245,18 +255,15 @@ function buildDataset(){
   if(opts.fixText===undefined) opts.fixText=true;
   const notes=[...STATE.baseNotes];
   /* Toplam satırları */
-  const totalRe=TOTAL_RE;
   /* "Marmara Toplamı": önündeki ad aynı sütunda (ya da herhangi bir sütunda) değer olarak geçiyorsa alt toplamdır */
   const known=new Set();
   for(const r of rawData) for(const v of r.slice(0,4)) if(typeof v==='string'&&v&&known.size<20000) known.add(fold(v));
-  const subTotal=v=>{const f=fold(v);if(!TOTAL_END.test(f)&&!/^toplam /.test(f))return false;const a=f.replace(TOTAL_END,'').replace(/^toplam /,'');return a!==f&&known.has(a)};
   let totals=0,working=[];
   const nCore=names.length-(STATE.sourceNames||[]).length;
   for(const r of rawData){
     const core=r.slice(0,nCore);
     if(!core.some(v=>!isMissing(v))) continue;
-    const firstTexts=core.filter(v=>typeof v==='string'&&v.trim()).slice(0,3);
-    const isTotal=firstTexts.some(v=>totalRe.test(fold(v))||subTotal(v));
+    const l=totalLabel(core,known),isTotal=!!l&&l.k!=='w';
     if(isTotal){totals++; if(opts.dropTotals) continue}
     working.push(r);
   }
@@ -313,7 +320,8 @@ function buildDataset(){
   Object.assign(STATE,{columns,N,totals,dupes,notes,outliers:outSet.size,outDropped,outList,mojibake:columns.reduce((a,c)=>a+(c.mojibake||0),0)});
   STATE.byName=new Map(columns.map(c=>[c.name,c]));
   STATE.mask=null;
-  STATE.cur=findCurrency(columns);
+  const ik=STATE.ind&&STATE.byName.get(STATE.ind);
+  STATE.cur=ik&&ik.type!=='number'?{name:ik.name,vals:[...new Set(ik.values.filter(v=>v!==null))],ind:true}:findCurrency(columns);
 }
 /* Başlık "yıl, ay, çeyrek..." diyorsa değerler de o döneme uymalı: "Kıdem (Yıl)" 0-30 bir dönem değil ölçüdür */
 function dimFits(toks,nums,u){
@@ -336,6 +344,9 @@ function buildColumn(name,c,rows,fileVote,override){
   const col={name,index:c,missing,invalid:0,uniq:0,type:'text',values:raw,unit:'',agg:'sum',ordered:false,merged:[],present:present.length};
   const toks=tokens(name);
   const nP=present.length;
+  /* Öğretim yılı, mali yıl: 2012/13, 2012-2013 → başladığı yıl */
+  if(nP>=3){const sy=present.map(v=>{const m=typeof v==='string'&&v.trim().match(/^((?:19|20)\d\d)\s?[\/\-–]\s?(\d{4}|\d{2})\d?$/);return m&&(+m[1]+1)%100===(+m[2])%100?+m[1]:null});
+    if(sy.every(v=>v!==null)&&new Set(sy).size>2&&sy.some(v=>(v+1)%100>12)){let k=0;for(let i=0;i<N;i++)if(raw[i]!==null)raw[i]=sy[k++]+'-01-01';for(let i=0;i<nP;i++)present[i]=sy[i]+'-01-01'}}
   /* tip tespiti */
   const dInfo=dateOrder(present.slice(0,5000));
   let dateHits=0,numHits=0,leadZero=0,allNumType=true;
@@ -346,7 +357,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(looksNumeric(v)){numHits++; if(/^0\d+$/.test(v.trim())) leadZero++}
   }
   let type;
-  const idHint=toks.some(t=>ID_TOKENS.has(t));
+  const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name);
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
   let dec='.';

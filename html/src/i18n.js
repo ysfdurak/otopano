@@ -19,16 +19,16 @@ function i18nInit(dict){
     const names=[];const rx=k.trim().split(/(\$\{[^}]*\})/).map(p=>{if(/^\$\{/.test(p)){names.push(p);return '(.+?)'}return p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('');
     let rep=String(v).trim();names.forEach((n,i)=>{rep=rep.split(n).join('$'+(i+1))});
     const lit=k.replace(/\$\{[^}]*\}/g,'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g,'');
-    if(names.length&&lit.length>=2) I18N_PAT.push([new RegExp('^'+rx+'$'),rep,lit.length]);
+    if(names.length&&lit.length>=2) I18N_PAT.push([new RegExp('^'+rx+'$'),rep,lit.length,k.trim().split('${')[0]]);
   });
   /* Önce en çok sabit metin içeren kalıp denenir */
   I18N_PAT.sort((a,b)=>b[2]-a[2]);
 }
 /* Kullanıcının verisi (sütun adları, kategori değerleri) çevrilmez */
-let I18N_USER=null,I18N_USER_KEY=null;
+let I18N_COLS=[],I18N_USER=null,I18N_USER_KEY=null;
 function i18nIsUser(k){
   if(typeof STATE==='undefined'||!STATE.columns) return false;
-  if(I18N_USER_KEY!==STATE.columns){I18N_USER_KEY=STATE.columns;I18N_USER=new Set();I18N_CACHE.clear();
+  if(I18N_USER_KEY!==STATE.columns){I18N_USER_KEY=STATE.columns;I18N_USER=new Set();I18N_CACHE.clear();I18N_COLS=STATE.columns.map(c=>c.name).filter(n=>/\s/.test(n)&&!/^Kaynak /.test(n)).sort((a,b)=>b.length-a.length).slice(0,20);
     STATE.columns.forEach(c=>{I18N_USER.add(c.name);if((c.type==='category'||c.type==='text')&&c.uniq<=2000){for(const v of c.values){if(v!==null&&v!==undefined&&I18N_USER.size<20000)I18N_USER.add(String(v))}}})}
   return I18N_USER.has(k);
 }
@@ -37,9 +37,12 @@ function trS(s){
   const k=s.trim();if(!k||!/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(k)) return s;
   if(i18nIsUser(k)) return s;
   let v=I18N_CACHE.get(k);
+  /* Cümlenin içindeki sütun adı ("İller ve Bölgeler") kalıplara bölünmesin */
+  if(v===undefined&&I18N_COLS.length){const h=I18N_COLS.filter(n=>k.includes(n));if(h.length&&!k.includes('\u0001')){let q=k;h.forEach((n,i)=>{q=q.split(n).join('\u0001'+String.fromCharCode(97+i)+'\u0001')});let t=trS(q);h.forEach((n,i)=>{t=t.split('\u0001'+String.fromCharCode(97+i)+'\u0001').join(n)});v=t===k?null:t;I18N_CACHE.set(k,v)}}
   if(v===undefined){
     v=I18N_EN[k];
-    if(v===undefined){for(const [rx,rep] of I18N_PAT){const m=k.match(rx);if(m){
+    if(v===undefined){for(const [rx,rep,,pre] of I18N_PAT){if(k.length>300&&(pre.length<4||!k.startsWith(pre))) continue;   /* uzun notta her kalıbı denemek saniyeler sürüyordu */
+      const m=k.match(rx);if(m){
       /* Yakalanan parçalar da çevrilir (iç içe kalıp: "Tutar payı" gibi) */
       v=rep.replace(/\$(\d+)/g,(x,i)=>{const g=m[+i]||'';return g===k?g:trS(g)});break}}}
     if(v===undefined){
