@@ -89,5 +89,20 @@ for f,want in T:
     if f=='olcut_satirlari.xlsx': ok(num(1)==B3['olcut']['toplam'],'ölçüt satırları başlık sanılmıyor',(k,B3['olcut']))
     ok(once==[tuple(r) for r in doc.Sheets.getByIndex(0).getCellRangeByPosition(0,0,14,25).getFormulaArray()],f+': kullanıcının sayfası değişmedi')
     doc.close(True)
+if len(sys.argv)<2 or 'ingilizce' in sys.argv[1:]:
+    doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,())
+    libs=doc.BasicLibraries
+    if not libs.hasByName('Standard'): libs.createLibrary('Standard')
+    libs.getByName('Standard').insertByName('Of',mod)
+    out=os.path.join(scr,'en.txt')
+    if os.path.exists(out): os.remove(out)
+    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunEn?language=Basic&location=document').invoke((out,),(),())
+    t=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
+    print('===== İngilizce seçim araçları');print(t)
+    g=lambda s:ser(dt.datetime.strptime(s,'%Y-%m-%d'))
+    want=[f"EN|{g(a)}|{g(b)}|{n}" for a,b,n in [('2026-11-02','2026-11-02',1234),('2026-11-25','2026-11-25',12500),('2026-12-03','2026-12-03',850)]]
+    ok([l for l in t.split('\n') if l.startswith('EN|')]==want,'ABD ve İngiliz tarih sütunu yan yana, virgüllü binlik',want)
+    ok('METIN|1234|1234' in t and '|3|3|.' in t,'metinden sayı ve ay adı İngilizce'); ok('TR|1250|1250' in t and 'dd.mm.yyyy' in t,'Türkçede 1.250 = bin iki yüz elli')
+    ok('BITTI' in t and 'HATA' not in t,'hatasız bitti'); doc.close(True)
 proc.terminate()
 print('TAMAM' if not bad else f'{bad} HATA');sys.exit(1 if bad else 0)

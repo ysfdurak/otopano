@@ -211,6 +211,8 @@ function decimalVote(s){
   if(d===1) return /^[1-9]\d{0,2}\.\d{3}$/.test(t)?'?.':'.';
   return null;
 }
+/* Tek bir metindeki ondalık ayraç: "1,234" gibi iki türlü okunabilen yazımda arayüz dili belirler (VBA: TextDec) */
+const textDec=s=>{const v=decimalVote(s);return v===','||v==='.'?v:LANG==='en'?'.':','};
 function parseNum(v,dec){
   if(typeof v==='number') return Number.isFinite(v)?v:null;
   let t=String(v).trim(),neg=false;

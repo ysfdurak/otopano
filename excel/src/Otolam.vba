@@ -171,7 +171,7 @@ Private Sub LamWriteSample(ByVal ws As Object)
             If Len(CStr(s(i)(j))) > 0 Then ws.Cells(i, j + 1).Value = s(i)(j)
         Next j
     Next i
-    ws.Range("C2:C" & UBound(s)).NumberFormat = "dd.mm.yyyy"
+    ws.Range("C2:C" & UBound(s)).NumberFormat = OtoDF()
     ws.Range("A1:F1").Font.Bold = True
 End Sub
 

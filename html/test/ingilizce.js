@@ -20,4 +20,6 @@ d=await indir(p,'exportPano');const wb=XLSX.read(d.buf),metin=wb.SheetNames.flat
 const sizan=metin.filter(t=>/[çğışöüÇĞİŞÖÜ]|\b(ve|bazında|Kayıt|Toplam|Diğer|Filtre|Pano)\b/.test(t));ok(d.ad==='sales-dashboard.xlsx'&&metin.length>40&&!sizan.length,'İngilizce panodan inen Excel baştan sona İngilizce',[d.ad,metin.length,sizan.slice(0,5)]);
 const ekran=await p.evaluate(()=>{const o=[];document.querySelectorAll('h2,h3').forEach(h=>o.push(h.textContent));return [cap('income_group'),...o]});ok(ekran[0]==='Income_group'&&!ekran.some(t=>t.includes('İ')),'income → Income (İncome değil)',ekran.filter(t=>t.includes('İ')));
 p=await ac('tr-TR','satis',cok);d=await indir(p,'exportCsv');ok(d.ad==='satis-temiz.csv'&&d.buf.toString('utf8').includes('\r\nmid;2024-02-15;East;20,5'),'Türkçe CSV değişmedi',d.ad);
+ok((await p.evaluate(()=>[extractNumber('Tutar 1.250 TL'),toNum('1.250'),toNum('1,5')])).join()==='1250,1250,1.5','Türkçede 1.250 bin iki yüz elli');
+p=await ac('en-US','x',cok);ok((await p.evaluate(()=>[extractNumber('Total 1,234 units'),extractNumber('Total 1,234.50'),toNum('1,234'),toNum('1.5')])).join()==='1234,1234.5,1234,1.5','İngilizcede 1,234 bin iki yüz otuz dört');
 await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

@@ -807,7 +807,7 @@ Public Function ParseDateText(ByVal raw As String, ByVal order As String) As Var
 End Function
 
 
-Private Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long) As String
+Public Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long) As String
     Dim r As Long, dmy As Long, mdy As Long, a As String, b As String, x As String, s As String, lim As Long
     lim = nRows
     If lim > 5000 Then lim = 5000
@@ -872,6 +872,61 @@ Private Function GuessOrder(ByRef data As Variant, ByVal c As Long, ByVal lim As
     ElseIf LocalMDY() Then
         GuessOrder = "mdy"
     End If
+End Function
+
+
+' Tek bir metindeki ondalik ayrac. "1,234" gibi iki turlu okunabilen yazimda arayuz dili belirler:
+' Ingilizcede virgul binliktir (1234), Turkcede nokta binliktir ("1.234" = 1234).
+Public Function TextDec(ByVal s As String) As String
+    TextDec = DecimalVote(s)
+    If TextDec <> "," And TextDec <> "." Then TextDec = T2(",", ".")
+End Function
+
+
+' Secili hucrelerdeki metin sayilarin ortak ondalik ayraci: tek okunuslu hucreler karar verir, kanit yoksa arayuz dili.
+Public Function RangeDec(ByVal rng As Object) As String
+    Dim c As Object, vt As String, nC As Long, nD As Long, i As Long
+    For Each c In rng.Cells
+        i = i + 1
+        If i > 5000 Then Exit For
+        If VarType(c.Value) = vbString Then
+            If LooksNumeric(CStr(c.Value)) Then
+                vt = DecimalVote(CStr(c.Value))
+                If vt = "," Then nC = nC + 1
+                If vt = "." Then nD = nD + 1
+            End If
+        End If
+    Next c
+    If nC > nD Then
+        RangeDec = ","
+    ElseIf nD > nC Then
+        RangeDec = "."
+    Else
+        RangeDec = T2(",", ".")
+    End If
+End Function
+
+
+' Secili hucrelerdeki metin tarihlerin gun/ay sirasi (tablo okurken kullanilan kural: DateOrderOf)
+Public Function RangeOrder(ByVal rng As Object) As String
+    Dim c As Object, a() As Variant, i As Long, m As Long
+    m = rng.Cells.Count
+    If m > 5000 Then m = 5000
+    ReDim a(1 To m, 1 To 1)
+    For Each c In rng.Cells
+        i = i + 1
+        If i > m Then Exit For
+        If VarType(c.Value) = vbString Then a(i, 1) = c.Value
+    Next c
+    RangeOrder = DateOrderOf(a, 1, m)
+End Function
+
+
+' Kullanicinin elle yazdigi tek tarih: 12'den buyuk parca belli eder, yoksa bilgisayarin tarih ayari
+Public Function TypedOrder(ByVal s As String) As String
+    Dim a(1 To 1, 1 To 1) As Variant
+    a(1, 1) = s
+    TypedOrder = DateOrderOf(a, 1, 1)
 End Function
 
 
@@ -1589,15 +1644,9 @@ Public Function FilterNumber(ByVal v As Variant, ByVal kind As Long) As Variant
         FilterNumber = CDbl(CDate(v))
     ElseIf VarType(v) = vbString Then
         If kind = K_DATE Then
-            FilterNumber = ParseDateText(CStr(v), "dmy")
+            FilterNumber = ParseDateText(CStr(v), TypedOrder(CStr(v)))
         Else
-            Dim dv As String
-            dv = DecimalVote(CStr(v))
-            If dv = "." Then
-                FilterNumber = ParseNum(CStr(v), ".")
-            Else
-                FilterNumber = ParseNum(CStr(v), ",")
-            End If
+            FilterNumber = ParseNum(CStr(v), TextDec(CStr(v)))
         End If
     ElseIf IsNumeric(v) Then
         FilterNumber = CDbl(v)
@@ -2580,7 +2629,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
                 Case K_NUM
                     wsD.Columns(c).NumberFormat = NumFormatFor(infos(c))
                 Case K_DATE
-                    wsD.Columns(c).NumberFormat = "dd.mm.yyyy"
+                    wsD.Columns(c).NumberFormat = OtoDF()
                 Case K_CAT
                     If Not infos(c).Ordered Then wsD.Columns(c).NumberFormat = "@"
                 Case Else
@@ -7709,17 +7758,18 @@ End Function
 
 ' Kirilim istenmediyse sonucu sayi olarak soyler, filtreleri de uygular
 Private Function SingleValue(ByRef sp As GSpec) As Double
-    Dim r As Long, n As Long, vals() As Double, cY As Long, cW As Long, cD As Long, ok As Boolean, v As Variant
+    Dim r As Long, n As Long, vals() As Double, cY As Long, cW As Long, cD As Long, ok As Boolean, v As Variant, dOrd As String
     ReDim vals(1 To mPLast - mPFirst + 1)
     If Len(sp.Y) > 0 Then cY = mPCol1 + ProfileIndex(sp.Y) - 1
     If Len(sp.WhereCol) > 0 Then cW = mPCol1 + ProfileIndex(sp.WhereCol) - 1
     If Len(sp.Years) > 0 Then cD = mPCol1 + FirstDateCol() - 1
+    If cD > 0 Then dOrd = RangeOrder(mPWs.Range(mPWs.Cells(mPFirst, cD), mPWs.Cells(mPLast, cD)))
     For r = mPFirst To mPLast
         ok = True
         If cW > 0 Then ok = ListHas(sp.WhereVals, CStr(mPWs.Cells(r, cW).Value))
         If ok And cD > 0 Then
             v = mPWs.Cells(r, cD).Value
-            If VarType(v) = vbString Then v = ParseDateText(CStr(v), "dmy")
+            If VarType(v) = vbString Then v = ParseDateText(CStr(v), dOrd)
             If IsEmpty(v) Then
                 ok = False
             Else
@@ -7729,7 +7779,7 @@ Private Function SingleValue(ByRef sp As GSpec) As Double
         If ok Then
             If cY > 0 Then
                 v = NormCell(mPWs.Cells(r, cY).Value)
-                If VarType(v) = vbString Then v = ParseNum(v, ",")
+                If VarType(v) = vbString Then v = ParseNum(v, TextDec(CStr(v)))
                 If Not IsEmpty(v) Then
                     n = n + 1
                     vals(n) = CDbl(v)
@@ -9273,7 +9323,8 @@ Private Sub ValueTool(ByVal fn As String, ByVal headerFmt As String, ByVal a1 As
     Dim t As TableCtx, col As Long, v As Variant, r As Long, top As Long, whole As Object, target As Object, h As String, cellH As Object, s As String, n As Long, one(1 To 1, 1 To 1) As Variant
     On Error GoTo Fail
     ' Excel 365: kendiliginden guncellenen REGEX formulu; eski Excel: deger olarak
-    If UseModern("rgx") Then
+    ' OTO.SAYI Turkce yazimi okur (virgul ondalik); Ingilizcede "1,234.50" deger olarak ayiklanir
+    If UseModern("rgx") And Not (fn = "number" And OtoEN()) Then
         s = LamInlineFormula(fn)
         If Len(s) > 0 Then
             If fn = "number" Then
@@ -9294,6 +9345,7 @@ Private Sub ValueTool(ByVal fn As String, ByVal headerFmt As String, ByVal a1 As
         v = whole.Value
     End If
     n = UBound(v, 1)
+    If fn = "dateFix" Then a1 = RangeOrder(whole)
     For r = 1 To n
         If Not IsError(v(r, 1)) Then
             If Not IsEmpty(v(r, 1)) Then v(r, 1) = ApplyValueFn(fn, v(r, 1), a1, a2)
@@ -9311,7 +9363,7 @@ Private Sub ValueTool(ByVal fn As String, ByVal headerFmt As String, ByVal a1 As
     End If
     Set target = t.outWs.Range(t.outWs.Cells(t.firstRow, t.destCol), t.outWs.Cells(t.lastRow, t.destCol))
     If fn = "pad" Then target.NumberFormat = "@"
-    If fn = "dateFix" Then target.NumberFormat = "dd.mm.yyyy"
+    If fn = "dateFix" Then target.NumberFormat = OtoDF()
     target.Value = v
     On Error Resume Next
     t.outWs.Columns(t.destCol).AutoFit
@@ -9332,7 +9384,7 @@ Private Function ApplyValueFn(ByVal fn As String, ByVal v As Variant, ByVal a1 A
         Case "number"
             s = ExtractNumber(s)
             If Len(s) > 0 Then
-                p = ParseNum(s, IIf(InStr(s, ",") > 0, ",", "."))
+                p = ParseNum(s, TextDec(s))
                 If IsEmpty(p) Then ApplyValueFn = s Else ApplyValueFn = p
             Else
                 ApplyValueFn = ""
@@ -9354,7 +9406,7 @@ Private Function ApplyValueFn(ByVal fn As String, ByVal v As Variant, ByVal a1 A
             If VarType(v) = vbDate Then
                 ApplyValueFn = v
             Else
-                ApplyValueFn = ParseDateText(s, "dmy")
+                ApplyValueFn = ParseDateText(s, a1)
                 If IsEmpty(ApplyValueFn) Then ApplyValueFn = v
             End If
         Case Else
@@ -9614,7 +9666,7 @@ Public Sub F_AySonu()
 End Sub
 
 Private Sub Do_F_AySonu()
-    ColumnFormula "EOMONTH({x},0)", "{h} ay sonu", "dd.mm.yyyy"
+    ColumnFormula "EOMONTH({x},0)", "{h} ay sonu", OtoDF()
 End Sub
 
 Public Sub F_AyEkle()
@@ -9822,13 +9874,21 @@ End Function
 
 
 Private Sub InPlace(ByVal fn As String)
-    Dim rng As Object, c As Object, n As Long, nv As Variant
+    Dim rng As Object, c As Object, n As Long, nv As Variant, k As Long
+    Dim sepC(1 To 16384) As String
     On Error GoTo Fail
     Set rng = WorkRange()
     If rng Is Nothing Then Exit Sub
     SaveUndo rng
     Application.ScreenUpdating = False
     For Each c In rng.Cells
+        ' Ondalik ayrac ve gun/ay sirasi hucre hucre degil, sutunun butununden anlasilir
+        If (fn = "tonum" Or fn = "todate") And VarType(c.Value) = vbString Then
+            k = c.Column
+            If Len(sepC(k)) = 0 Then
+                If fn = "tonum" Then sepC(k) = RangeDec(Application.Intersect(rng, c.EntireColumn)) Else sepC(k) = RangeOrder(Application.Intersect(rng, c.EntireColumn))
+            End If
+        End If
         If Not c.HasFormula And Not IsError(c.Value) And Not IsEmpty(c.Value) Then
             Select Case fn
                 Case "trim"
@@ -9842,7 +9902,7 @@ Private Sub InPlace(ByVal fn As String)
                 Case "tonum"
                     If VarType(c.Value) = vbString Then
                         If LooksNumeric(CStr(c.Value)) Then
-                            nv = ParseNum(CStr(c.Value), IIf(DecimalVote(CStr(c.Value)) = ".", ".", ","))
+                            nv = ParseNum(CStr(c.Value), sepC(k))
                             If Not IsEmpty(nv) Then
                                 c.NumberFormat = "General"
                                 c.Value = nv
@@ -9852,9 +9912,9 @@ Private Sub InPlace(ByVal fn As String)
                     End If
                 Case "todate"
                     If VarType(c.Value) = vbString Then
-                        nv = ParseDateText(CStr(c.Value), "dmy")
+                        nv = ParseDateText(CStr(c.Value), sepC(k))
                         If Not IsEmpty(nv) Then
-                            c.NumberFormat = "dd.mm.yyyy"
+                            c.NumberFormat = OtoDF()
                             c.Value = nv
                             n = n + 1
                         End If
@@ -10719,7 +10779,7 @@ Private Sub Do_F_TarihYap()
     c1 = Application.ActiveCell.Column
     If Not PickSameSheet(t, HeaderOf(t, c1) & LX(TX(" y\u0131l kabul edildi. Ay s\u00FCtunundan bir h\u00FCcre se\u00E7.")), c2) Then Exit Sub
     If Not PickSameSheet(t, LX(TX("G\u00FCn s\u00FCtunundan bir h\u00FCcre se\u00E7.")), c3) Then Exit Sub
-    Finish NewColumn(t, LX("Tarih"), "=DATE(" & RowRef(t, c1) & "," & RowRef(t, c2) & "," & RowRef(t, c3) & ")", "dd.mm.yyyy", target), LX("Tarih")
+    Finish NewColumn(t, LX("Tarih"), "=DATE(" & RowRef(t, c1) & "," & RowRef(t, c2) & "," & RowRef(t, c3) & ")", OtoDF(), target), LX("Tarih")
     Exit Sub
 Fail:
     Oops
@@ -10869,17 +10929,17 @@ Public Function MonthOfValue(ByVal v As Variant) As Long
         If CLng(s) >= 1 And CLng(s) <= 12 Then MonthOfValue = CLng(s)
         Exit Function
     End If
-    names = Array("ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik")
-    For i = 0 To 11
+    names = Array("ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+    For i = 0 To 23
         If s = names(i) Or (Len(s) = 3 And s = Left$(names(i), 3)) Then
-            MonthOfValue = i + 1
+            MonthOfValue = (i Mod 12) + 1
             Exit Function
         End If
     Next i
 End Function
 
 
-Private Function RowPeriod(ByVal d As Variant, ByVal yv As Variant, ByVal useYear As Boolean, ByRef y As Long, ByRef m As Long) As Boolean
+Private Function RowPeriod(ByVal d As Variant, ByVal yv As Variant, ByVal useYear As Boolean, ByRef y As Long, ByRef m As Long, ByVal dOrd As String) As Boolean
     Dim p As Variant
     If useYear Then
         If IsError(yv) Or IsEmpty(yv) Then Exit Function
@@ -10891,7 +10951,7 @@ Private Function RowPeriod(ByVal d As Variant, ByVal yv As Variant, ByVal useYea
     End If
     If IsError(d) Or IsEmpty(d) Then Exit Function
     If VarType(d) = vbString Then
-        p = ParseDateText(CStr(d), "dmy")
+        p = ParseDateText(CStr(d), dOrd)
         If IsEmpty(p) Then Exit Function
         d = p
     End If
@@ -10905,13 +10965,14 @@ End Function
 
 ' 1-12: gecen yil, 13-24: bu yil. Y = 0 ise yalniz en buyuk yili bulur
 Private Function ReadMonthly(ByVal valC As Object, ByVal dateC As Object, ByVal yearC As Object, ByVal fC As Object, ByVal fVals As String, ByVal YY As Long, ByRef sumA() As Double, ByRef cntA() As Long) As Long
-    Dim ws As Object, r1 As Long, r2 As Long, va As Variant, da As Variant, ya As Variant, fa As Variant, r As Long, y As Long, m As Long, idx As Long, v As Variant, maxY As Long, yv As Variant, ok As Boolean
+    Dim ws As Object, r1 As Long, r2 As Long, va As Variant, da As Variant, ya As Variant, fa As Variant, r As Long, y As Long, m As Long, idx As Long, v As Variant, maxY As Long, yv As Variant, ok As Boolean, dOrd As String
     ReDim sumA(1 To 24)
     ReDim cntA(1 To 24)
     Set ws = valC.Worksheet
     DataRows valC, r1, r2
     va = ColumnArray(ws.Range(ws.Cells(r1, valC.Column), ws.Cells(r2, valC.Column)))
     da = ColumnArray(ws.Range(ws.Cells(r1, dateC.Column), ws.Cells(r2, dateC.Column)))
+    dOrd = DateOrderOf(da, 1, UBound(da, 1))
     If Not yearC Is Nothing Then ya = ColumnArray(ws.Range(ws.Cells(r1, yearC.Column), ws.Cells(r2, yearC.Column)))
     If Not fC Is Nothing Then fa = ColumnArray(ws.Range(ws.Cells(r1, fC.Column), ws.Cells(r2, fC.Column)))
     For r = 1 To UBound(va, 1)
@@ -10925,7 +10986,7 @@ Private Function ReadMonthly(ByVal valC As Object, ByVal dateC As Object, ByVal 
         End If
         If ok Then
             If yearC Is Nothing Then yv = Empty Else yv = ya(r, 1)
-            If RowPeriod(da(r, 1), yv, Not yearC Is Nothing, y, m) Then
+            If RowPeriod(da(r, 1), yv, Not yearC Is Nothing, y, m, dOrd) Then
                 v = va(r, 1)
                 If Not IsError(v) Then
                     If VarType(v) = vbDouble Or VarType(v) = vbCurrency Or VarType(v) = vbLong Or VarType(v) = vbInteger Then
@@ -12202,7 +12263,7 @@ Private Sub K2TimeRows(ByVal wsH As Object, ByRef sp As GSpec)
     yr = YRefOf(sp.Y)
     For i = 1 To UBound(p)
         wsH.Cells(3 + i, mKB).Value = p(i)
-        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", "dd.mm.yyyy")
+        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", OtoDF())
         a = wsH.Cells(3 + i, mKB).Address
         wsH.Cells(3 + i, mKB + 1).Formula = "=" & ValF(yr, sp.Agg, PerCrit(dr, a, NextEdge(a, g)))
     Next i
@@ -13122,7 +13183,7 @@ Private Sub LamWriteSample(ByVal ws As Object)
             If Len(CStr(s(i)(j))) > 0 Then ws.Cells(i, j + 1).Value = s(i)(j)
         Next j
     Next i
-    ws.Range("C2:C" & UBound(s)).NumberFormat = "dd.mm.yyyy"
+    ws.Range("C2:C" & UBound(s)).NumberFormat = OtoDF()
     ws.Range("A1:F1").Font.Bold = True
 End Sub
 
@@ -14408,7 +14469,7 @@ Private Function OzAll() As String
 End Function
 
 Private Function OzDF() As String
-    OzDF = T2("dd.mm.yyyy", "dd/mm/yyyy")
+    OzDF = T2("dd.mm.yyyy", "d mmm yyyy")
 End Function
 
 Private Function OzTxtPct(ByVal x As Double) As String
@@ -20076,7 +20137,7 @@ Private Function DnNum(ByVal v As Variant, ByRef x As Double, ByRef isT As Boole
     ElseIf VarType(v) = vbString Then
         s = CleanSpaces(CStr(v))
         If Len(s) > 0 And Len(s) <= 30 Then
-            p = ParseNum(s, ",")
+            p = ParseNum(s, TextDec(s))
             If Not IsEmpty(p) Then
                 x = CDbl(p)
                 isT = True
@@ -21278,6 +21339,13 @@ End Function
 
 
 ' Iki dilli kisa metin: kaynakta yerinde yazilir
+' Tarih hucrelerinin bicimi: Ingilizcede ay adiyla, "02.03.2026" 2 Mart mi 3 Subat mi diye okunmasin
+Public Function OtoDF() As String
+    OtoDF = T2("dd.mm.yyyy", "d mmm yyyy")
+End Function
+
+
+
 Public Function T2(ByVal tr As String, ByVal en As String) As String
     If OtoEN() Then T2 = en Else T2 = tr
 End Function

@@ -95,6 +95,12 @@ Public Function LX(ByVal s As String) As String
 End Function
 
 ' İki dilli kısa metin: kaynakta yerinde yazılır
+' Tarih hücrelerinin biçimi: İngilizcede ay adıyla, "02.03.2026" 2 Mart mı 3 Şubat mı diye okunmasın
+Public Function OtoDF() As String
+    OtoDF = T2("dd.mm.yyyy", "d mmm yyyy")
+End Function
+
+
 Public Function T2(ByVal tr As String, ByVal en As String) As String
     If OtoEN() Then T2 = en Else T2 = tr
 End Function

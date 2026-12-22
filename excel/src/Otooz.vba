@@ -1040,7 +1040,7 @@ Private Function OzAll() As String
     OzAll = T2("(Tümü)", "(All)")
 End Function
 Private Function OzDF() As String
-    OzDF = T2("dd.mm.yyyy", "dd/mm/yyyy")
+    OzDF = T2("dd.mm.yyyy", "d mmm yyyy")
 End Function
 Private Function OzTxtPct(ByVal x As Double) As String
     If OtoEN() Then

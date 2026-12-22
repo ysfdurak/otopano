@@ -318,7 +318,7 @@ function auditRows(names,data,nos,cols){
       const s=nums.reduce((a,x)=>a+x,0);if(Math.abs(v-s)<=Math.max(.05,Math.abs(s)*1e-6)){got.push(null);return}
       const t=xs.map((x,k)=>[x,k]).filter(([x])=>typeof x==='string'&&looksNumeric(x));
       const who=r.filter(x=>typeof x==='string'&&!looksNumeric(x)).slice(0,2).join(' · ');
-      got.push({l:who||tt('Satır','Row')+' '+nos[i],no:nos[i],c:nm,said:v,calc:s+t.reduce((a,[x])=>a+(parseNum(x,',')||0),0),why:t.length?tt(`${names[cols[t[0][1]]]} değeri metin olarak yazılmış.`,`${names[cols[t[0][1]]]} is stored as text.`):''})});
+      got.push({l:who||tt('Satır','Row')+' '+nos[i],no:nos[i],c:nm,said:v,calc:s+t.reduce((a,[x])=>a+(parseNum(x,textDec(x))||0),0),why:t.length?tt(`${names[cols[t[0][1]]]} değeri metin olarak yazılmış.`,`${names[cols[t[0][1]]]} is stored as text.`):''})});
     const b=got.filter(Boolean);if(got.length&&b.length<=got.length/2){res.ok+=got.length-b.length;res.bad.push(...b)}});
   return res;
 }

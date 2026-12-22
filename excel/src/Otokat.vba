@@ -662,7 +662,7 @@ Private Sub K2TimeRows(ByVal wsH As Object, ByRef sp As GSpec)
     yr = YRefOf(sp.Y)
     For i = 1 To UBound(p)
         wsH.Cells(3 + i, mKB).Value = p(i)
-        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", "dd.mm.yyyy")
+        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", OtoDF())
         a = wsH.Cells(3 + i, mKB).Address
         wsH.Cells(3 + i, mKB + 1).Formula = "=" & ValF(yr, sp.Agg, PerCrit(dr, a, NextEdge(a, g)))
     Next i
@@ -1637,7 +1637,7 @@ Public Sub K2Rapor(ByVal id As String, ByVal label As String)
     ws.Range("A1").Value = "'" & label
     ws.Range("A1").Font.Bold = True
     ws.Range("A1").Font.Size = 18
-    ws.Range("A2").Value = "'" & mPWs.Name & ". " & Format$(Date, "dd.mm.yyyy")
+    ws.Range("A2").Value = "'" & mPWs.Name & ". " & Format$(Date, OtoDF())
     r = 4
     Select Case id
         Case "yonetim"
@@ -1817,7 +1817,7 @@ Private Sub RepAylik(ByVal ws As Object, ByRef r As Long, ByVal t As Long, ByVal
     r = r + 1
     For i = 1 To UBound(p)
         ws.Cells(r, 1).Value = p(i)
-        ws.Cells(r, 1).NumberFormat = IIf(g = "month", "mmm yyyy", "dd.mm.yyyy")
+        ws.Cells(r, 1).NumberFormat = IIf(g = "month", "mmm yyyy", OtoDF())
         a = ws.Cells(r, 1).Address(False, True)
         ws.Cells(r, 2).Formula = "=" & ValF(YRefOf(yy), ag, PerCrit(SrcRef(t), a, NextEdge(a, g)))
         ws.Cells(r, 2).NumberFormat = "#,##0.##"

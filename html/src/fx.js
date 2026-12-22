@@ -45,7 +45,7 @@ function toNum(v){
   if(isErr(v)) return v;
   if(v===null||v==='') return v===null?0:ERR.VAL;
   if(typeof v==='number') return v;
-  const n=parseNum(String(v).trim(),String(v).includes(',')?',':'.');
+  const n=parseNum(String(v).trim(),textDec(String(v).trim()));
   return n===null?ERR.VAL:n;
 }
 const lowerTr=s=>String(s).toLocaleLowerCase('tr');

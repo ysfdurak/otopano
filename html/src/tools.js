@@ -14,7 +14,7 @@ function extractPhone(s){
 function extractNumber(s){
   const m=String(s).match(/-?\d+(?:[.,]\d+)*/);
   if(!m) return '';
-  const t=m[0],d=t.includes(',')?',':'.',n=parseNum(t,d);
+  const t=m[0],n=parseNum(t,textDec(t));
   return n===null?t:n;
 }
 function betweenMarks(s,a,b){
