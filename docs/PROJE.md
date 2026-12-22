@@ -65,7 +65,7 @@ Piyasaya bakıldı: Copilot ve benzerleri temiz tablo ister, bulut araçları do
 | Değeri yazılmamış son ay | Manşet 0 ya da — | Değer olan son dönem |
 | "Değişimin en büyük kaynağı" | Toplam artarken düşen grup yazılabiliyordu | Değişimle aynı yöndeki en büyük katkı |
 
-Sonuç: 256 "tutmuyor" uyarısından 249'u yanlıştı; şimdi 383 iş kitabında 5 dosyada 8 uyarı kaldı, hepsi elle doğrulandı. Doğrulanan toplam sayısı 889'dan 2.911'e çıktı. Yakalanan gerçek hatalar: bir boru hattı projesinin maliyet toplamı ilk kalemi (29,66 milyon $) atlamış; bir kamu raporunda bir sütun toplamı 29.912 eksik yazılmış.
+Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısının hepsi yanlıştı ve asıl hataları kaçırıyordu; şimdi 5 dosyada 8 uyarı var, satırlarla tek tek karşılaştırıldı ve doğru. Doğrulanan toplam sayısı 889'dan 2.911'e çıktı. Yakalanan gerçek hatalar: bir boru hattı projesinin maliyet toplamı ilk kalemi (29,66 milyon $) atlamış; bir kamu raporunda bir sütun toplamı 29.912 eksik yazılmış.
 
 **Üst satır nasıl tanınıyor?** Bir satır, hemen altındaki en az iki satırın toplamına bütün sayı sütunlarında eşitse adaydır. Tek tük rastlantı elensin diye satırların en az %60'ının böyle gruplarda olması istenir. 500 rastgele düz tabloda sıfır yanlış, 300 rastgele hiyerarşide sıfır kaçan (`html/test/gercek.js`).
 
