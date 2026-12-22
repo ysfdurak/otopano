@@ -185,7 +185,7 @@ End Function
 
 ' Bir satırın başlık olabilirliği: metinlerin çoğunluğu ya da artan yıl/tarih dizisi
 Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long, ByVal widest As Long) As Boolean
-    Dim c As Long, fill As Long, tx As Long, ys As Long, ds As Long, oth As Long, last As Double, inc As Boolean, v As Variant, dr As Long
+    Dim c As Long, fill As Long, tx As Long, ys As Long, ds As Long, oth As Long, last As Double, inc As Boolean, v As Variant, dr As Long, old As Boolean, cl As Long, ys2 As Long
     inc = True
     last = -1
     For c = 1 To nC
@@ -194,9 +194,15 @@ Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long
             fill = fill + 1
             If DzTextCell(v) Then
                 tx = tx + 1
+                If Right$(Trim$(CStr(v)), 1) = ":" Then cl = cl + 1
             ElseIf DzNum(v) Then
                 If v = dr + 1 Then dr = dr + 1
-                If v = Int(v) And v >= 1990 And v <= 2100 Then ys = ys + 1 Else oth = oth + 1
+                If v = Int(v) And v >= 1850 And v <= 2100 Then
+                    ys = ys + 1
+                    If v < 1990 Then old = True
+                Else
+                    oth = oth + 1
+                End If
                 If v <= last Then inc = False
                 last = v
             ElseIf VarType(v) = vbDate Then
@@ -207,6 +213,19 @@ Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long
         End If
     Next c
     If fill < 1 Or fill < widest * 0.6 Then Exit Function
+    ' "Created Date: | 01.09.2019" gibi ölçüt satırı başlık değildir
+    If cl > 0 And cl >= tx * 0.5 And fill < widest Then Exit Function
+    If old And ys < 4 Then Exit Function
+    ' İlk hücresi boş yıl başlığı: altındaki satırlarda ad olmalı
+    If tx = 0 And DzBlank(a(r, 1)) Then
+        For c = 1 To 6
+            If r + c <= UBound(a, 1) Then
+                For ys2 = 1 To IIf(nC < 6, nC, 6)
+                    If DzTextCell(a(r + c, ys2)) Then tx = 1
+                Next ys2
+            End If
+        Next c
+    End If
     If tx >= fill * 0.7 Then
         DzHeadRow = True
     ElseIf tx > 0 And dr >= 20 And dr = oth And ys + ds = 0 Then
@@ -287,7 +306,7 @@ Public Function OzDuz() As Boolean
     Dim ws As Object, ur As Object, a As Variant, nR As Long, nC As Long, r As Long, c As Long, n As Long, mrg As Boolean, nMrg As Long, cel As Object, ma As Object
     Dim map() As Long, h As Long, widest As Long, fl As Long, hd() As Variant, joined As Boolean, first As Long, above As String, b As Variant, i As Long, k As Long
     Dim kd() As Long, py() As Long, pm() As Long, pd() As Long, rs() As String, cnt(1 To 5) As Long, kn As Long, y As Long, m As Long, d As Long, s As String
-    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long
+    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long, nC0 As Long, gl() As String, nPar As Long, nDrp As Long, big As Boolean
     OzDuz = True
     Set ws = ActiveSheet
     If TypeName(ws) <> "Worksheet" Then Exit Function
@@ -344,7 +363,7 @@ Public Function OzDuz() As Boolean
         End If
     Next r
     If n < 3 Then Exit Function
-    For i = 1 To IIf(n < 15, n, 15)
+    For i = 1 To IIf(n < 25, n, 25)
         If DzHeadRow(a, map(i), nC, widest) Then
             h = i
             Exit For
@@ -371,6 +390,7 @@ Public Function OzDuz() As Boolean
             hd(c) = DzTxt(a(map(h), c))
         Next c
     End If
+    n = DnFootEnd(a, map, h, n, nC)
     If n - h < 1 Then Exit Function
     ' Gövde
     ReDim b(1 To n - h, 1 To nC)
@@ -401,7 +421,29 @@ Public Function OzDuz() As Boolean
     Next c
     If Not mDnOnly Then DnReset
     DnAudit b, nR, nC, hd, rw, cw, ""
-    If Not mDnOnly Then curX = DnCurrency(ur, b, nR, nC, rb, cn, cv)
+    nC0 = nC
+    If Not mDnOnly Then
+        nPar = mNPar
+        nDrp = mNDrp
+        DnCompact b, nR, nC, rb, rw, gl
+        curX = DnCurrency(ur, b, nR, nC, rb, cn, cv)
+        If nPar > 0 Then
+            ' Üst satırın adı ayrı sütun olur
+            ReDim b2(1 To nR, 1 To nC + 1)
+            For r = 1 To nR
+                For c = 1 To nC
+                    b2(r, c) = b(r, c)
+                Next c
+                b2(r, nC + 1) = gl(r)
+            Next r
+            b = b2
+            nC = nC + 1
+            ReDim Preserve hd(1 To nC)
+            hd(nC) = T2("Grup", "Group")
+            ReDim Preserve cw(1 To nC)
+            cw(nC) = 1
+        End If
+    End If
     ' Dönem sütunları
     ReDim kd(1 To nC)
     ReDim py(1 To nC)
@@ -409,7 +451,9 @@ Public Function OzDuz() As Boolean
     ReDim pd(1 To nC)
     ReDim rs(1 To nC)
     For c = 1 To nC
-        If Not joined And VarType(a(map(h), c)) = vbDate Then kd(c) = DzPeriod(a(map(h), c), y, m, d, s) Else kd(c) = DzPeriod(hd(c), y, m, d, s)
+        big = False
+        If Not joined And c <= nC0 Then big = (VarType(a(map(h), c)) = vbDate)
+        If big Then kd(c) = DzPeriod(a(map(h), c), y, m, d, s) Else kd(c) = DzPeriod(hd(c), y, m, d, s)
         py(c) = y
         pm(c) = m
         pd(c) = d
@@ -473,11 +517,13 @@ Public Function OzDuz() As Boolean
     If cnt(kn) > 0 Then nOut = DzWide(b, nR, nC, hd, kd, py, pm, pd, rs, kn, above, outA, oC, why)
     If nOut = 0 Then nOut = DnSurvey(b, nR, nC, hd, outA, oC, why)
     If nOut = 0 Then
-        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX Then Exit Function
+        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX And nPar + nDrp = 0 Then Exit Function
         nOut = DzPlain(b, nR, nC, hd, outA, oC)
     End If
     If joined Then why = T2("iki satırlı başlık birleştirilecek", "the two-row heading will be joined") & IIf(Len(why) > 0, "; ", "") & why
     If nMrg + k > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2("birleştirilmiş ya da boş bırakılan " & (nMrg + k) & " hücre doldurulacak", (nMrg + k) & " merged or blank cells will be filled")
+    If nPar > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2("altındaki satırların toplamı olan " & nPar & " satır iki kez sayılmasın diye çıkarılacak", nPar & " rows that are sums of the rows below them will be left out to avoid double counting")
+    If nDrp > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(nDrp & " ek toplam satırı alınmayacak", nDrp & " extra total rows will be left out")
     If spl Then why = why & IIf(Len(why) > 0, "; ", "") & spW
     If curX Then why = why & IIf(Len(why) > 0, "; ", "") & T2("para birimi ayrı sütuna yazılacak", "the currency will go into its own column")
     msg = T2("Bu sayfa rapor biçiminde: " & why & "." & vbCrLf & vbCrLf & "Özet doğru çıksın diye yeni bir sayfada düz tablo kurulsun mu? Senin sayfana dokunulmaz.", "This sheet is laid out as a report: " & why & "." & vbCrLf & vbCrLf & "Build a plain table on a new sheet so the summary is right? Your sheet is not touched.")
@@ -601,29 +647,9 @@ Private Sub DzKnown(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByVa
     Next r
 End Sub
 Private Function DzSub(ByRef b As Variant, ByVal r As Long, ByVal nC As Long, ByVal kn As Object) As Boolean
-    Dim c As Long, f As String, g As String, k As Long
-    For c = 1 To nC
-        If VarType(b(r, c)) = vbString And k < 3 Then
-            If Len(Trim$(CStr(b(r, c)))) > 0 Then
-                k = k + 1
-                f = Fold(CStr(b(r, c)))
-                g = f
-                If OzIsTotal(b(r, c)) Then
-                    DzSub = True
-                    Exit Function
-                End If
-                If Right$(f, 7) = " toplam" Then g = Left$(f, Len(f) - 7)
-                If Right$(f, 8) = " toplami" Then g = Left$(f, Len(f) - 8)
-                If Right$(f, 6) = " total" Then g = Left$(f, Len(f) - 6)
-                If g <> f Then
-                    If IndexGet(kn, g) > 0 Then
-                        DzSub = True
-                        Exit Function
-                    End If
-                End If
-            End If
-        End If
-    Next c
+    Dim s1 As String, s2 As String, k As Long
+    k = DnLabel(b, r, nC, kn, s1, s2)
+    DzSub = (k >= 1 And k <= 3)
 End Function
 
 ' Yan yana dönemler: her dönem ayrı satır. Uygun değilse 0

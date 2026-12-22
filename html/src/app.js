@@ -63,7 +63,7 @@ const makeTitle=(p,t)=>{const h=p.rows.find(r=>rowFill(r)>=2);return !!h&&t.name
 function makeTable(file,sheet,rows){
   const shaped=shapeTable(rows,{file,sheet});
   if(!shaped||!shaped.data.length) return null;
-  return {ids:shaped.ids||[],audit:shaped.audit||null,survey:shaped.survey||null,kind:shaped.kind||null,alt:shaped.alt||null,nums:shaped.nums||[],tidy:!!shaped.alt,id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
+  return {ind:shaped.ind||null,ids:shaped.ids||[],audit:shaped.audit||null,survey:shaped.survey||null,kind:shaped.kind||null,alt:shaped.alt||null,nums:shaped.nums||[],tidy:!!shaped.alt,id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
     sig:shaped.names.map(fold).sort().join('|'),group:null,on:true};
 }
 /* Yan yana dönemleri satıra çevirmeyi aç/kapat: tablonun iki hâli de elde tutulur */
@@ -169,8 +169,8 @@ function mergeTables(tabs){
   const multi=tabs.length>1;
   const sourceNames=[];
   const uniqueName=base=>{let c=base,i=1;while(index.has(fold(c))){i++;c=`${base} ${i}`}index.set(fold(c),-1);return c};
-  const fileCol=multi?uniqueName('Kaynak Dosya'):null;
-  const sheetCol=multi&&tabs.some(t=>t.sheet)?uniqueName('Kaynak Sayfa'):null;
+  const fileCol=multi?uniqueName(tt('Kaynak Dosya','Source File')):null;
+  const sheetCol=multi&&tabs.some(t=>t.sheet)?uniqueName(tt('Kaynak Sayfa','Source Sheet')):null;
   const pc=multi?sheetPeriods(tabs):null,perName=pc?uniqueName(tt('Dönem','Period')):null;
   if(pc){names.push(perName);notes.push({k:perName+':',t:tt(`${pc.from==='sheet'?'Sayfa':'Dosya'} adlarındaki dönem satırlara yazıldı; aylar birbiriyle kıyaslanabiliyor.`,`The period in the ${pc.from} names was written to the rows, so months can be compared.`)+(pc.guess?tt(` Yıl yazmıyor, ${pc.guess} sayıldı.`,` No year is given; ${pc.guess} was assumed.`):'')})}
   const core=names.length;
@@ -220,7 +220,7 @@ function activate(){
   const label=tabs.length===1?tableLabel(tabs[0]).replace(/ \/ .*$/,MODEL.tables.filter(t=>t.file===tabs[0].file).length>1?' / '+tabs[0].sheet:''):`${tabs.length} tablo birleşik`;
   const prevOpts=STATE.opts;
   ingestRaw(m.names,m.data,m.notes,label);
-  STATE.sourceNames=m.sourceNames;STATE.tidy=tabs.some(t=>t.tidy);STATE.forceId=tabs.flatMap(t=>t.tidy?t.ids:[]);STATE.tidyKind=(tabs.find(t=>t.tidy)||{}).kind||null;STATE.audit=auditJoin(tabs.map(t=>t.audit));STATE.survey=(tabs.find(t=>t.tidy&&t.survey)||{}).survey||null;STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums:[]);
+  STATE.sourceNames=m.sourceNames;STATE.tidy=tabs.some(t=>t.tidy);STATE.ind=tabs.length===1&&tabs[0].tidy?tabs[0].ind:null;STATE.forceId=tabs.flatMap(t=>t.tidy?t.ids:[]);STATE.tidyKind=(tabs.find(t=>t.tidy)||{}).kind||null;STATE.audit=auditJoin(tabs.map(t=>t.audit));STATE.survey=(tabs.find(t=>t.tidy&&t.survey)||{}).survey||null;STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums:[]);
   if(prevOpts) STATE.opts=prevOpts;
   layoutKey();
   seedEmbedded();

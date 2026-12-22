@@ -244,6 +244,11 @@ Private oCurV As String
 ' Raporun kendi toplamlarinin denetimi (Otodenet)
 Private mDnOk As Long
 Private mDnBad As Long
+Private mDrp() As Boolean
+Private mPar() As Boolean
+Private mUpR() As Long
+Private mNDrp As Long
+Private mNPar As Long
 Private mDnText As String
 Private mDnRow As Long
 Private mDnCol As Long
@@ -866,7 +871,7 @@ End Function
 
 
 Private Function IsIdName(ByVal toks As Variant) As Boolean
-    IsIdName = TokenHit(toks, "id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid barkod barcode posta zip plaka eposta email mail iban key anahtar", "")
+    IsIdName = TokenHit(toks, "id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid sira rank barkod barcode posta zip plaka eposta email mail iban key anahtar", "")
 End Function
 
 
@@ -13703,13 +13708,53 @@ Private Function OzDet(ByVal c As Long, ByVal p As Long) As Boolean
 End Function
 
 
+' Basliklar anlamliysa rolun adi da uymali ("Old Rank, SF altinda" gibi sacma esik cikmasin). k: 1 esik, 2 miktar, 3 birim deger
+Private Function OzSaid(ByVal c As Long, ByVal k As Long) As Boolean
+    Dim s As String, w As Variant, a As Variant
+    s = DzWords(mPNames(c))
+    If k = 1 Then
+        a = Array("min", "asgari", "kritik", "emniyet", "esik", "limit", "guvenlik", "alt", "reorder", "safety", "threshold", "siparis", "sinir", "hedef", "maks", "max")
+    ElseIf k = 2 Then
+        a = Array("stok", "adet", "aded", "miktar", "mevcut", "eldeki", "qty", "quant", "stock", "hand", "envanter", "koli", "palet", "sayi", "count", "birim")
+    Else
+        a = Array("fiyat", "price", "maliyet", "cost", "birim", "unit", "deger", "value")
+    End If
+    For Each w In a
+        If InStr(s, " " & w) > 0 Then OzSaid = True
+    Next w
+End Function
+
+
+' Dosya stok ya da bakiye goruntusu mu; plainH: basliklar Sutun 1, Sutun 2 gibi, ada bakilamaz
+Private Function OzStocky(ByRef plainH As Boolean) As Boolean
+    Dim c As Long, n As Long, s As String, w As Variant
+    For c = 1 To mPN
+        s = Trim$(DzWords(mPNames(c)))
+        For Each w In Array("sutun ", "column ", "col ", "alan ", "field ", "kolon ")
+            If Left$(s, Len(w)) = w And DzDigits(Mid$(s, Len(w) + 1)) Then n = n + 1
+        Next w
+        If UBound(Split(s, " ")) <= 3 Then
+            For Each w In Array("stok", "mevcut", "envanter", "bakiye", "inventory", "stock", "balance", "eldeki", "kalan")
+                If InStr(" " & s, " " & w) > 0 Then OzStocky = True
+            Next w
+        End If
+    Next c
+    plainH = (n >= mPN * 0.5 And mPN <= 20)
+    If plainH Then OzStocky = True
+    If Not mPWs Is Nothing Then
+        s = DzWords(mPWs.Name & " " & ActiveWorkbook.Name)
+        If InStr(s, " stok") > 0 Or InStr(s, " stock") > 0 Or InStr(s, " envanter") > 0 Or InStr(s, " inventory") > 0 Or InStr(s, " bakiye") > 0 Then OzStocky = True
+    End If
+End Function
+
+
 Private Sub OzRoles(ByVal keepProf As String)
     Dim c As Long, i As Long, j As Long, k As Long, d As Long, a As Long, b As Long, t As Long, q As Long, ser As Long, ent As Boolean, evLog As Boolean
     Dim x As Double, y As Double, z As Double, n As Long, ok As Long, best As Double, sc As Double, per As Double, r As Double, f As Double, mr As Double
     Dim past() As Long, nPast As Long, plan As Long, act As Long, prQ As Long, prP As Long, prV As Long, thT As Long, thQ As Long
     Dim meas() As Long, nM As Long, pm() As Long, nPm As Long, va As Variant, vb As Variant, vc As Variant, tc() As Long, nT As Long
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
-    Dim kid() As Boolean
+    Dim kid() As Boolean, tdy As Boolean, stky As Boolean, plainH As Boolean
     OzPrep
     DnFindCur
     oNotes = ""
@@ -13723,9 +13768,12 @@ Private Sub OzRoles(ByVal keepProf As String)
     ' Ileri tarih
     oExp = 0
     best = 0
+    ' Yan yana donemlerden cevrilen tabloda tarih donemdir; ileri tarih ya da stok goruntusu sayilmaz
+    If Not mPWs Is Nothing Then tdy = (InStr(mPWs.Name, T2(TX(" (d\u00FCz)"), " (tidy)")) > 0)
+    stky = OzStocky(plainH)
     For c = 1 To mPN
         If mPKind(c) = K_DATE And OzOk(c) Then
-            sc = OzFut(c)
+            If tdy Then sc = 0 Else sc = OzFut(c)
             If sc >= 0.25 And sc > best Then
                 best = sc
                 oExp = c
@@ -13754,7 +13802,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     ser = 0
     For k = 1 To nPast
         d = past(k)
-        If mPUniq(d) >= 2 And mPUniq(d) <= 60 Then
+        If mPUniq(d) >= 2 And mPUniq(d) <= 60 And ((Not tdy And stky) Or keepProf = "stok") Then
             per = oRows / mPUniq(d)
             For c = 1 To mPN
                 If ser = 0 And OzIsDim(c) Then
@@ -13772,7 +13820,7 @@ Private Sub OzRoles(ByVal keepProf As String)
             If OzIsDim(c) And mPUniq(c) >= oRows * 0.9 Then
                 If oItem = 0 Then
                     oItem = c
-                ElseIf mPUniq(c) > mPUniq(oItem) Then
+                ElseIf mPUniq(c) > mPUniq(oItem) Or (mPUniq(c) = mPUniq(oItem) And mPKind(oItem) = K_ID And mPKind(c) <> K_ID) Then
                     oItem = c
                 End If
             End If
@@ -13883,7 +13931,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     ' Esik: az farkli degerli bir sutun; bir olcu onun altinda kalabiliyor
     ReDim tc(1 To mPN)
     For c = 1 To mPN
-        If mPKind(c) = K_NUM And mPUniq(c) > 1 And mPUniq(c) <= 12 And c <> plan And OzOk(c) Then
+        If mPKind(c) = K_NUM And mPUniq(c) > 1 And mPUniq(c) <= 12 And c <> plan And OzOk(c) And (plainH Or OzSaid(c, 1)) Then
             ' Esik tam sayidir; kesirli az degerli sutun (birim fiyat gibi) esik sayilmaz
             If oSt(c, 4) >= 0 And oSt(c, 6) >= 0.95 Then
                 nT = nT + 1
@@ -13892,7 +13940,7 @@ Private Sub OzRoles(ByVal keepProf As String)
         End If
     Next c
     For c = 1 To mPN
-        If mPKind(c) = K_CAT And mPUniq(c) > 1 And mPUniq(c) <= 12 And OzOk(c) Then
+        If mPKind(c) = K_CAT And mPUniq(c) > 1 And mPUniq(c) <= 12 And OzOk(c) And (plainH Or OzSaid(c, 1)) Then
             If oSt(c, 4) >= 0 Then
                 nT = nT + 1
                 tc(nT) = c
@@ -14001,11 +14049,11 @@ Private Sub OzRoles(ByVal keepProf As String)
         End If
         ' Birim: miktar tam sayi, baska bir olcu kesirli ve pozitifse deger = miktar  birim
         If oVal = 0 And oQty > 0 Then
-            If oSt(oQty, 6) >= 0.95 Then
+            If oSt(oQty, 6) >= 0.95 And (plainH Or OzSaid(oQty, 2)) Then
                 For i = 1 To nM
                     c = meas(i)
                     If oPrice = 0 And c <> oQty And c <> thT And c <> plan Then
-                        If oSt(c, 4) > 0 And oSt(c, 6) < 0.5 Then oPrice = c
+                        If oSt(c, 4) > 0 And oSt(c, 6) < 0.5 And (plainH Or OzSaid(c, 3)) Then oPrice = c
                     End If
                 Next i
                 If oPrice > 0 Then OzNoteAdd mPNames(oQty) & LX(TX(" tam say\u0131, ")) & mPNames(oPrice) & LX(" kesirli: ") & mPNames(oPrice) & LX(TX(" birim de\u011Fer say\u0131ld\u0131 (de\u011Fer = ")) & mPNames(oQty) & TX(" \u00D7 ") & mPNames(oPrice) & ")."
@@ -14726,7 +14774,7 @@ End Function
 
 
 Private Sub OzFindTotals()
-    Dim c As Long, v As Variant, i As Long
+    Dim c As Long, v As Variant, i As Long, k As Long, u As Variant, lf As Boolean, x As Double
     oTotCol = 0
     oNSkip = 0
     ReDim oSkip(1 To oRows)
@@ -14734,7 +14782,18 @@ Private Sub OzFindTotals()
         If mPKind(c) = K_CAT Or mPKind(c) = K_TEXT Then
             v = OzCol(c)
             For i = 1 To oRows
+                lf = False
                 If OzIsTotal(v(i)) Then
+                    ' Solunda sayi olan "total" bir nottur, satir toplam degildir
+                    For k = 1 To c - 1
+                        If mPKind(k) = K_NUM Then
+                            u = OzCol(k)
+                            If OzNum(u(i), x) Then lf = True
+                        End If
+                    Next k
+                    lf = Not lf
+                End If
+                If lf Then
                     If Not oSkip(i) Then
                         oSkip(i) = True
                         oNSkip = oNSkip + 1
@@ -15871,6 +15930,28 @@ Private Sub OzZaman()
             e = e - 1
         End If
     End If
+    ' Son donemlerde ana olcu hic yazilmamissa (yalniz tarih girilmis) ozet, deger olan son donemden
+    If oMain > 0 And e > 1 Then
+        mv = OzCol(oMain)
+        k = 0
+        For i = 1 To oRows
+            If Not oSkip(i) Then
+                If OzNum(dv(i), x) And OzNum(mv(i), y) Then
+                    For j = e To k + 1 Step -1
+                        If x >= ps(j) Then
+                            k = j
+                            Exit For
+                        End If
+                    Next j
+                End If
+            End If
+            If k = e Then Exit For
+        Next i
+        If k > 0 And k < e Then
+            note = T2(TX("Son d\u00F6nemde ") & OzNm(oMain) & TX(" yaz\u0131lmam\u0131\u015F; \u00F6zet, de\u011Fer olan son d\u00F6nem \u00FCzerinden."), "The latest period has no " & OzNm(oMain) & "; the summary uses the last period that has one.")
+            e = k
+        End If
+    End If
     ' Gecen yilin ayni donemi tarihten bulunur: arada olmayan donemler sirayi kaydirmaz
     If g = "month" Or g = "quarter" Then
         For i = 1 To e
@@ -16514,7 +16595,12 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
         Else
             mOS.Cells(rr, 11).Formula = "=" & OA(rr, 2)
         End If
-        mOS.Cells(rr, 12).Formula = "=ABS(" & OA(rr, 6) & ")"
+        ' Toplam artarken "en buyuk kaynak" dusen bir grup olamaz: degisimle ters yondekiler sona
+        If oAgg = "sum" Then
+            mOS.Cells(rr, 12).Formula = "=ABS(" & OA(rr, 6) & ")*IF(" & OA(rr, 6) & "*(N($AB$5)-N($AB$6))<0,0.000001,1)"
+        Else
+            mOS.Cells(rr, 12).Formula = "=ABS(" & OA(rr, 6) & ")"
+        End If
     Next i
     mOS.Range(mOS.Cells(r0 + 1, 4), mOS.Cells(r0 + n, 6)).NumberFormat = "#,##0"
     mOS.Range(mOS.Cells(r0 + 1, 8), mOS.Cells(r0 + n, 8)).NumberFormat = "#,##0"
@@ -18622,7 +18708,7 @@ End Function
 
 ' Bir satirin baslik olabilirligi: metinlerin cogunlugu ya da artan yil/tarih dizisi
 Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long, ByVal widest As Long) As Boolean
-    Dim c As Long, fill As Long, tx As Long, ys As Long, ds As Long, oth As Long, last As Double, inc As Boolean, v As Variant, dr As Long
+    Dim c As Long, fill As Long, tx As Long, ys As Long, ds As Long, oth As Long, last As Double, inc As Boolean, v As Variant, dr As Long, old As Boolean, cl As Long, ys2 As Long
     inc = True
     last = -1
     For c = 1 To nC
@@ -18631,9 +18717,15 @@ Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long
             fill = fill + 1
             If DzTextCell(v) Then
                 tx = tx + 1
+                If Right$(Trim$(CStr(v)), 1) = ":" Then cl = cl + 1
             ElseIf DzNum(v) Then
                 If v = dr + 1 Then dr = dr + 1
-                If v = Int(v) And v >= 1990 And v <= 2100 Then ys = ys + 1 Else oth = oth + 1
+                If v = Int(v) And v >= 1850 And v <= 2100 Then
+                    ys = ys + 1
+                    If v < 1990 Then old = True
+                Else
+                    oth = oth + 1
+                End If
                 If v <= last Then inc = False
                 last = v
             ElseIf VarType(v) = vbDate Then
@@ -18644,6 +18736,19 @@ Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long
         End If
     Next c
     If fill < 1 Or fill < widest * 0.6 Then Exit Function
+    ' "Created Date: | 01.09.2019" gibi olcut satiri baslik degildir
+    If cl > 0 And cl >= tx * 0.5 And fill < widest Then Exit Function
+    If old And ys < 4 Then Exit Function
+    ' Ilk hucresi bos yil basligi: altindaki satirlarda ad olmali
+    If tx = 0 And DzBlank(a(r, 1)) Then
+        For c = 1 To 6
+            If r + c <= UBound(a, 1) Then
+                For ys2 = 1 To IIf(nC < 6, nC, 6)
+                    If DzTextCell(a(r + c, ys2)) Then tx = 1
+                Next ys2
+            End If
+        Next c
+    End If
     If tx >= fill * 0.7 Then
         DzHeadRow = True
     ElseIf tx > 0 And dr >= 20 And dr = oth And ys + ds = 0 Then
@@ -18728,7 +18833,7 @@ Public Function OzDuz() As Boolean
     Dim ws As Object, ur As Object, a As Variant, nR As Long, nC As Long, r As Long, c As Long, n As Long, mrg As Boolean, nMrg As Long, cel As Object, ma As Object
     Dim map() As Long, h As Long, widest As Long, fl As Long, hd() As Variant, joined As Boolean, first As Long, above As String, b As Variant, i As Long, k As Long
     Dim kd() As Long, py() As Long, pm() As Long, pd() As Long, rs() As String, cnt(1 To 5) As Long, kn As Long, y As Long, m As Long, d As Long, s As String
-    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long
+    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long, nC0 As Long, gl() As String, nPar As Long, nDrp As Long, big As Boolean
     OzDuz = True
     Set ws = ActiveSheet
     If TypeName(ws) <> "Worksheet" Then Exit Function
@@ -18785,7 +18890,7 @@ Public Function OzDuz() As Boolean
         End If
     Next r
     If n < 3 Then Exit Function
-    For i = 1 To IIf(n < 15, n, 15)
+    For i = 1 To IIf(n < 25, n, 25)
         If DzHeadRow(a, map(i), nC, widest) Then
             h = i
             Exit For
@@ -18812,6 +18917,7 @@ Public Function OzDuz() As Boolean
             hd(c) = DzTxt(a(map(h), c))
         Next c
     End If
+    n = DnFootEnd(a, map, h, n, nC)
     If n - h < 1 Then Exit Function
     ' Govde
     ReDim b(1 To n - h, 1 To nC)
@@ -18842,7 +18948,29 @@ Public Function OzDuz() As Boolean
     Next c
     If Not mDnOnly Then DnReset
     DnAudit b, nR, nC, hd, rw, cw, ""
-    If Not mDnOnly Then curX = DnCurrency(ur, b, nR, nC, rb, cn, cv)
+    nC0 = nC
+    If Not mDnOnly Then
+        nPar = mNPar
+        nDrp = mNDrp
+        DnCompact b, nR, nC, rb, rw, gl
+        curX = DnCurrency(ur, b, nR, nC, rb, cn, cv)
+        If nPar > 0 Then
+            ' Ust satirin adi ayri sutun olur
+            ReDim b2(1 To nR, 1 To nC + 1)
+            For r = 1 To nR
+                For c = 1 To nC
+                    b2(r, c) = b(r, c)
+                Next c
+                b2(r, nC + 1) = gl(r)
+            Next r
+            b = b2
+            nC = nC + 1
+            ReDim Preserve hd(1 To nC)
+            hd(nC) = T2("Grup", "Group")
+            ReDim Preserve cw(1 To nC)
+            cw(nC) = 1
+        End If
+    End If
     ' Donem sutunlari
     ReDim kd(1 To nC)
     ReDim py(1 To nC)
@@ -18850,7 +18978,9 @@ Public Function OzDuz() As Boolean
     ReDim pd(1 To nC)
     ReDim rs(1 To nC)
     For c = 1 To nC
-        If Not joined And VarType(a(map(h), c)) = vbDate Then kd(c) = DzPeriod(a(map(h), c), y, m, d, s) Else kd(c) = DzPeriod(hd(c), y, m, d, s)
+        big = False
+        If Not joined And c <= nC0 Then big = (VarType(a(map(h), c)) = vbDate)
+        If big Then kd(c) = DzPeriod(a(map(h), c), y, m, d, s) Else kd(c) = DzPeriod(hd(c), y, m, d, s)
         py(c) = y
         pm(c) = m
         pd(c) = d
@@ -18914,11 +19044,13 @@ Public Function OzDuz() As Boolean
     If cnt(kn) > 0 Then nOut = DzWide(b, nR, nC, hd, kd, py, pm, pd, rs, kn, above, outA, oC, why)
     If nOut = 0 Then nOut = DnSurvey(b, nR, nC, hd, outA, oC, why)
     If nOut = 0 Then
-        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX Then Exit Function
+        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX And nPar + nDrp = 0 Then Exit Function
         nOut = DzPlain(b, nR, nC, hd, outA, oC)
     End If
     If joined Then why = T2(TX("iki sat\u0131rl\u0131 ba\u015Fl\u0131k birle\u015Ftirilecek"), "the two-row heading will be joined") & IIf(Len(why) > 0, "; ", "") & why
     If nMrg + k > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("birle\u015Ftirilmi\u015F ya da bo\u015F b\u0131rak\u0131lan ") & (nMrg + k) & TX(" h\u00FCcre doldurulacak"), (nMrg + k) & " merged or blank cells will be filled")
+    If nPar > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("alt\u0131ndaki sat\u0131rlar\u0131n toplam\u0131 olan ") & nPar & TX(" sat\u0131r iki kez say\u0131lmas\u0131n diye \u00E7\u0131kar\u0131lacak"), nPar & " rows that are sums of the rows below them will be left out to avoid double counting")
+    If nDrp > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(nDrp & TX(" ek toplam sat\u0131r\u0131 al\u0131nmayacak"), nDrp & " extra total rows will be left out")
     If spl Then why = why & IIf(Len(why) > 0, "; ", "") & spW
     If curX Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("para birimi ayr\u0131 s\u00FCtuna yaz\u0131lacak"), "the currency will go into its own column")
     msg = T2(TX("Bu sayfa rapor bi\u00E7iminde: ") & why & "." & vbCrLf & vbCrLf & TX("\u00D6zet do\u011Fru \u00E7\u0131ks\u0131n diye yeni bir sayfada d\u00FCz tablo kurulsun mu? Senin sayfana dokunulmaz."), "This sheet is laid out as a report: " & why & "." & vbCrLf & vbCrLf & "Build a plain table on a new sheet so the summary is right? Your sheet is not touched.")
@@ -19047,29 +19179,9 @@ Private Sub DzKnown(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByVa
 End Sub
 
 Private Function DzSub(ByRef b As Variant, ByVal r As Long, ByVal nC As Long, ByVal kn As Object) As Boolean
-    Dim c As Long, f As String, g As String, k As Long
-    For c = 1 To nC
-        If VarType(b(r, c)) = vbString And k < 3 Then
-            If Len(Trim$(CStr(b(r, c)))) > 0 Then
-                k = k + 1
-                f = Fold(CStr(b(r, c)))
-                g = f
-                If OzIsTotal(b(r, c)) Then
-                    DzSub = True
-                    Exit Function
-                End If
-                If Right$(f, 7) = " toplam" Then g = Left$(f, Len(f) - 7)
-                If Right$(f, 8) = " toplami" Then g = Left$(f, Len(f) - 8)
-                If Right$(f, 6) = " total" Then g = Left$(f, Len(f) - 6)
-                If g <> f Then
-                    If IndexGet(kn, g) > 0 Then
-                        DzSub = True
-                        Exit Function
-                    End If
-                End If
-            End If
-        End If
-    Next c
+    Dim s1 As String, s2 As String, k As Long
+    k = DnLabel(b, r, nC, kn, s1, s2)
+    DzSub = (k >= 1 And k <= 3)
 End Function
 
 
@@ -19962,207 +20074,788 @@ End Function
 
 
 ' b: govde, rw: govde satirlarinin sayfadaki satir numarasi, cw: sutunlarin sayfadaki numarasi
+' Satir bir toplam satiri mi? Sozcuk satirdaki ilk sayidan once durmali: sagdaki notta gecen "total" sayilmaz.
+' 1 toplam, 2 genel toplam, 3 adi bilinen alt toplam, 4 yalniz adindan anlasilan ("Total Mainline Expansion")
+Private Function DnLabel(ByRef b As Variant, ByVal r As Long, ByVal nC As Long, ByVal kn As Object, ByRef nmS As String, ByRef lbS As String) As Long
+    Dim c As Long, f As String, g As String, k As Long, x As Double, isT As Boolean, w As Variant
+    For c = 1 To nC
+        If k >= 4 Then Exit Function
+        If Not DzBlank(b(r, c)) Then
+            If DnNum(b(r, c), x, isT) Then
+                If Not isT Then Exit Function
+                If Left$(Trim$(CStr(b(r, c))), 1) <> "0" Then Exit Function
+            ElseIf VarType(b(r, c)) = vbString Then
+                k = k + 1
+                f = Trim$(Fold(CStr(b(r, c))))
+                Do While Right$(f, 1) = ":" Or Right$(f, 1) = "."
+                    f = Trim$(Left$(f, Len(f) - 1))
+                Loop
+                lbS = CleanSpaces(CStr(b(r, c)))
+                If Len(f) > 5 And DzDigits(Right$(f, 1)) Then
+                    g = Trim$(Left$(f, Len(f) - 1))
+                    If DnTotalWord(g) Then f = g
+                End If
+                If f = "genel toplam" Or f = "grand total" Or f = "genel yekun" Then
+                    DnLabel = 2
+                    Exit Function
+                End If
+                If DnTotalWord(f) Or f = "totals" Or f = "alt toplam" Or f = "yekun" Or f = "toplamlar" Then
+                    DnLabel = 1
+                    Exit Function
+                End If
+                g = f
+                If Right$(f, 7) = " toplam" Then g = Left$(f, Len(f) - 7)
+                If Right$(f, 8) = " toplami" Then g = Left$(f, Len(f) - 8)
+                If Right$(f, 6) = " total" Then g = Left$(f, Len(f) - 6)
+                If g = f And Left$(f, 7) = "toplam " Then g = Mid$(f, 8)
+                If g <> f Then
+                    DnLabel = 4
+                    If IndexGet(kn, g) > 0 Then
+                        nmS = g
+                        DnLabel = 3
+                    End If
+                    Exit Function
+                End If
+                If DnStartTot(f) Then
+                    DnLabel = 4
+                    Exit Function
+                End If
+            End If
+        End If
+    Next c
+End Function
+
+
+Private Function DnFrom(ByVal n As Long, ByVal lbl As String) As String
+    DnFrom = T2("Fark, " & n & TX(". sat\u0131rdaki ") & lbl & TX(" toplam\u0131ndan geliyor."), "The gap comes from " & lbl & " in row " & n & ".")
+End Function
+
+
+Private Function DnStartTot(ByVal f As String) As Boolean
+    Dim w As Variant
+    For Each w In Array("total", "subtotal", "sub total", "toplam", "ara toplam", "alt toplam")
+        If Left$(f, Len(w)) = w And Len(f) > Len(w) Then
+            If InStr(" ,:;.-(", Mid$(f, Len(w) + 1, 1)) > 0 Then DnStartTot = True
+        End If
+    Next w
+End Function
+
+
+' Ust satirlar: "Bati Marmara" satiri, altindaki illerin toplami. Adinda toplam yazmaz; toplanirsa tutar iki kez sayilir.
+' Satirlarin en az yuzde altmisi boyle gruplarin icindeyse kabul edilir. rev: toplam, kalemlerin altinda
+Private Function DnParents(ByRef v() As Double, ByVal nU As Long, ByVal nR As Long, ByRef sk() As Boolean, ByVal rev As Boolean, ByRef par() As Boolean, ByRef up() As Long) As Boolean
+    Dim ps As Long, li() As Long, nL As Long, i As Long, r As Long, a As Long, e As Long, k As Long, q As Long, fnd As Long, kids As Long, s() As Double, neg As Boolean, ok As Boolean, fin As Long, t As Double, lim As Double
+    ReDim par(1 To nR)
+    ReDim up(1 To nR)
+    If nR < 5 Or nR > 20000 Or nU = 0 Then Exit Function
+    For r = 1 To nR
+        If v(1, r) < 0 Then neg = True
+    Next r
+    If nU > 1 Then lim = 2 Else lim = 20
+    ReDim s(1 To nU)
+    For ps = 1 To 3
+        ReDim li(1 To nR)
+        nL = 0
+        For i = 1 To nR
+            If rev Then r = nR + 1 - i Else r = i
+            If Not sk(r) And Not par(r) Then
+                nL = nL + 1
+                li(nL) = r
+            End If
+        Next i
+        fnd = 0
+        a = 1
+        Do While a <= nL
+            r = li(a)
+            fin = 0
+            If Abs(v(1, r)) >= lim Then
+                For q = 1 To nU
+                    s(q) = 0
+                Next q
+                k = 0
+                For e = a + 1 To nL
+                    k = k + 1
+                    If k > 150 Then Exit For
+                    For q = 1 To nU
+                        s(q) = s(q) + v(q, li(e))
+                    Next q
+                    If k >= 2 Then
+                        ok = True
+                        For q = 1 To nU
+                            t = Abs(v(q, r)) * 0.002
+                            If t > k * 0.5 Then t = k * 0.5
+                            If Abs(s(q) - v(q, r)) > t + 0.05 Then
+                                ok = False
+                                Exit For
+                            End If
+                        Next q
+                        If ok Then
+                            fin = e
+                            Exit For
+                        End If
+                    End If
+                    If Not neg Then
+                        If s(1) > v(1, r) * 1.002 + 0.05 Then Exit For
+                    End If
+                Next e
+            End If
+            If fin > 0 Then
+                par(r) = True
+                fnd = fnd + 1
+                If ps = 1 Then
+                    For e = a + 1 To fin
+                        up(li(e)) = r
+                        kids = kids + 1
+                    Next e
+                    a = fin
+                End If
+            End If
+            a = a + 1
+        Loop
+        If fnd = 0 Then Exit For
+        If ps = 1 Then
+            If fnd < 2 Or (kids + fnd) / nL < 0.6 Then
+                ReDim par(1 To nR)
+                ReDim up(1 To nR)
+                Exit Function
+            End If
+            DnParents = True
+        End If
+    Next ps
+End Function
+
+
+' Raporda yazan her toplam satirlardan yeniden hesaplanir (tarayicidaki auditTotals ile ayni kurallar).
+' mDrp: veri sayilmayacak ek toplam satirlari, mPar: ust satirlar, mUpR: satirin bagli oldugu ust satir
 Private Sub DnAudit(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant, ByRef rw() As Long, ByRef cw() As Long, ByVal pre As String)
-    Dim kn As Object, kd() As Long, sb() As String, lb() As String, r As Long, c As Long, k As Long, f As String, g As String, numC() As Boolean, n As Long, m As Long, t As Long, x As Double, y As Double, isT As Boolean, w As Variant, s As String
-    Dim lastT As Long, hasT As Boolean, s1 As Double, s2 As Double, n1 As Long, n2 As Long, mx As Double, cs As Double, cn As Long, useSub As Boolean, col As Long, got As Long, bd As Long, bc() As Long, bs() As Double, bx() As Double, bw() As String, i As Long, d As Double, hit As Long, hits As Long, tx As Double, tn As Long, t1 As Long, why As String, lo As Long, inS As Boolean
+    Dim kn As Object, kd() As Long, sb() As String, lb() As String, r As Long, c As Long, n As Long, m As Long, x As Double, y As Double, isT As Boolean, w As Variant, s As String, i As Long, j As Long, q As Long
+    Dim tx() As Long, nTx As Long, nNum As Long, nYr As Long, nBl As Long, sk() As Boolean, sk2() As Boolean, nuc() As Long, nQ As Long, big As Boolean, pv() As Double, nU As Long, allN As Boolean, nSt As Long
+    Dim P() As Double, H() As Long, lf() As Long, ct() As Long, nCt As Long, lastT As Long, st() As Long, nS As Long, any1 As Boolean, dup As Boolean
+    Dim okN As Long, bdN As Long, ok2 As Boolean, okBig As Long, okFrom As Long, okPos As Boolean, bc() As Long, bs() As Double, bx() As Double, bw() As String, bk() As Long, bq() As Long, bn() As Long
+    Dim col As Long, res As Boolean, cs As Double, cn As Long, lo As Long, d As Double, mx As Double, hit As Long, hits As Long, eg As Long, egR As Long, txS As Double, txN As Long, t1 As Long, inS As Boolean, fR As Long, lR As Long, why As String, wk As Long, wr As Long
+    Dim zReal As Boolean, zProof As Boolean, zStr As Boolean, zPat As Long, pFrom As Long, pTo As Long, pV2() As Double, pN As Long, zEsit As Boolean, vc() As Double, vN As Long, zWro() As Double, wOk() As Boolean, sayC() As Long, sayD() As Double, sayR() As Long, sayL() As String, nSay As Long
+    ReDim mDrp(1 To nR)
+    ReDim mPar(1 To nR)
+    ReDim mUpR(1 To nR)
+    mNDrp = 0
+    mNPar = 0
     If nR < 3 Or nR > 60000 Then Exit Sub
     ReDim kd(1 To nR)
     ReDim sb(1 To nR)
     ReDim lb(1 To nR)
+    ReDim tx(1 To nR)
     Set kn = NewSet()
     DzKnown b, nR, nC, kn
     For r = 1 To nR
-        k = 0
+        nNum = 0
+        nYr = 0
         For c = 1 To nC
-            If kd(r) = 0 And k < 3 And VarType(b(r, c)) = vbString Then
-                f = Fold(CStr(b(r, c)))
-                If Len(f) > 0 Then
-                    k = k + 1
-                    If f = "genel toplam" Or f = "grand total" Then
-                        kd(r) = 2
-                    ElseIf DnTotalWord(f) Then
-                        kd(r) = 1
-                    Else
-                        g = f
-                        If Right$(f, 7) = " toplam" Then g = Left$(f, Len(f) - 7)
-                        If Right$(f, 8) = " toplami" Then g = Left$(f, Len(f) - 8)
-                        If Right$(f, 6) = " total" Then g = Left$(f, Len(f) - 6)
-                        If g <> f Then
-                            If IndexGet(kn, g) > 0 Then
-                                kd(r) = 3
-                                sb(r) = g
-                            End If
-                        End If
-                    End If
-                    If kd(r) > 0 Then
-                        lb(r) = CleanSpaces(CStr(b(r, c)))
-                        hasT = True
-                    End If
+            If Not DzBlank(b(r, c)) Then
+                If DnNum(b(r, c), x, isT) Then
+                    nNum = nNum + 1
+                    If x = Int(x) And x >= 1900 And x < 2100 Then nYr = nYr + 1
+                ElseIf VarType(b(r, c)) = vbString Then
+                    tx(r) = tx(r) + 1
                 End If
             End If
         Next c
+        If tx(r) > 0 Then nTx = nTx + 1
+        kd(r) = DnLabel(b, r, nC, kn, sb(r), lb(r))
+        If kd(r) = 0 And tx(r) = 0 And nNum > 0 Then
+            If nYr = nNum And nNum >= 2 Then kd(r) = 6 Else kd(r) = 5
+        End If
     Next r
-    If Not hasT Then Exit Sub
-    ReDim numC(1 To nC)
+    If nTx < nR * 0.6 Then
+        For r = 1 To nR
+            If kd(r) >= 5 Then kd(r) = 0
+        Next r
+    Else
+        If kd(1) = 5 Then kd(1) = 0
+        If kd(2) = 5 Then kd(2) = 0
+    End If
+    ' Ust satirlar: butun sayi sutunlarinda tutmali
+    ReDim sk(1 To nR)
+    ReDim sk2(1 To nR)
+    n = 0
+    For r = 1 To nR
+        sk(r) = (kd(r) > 0 And kd(r) <> 4)
+        sk2(r) = (kd(r) > 0)
+        If Not sk(r) Then n = n + 1
+    Next r
+    ReDim pv(1 To 8, 1 To nR)
     For c = 1 To nC
-        s = DzWords(CStr(hd(c)))
-        numC(c) = (Len(hd(c)) > 0)
-        For Each w In Array("id", "no", "kod", "kodu", "code", "numara", "numarasi", "sku", "barkod", "barcode", "yas", "age", "nps")
-            If InStr(s, " " & w & " ") > 0 Then numC(c) = False
-        Next w
-        For Each w In Array("oran", "rate", "ratio", "yuzde", "percent", LX("puan"), "skor", "score", "marj", "margin", "ortalama", "avg", "average", "mean", "sicaklik", "temp", "derece", "kidem", "doluluk", "verim")
-            If InStr(s, " " & w) > 0 Then numC(c) = False
-        Next w
-        If numC(c) Then
-            n = 0
+        If nU < 8 And DnMeas(CStr(hd(c))) Then
+            allN = True
+            big = False
             m = 0
-            t = 0
             For r = 1 To nR
-                If kd(r) = 0 And Not DzBlank(b(r, c)) Then
-                    n = n + 1
+                If Not sk(r) And Not DzBlank(b(r, c)) Then
                     If DnNum(b(r, c), x, isT) Then
                         m = m + 1
-                        If isT Then t = t + 1
+                        pv(nU + 1, r) = x
+                        If Abs(x) > 1 Then big = True
+                    Else
+                        If CStr(b(r, c)) <> "-" Then allN = False
                     End If
                 End If
             Next r
-            If n = 0 Then
-                numC(c) = False
-            ElseIf m / n < 0.85 Then
-                numC(c) = False
+            If allN And big And m >= n * 0.6 Then
+                nU = nU + 1
+            Else
+                For r = 1 To nR
+                    pv(nU + 1, r) = 0
+                Next r
             End If
         End If
     Next c
-    ReDim bc(1 To nC)
-    ReDim bs(1 To nC)
-    ReDim bx(1 To nC)
-    ReDim bw(1 To nC)
+    If Not DnParents(pv, nU, nR, sk, False, mPar, mUpR) Then
+        If DnParents(pv, nU, nR, sk2, True, mPar, mUpR) Then m = 0
+    End If
     For r = 1 To nR
-        If kd(r) > 0 Then
-            ' Alt toplamin adi hangi sutunda geciyor
-            col = 0
-            If kd(r) = 3 Then
-                For c = 1 To IIf(nC < 4, nC, 4)
-                    If col = 0 Then
-                        For i = 1 To r - 1
-                            If kd(i) = 0 And VarType(b(i, c)) = vbString Then
-                                If Fold(CStr(b(i, c))) = sb(r) Then
-                                    col = c
+        If mPar(r) Then mNPar = mNPar + 1
+    Next r
+    ' Toplanabilen sutunlar
+    ReDim nuc(1 To nC)
+    For c = 1 To nC
+        If DnMeas(CStr(hd(c))) Then
+            n = 0
+            m = 0
+            For r = 1 To nR
+                If (kd(r) = 0 Or kd(r) = 4 Or kd(r) = 5) And Not mPar(r) And Not DzBlank(b(r, c)) Then
+                    n = n + 1
+                    If DnNum(b(r, c), x, isT) Then m = m + 1
+                End If
+            Next r
+            If n > 0 Then
+                If m / n >= 0.85 Then
+                    nQ = nQ + 1
+                    nuc(nQ) = c
+                End If
+            End If
+        End If
+    Next c
+    If nQ = 0 Then Exit Sub
+    ReDim P(1 To nQ, 0 To nR)
+    ReDim H(1 To nQ, 0 To nR)
+    ReDim lf(1 To nR)
+    ReDim ct(1 To nR + 1)
+    ReDim st(1 To 45)
+    ReDim bc(1 To nQ)
+    ReDim bs(1 To nQ)
+    ReDim bx(1 To nQ)
+    ReDim bw(1 To nQ)
+    ReDim bk(1 To nQ)
+    ReDim bq(1 To nQ)
+    ReDim bn(1 To nQ)
+    ReDim vc(1 To nQ)
+    ReDim pV2(1 To nQ)
+    ReDim zWro(1 To nQ)
+    ReDim wOk(1 To nQ)
+    ReDim sayC(1 To 60)
+    ReDim sayD(1 To 60)
+    ReDim sayR(1 To 60)
+    ReDim sayL(1 To 60)
+    m = 0
+    nCt = 1
+    ct(1) = 0
+    pFrom = -1
+    For r = 1 To nR
+        If mPar(r) Then GoTo NextR
+        any1 = False
+        For q = 1 To nQ
+            If DnNum(b(r, nuc(q)), x, isT) Then any1 = True
+        Next q
+        big = Not any1
+        If r > 1 Then
+            If rw(r) - rw(r - 1) > 1 Then big = True
+        End If
+        If big And ct(nCt) <> m Then
+            nCt = nCt + 1
+            ct(nCt) = m
+        End If
+        If kd(r) = 6 Then
+            mDrp(r) = True
+            GoTo NextR
+        End If
+        ok2 = (kd(r) = 0)
+        If ok2 Then
+            ' Adinda toplam yazmayan bolum toplami ("Cash In"): alti bos satir, sayilari o bolumun toplami
+            If r = nR Then big = True Else big = (rw(r + 1) - rw(r) > 1)
+            If big Then
+                For i = 1 To 2
+                    If i = 1 Then lo = lastT Else lo = ct(nCt)
+                    If m - lo >= 2 And ok2 Then
+                        n = 0
+                        big = False
+                        zStr = True
+                        For q = 1 To nQ
+                            If DnNum(b(r, nuc(q)), y, isT) Then
+                                If H(q, m) > H(q, lo) Then
+                                    If Not DnEq(y, P(q, m) - P(q, lo)) Then
+                                        zStr = False
+                                    ElseIf y <> 0 Then
+                                        n = n + 1
+                                        If Abs(y) >= 1000 Then big = True
+                                    End If
+                                End If
+                            ElseIf H(q, m) > H(q, lo) Then
+                                zStr = False
+                            End If
+                        Next q
+                        If zStr And n > 0 And (big Or n > 1) Then ok2 = False
+                    End If
+                Next i
+                If Not ok2 Then
+                    mDrp(r) = True
+                    lastT = m
+                    nCt = nCt + 1
+                    ct(nCt) = m
+                    GoTo NextR
+                End If
+            End If
+            GoTo AddLeaf
+        End If
+        zStr = (kd(r) >= 1 And kd(r) <= 3)
+        If m = 0 Then GoTo AddLeaf
+        If Not zStr And m = lastT Then
+            big = False
+            For i = 1 To nCt
+                If ct(i) < m And ct(i) <> lastT Then big = True
+            Next i
+            If Not big Then GoTo AddLeaf
+        End If
+        ' Toplamin baslayabilecegi yerler: son toplam, son bolum baslangiclari, tablonun basi
+        nS = 0
+        For i = 0 To 41
+            j = -1
+            If i = 0 Then
+                j = lastT
+            ElseIf i = 41 Then
+                j = 0
+            ElseIf nCt - i + 1 >= 1 Then
+                j = ct(nCt - i + 1)
+            End If
+            If j >= 0 And j < m Then
+                dup = False
+                For q = 1 To nS
+                    If st(q) = j Then dup = True
+                Next q
+                If Not dup Then
+                    nS = nS + 1
+                    st(nS) = j
+                End If
+            End If
+        Next i
+        col = 0
+        If kd(r) = 3 Then
+            For c = 1 To IIf(nC < 4, nC, 4)
+                If col = 0 Then
+                    For i = 1 To m
+                        If VarType(b(lf(i), c)) = vbString Then
+                            If Fold(CStr(b(lf(i), c))) = sb(r) Then
+                                col = c
+                                Exit For
+                            End If
+                        End If
+                    Next i
+                End If
+            Next c
+        End If
+        okN = 0
+        bdN = 0
+        okBig = 0
+        okPos = False
+        okFrom = -2
+        zReal = False
+        vN = 0
+        For q = 1 To nQ
+            c = nuc(q)
+            If Not DnNum(b(r, c), y, isT) Then GoTo NextQ
+            vN = vN + 1
+            vc(vN) = y
+            res = False
+            cn = 0
+            If col > 0 Then
+                cs = 0
+                For i = 1 To m
+                    If VarType(b(lf(i), col)) = vbString Then
+                        If Fold(CStr(b(lf(i), col))) = sb(r) Then
+                            cn = cn + 1
+                            If DnNum(b(lf(i), c), x, isT) Then cs = cs + x
+                        End If
+                    End If
+                Next i
+                If DnEq(y, cs) Then res = True
+                If res Then okFrom = -1
+            End If
+            If Not res Then
+                For i = 1 To nS
+                    If H(q, m) > H(q, st(i)) Then
+                        If DnEq(y, P(q, m) - P(q, st(i))) Then
+                            res = True
+                            cn = H(q, m) - H(q, st(i))
+                            If okFrom = -2 Then okFrom = st(i)
+                            If okFrom <> st(i) Then okFrom = -1
+                            Exit For
+                        End If
+                    End If
+                Next i
+            End If
+            If Not res And wOk(q) Then
+                ' Onceki toplamin ustune devam eden toplam
+                For i = 1 To nS
+                    If DnEq(y, zWro(q) + P(q, m) - P(q, st(i))) Then
+                        res = True
+                        cn = 2
+                        okFrom = -1
+                        Exit For
+                    End If
+                Next i
+            End If
+            If Not res And H(q, m) = 0 Then
+                ' Kalemler bir sutunda, toplamlari yandaki sutunda
+                For j = 1 To nQ
+                    If j <> q And Not res Then
+                        For i = 1 To nS
+                            If H(j, m) - H(j, st(i)) > 1 Then
+                                If DnEq(y, P(j, m) - P(j, st(i))) Then
+                                    res = True
+                                    cn = 2
+                                    okFrom = -1
                                     Exit For
                                 End If
                             End If
                         Next i
                     End If
-                Next c
+                Next j
+                If Not res Then GoTo NextQ
             End If
-            got = 0
-            bd = 0
-            For c = 1 To nC
-                If numC(c) Then
-                    If DnNum(b(r, c), y, isT) Then
-                        s1 = 0
-                        s2 = 0
-                        n1 = 0
-                        n2 = 0
-                        mx = -1E+300
-                        For i = 1 To r - 1
-                            If kd(i) = 0 Then
-                                If DnNum(b(i, c), x, isT) Then
-                                    If kd(r) = 3 And col > 0 Then
-                                        inS = False
-                                        If VarType(b(i, col)) = vbString Then inS = (Fold(CStr(b(i, col))) = sb(r))
-                                    Else
-                                        inS = True
-                                    End If
-                                    If inS Then
-                                        s1 = s1 + x
-                                        n1 = n1 + 1
-                                        If x > mx Then mx = x
-                                    End If
-                                    If i > lastT Then
-                                        s2 = s2 + x
-                                        n2 = n2 + 1
-                                    End If
-                                End If
-                            End If
-                        Next i
-                        If n1 > 0 Then
-                            If DnEq(y, s1) Or (kd(r) <> 2 And n2 > 0 And DnEq(y, s2)) Then
-                                got = got + 1
-                            Else
-                                ' Genel toplam degilse son toplamdan beri olan satirlar daha yakinsa o alinir
-                                lo = 0
-                                cs = s1
-                                cn = n1
-                                If kd(r) = 1 And n2 > 0 And lastT > 0 Then
-                                    If Abs(y - s2) < Abs(y - s1) Then
-                                        cs = s2
-                                        cn = n2
-                                        lo = lastT
-                                    End If
-                                End If
-                                If Not (DnEq(y, cs / cn) Or DnEq(y, mx) Or y = cn Or cs = 0) Then
-                                    If Abs(y - cs) / Abs(cs) <= 0.5 Then
-                                        ' Farkin nedeni
-                                        d = cs - y
-                                        hit = 0
-                                        hits = 0
-                                        tx = 0
-                                        tn = 0
-                                        why = ""
-                                        For i = lo + 1 To r - 1
-                                            If kd(i) = 0 Then
-                                                inS = True
-                                                If kd(r) = 3 And col > 0 Then
-                                                    inS = False
-                                                    If VarType(b(i, col)) = vbString Then inS = (Fold(CStr(b(i, col))) = sb(r))
-                                                End If
-                                                If inS Then
-                                                    If DnNum(b(i, c), x, isT) Then
-                                                        If isT Then
-                                                            tx = tx + x
-                                                            tn = tn + 1
-                                                            If tn = 1 Then t1 = i
-                                                        End If
-                                                        If x <> 0 And DnEq(Abs(d), x) Then
-                                                            hits = hits + 1
-                                                            hit = i
-                                                        End If
-                                                    End If
-                                                End If
-                                            End If
-                                        Next i
-                                        If tn > 0 And DnEq(d, tx) Then
-                                            If tn = 1 Then why = DnWhy(1, rw(t1), 1) Else why = DnWhy(2, rw(t1), tn)
-                                        ElseIf hits = 1 And d > 0 Then
-                                            why = DnWhy(3, rw(hit), 1)
-                                        ElseIf hits = 1 Then
-                                            why = DnWhy(4, rw(hit), 1)
-                                        End If
-                                        got = got + 1
-                                        bd = bd + 1
-                                        bc(bd) = c
-                                        bs(bd) = y
-                                        bx(bd) = cs
-                                        bw(bd) = why
-                                    End If
-                                End If
+            If res Then
+                okN = okN + 1
+                If Abs(y) > 0 Then okPos = True
+                If Abs(y) >= 100 Then okBig = okBig + 1
+                If cn >= 2 And Abs(y) > 1 Then zReal = True
+                GoTo NextQ
+            End If
+            ' Tutmuyor: hangi satirlari toplamaliydi
+            lo = 0
+            If kd(r) <> 2 And col = 0 Then
+                For i = 1 To nS
+                    If H(q, m) > H(q, st(i)) Then
+                        lo = st(i)
+                        Exit For
+                    End If
+                Next i
+            End If
+            If col = 0 Then
+                cs = P(q, m) - P(q, lo)
+                If kd(r) = 1 And lo > 0 Then
+                    If Abs(y - P(q, m)) < Abs(y - cs) Then
+                        lo = 0
+                        cs = P(q, m)
+                    End If
+                End If
+            End If
+            For i = 1 To nS
+                If H(q, m) > H(q, st(i)) And col = 0 Then
+                    If DnEq(y, (P(q, m) - P(q, st(i))) / (H(q, m) - H(q, st(i)))) Then GoTo NextQ
+                End If
+            Next i
+            If cs = 0 Then GoTo NextQ
+            If Abs(y - cs) / Abs(cs) >= 0.499 Then GoTo NextQ
+            d = cs - y
+            hit = 0
+            hits = 0
+            eg = 0
+            txS = 0
+            txN = 0
+            cn = 0
+            mx = -1E+300
+            fR = 0
+            For i = lo + 1 To m
+                inS = True
+                If col > 0 Then
+                    inS = False
+                    If VarType(b(lf(i), col)) = vbString Then inS = (Fold(CStr(b(lf(i), col))) = sb(r))
+                End If
+                If inS Then
+                    If fR = 0 Then fR = i
+                    lR = i
+                End If
+            Next i
+            For i = lo + 1 To m
+                inS = True
+                If col > 0 Then
+                    inS = False
+                    If VarType(b(lf(i), col)) = vbString Then inS = (Fold(CStr(b(lf(i), col))) = sb(r))
+                End If
+                If inS Then
+                    If DnNum(b(lf(i), c), x, isT) Then
+                        cn = cn + 1
+                        If x > mx Then mx = x
+                        If isT Then
+                            txS = txS + x
+                            txN = txN + 1
+                            If txN = 1 Then t1 = lf(i)
+                        End If
+                        If x <> 0 And DnEq(Abs(d), x) Then
+                            hits = hits + 1
+                            hit = lf(i)
+                            If i = fR Or i = lR Then
+                                eg = eg + 1
+                                egR = lf(i)
                             End If
                         End If
                     End If
                 End If
-            Next c
-            ' Hicbiri tutmuyorsa toplamin neyi topladigi yanlis anlasilmis olabilir: hukum verilmez
-            If Not (got >= 3 And bd = got) Then
-                mDnOk = mDnOk + got - bd
-                For i = 1 To bd
-                    DnAddBad pre & lb(r), rw(r), cw(bc(i)), CStr(hd(bc(i))), bs(i), bx(i), bw(i)
+            Next i
+            If cn = 0 Then GoTo NextQ
+            If DnEq(y, cs / cn) Or DnEq(y, mx) Or y = cn Then GoTo NextQ
+            why = ""
+            wk = 0
+            wr = 0
+            If txN > 0 And DnEq(d, txS) Then
+                wk = 1
+                wr = t1
+                If txN = 1 Then why = DnWhy(1, rw(t1), 1) Else why = DnWhy(2, rw(t1), txN)
+            ElseIf d > 0 And (hits = 1 Or eg = 1) Then
+                wk = 2
+                If hits = 1 Then wr = hit Else wr = egR
+                why = DnWhy(3, rw(wr), 1)
+            ElseIf d < 0 And hits = 1 Then
+                wk = 3
+                wr = hit
+                why = DnWhy(4, rw(hit), 1)
+            Else
+                For i = 1 To nSay
+                    If Len(why) = 0 And sayC(i) = c And fR > 0 Then
+                        If rw(lf(fR)) < sayR(i) And DnEq(sayD(i), -d) Then why = DnFrom(sayR(i), sayL(i))
+                    End If
+                Next i
+                If Len(why) = 0 And zStr Then
+                    For j = 1 To nQ
+                        If j <> q And Len(why) = 0 Then
+                            If DnNum(b(r, nuc(j)), x, isT) Then
+                                If x > 1 And DnEq(d, x) Then why = Replace(T2(TX("Fark, ayn\u0131 sat\u0131rdaki # toplam\u0131na e\u015Fit; bilerek mi d\u00FC\u015F\u00FClm\u00FC\u015F, bak."), "The gap equals the # total in the same row; check whether it was left out on purpose."), "#", CStr(hd(nuc(j))))
+                            End If
+                        End If
+                    Next j
+                End If
+            End If
+            bdN = bdN + 1
+            bc(bdN) = c
+            bs(bdN) = y
+            bx(bdN) = cs
+            bw(bdN) = why
+            bk(bdN) = wk
+            bq(bdN) = wr
+            bn(bdN) = cn
+NextQ:
+        Next q
+        If zStr Then
+            For q = 1 To nQ
+                If DnNum(b(r, nuc(q)), x, isT) Then
+                    zWro(q) = x
+                    wOk(q) = True
+                End If
+            Next q
+            zPat = 0
+            For i = 1 To m
+                If tx(lf(i)) <= 1 Then zPat = zPat + 1
+            Next i
+            If zPat / m > 0.2 Then zPat = 0
+            If Not (okN + bdN >= 3 And okN = 0) Then
+                mDnOk = mDnOk + okN
+                For i = 1 To bdN
+                    If zPat = 0 Or bk(i) > 0 Then
+                        DnAddBad pre & lb(r), rw(r), cw(bc(i)), CStr(hd(bc(i))), bs(i), bx(i), bw(i)
+                        If nSay < 60 Then
+                            nSay = nSay + 1
+                            sayC(nSay) = bc(i)
+                            sayD(nSay) = bs(i) - bx(i)
+                            sayR(nSay) = rw(r)
+                            sayL(nSay) = lb(r)
+                        End If
+                    End If
                 Next i
             End If
-            If kd(r) <> 2 Then lastT = r
+        Else
+            ' Adindan ya da yerinden toplam sanilan satir ancak sayilar dogrularsa toplamdir
+            If kd(r) = 5 Then
+                zReal = zReal And (bdN = 0 Or okBig >= 2)
+            Else
+                zReal = okPos
+            End If
+            zProof = False
+            big = True
+            j = 0
+            For i = 1 To bdN
+                If bk(i) = 1 Or bk(i) = 2 Then
+                    If j > 0 And j <> bq(i) Then big = False
+                    j = bq(i)
+                    If bn(i) >= 3 And Abs(bs(i) - bx(i)) >= Abs(bx(i)) * 0.002 Then zProof = True
+                End If
+            Next i
+            zProof = zProof And big And kd(r) = 4 And Not zReal
+            If Not zReal And Not zProof Then
+                If kd(r) = 4 And mDnOk >= 5 And vN > 0 And DnStartTot(Fold(lb(r))) Then
+                    ' Toplamlari tutan raporda "Total, receipt effect" gibi dokum satiri da kalem degildir
+                    ok2 = (m > lastT)
+                    If rw(r) - rw(r - 1) = 1 Then ok2 = True
+                    For q = 1 To nQ
+                        If DnNum(b(r, nuc(q)), x, isT) Then
+                            If H(q, m) > 2 And x > 0 And x >= P(q, m) Then ok2 = True
+                        End If
+                    Next q
+                    If ok2 Then
+                        mDrp(r) = True
+                        GoTo NextR
+                    End If
+                End If
+                GoTo AddLeaf
+            End If
+            mDrp(r) = True
+            mDnOk = mDnOk + okN
+            If kd(r) = 4 And big And j > 0 Then
+                For i = 1 To bdN
+                    If (bk(i) = 1 Or bk(i) = 2) And Abs(bs(i) - bx(i)) >= Abs(bx(i)) * 0.002 Then
+                        DnAddBad pre & lb(r), rw(r), cw(bc(i)), CStr(hd(bc(i))), bs(i), bx(i), bw(i)
+                        If nSay < 60 Then
+                            nSay = nSay + 1
+                            sayC(nSay) = bc(i)
+                            sayD(nSay) = bs(i) - bx(i)
+                            sayR(nSay) = rw(r)
+                            sayL(nSay) = lb(r)
+                        End If
+                    End If
+                Next i
+            End If
         End If
+        ' Ayni toplam daha ayrintili dokumle yeniden yazilmissa ilk dokum sayilmaz
+        If okN = 0 Or bdN > 0 Or okFrom <> lastT Then okFrom = -1
+        If okFrom >= 0 And pFrom >= 0 And pTo = okFrom And pN = vN And vN > 0 Then
+            zEsit = (vN > 1 Or Abs(vc(1)) > 1000)
+            For i = 1 To vN
+                If Not DnEq(vc(i), pV2(i)) Then zEsit = False
+            Next i
+            If zEsit Then
+                For i = pFrom + 1 To pTo
+                    mDrp(lf(i)) = True
+                Next i
+            End If
+        End If
+        pFrom = okFrom
+        pTo = m
+        pN = vN
+        For i = 1 To vN
+            pV2(i) = vc(i)
+        Next i
+        lastT = m
+        If ct(nCt) <> m Then
+            nCt = nCt + 1
+            ct(nCt) = m
+        End If
+        GoTo NextR
+AddLeaf:
+        m = m + 1
+        lf(m) = r
+        For q = 1 To nQ
+            P(q, m) = P(q, m - 1)
+            H(q, m) = H(q, m - 1)
+            If DnNum(b(r, nuc(q)), x, isT) Then
+                P(q, m) = P(q, m) + x
+                H(q, m) = H(q, m) + 1
+            End If
+        Next q
+NextR:
+    Next r
+    For r = 1 To nR
+        If mDrp(r) Then mNDrp = mNDrp + 1
     Next r
 End Sub
+
+
+' Toplanabilir bir sutun adi mi (numara, oran, yas degil)
+Private Function DnMeas(ByVal nm As String) As Boolean
+    Dim s As String, w As Variant
+    If Len(nm) = 0 Or InStr(nm, "#") > 0 Then Exit Function
+    s = DzWords(nm)
+    For Each w In Array("id", "no", "kod", "kodu", "code", "numara", "numarasi", "sku", "barkod", "barcode", "yas", "age", "nps", "sira", "rank")
+        If InStr(s, " " & w & " ") > 0 Then Exit Function
+    Next w
+    For Each w In Array("oran", "rate", "ratio", "yuzde", "percent", LX("puan"), "skor", "score", "marj", "margin", "ortalama", "avg", "average", "mean", "sicaklik", "temp", "derece", "kidem", "doluluk", "verim")
+        If InStr(s, " " & w) > 0 Then Exit Function
+    Next w
+    DnMeas = True
+End Function
+
+
+' Ust satirlarin adi: ilk sayidan onceki son metin
+Private Function DnNameOf(ByRef b As Variant, ByVal r As Long, ByVal nC As Long) As String
+    Dim c As Long, x As Double, isT As Boolean
+    For c = 1 To nC
+        If Not DzBlank(b(r, c)) Then
+            If DnNum(b(r, c), x, isT) Then
+                If Len(DnNameOf) > 0 Then Exit Function
+            ElseIf VarType(b(r, c)) = vbString Then
+                DnNameOf = CleanSpaces(CStr(b(r, c)))
+            End If
+        End If
+    Next c
+End Function
+
+
+' Ust satirlar ve ek toplamlar govdeden cikar; ust satirin adi gl dizisine yazilir
+Private Sub DnCompact(ByRef b As Variant, ByRef nR As Long, ByVal nC As Long, ByRef rb() As Long, ByRef rw() As Long, ByRef gl() As String)
+    Dim r As Long, c As Long, n As Long, nw As Variant
+    ReDim gl(1 To nR)
+    If mNPar + mNDrp = 0 Then Exit Sub
+    ReDim nw(1 To nR, 1 To nC)
+    For r = 1 To nR
+        If Not mPar(r) And Not mDrp(r) Then
+            n = n + 1
+            For c = 1 To nC
+                nw(n, c) = b(r, c)
+            Next c
+            rb(n) = rb(r)
+            rw(n) = rw(r)
+            If mNPar > 0 Then
+                If mUpR(r) > 0 Then gl(n) = DnNameOf(b, mUpR(r), nC) Else gl(n) = DnNameOf(b, r, nC)
+            End If
+        End If
+    Next r
+    b = nw
+    nR = n
+End Sub
+
+
+' Tablonun altindaki notlar ("Notlar:", "* ", uzun atif) veri degildir: govdenin son satirinin sirasi
+Private Function DnFootEnd(ByRef a As Variant, ByRef map() As Long, ByVal h As Long, ByVal n As Long, ByVal nC As Long) As Long
+    Dim i As Long, e As Long, s As String, f As String, lg As Boolean, k As Long
+    DnFootEnd = n
+    If nC < 3 Then Exit Function
+    For i = h + 4 To n
+        If DnFill(a, map(i), nC) = 1 Then
+            f = Fold(DnNameOf(a, map(i), nC))
+            If Right$(f, 1) = ":" Then f = Trim$(Left$(f, Len(f) - 1))
+            If f = "note" Or f = "notes" Or f = "not" Or f = "notlar" Or f = "dipnot" Or f = "dipnotlar" Or f = "aciklamalar" Or f = "footnotes" Or f = "source" Or f = "sources" Or f = "kaynak" Then
+                DnFootEnd = i - 1
+                Exit Function
+            End If
+        End If
+    Next i
+    e = n
+    Do While e > h + 2 And k < 40
+        If DnFill(a, map(e), nC) > 1 Then Exit Do
+        s = DnNameOf(a, map(e), nC)
+        If Len(s) = 0 Then Exit Do
+        f = Fold(s)
+        If Len(s) > 45 Or Left$(s, 1) = "*" Or Left$(s, 1) = "(" Or Left$(f, 3) = "not" Or Left$(f, 6) = "kaynak" Or Left$(f, 6) = "source" Then lg = True
+        e = e - 1
+        k = k + 1
+    Loop
+    If lg Then DnFootEnd = e
+End Function
 
 
 ' Satir toplami sutunu: yan yana donemlerin toplami
@@ -20365,7 +21058,7 @@ Private Function DnSheets() As Boolean
             DzKnown b, nR, nC, kn
             For r = 1 To nR
                 If DnFill(b, r, nC) > 0 Then
-                    If Not DzSub(b, r, nC, kn) Then
+                    If Not (DzSub(b, r, nC, kn) Or mDrp(r) Or mPar(r)) Then
                         o = o + 1
                         For c = 1 To nC
                             outA(o, c) = b(r, c)

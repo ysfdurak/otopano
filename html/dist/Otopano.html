@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-lYi6SesTz/RqKtUumXA8KlOx6+qyc/ZP5jNsxEO1I0A=' 'sha256-3b4pRZYlTYnLL+4RQ0riohzoJ6XqpB5MjDYSj9NIYoo=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vDLEgO0o46fRXMCwTF7XHOc9DgqLK5uaWJ5J18vVPuM=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-2c6ci196JcbQONYXTAnBDA+/foFR/ydZzL77rSGVaMM=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-hmxKZKlsL+7od65aHfF/wuCKn44JzRFoTSLrKPfWoR4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-k83M2/dpXQkKqGGjJJ0aYF0C+0mQxSQgbd+o3ERPWXg=' 'sha256-3b4pRZYlTYnLL+4RQ0riohzoJ6XqpB5MjDYSj9NIYoo=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-xbPXFFHlYck1D+/RpjvcdfzeFTr0QyQGcwZN+mqTims=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-1HTTRGXmYuNcCg8e87+Z6AKcRULnRCeZ11TtT/ArtBs=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-t77z0zvxKa/x6FhAiMtuK0/LMTlu0iKzU2eh6UDGoTo='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -647,6 +647,10 @@ table.t th.n{text-align:right}
 .asis b{color:var(--ink)}
 .asis ul{margin:8px 0 0;padding-left:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 24px}
 @media (max-width:900px){.asis ul{grid-template-columns:1fr}}
+.oz-few{grid-template-columns:repeat(auto-fit,minmax(190px,380px))}
+.oz-sdot{stroke:var(--focus);stroke-width:6;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
+.oz-ind .oz-spark{width:120px;height:26px;display:block}
+.oz-cur select{margin-left:8px;max-width:100%}
 </style>
 </head>
 <body>
@@ -817,16 +821,16 @@ function i18nInit(dict){
     const names=[];const rx=k.trim().split(/(\$\{[^}]*\})/).map(p=>{if(/^\$\{/.test(p)){names.push(p);return '(.+?)'}return p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('');
     let rep=String(v).trim();names.forEach((n,i)=>{rep=rep.split(n).join('$'+(i+1))});
     const lit=k.replace(/\$\{[^}]*\}/g,'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g,'');
-    if(names.length&&lit.length>=2) I18N_PAT.push([new RegExp('^'+rx+'$'),rep,lit.length]);
+    if(names.length&&lit.length>=2) I18N_PAT.push([new RegExp('^'+rx+'$'),rep,lit.length,k.trim().split('${')[0]]);
   });
   /* Önce en çok sabit metin içeren kalıp denenir */
   I18N_PAT.sort((a,b)=>b[2]-a[2]);
 }
 /* Kullanıcının verisi (sütun adları, kategori değerleri) çevrilmez */
-let I18N_USER=null,I18N_USER_KEY=null;
+let I18N_COLS=[],I18N_USER=null,I18N_USER_KEY=null;
 function i18nIsUser(k){
   if(typeof STATE==='undefined'||!STATE.columns) return false;
-  if(I18N_USER_KEY!==STATE.columns){I18N_USER_KEY=STATE.columns;I18N_USER=new Set();I18N_CACHE.clear();
+  if(I18N_USER_KEY!==STATE.columns){I18N_USER_KEY=STATE.columns;I18N_USER=new Set();I18N_CACHE.clear();I18N_COLS=STATE.columns.map(c=>c.name).filter(n=>/\s/.test(n)&&!/^Kaynak /.test(n)).sort((a,b)=>b.length-a.length).slice(0,20);
     STATE.columns.forEach(c=>{I18N_USER.add(c.name);if((c.type==='category'||c.type==='text')&&c.uniq<=2000){for(const v of c.values){if(v!==null&&v!==undefined&&I18N_USER.size<20000)I18N_USER.add(String(v))}}})}
   return I18N_USER.has(k);
 }
@@ -835,9 +839,12 @@ function trS(s){
   const k=s.trim();if(!k||!/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(k)) return s;
   if(i18nIsUser(k)) return s;
   let v=I18N_CACHE.get(k);
+  /* Cümlenin içindeki sütun adı ("İller ve Bölgeler") kalıplara bölünmesin */
+  if(v===undefined&&I18N_COLS.length){const h=I18N_COLS.filter(n=>k.includes(n));if(h.length&&!k.includes('\u0001')){let q=k;h.forEach((n,i)=>{q=q.split(n).join('\u0001'+String.fromCharCode(97+i)+'\u0001')});let t=trS(q);h.forEach((n,i)=>{t=t.split('\u0001'+String.fromCharCode(97+i)+'\u0001').join(n)});v=t===k?null:t;I18N_CACHE.set(k,v)}}
   if(v===undefined){
     v=I18N_EN[k];
-    if(v===undefined){for(const [rx,rep] of I18N_PAT){const m=k.match(rx);if(m){
+    if(v===undefined){for(const [rx,rep,,pre] of I18N_PAT){if(k.length>300&&(pre.length<4||!k.startsWith(pre))) continue;   /* uzun notta her kalıbı denemek saniyeler sürüyordu */
+      const m=k.match(rx);if(m){
       /* Yakalanan parçalar da çevrilir (iç içe kalıp: "Tutar payı" gibi) */
       v=rep.replace(/\$(\d+)/g,(x,i)=>{const g=m[+i]||'';return g===k?g:trS(g)});break}}}
     if(v===undefined){
@@ -1019,14 +1026,17 @@ function shapeTable(rows,ctx){
   let widest=0;
   rows.slice(0,50).forEach(r=>{widest=Math.max(widest,filled(r))});
   let h=-1;
-  for(let i=0;i<Math.min(rows.length,15);i++){
+  for(let i=0;i<Math.min(rows.length,25);i++){
     const r=rows[i];
-    if(filled(r)>=Math.max(1,widest*.6)&&(r.filter(isTextCell).length>=filled(r)*.7||(r.some(isTextCell)&&periodRun(r)))){h=i;break}
+    const f0=r.find(v=>!isBlank(v));
+    /* "Created Date: | 01.09.2019" gibi süzgeç satırları başlık değildir */
+    if(typeof f0==='string'&&/:\s*$/.test(f0)&&i+1<rows.length&&r.filter(isTextCell).filter(v=>/:\s*$/.test(v)).length>=r.filter(isTextCell).length*.5&&rows.slice(i+1,i+25).some(q=>filled(q)>filled(r))) continue;
+    if(filled(r)>=Math.max(1,widest*.6)&&(r.filter(isTextCell).length>=filled(r)*.7||(periodRun(r)&&(r.some(isTextCell)||(isBlank(r[0])&&rows.slice(i+1,i+6).some(q=>q.slice(0,6).some(isTextCell))))||(i>0&&yearSub(r)&&joinHeads(rows[i-1],r))))){h=i;break}
   }
   const notes=[];
   let header,joined=null,above=[];
   /* İki satırlı başlık: seçilen satırın üstü ya da altı grup başlığı olabilir */
-  if(h>0) joined=joinHeads(rows[h-1],rows[h]);
+  if(h>0) joined=joinHeads(rows[h-1],rows[h])||wrapHeads(rows[h-1],rows[h]);
   if(joined) above=rows.slice(0,h-1);
   else if(h>=0){above=rows.slice(0,h);if(h+1<rows.length&&(joined=joinHeads(rows[h],rows[h+1]))) h++}
   if(joined){
@@ -1034,12 +1044,17 @@ function shapeTable(rows,ctx){
     if(above.length) notes.push({k:`Üstteki ${above.length} satır atlandı.`,t:tt('Başlık olarak iki satır birlikte okundu.','Two rows were read together as the heading.')});
     else notes.push({k:tt('İki satırlı başlık:','Two-row heading:'),t:tt('Üst ve alt başlık birleştirildi.','The upper and lower headings were joined.')});
   }
-  else if(h<0){ header=Array.from({length:width},(_,i)=>`Sütun ${i+1}`); notes.push({k:'Başlık satırı bulunamadı.',t:'Sütunlar numaralandırıldı.'}); h=-1; }
+  else if(h<0){ header=Array.from({length:width},(_,i)=>tt(`Sütun ${i+1}`,`Column ${i+1}`)); notes.push({k:'Başlık satırı bulunamadı.',t:'Sütunlar numaralandırıldı.'}); h=-1; }
   else{
     header=rows[h].slice();
     if(h>0) notes.push({k:`Üstteki ${h} satır atlandı.`,t:'Başlık satırı olarak '+(h+1)+'. dolu satır seçildi.'});
   }
-  const body=rows.slice(h+1);
+  let body=rows.slice(h+1);
+  /* Tablonun altındaki dipnotlar (Kaynak: …, * notu, atıf) satır sayılmaz */
+  if(width>=3){const cut=body.findIndex((r,i)=>i>=3&&filled(r)===1&&/^(notes?|notlar|dipnot(lar)?|aciklamalar|footnotes?|sources?|kaynak(lar)?) ?:?$/.test(fold(r.find(v=>!isBlank(v)))));
+    let e=cut>0?cut:body.length,k=body.length-e;while(e>1&&filled(body[e-1])<=1&&body[e-1].every(v=>isBlank(v)||typeof v==='string')&&k<40){e--;k++}
+    const long=cut>0||body.slice(e).some(r=>{const v=String(r.find(v=>!isBlank(v))||'');return v.length>45||/^([*(†‡]|\d?\)|not|note|kaynak|source|suggested|\u00a9)/i.test(v)});
+    if(k&&long){body=body.slice(0,e);notes.push({k:tt('Dipnotlar:','Footnotes:'),t:tt(`Tablonun altındaki ${fmtInt(k)} not satırı veri sayılmadı.`,`${fmtInt(k)} note rows under the table were not counted as data.`)})}}
   const w=Math.max(width,header.length);
   const keep=[];
   for(let c=0;c<w;c++){
@@ -1048,21 +1063,23 @@ function shapeTable(rows,ctx){
   }
   const seen=new Map();
   const names=keep.map(c=>{
-    let n=isBlank(header[c])?`Sütun ${c+1}`:String(header[c]).replace(/\s+/g,' ').trim();
+    let n=isBlank(header[c])?tt(`Sütun ${c+1}`,`Column ${c+1}`):String(header[c]).replace(/\s+/g,' ').trim();
     const k=fold(n);
     if(seen.has(k)){seen.set(k,seen.get(k)+1);n=`${n} (${seen.get(k)})`}else seen.set(k,1);
     return n;
   });
   /* Okurken kırpılan boşluklar sayılır: Eşleşme kontrolü, Excel'deki dosyada DÜŞEYARA'nın #YOK vereceği satırları söyleyebilsin */
   const trims={};
-  const data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
+  let data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
     const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
   if(nMerge) notes.push({k:tt('Birleştirilmiş hücreler:','Merged cells:'),t:tt(`Metin, altındaki ${fmtInt(nMerge)} hücreye de yazıldı; yoksa o satırlar gruplara girmezdi.`,`The text was also written to the ${fmtInt(nMerge)} cells below, so those rows are counted in their group.`)});
+  {const g=h>=0&&mergeIndent(names,data,keep,header);if(g) notes.push(g)}
   notes.push(...fillOutline(names,data),...durationCols(names,data));
-  const nos=body.map(r=>r.no),aud=auditTotals(names,data,nos);
+  const T=auditTotals(names,data,body.map(r=>r.no)),A=applyTotals(names,data,body,T),aud=T.audit;data=A.data;body=A.body;notes.push(...A.notes);if(A.shift) keep.unshift(-1);
+  const nos=body.map(r=>r.no);
   const cn=currencyCol(names,data,body,keep);if(cn) notes.push(cn);
-  const wide=unpivotPeriods(names,data,{...(ctx||{}),nos,above:above.flat().filter(v=>!isBlank(v)).map(String)})||unpivotSurvey(names,data);
-  if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,survey:wide.survey||null,ids:wide.ids||[],kind:wide.kind||null,audit:auditJoin([aud,wide.audit]),alt:{names,data,notes}};
+  const wide=unpivotPeriods(names,data,{...(ctx||{}),nos,additive:!!(aud&&aud.ok)||!!T.up,above:above.flat().filter(v=>!isBlank(v)).map(String)})||unpivotSurvey(names,data);
+  if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,survey:wide.survey||null,ids:wide.ids||[],kind:wide.kind||null,ind:wide.ind||null,audit:auditJoin([aud,wide.audit]),alt:{names,data,notes}};
   return {names,data,notes,trims,audit:aud};
 }
 const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
@@ -1164,18 +1181,15 @@ function buildDataset(){
   if(opts.fixText===undefined) opts.fixText=true;
   const notes=[...STATE.baseNotes];
   /* Toplam satırları */
-  const totalRe=TOTAL_RE;
   /* "Marmara Toplamı": önündeki ad aynı sütunda (ya da herhangi bir sütunda) değer olarak geçiyorsa alt toplamdır */
   const known=new Set();
   for(const r of rawData) for(const v of r.slice(0,4)) if(typeof v==='string'&&v&&known.size<20000) known.add(fold(v));
-  const subTotal=v=>{const f=fold(v);if(!TOTAL_END.test(f)&&!/^toplam /.test(f))return false;const a=f.replace(TOTAL_END,'').replace(/^toplam /,'');return a!==f&&known.has(a)};
   let totals=0,working=[];
   const nCore=names.length-(STATE.sourceNames||[]).length;
   for(const r of rawData){
     const core=r.slice(0,nCore);
     if(!core.some(v=>!isMissing(v))) continue;
-    const firstTexts=core.filter(v=>typeof v==='string'&&v.trim()).slice(0,3);
-    const isTotal=firstTexts.some(v=>totalRe.test(fold(v))||subTotal(v));
+    const l=totalLabel(core,known),isTotal=!!l&&l.k!=='w';
     if(isTotal){totals++; if(opts.dropTotals) continue}
     working.push(r);
   }
@@ -1232,7 +1246,8 @@ function buildDataset(){
   Object.assign(STATE,{columns,N,totals,dupes,notes,outliers:outSet.size,outDropped,outList,mojibake:columns.reduce((a,c)=>a+(c.mojibake||0),0)});
   STATE.byName=new Map(columns.map(c=>[c.name,c]));
   STATE.mask=null;
-  STATE.cur=findCurrency(columns);
+  const ik=STATE.ind&&STATE.byName.get(STATE.ind);
+  STATE.cur=ik&&ik.type!=='number'?{name:ik.name,vals:[...new Set(ik.values.filter(v=>v!==null))],ind:true}:findCurrency(columns);
 }
 /* Başlık "yıl, ay, çeyrek..." diyorsa değerler de o döneme uymalı: "Kıdem (Yıl)" 0-30 bir dönem değil ölçüdür */
 function dimFits(toks,nums,u){
@@ -1255,6 +1270,9 @@ function buildColumn(name,c,rows,fileVote,override){
   const col={name,index:c,missing,invalid:0,uniq:0,type:'text',values:raw,unit:'',agg:'sum',ordered:false,merged:[],present:present.length};
   const toks=tokens(name);
   const nP=present.length;
+  /* Öğretim yılı, mali yıl: 2012/13, 2012-2013 → başladığı yıl */
+  if(nP>=3){const sy=present.map(v=>{const m=typeof v==='string'&&v.trim().match(/^((?:19|20)\d\d)\s?[\/\-–]\s?(\d{4}|\d{2})\d?$/);return m&&(+m[1]+1)%100===(+m[2])%100?+m[1]:null});
+    if(sy.every(v=>v!==null)&&new Set(sy).size>2&&sy.some(v=>(v+1)%100>12)){let k=0;for(let i=0;i<N;i++)if(raw[i]!==null)raw[i]=sy[k++]+'-01-01';for(let i=0;i<nP;i++)present[i]=sy[i]+'-01-01'}}
   /* tip tespiti */
   const dInfo=dateOrder(present.slice(0,5000));
   let dateHits=0,numHits=0,leadZero=0,allNumType=true;
@@ -1265,7 +1283,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(looksNumeric(v)){numHits++; if(/^0\d+$/.test(v.trim())) leadZero++}
   }
   let type;
-  const idHint=toks.some(t=>ID_TOKENS.has(t));
+  const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name);
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
   let dec='.';
@@ -1732,9 +1750,10 @@ const dayRun=a=>a.length>=20&&a.length<=31&&a.every((x,i)=>x===i+1);
 function periodRun(r){
   const ys=[],ds=[],days=[];let other=0;
   for(const v of r){if(isBlank(v))continue;
-    if(typeof v==='number'){days.push(v);if(Number.isInteger(v)&&v>=1990&&v<=2100)ys.push(v);else other++}
+    if(typeof v==='number'){days.push(v);if(Number.isInteger(v)&&v>=1850&&v<=2100)ys.push(v);else other++}
     else if(/^\d{4}-\d{2}-\d{2}$/.test(v))ds.push(v)}
   const inc=a=>a.every((x,i)=>i===0||x>a[i-1]);
+  if(ys.some(y=>y<1990)&&ys.length<4) return false;
   if(!ys.length&&!ds.length&&dayRun(days)) return true;
   return other===0&&((ys.length>=2&&inc(ys)&&!ds.length)||(ds.length>=3&&inc(ds)&&!ys.length));
 }
@@ -1761,6 +1780,28 @@ function joinHeads(top,sub){
     if(g===null||(isBlank(t)&&c>0&&isBlank(sub[c-1])&&isBlank(top[c-1]))) {out.push(s);continue}
     out.push(fold(g)===fold(s)?s:`${g} ${s}`)}
   return out;
+}
+/* Yıllar her grubun altında yineleniyor (Alan: 2007 2010 2013, Tahıl: 2007 2010 2013) */
+const yearSub=r=>{let n=0;for(const v of r)if(typeof v==='number'){if(!Number.isInteger(v)||v<1990||v>2100)return false;n++}return n>=2};
+/* Girintili kalem adları: her düzey ayrı sütunda, satırda yalnız biri dolu. Tek sütunda toplanır */
+function mergeIndent(names,data,keep,header){
+  const cs=[];for(let k=0;k<names.length&&k<8;k++){let t=0,num=0;for(const r of data){const v=r[k];if(isBlank(v))continue;if(typeof v==='string'&&!looksNumeric(v))t++;else num++}
+    if(isBlank(header[keep[k]])&&t&&!num&&(!cs.length||cs[cs.length-1]===k-1))cs.push(k);else if(cs.length)break}
+  if(cs.length<2) return null;
+  let two=0,one=0;for(const r of data){const n=cs.filter(k=>!isBlank(r[k])).length;if(n>1)two++;else if(n)one++}
+  if(!one||two>one*.05) return null;
+  const nm=tt('Kalem','Item');let q=nm,i=2;while(names.some((x,k)=>!cs.includes(k)&&fold(x)===fold(q)))q=`${nm} ${i++}`;
+  data.forEach(r=>{const v=cs.map(k=>r[k]).filter(v=>!isBlank(v)).join(' · ');r.splice(cs[0],cs.length,v||null)});
+  names.splice(cs[0],cs.length,q);keep.splice(cs[0]+1,cs.length-1);
+  return {k:tt('Girintili adlar:','Indented labels:'),t:tt(`${cs.length} sütuna yayılmış kalem adları ${q} sütununda toplandı.`,`Item names spread over ${cs.length} columns were gathered in the ${q} column.`)};
+}
+/* Uzun başlık iki satıra bölünmüş: "Total U.S." altında "enrollment". Her sütunun üstü de altı da dolu */
+function wrapHeads(top,sub){
+  const w=Math.max(top.length,sub.length);let t=0,s=0;
+  for(let c=0;c<w;c++){if(!isBlank(sub[c])){if(typeof sub[c]!=='string'||looksNumeric(sub[c])) return null;s++}
+    if(!isBlank(top[c])){if(typeof top[c]!=='string'||looksNumeric(top[c])||isBlank(sub[c])||top[c].length>40) return null;t++}}
+  if(t<3||t<s*.7) return null;
+  return Array.from({length:w},(_,c)=>isBlank(top[c])||isBlank(sub[c])||fold(top[c])===fold(sub[c])?sub[c]:`${String(top[c]).trim()} ${sub[c]}`);
 }
 /* Birleştirilmiş hücre: aynı metin alttaki satırlara da ait. Sayı yayılmaz, yoksa toplam katlanır. */
 function fillMerged(rows,merges){
@@ -1857,7 +1898,8 @@ function unpivotPeriods(names,data,ctx){
     +(guess?tt(` Tabloda yıl yazmıyor, ${year} sayıldı.`,` The table does not state a year; ${year} was assumed.`):'')
     +(cut?tt(` Sondaki ${cut} boş dönem alınmadı.`,` The last ${cut} empty periods were left out.`):'')
     +(drop.length?tt(` İki kez sayılmaması için alınmayan sütunlar: ${drop.join(', ')}.`,` Columns left out to avoid double counting: ${drop.join(', ')}.`):'')}];
-  return {names:[...keep.map(c=>names[c]),dn,...mn],data:out,notes,nums:mn,audit,kind:kind[0]};
+  const ind=ms.length===1&&!ctx.additive&&isIndicator(names,data,keep,cols)?names[keep[0]]:null;
+  return {names:[...keep.map(c=>names[c]),dn,...mn],ind,data:out,notes,nums:mn,audit,kind:kind[0]};
 }
 /* Süre: 7:30 gibi değerler dakikaya çevrilir (saat 08:30 gibi bir an ise metin kalır) */
 const CLOCK_RE=/^(\d{1,4}):([0-5]\d)(?::([0-5]\d))?$/;
@@ -2012,54 +2054,179 @@ function unpivotSurvey(names,data){
 }
 
 /* ---------- Raporun kendi toplamlarını denetleme ---------- */
-/* Raporda yazan her toplam satırlardan yeniden hesaplanır. nos: satırların Excel'deki sıra numarası */
+/* Satır bir toplam satırı mı? Sözcük, satırdaki ilk sayıdan ÖNCE durmalı: gerçek dosyalarda tablonun sağına yazılmış
+   "total" notu normal bir satırı toplam sanmaya yol açıyordu. k: g genel, t toplam, s adı bilinen alt toplam, w yalnız adından anlaşılan */
+const TOT_START=/^(sub ?total|total|toplam|ara toplam|alt toplam)(?=[\s,:;.\-–(])/;
+function totalLabel(r,known,n){
+  let k=0;
+  for(let c=0;c<(n||r.length)&&k<4;c++){const v=r[c];if(isBlank(v))continue;
+    if(typeof v==='number'||(typeof v==='string'&&(looksNumeric(v)&&!/^0\d/.test(v.trim())))) return null;
+    if(typeof v!=='string') continue;k++;
+    const f=fold(v).replace(/[:.\s]+$/,'').replace(/^((?:grand |sub ?)?total|(?:genel |ara |alt )?toplam)\s*\d$/,'$1');
+    if(/^(genel toplam|grand total|genel yekun)$/.test(f)) return {k:'g',t:v};
+    if(TOTAL_RE.test(f)||/^(totals|alt toplam|yekun|toplamlar)$/.test(f)) return {k:'t',t:v};
+    if(TOTAL_END.test(f)||/^toplam /.test(f)){const a=f.replace(TOTAL_END,'').replace(/^toplam /,'');if(a!==f) return known.has(a)?{k:'s',a,t:v}:{k:'w',t:v}}
+    if(TOT_START.test(f)) return {k:'w',t:v};
+  }
+  return null;
+}
+const knownWords=data=>{const s=new Set();for(const r of data)for(const v of r.slice(0,4))if(typeof v==='string'&&v&&s.size<20000)s.add(fold(v));return s};
+/* Toplanabilen sayı sütunları; st: metin olarak yazılmış sayı satırları */
+function sumCols(names,data,skip){
+  const out=[];
+  names.forEach((nm,c)=>{const tk=tokens(nm);if(tk.some(t=>ID_TOKENS.has(t))||/#/.test(nm)||nonAdd({name:nm,unit:''})) return;
+    let a=0,b=0;const st=[];data.forEach((r,i)=>{if(skip(i))return;const v=r[c];if(isMissing(v))return;a++;if(typeof v==='number')b++;else if(looksNumeric(v))st.push(i)});
+    if(a&&(b+st.length)/a>=.85) out.push({c,st:b>=st.length?st:[],n:b+st.length})});
+  return out;
+}
+function numReader(data,cols){
+  const vote={',':0,'.':0};data.slice(0,500).forEach(r=>cols.forEach(({c})=>{const v=r[c];if(typeof v==='string'){const d=decimalVote(v);if(d===','||d==='.')vote[d]++}}));
+  const dec=vote['.']>vote[',']?'.':',';return v=>isMissing(v)?null:typeof v==='number'?v:typeof v==='string'&&looksNumeric(v)?parseNum(v,dec):null;
+}
+/* Üst satırlar: "Batı Marmara" satırı, altındaki beş ilin toplamı. Adında toplam yazmaz; toplanırsa her tutar iki kez sayılır.
+   Tek tük rastlantı elenir: satırların en az %60'ı böyle grupların içinde olmalı */
+/* named: adı toplam olan bütün satırlar; aşağı doğru aramada "Total pigs" gibi üst satırlar da aday kalır */
+function findParents(names,data,strong,named){
+  const a=findParentsUp(names,data,strong);if(a) return a;
+  /* Toplam, kalemlerin altında ve başka bir adla ("Cash In") yazılmış olabilir: aynı arama sondan başa */
+  const n=data.length,b=findParentsUp(names,data.slice().reverse(),named.slice().reverse());if(!b) return null;
+  return {parent:new Map([...b.parent].map(([i,k])=>[n-1-i,k.map(x=>n-1-x)])),up:b.up.map(x=>x<0?-1:n-1-x).reverse()};
+}
+function findParentsUp(names,data,strong){
+  const n=data.length;if(n<5||n>20000) return null;
+  const all=sumCols(names,data,i=>strong[i]).filter(x=>x.n>=(n-strong.filter(Boolean).length)*.6);if(!all.length) return null;
+  const N=numReader(data,all),cols=all.filter(({c})=>{let big=false;for(const r of data){const v=N(r[c]);if(v!==null&&Math.abs(v)>1){big=true;break}}return big&&!data.some((r,i)=>!strong[i]&&!isMissing(r[c])&&N(r[c])===null)}).slice(0,8);
+  if(!cols.length) return null;
+  const val=data.map(r=>cols.map(({c})=>N(r[c])||0)),neg=val.some(v=>v[0]<0);
+  const parent=new Map(),up=new Array(n).fill(-1);
+  const tol=(v,k)=>.05+Math.min(k*.5,Math.abs(v)*.002);
+  for(let pass=0;pass<3;pass++){
+    const L=[];for(let i=0;i<n;i++)if(!strong[i]&&!parent.has(i))L.push(i);
+    let found=0;
+    for(let a=0;a<L.length;a++){const i=L[a],v=val[i];if(Math.abs(v[0])<(cols.length>1?2:20)) continue;
+      const s=new Array(cols.length).fill(0);let end=-1;
+      for(let b=a+1,k=1;b<L.length&&k<=150;b++,k++){const w=val[L[b]];for(let c=0;c<s.length;c++)s[c]+=w[c];
+        if(k>=2&&Math.abs(s[0]-v[0])<=tol(v[0],k)&&s.every((x,c)=>Math.abs(x-v[c])<=tol(v[c],k))){end=b;break}
+        if(!neg&&s[0]>v[0]+tol(v[0],k)) break}
+      if(end<0) continue;
+      parent.set(i,L.slice(a+1,end+1));found++;if(!pass)for(let b=a+1;b<=end;b++)up[L[b]]=i;a=pass?a:end}
+    if(!found) break;
+    if(!pass){const kids=up.filter(x=>x>=0).length;if(found<2||(kids+found)/L.length<.6) return null}
+  }
+  return parent.size?{parent,up}:null;
+}
+/* Raporda yazan her toplam satırlardan yeniden hesaplanır. nos: satırların Excel'deki sıra numarası.
+   drop: veri sayılmaması gereken satırlar (adı "Total Mainline" gibi olan ya da hiç adı olmayan, doğrulanmış toplamlar; tekrar eden döküm) */
 function auditTotals(names,data,nos){
-  if(data.length<3||data.length>200000) return null;
-  const n=names.length,txt=data.map(r=>r.filter(v=>typeof v==='string'&&v.trim()).slice(0,3));
-  const known=new Set();data.forEach(r=>r.slice(0,4).forEach(v=>{if(typeof v==='string'&&v&&known.size<20000)known.add(fold(v))}));
-  const kind=txt.map(t=>{for(const v of t){const f=fold(v);if(/^(genel toplam|grand total)$/.test(f))return {g:1};if(TOTAL_RE.test(f))return {t:1};
-    if(TOTAL_END.test(f)||/^toplam /.test(f)){const a=f.replace(TOTAL_END,'').replace(/^toplam /,'');if(a!==f&&known.has(a))return {s:a}}}return null});
-  const numCols=[];
-  names.forEach((nm,c)=>{const tk=tokens(nm);if(tk.some(t=>ID_TOKENS.has(t))||nonAdd({name:nm,unit:''})) return;
-    let a=0,b=0;const st=[];data.forEach((r,i)=>{if(kind[i])return;const v=r[c];if(isMissing(v))return;a++;if(typeof v==='number')b++;else if(looksNumeric(v))st.push(i)});
-    if(a&&(b+st.length)/a>=.85) numCols.push({c,st:b>=st.length?st:[]})});
-  if(!numCols.length) return null;
-  let vote={',':0,'.':0};data.slice(0,500).forEach(r=>numCols.forEach(({c})=>{const v=r[c];if(typeof v==='string'){const d=decimalVote(v);if(d===','||d==='.')vote[d]++}}));
-  const dec=vote['.']>vote[',']?'.':',',N=v=>isMissing(v)?null:typeof v==='number'?v:looksNumeric(v)?parseNum(v,dec):null;
-  const res={ok:0,bad:[]},eq=(a,b)=>Math.abs(a-b)<=Math.max(.05,Math.abs(b)*1e-6);
-  const label=i=>txt[i].find(v=>TOTAL_RE.test(fold(v))||TOTAL_END.test(fold(v))||/^toplam /.test(fold(v)))||tt('Toplam','Total');
-  /* Farkın nedeni: metin olarak yazılmış sayı ya da toplama girmemiş tek satır */
-  const why=(rowsI,nc,diff)=>{
-    const ts=nc.st.filter(i=>rowsI.includes(i));
-    if(ts.length){const s=ts.reduce((a,i)=>a+(N(data[i][nc.c])||0),0);if(eq(-diff,s))return tt(`${ts.length===1?`${nos[ts[0]]}. satırdaki sayı`:`${ts.length} sayı (ilki ${nos[ts[0]]}. satırda)`} metin olarak yazılmış; Excel toplamına girmemiş.`,`${ts.length===1?`The number in row ${nos[ts[0]]} is`:`${ts.length} numbers (first in row ${nos[ts[0]]}) are`} stored as text, so Excel left ${ts.length===1?'it':'them'} out.`)}
-    const hit=rowsI.filter(i=>{const v=N(data[i][nc.c]);return v&&eq(-diff,v)});
-    if(hit.length===1) return tt(`Fark, ${nos[hit[0]]}. satırdaki değere eşit; toplam formülü o satırı almıyor olabilir.`,`The gap equals the value in row ${nos[hit[0]]}; the total formula may be missing that row.`);
-    const dbl=rowsI.filter(i=>{const v=N(data[i][nc.c]);return v&&eq(diff,v)});
-    if(dbl.length===1) return tt(`Fark, ${nos[dbl[0]]}. satırdaki değere eşit; o satır iki kez toplanmış olabilir.`,`The gap equals the value in row ${nos[dbl[0]]}; that row may have been added twice.`);
-    return '';
+  const none={audit:null,drop:new Set(),up:null};
+  if(data.length<3||data.length>200000) return none;
+  const n=names.length,known=knownWords(data),hasTxt=r=>r.some(v=>typeof v==='string'&&v.trim()&&!looksNumeric(v)),texty=data.filter(hasTxt).length>=data.length*.6;
+  /* Tablonun içinde yinelenen yıl başlığı (2025 | 2024 | 2023) kalem değildir, toplama girmez */
+  const yearRow=r=>{const v=r.filter(x=>!isBlank(x));return v.length>=2&&v.every(x=>/^(19|20)\d\d$/.test(String(x)))};
+  const lab=data.map((r,i)=>{const l=totalLabel(r,known);if(l) return l;
+    if(yearRow(r)) return {k:'y'};
+    if(texty&&i>1&&!hasTxt(r)&&r.some(v=>typeof v==='number')) return {k:'u',t:tt('Adsız toplam','Unlabelled total')};return null});
+  const strong=lab.map(l=>!!l&&l.k!=='w'&&l.k!=='u'),H=findParents(names,data,lab.map(l=>!!l&&l.k!=='w'),lab.map(l=>!!l)),isUp=i=>!!H&&H.parent.has(i);
+  const numCols=sumCols(names,data,i=>strong[i]||isUp(i));if(!numCols.length) return {...none,up:H};
+  const N=numReader(data,numCols),res={ok:0,bad:[]},drop=new Set(),eq=(a,b)=>Math.abs(a-b)<=Math.max(.05,Math.abs(b)*1e-6);
+  const leaf=[],pre=numCols.map(()=>[0]),cnt=numCols.map(()=>[0]);
+  const add=i=>{leaf.push(i);numCols.forEach((nc,q)=>{const v=N(data[i][nc.c]);pre[q].push(pre[q][pre[q].length-1]+(v||0));cnt[q].push(cnt[q][cnt[q].length-1]+(v===null?0:1))})};
+  let cuts=[0],last=0,prevTot=null;const wrote=numCols.map(()=>null);
+  /* Adında toplam yazmayan bölüm toplamı ("Cash In"): altı boş satır, sayıları o bölümün toplamı */
+  const hidden=i=>{const m=leaf.length;if(i+1<data.length&&nos[i+1]-nos[i]<2) return false;
+    for(const x of new Set([last,cuts[cuts.length-1]])){if(m-x<2) continue;let k=0,big=false,ok=true;
+      numCols.forEach((nc,q)=>{const v=N(data[i][nc.c]);if(v===null){if(cnt[q][m]-cnt[q][x]) ok=false;return}if(!(cnt[q][m]-cnt[q][x])) return;if(!eq(v,pre[q][m]-pre[q][x])) ok=false;else if(v){k++;if(Math.abs(v)>=1000)big=true}});
+      if(ok&&k&&(big||k>1)) return true}
+    return false};
+  /* Satırların çoğu dolu, birkaçı tek adlı ("Cash In"): ara toplam olabilir, açıklanamayan fark hata diye yazılmaz */
+  const tx=data.map(r=>r.filter(v=>typeof v==='string'&&v.trim()&&!looksNumeric(v)).length);
+  const patchy=()=>{let a=0,k=0;for(const j of leaf){a++;if(tx[j]<=1)k++}return k>0&&k/a<=.2};
+  const why=(R,nc,diff)=>{
+    const S=new Set(R),ts=nc.st.filter(i=>S.has(i));
+    if(ts.length){const s=ts.reduce((a,i)=>a+(N(data[i][nc.c])||0),0);if(eq(-diff,s))return {w:'t'+ts[0],s:tt(`${ts.length===1?`${nos[ts[0]]}. satırdaki sayı`:`${ts.length} sayı (ilki ${nos[ts[0]]}. satırda)`} metin olarak yazılmış; Excel toplamına girmemiş.`,`${ts.length===1?`The number in row ${nos[ts[0]]} is`:`${ts.length} numbers (first in row ${nos[ts[0]]}) are`} stored as text, so Excel left ${ts.length===1?'it':'them'} out.`)}}
+    const hit=R.filter(i=>{const v=N(data[i][nc.c]);return v&&eq(-diff,v)}),edge=hit.filter(i=>i===R[0]||i===R[R.length-1]);
+    const one=hit.length===1?hit[0]:edge.length===1?edge[0]:-1;
+    if(one>=0) return {w:'m'+one,s:tt(`Fark, ${nos[one]}. satırdaki değere eşit; toplam formülü o satırı almıyor olabilir.`,`The gap equals the value in row ${nos[one]}; the total formula may be missing that row.`)};
+    const dbl=R.filter(i=>{const v=N(data[i][nc.c]);return v&&eq(diff,v)});
+    if(dbl.length===1) return {w:'d'+dbl[0],s:tt(`Fark, ${nos[dbl[0]]}. satırdaki değere eşit; o satır iki kez toplanmış olabilir.`,`The gap equals the value in row ${nos[dbl[0]]}; that row may have been added twice.`)};
+    return {w:'',s:''};
   };
-  const sum=(R,c)=>R.reduce((a,i)=>a+(N(data[i][c])||0),0);
-  let since=[],above=[];
-  data.forEach((r,i)=>{const k=kind[i];
-    if(!k){since.push(i);above.push(i);return}
-    const sets=k.s?(()=>{let S=null;for(let c=0;c<Math.min(4,n)&&!S;c++){const a=above.filter(j=>typeof data[j][c]==='string'&&fold(data[j][c])===k.s);if(a.length)S=a}return [S||since,since]})()
-      :k.g?[above]:since.length&&since.length<above.length?[since,above]:[above];
-    const got=[];
-    numCols.forEach(nc=>{const v=N(r[nc.c]);if(v===null) return;
-      const cs=sets.map(S=>({S,s:sum(S,nc.c)})),hit=cs.find(x=>eq(v,x.s));
-      if(hit){got.push({ok:1});return}
-      const S=cs.slice().sort((a,b)=>Math.abs(v-a.s)-Math.abs(v-b.s))[0];if(!S.S.length) return;
-      const xs=S.S.map(j=>N(data[j][nc.c])).filter(x=>x!==null);if(!xs.length) return;
-      /* Ortalama ya da en büyük değer yazılmışsa bu bir toplam değildir */
-      if(eq(v,S.s/xs.length)||eq(v,Math.max(...xs.slice(0,50000)))||eq(v,xs.length)) return;
-      if(!S.s||Math.abs(v-S.s)/Math.abs(S.s)>.5) return;
-      got.push({l:String(label(i)),no:nos[i],c:names[nc.c],said:v,calc:S.s,why:why(S.S,nc,v-S.s)})});
-    const b=got.filter(x=>!x.ok);
-    /* Hiçbiri tutmuyorsa toplamın neyi topladığı yanlış anlaşılmış olabilir: hüküm verilmez */
-    if(!(got.length>=3&&b.length===got.length)){res.ok+=got.length-b.length;res.bad.push(...b)}
-    if(!k.g) since=[];
+  data.forEach((r,i)=>{
+    if(isUp(i)) return;
+    if(((i&&nos[i]-nos[i-1]>1)||!numCols.some(nc=>N(r[nc.c])!==null))&&leaf.length!==cuts[cuts.length-1]) cuts.push(leaf.length);   /* boş satır ya da yalnız başlık satırı bölümü keser */
+    const l=lab[i];if(!l){if(hidden(i)){drop.add(i);last=leaf.length;cuts.push(last)}else add(i);return}
+    if(l.k==='y'){if(texty) drop.add(i);else add(i);return}
+    const m=leaf.length,strongRow=strong[i];
+    if(!m||(!strongRow&&m===last&&!cuts.some(x=>x<m&&x!==last))){add(i);return}
+    const starts=[...new Set([last,...cuts.slice(-40).reverse(),0])].filter(x=>x<m);
+    const byName=l.k==='s'?(()=>{for(let c=0;c<Math.min(4,n);c++){const a=leaf.filter(j=>typeof data[j][c]==='string'&&fold(data[j][c])===l.a);if(a.length)return a}return null})():null;
+    const got=[];let vec=[];
+    numCols.forEach((nc,q)=>{const v=N(r[nc.c]);if(v===null) return;vec.push(v);
+      const sumR=x=>pre[q][m]-pre[q][x],cntR=x=>cnt[q][m]-cnt[q][x];
+      if(byName){const s=byName.reduce((a,j)=>a+(N(data[j][nc.c])||0),0);if(eq(v,s)){got.push({ok:1,v,k:byName.length});return}}
+      const st=starts.find(x=>cntR(x)&&eq(v,sumR(x)));
+      if(st!==undefined){got.push({ok:1,v,k:cntR(st),from:st});return}
+      /* Önceki toplamın üstüne devam eden toplam (aradaki bir bölüm bilerek dışarıda) */
+      if(wrote[q]!==null&&starts.some(x=>eq(v,wrote[q]+sumR(x)))){got.push({ok:1,v,k:2});return}
+      /* Bilanço düzeni: kalemler bir sütunda, toplamları yandaki sütunda */
+      if(!cntR(0)||!cntR(last===m?0:last)){for(let p=0;p<numCols.length;p++){if(p===q)continue;const x=starts.find(x=>cnt[p][m]-cnt[p][x]>1&&eq(v,pre[p][m]-pre[p][x]));if(x!==undefined){got.push({ok:1,v,k:2,from:x});return}}return}
+      const from=l.k==='g'?0:starts.find(x=>cntR(x))||0;let R=byName||leaf.slice(from);
+      let s=byName?byName.reduce((a,j)=>a+(N(data[j][nc.c])||0),0):sumR(from);
+      if(!byName&&l.k==='t'&&from){const s0=sumR(0);if(Math.abs(v-s0)<Math.abs(v-s)){s=s0;R=leaf.slice()}}
+      const xs=R.map(j=>N(data[j][nc.c])).filter(x=>x!==null);if(!xs.length) return;
+      if(!byName&&starts.some(x=>cntR(x)&&eq(v,sumR(x)/cntR(x)))) return;
+      if(eq(v,s/xs.length)||eq(v,Math.max(...xs.slice(0,50000)))||eq(v,xs.length)) return;
+      if(!s||Math.abs(v-s)/Math.abs(s)>=.499) return;   /* tam yarısı: aradaki alt toplamlar başka adla yazılmış */
+      const y=why(R,nc,v-s);
+      const same=!y.w&&res.bad.find(x=>x.c===names[nc.c]&&eq(x.said-x.calc,v-s)&&R.length&&nos[R[0]]<x.no);
+      if(same) y.s=tt(`Fark, ${same.no}. satırdaki ${same.l} toplamından geliyor.`,`The gap comes from ${same.l} in row ${same.no}.`);
+      if(!y.w&&!y.s&&strongRow){const o=numCols.find(x=>x!==nc&&N(r[x.c])>1&&eq(s-v,N(r[x.c])));if(o) y.s=tt(`Fark, aynı satırdaki ${names[o.c]} toplamına eşit (${ozFmt(N(r[o.c]),null)}); toplamdan bilerek mi düşülmüş, bak.`,`The gap equals the ${names[o.c]} total in the same row (${ozFmt(N(r[o.c]),null)}); check whether it was left out on purpose.`)}
+      got.push({l:String(l.t).replace(/\s+/g,' ').trim(),no:nos[i],c:names[nc.c],said:v,calc:s,why:y.s,w:y.w,k:xs.length})});
+    const oks=got.filter(x=>x.ok),b=got.filter(x=>!x.ok);
+    if(strongRow) numCols.forEach((nc,q)=>{const v=N(r[nc.c]);if(v!==null) wrote[q]=v});
+    if(!strongRow){
+      /* Adından ya da yerinden toplam sanılan satır ancak sayılar doğrularsa toplamdır */
+      const real=l.k==='u'?oks.some(x=>x.k>=2&&Math.abs(x.v)>1)&&(!b.length||oks.filter(x=>Math.abs(x.v)>=100).length>=2):oks.some(x=>Math.abs(x.v)>0);
+      /* Kanıt: farkın tamamını tek bir satır açıklamalı; sütunlar farklı satırları gösteriyorsa ya da değer önemsizse rastlantıdır */
+      const mw=new Set(b.map(x=>x.w).filter(w=>/^[mt]/.test(w))),proof=!real&&l.k==='w'&&mw.size===1&&b.some(x=>/^[mt]/.test(x.w)&&x.k>=3&&Math.abs(x.said-x.calc)>=Math.abs(x.calc)*.002);
+      if(!real&&!proof){
+        /* Toplamları tutan bir raporda "Total, receipt effect" gibi doğrulanamayan toplam da kalem değildir; uyarı verilmez */
+        if(l.k==='w'&&res.ok>=5&&(m>last||(i&&nos[i]-nos[i-1]===1)||numCols.some((nc,q)=>{const v=N(r[nc.c]);return v!==null&&cnt[q][m]>2&&v>=pre[q][m]&&v>0}))&&TOT_START.test(fold(l.t))&&oks.length+b.length+numCols.filter(nc=>N(r[nc.c])!==null).length){drop.add(i);return}
+        add(i);return}
+      drop.add(i);res.ok+=oks.length;if(l.k!=='u') res.bad.push(...b.filter(x=>mw.size===1&&/^[mt]/.test(x.w)&&Math.abs(x.said-x.calc)>=Math.abs(x.calc)*.002));
+    }else if(!(got.length>=3&&b.length===got.length)){res.ok+=oks.length;res.bad.push(...(patchy()?b.filter(x=>x.w):b))}
+    /* Aynı toplam, daha ayrıntılı dökümle yeniden yazılmışsa (önce 5 sektör, sonra 40 kurum) ilk döküm sayılmaz */
+    const from=oks.length&&oks.every(x=>x.from===last)?last:null;
+    if(prevTot&&from!==null&&from===prevTot.to&&vec.length===prevTot.vec.length&&vec.every((v,q)=>eq(v,prevTot.vec[q]))&&(vec.length>1||Math.abs(vec[0])>1000)) for(let x=prevTot.from;x<prevTot.to;x++) drop.add(leaf[x]);
+    prevTot=from!==null?{from,to:m,vec}:null;
+    last=m;if(cuts[cuts.length-1]!==m)cuts.push(m);
   });
-  return res;
+  const seen=new Set();res.bad.forEach(b=>{if(!b.w)return;const k=b.c+b.w;if(seen.has(k))b.dup=true;seen.add(k)});
+  return {audit:res.ok+res.bad.length?res:null,drop,up:H};
+}
+/* Üst satırlar ve yalnız adından anlaşılan toplamlar veriden çıkar; üst satırın adı "Grup" sütunu olur */
+function applyTotals(names,data,body,T){
+  const notes=[];if(!T.drop.size&&!T.up) return {data,body,notes};
+  const keep=data.map((_,i)=>i).filter(i=>!T.drop.has(i)&&!(T.up&&T.up.parent.has(i)));
+  if(T.drop.size) notes.push({k:tt('Ek toplam satırları:','Extra total rows:'),t:tt(`${fmtInt(T.drop.size)} satır, sayıları başka satırların toplamı olduğu için veri sayılmadı.`,`${fmtInt(T.drop.size)} rows were left out because their numbers are sums of other rows.`)});
+  if(T.up){
+    /* İlk sayıdan önceki son metin: "Bati Anadolu | Batı Anadolu" gibi iki adın yazılışı doğru olanı */
+    const name=r=>{let o=null;for(const x of r){if(typeof x==='number'||(typeof x==='string'&&looksNumeric(x)&&o!==null))break;if(typeof x==='string'&&x.trim()&&!looksNumeric(x))o=x}return o};
+    let g=tt('Grup','Group');while(names.some(x=>fold(x)===fold(g)))g+=' 2';
+    const lab=keep.map(i=>{const u=T.up.up[i];return name(data[u>=0?u:i])}),ex=name(data[T.up.parent.keys().next().value]);
+    names.unshift(g);const nd=keep.map((i,q)=>[lab[q],...data[i]]),nb=keep.map(i=>body[i]);
+    notes.push({k:tt('Üst satırlar:','Parent rows:'),t:tt(`${fmtInt(T.up.parent.size)} satır (ör. ${ex}) altındaki satırların toplamı; iki kez sayılmasın diye çıkarıldı, adı ${g} sütununa yazıldı.`,`${fmtInt(T.up.parent.size)} rows (e.g. ${ex}) are the sum of the rows below them; they were left out to avoid double counting and became the ${g} column.`)});
+    return {data:nd,body:nb,notes,shift:1};
+  }
+  return {data:keep.map(i=>data[i]),body:keep.map(i=>body[i]),notes};
+}
+/* Her satırı ayrı bir gösterge olan tablo (gelir, gider, kâr, oran): satırlar birbiriyle toplanmaz */
+const IND_RE=/(^|[^a-z])(total|toplam|net|gross|brut|oran|orani|ratio|rate|ortalama|average|margin|marj|marji|profit|kari|kar|income|revenue|gelir|gelirleri|gider|giderleri|maliyet|maliyeti|cost|costs|expense|expenses|index|endeks|per|basina|proportion|share|pay|payi)([^a-z]|$)|%/;
+function isIndicator(names,data,keep,vals){
+  if(keep.length!==1||data.length<2||data.length>60) return false;
+  const L=data.map(r=>r[keep[0]]);if(L.some(v=>typeof v!=='string'||isBlank(v))||new Set(L.map(fold)).size!==L.length) return false;
+  const w=L.filter(v=>IND_RE.test(fold(v))).length,mag=data.map(r=>{const x=vals.map(c=>Math.abs(+r[c])).filter(v=>v>0).sort((a,b)=>a-b);return x.length?x[x.length>>1]:null}).filter(v=>v!==null);
+  return w>=Math.max(2,L.length*.25)||(mag.some(v=>v<1)&&mag.some(v=>v>=100));
 }
 /* Satır toplamı sütunu: yan yana dönemlerin toplamı */
 function auditRows(names,data,nos,cols){
@@ -2083,9 +2250,9 @@ const auditSay=b=>{const d=b.said-b.calc;return tt(`${b.no}. satır, ${b.c}: rap
 function auditEl(){
   const a=STATE.audit;if(!a) return null;
   if(!a.bad.length) return el('p',{class:'oz-audit ok'},el('b',{text:tt('Toplamlar tutuyor. ','Totals add up. ')}),tt(a.ok===1?'Raporunda yazan toplam satırlardan yeniden hesaplandı, aynı çıktı.':`Raporunda yazan ${fmtInt(a.ok)} toplamın hepsi satırlardan yeniden hesaplandı, aynı çıktı.`,a.ok===1?'The total in your report was recalculated from the rows and matches.':`All ${fmtInt(a.ok)} totals in your report were recalculated from the rows and match.`));
-  const more=a.bad.length-3;
+  const more=a.bad.length-Math.min(3,a.bad.filter(b=>!b.dup).length);
   return el('div',{class:'oz-audit bad oz-np',role:'note'},el('b',{text:tt(`Raporunda ${fmtInt(a.bad.length)} toplam tutmuyor${a.ok?` (${fmtInt(a.ok)} toplam tutuyor)`:''}.`,`${fmtInt(a.bad.length)} total${a.bad.length>1?'s':''} in your report do${a.bad.length>1?'':'es'} not add up${a.ok?` (${fmtInt(a.ok)} match)`:''}.`)}),
-    el('ul',null,a.bad.slice(0,3).map(b=>el('li',null,el('b',{translate:'no',text:b.l+' '}),auditSay(b)+(b.why?' '+b.why:'')))),
+    el('ul',null,a.bad.filter(b=>!b.dup).slice(0,3).map(b=>el('li',null,el('b',{translate:'no',text:b.l+' '}),auditSay(b)+(b.why?' '+b.why:'')))),
     el('p',{class:'caption',text:tt('Özet, raporda yazan toplamı değil satırların kendisini kullanır.','The summary uses the rows themselves, not the totals written in the report.')+(more>0?tt(` Kalan ${more} tanesi Veri kontrolü'nde.`,` The other ${more} are under Data check.`):'')}));
 }
 /* Sayfada birden çok tablo varsa hangisinin özetlendiği ve ötekine geçiş */
@@ -2098,11 +2265,26 @@ function partsEl(){
 /* Para birimleri karışıksa hangi paranın gösterildiği; süzgeç kaldırılmışsa uyarı */
 function currencyEl(){
   const c=STATE.cur;if(!c||!STATE.byName.get(c.name)) return null;
+  if(c.ind){const cur=[...(STATE.filters[c.name]||[])],one=cur.length===1?cur[0]:null,go=v=>{STATE.filters[c.name]=new Set([v]);renderAll()};
+    const ctl=c.vals.length<=6?el('span',{class:'oz-curb oz-np'},c.vals.map(v=>el('button',{type:'button',class:'btn line',translate:'no','aria-pressed':v===one?'true':'false',text:String(v),onclick:()=>go(v)}))):(()=>{const x=el('select',{class:'oz-np',translate:'no','aria-label':tt('Gösterge','Indicator'),onchange:e=>go(e.target.value)},c.vals.map(v=>el('option',{value:v,text:v})));if(one!==null)x.value=one;return x})();
+    return el('p',{class:'oz-cur'+(one===null?' bad':'')},tt('Bu tabloda her satır ayrı bir gösterge; birbiriyle toplanmaz. ','Each row in this table is a separate indicator; they are not added together. '),one===null?tt('Birini seç: ','Pick one: '):[tt('Gösterilen: ','Showing: '),el('b',{translate:'no',text:one}),' '],ctl)}
   const s=STATE.filters[c.name],sel=s?[...s]:[],codes=new Set(sel.map(v=>curOf(String(v))));
   const pick=v=>{STATE.filters[c.name]=new Set([v]);renderAll()};
   const btns=el('span',{class:'oz-curb oz-np'},c.vals.map(v=>el('button',{type:'button',class:'btn line',translate:'no','aria-pressed':sel.length===1&&sel[0]===v?'true':'false',text:String(v),onclick:()=>pick(v)})));
   if(sel.length&&codes.size===1) return el('p',{class:'oz-cur'},tt('Farklı para birimleri toplanmaz. Bu özet yalnız ','Different currencies are not added together. This summary covers only the '),el('b',{translate:'no',text:sel.join(', ')}),tt(' satırlarını gösteriyor.',' rows.'),btns);
   return el('p',{class:'oz-cur bad'},el('b',{text:tt('Dikkat: farklı para birimleri birlikte toplanıyor. ','Careful: different currencies are being added together. ')}),tt('Tek para birimi seç:','Pick one currency:'),btns);
+}
+
+/* Gösterge tablosunda bütün satırların son dönemi ve değişimi: tek göstergeye bakarken ötekiler kaybolmasın */
+function indicatorTable(){
+  const c=STATE.cur;if(!c||!c.ind) return null;
+  const K=STATE.byName.get(c.name),D=STATE.columns.find(x=>x.type==='date'),M=STATE.columns.find(x=>x.type==='number');if(!K||!D||!M) return null;
+  const by=new Map(c.vals.map(v=>[v,new Map()]));for(let i=0;i<STATE.N;i++){const m=by.get(K.values[i]);if(m&&D.values[i]!==null&&M.values[i]!==null)m.set(D.values[i],M.values[i])}
+  const fm=v=>v===null||v===undefined?'—':Math.abs(v)<1&&v!==0?new Intl.NumberFormat(I18N_LOC(),{maximumFractionDigits:3}).format(v):fmtCompact(v,null);
+  const rows=c.vals.map(v=>{const e=[...by.get(v).entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]),n=e.length;return {v,now:n?e[n-1]:null,prev:n>1?e[n-2]:null,s:e.slice(-12)}});
+  return el('section',{class:'oz-sec'},el('h3',{text:tt('Bütün göstergeler','All indicators')}),el('div',{class:'tw'},el('table',{class:'t oz-t oz-ind'},
+    el('thead',null,el('tr',null,el('th',{translate:'no',text:c.name}),el('th',{class:'n',text:tt('Son dönem','Latest')}),el('th',{class:'n',text:tt('Önceki','Previous')}),el('th',{class:'n',text:tt('Değişim','Change')}),el('th',{text:tt('Seyir','Trend')}))),
+    el('tbody',null,rows.map(r=>el('tr',{tabindex:0,onclick:()=>{STATE.filters[c.name]=new Set([r.v]);renderAll()},onkeydown:e=>{if(e.key==='Enter'){STATE.filters[c.name]=new Set([r.v]);renderAll()}}},el('td',{translate:'no',text:r.v}),el('td',{class:'n',text:fm(r.now)}),el('td',{class:'n',text:fm(r.prev)}),el('td',{class:'n',text:r.prev?ozSignPct(ozPct(r.now,r.prev)):'—'}),el('td',null,ozSpark(r.s))))))));
 }
 </script>
 <script>'use strict';
@@ -6804,7 +6986,7 @@ function bookFrom(fileName,wb,prev){
   const meta=(wb.Workbook&&wb.Workbook.Sheets)||[];
   const sheets=wb.SheetNames.map(name=>{
     const ws=wb.Sheets[name],m=meta.find(x=>x.name===name);
-    const out={name,hidden:!!(m&&m.Hidden),rows:0,cols:0,head:[],sig:null,usable:false,chosen:false};
+    const out={num:0,name,hidden:!!(m&&m.Hidden),rows:0,cols:0,head:[],sig:null,usable:false,chosen:false};
     if(!ws||!ws['!ref']) return out;
     const r=XLSX.utils.decode_range(ws['!ref']);
     out.rows=r.e.r-r.s.r+1;out.cols=r.e.c-r.s.c+1;
@@ -6816,7 +6998,7 @@ function bookFrom(fileName,wb,prev){
       copy['!merges']=(ws['!merges']||[]).filter(m=>m.s.r<=lim.e.r);
       const rr=sheetRows(copy);fillMerged(rr,rr.merges);const part=splitTables(rr)[0].rows;part.merged=0;
       const sh=shapeTable(part,{file:fileName,sheet:name});
-      if(sh&&sh.data.length){out.usable=true;out.head=sh.names;out.sig=sh.names.map(fold).sort().join('|')}
+      if(sh&&sh.data.length){out.usable=true;out.num=sh.data.reduce((a,r)=>a+r.filter(v=>typeof v==='number').length,0);out.head=sh.names;out.sig=sh.names.map(fold).sort().join('|')}
     }catch(e){console.error(e)}
     return out;
   });
@@ -6825,7 +7007,7 @@ function bookFrom(fileName,wb,prev){
   sheets.forEach(s=>{if(old&&s.usable)s.chosen=old.has(s.name)});
   /* Aynı biçimdeki sayfalar (her ay, her şube ayrı sayfada) birlikte seçili gelir; yoksa kullanıcı yalnız ilk ayı görürdü */
   if(usable.length&&!sheets.some(s=>s.chosen)){const n=new Map();usable.forEach(s=>n.set(s.sig,(n.get(s.sig)||0)+1));
-    const best=[...n.entries()].sort((a,b)=>b[1]-a[1])[0];if(best[1]>1) usable.forEach(s=>{s.chosen=s.sig===best[0]});else usable[0].chosen=true}
+    const best=[...n.entries()].sort((a,b)=>b[1]-a[1])[0];if(best[1]>1) usable.forEach(s=>{s.chosen=s.sig===best[0]});else (usable.find(s=>s.num>=3)||usable[0]).chosen=true}   /* kapak ya da içindekiler sayfası değil, sayı taşıyan ilk sayfa */
   return {file:fileName,wb,sheets,ask:usable.length>1};
 }
 const PICK={from:'start'};
@@ -9126,23 +9308,30 @@ function ozEta(d,m){
   return bet/tot;
 }
 const OZ_CLOSED=new Set(['bitti','tamamlandi','tamam','kapandi','kapali','teslim edildi','iptal','iptal edildi','done','completed','complete','closed','cancelled','canceled','delivered','finished']);
+/* Bozuk okunmuş ondalıklı sayı sütunu kırılım olamaz ("En büyük Sütun 12: 658895,69") */
+const ozDecCat=c=>{if('_dc' in c) return c._dc;let n=0,k=0;for(const v of c.values){if(v===null)continue;n++;if(typeof v==='number'?!Number.isInteger(v):/^-?\d+[.,]\d+$/.test(String(v).trim()))k++}return c._dc=n>0&&k/n>.3};
 function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
   const numCats=cols.filter(c=>c.type==='category'&&c.uniq>1&&c.uniq<=12&&ozNumVals(c));
   const dates=cols.filter(c=>c.type==='date'&&c.uniq>0);
   const dimsAll=cols.filter(c=>ozIsDim(c)&&!c.source);
+  /* Gerçek dosyalarda yalnız değerlere bakmak saçma eşleşmeler üretiyordu ("Old Rank, SF altında"). Başlıklar anlamlıysa adın da uyması istenir;
+     başlıklar Sütun 1, Sütun 2 gibiyse eskisi gibi yalnız değerlere bakılır */
+  const plain=cols.filter(c=>/^(sutun|column|col|alan|field|kolon) ?\d+$/.test(fold(c.name))).length>=cols.length*.5&&cols.length<=20,said=(c,l)=>plain||hasPrefix(tokens(c.name),l);
+  const THR=['min','asgari','kritik','emniyet','esik','limit','guvenlik','alt','reorder','safety','threshold','siparis','sinir','hedef','maks','max'],QTY=['stok','adet','aded','miktar','mevcut','eldeki','qty','quant','stock','hand','envanter','koli','palet','sayi','count','birim'],PRC=['fiyat','price','maliyet','cost','birim','unit','deger','value'];
+  const stocky=plain||cols.some(c=>tokens(c.name).length<=4&&hasPrefix(tokens(c.name),['stok','mevcut','envanter','bakiye','inventory','stock','balance','eldeki','kalan']))||/stok|stock|envanter|inventory|bakiye/.test(fold(STATE.fileName||''));
   const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   const maxOf=c=>{let m=-Infinity;for(const v of c.values)if(v!==null&&v>m)m=v;return m};
   /* İleri tarih: değerlerin dörtte biri diğer tarihlerin (yoksa bugünün) ötesinde */
   const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?Math.max(...o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
-  const expiry=('expiry' in ov)?by(ov.expiry):(dates.filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
+  const expiry=('expiry' in ov)?by(ov.expiry):((STATE.tidy?[]:dates).filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
   const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
   let item=('item' in ov)?by(ov.item):null,series=null;
   if(!('date' in ov)||ov.date){
     for(const d of (('date' in ov)?[by(ov.date)]:past)){
-      if(!d||d.uniq<2||d.uniq>60) continue;
+      if(!d||d.uniq<2||d.uniq>60||STATE.tidy||(!stocky&&!('date' in ov)&&ov.profile!=='stok')) continue;
       const per=N/d.uniq,c=item||dimsAll.find(x=>x.uniq>=10&&x.uniq>=per*0.8&&x.uniq<=per*1.25);
       if(c&&c.uniq>=per*0.8&&c.uniq<=per*1.25){series=d;item=c;break}
     }
@@ -9178,7 +9367,7 @@ function ozRoles(){
   let thr=null;
   if(!('minL' in ov)){
     /* Eşik tam sayıdır (en az stok, sınır adedi); kesirli az değerli sütun (birim fiyat gibi) eşik sayılmaz */
-    const tc=[...nums.filter(c=>c.uniq<=12),...numCats].filter(c=>c!==plan&&ozStats(c).min>=0&&ozStats(c).int>=0.95);
+    const tc=[...nums.filter(c=>c.uniq<=12),...numCats].filter(c=>c!==plan&&!c.source&&said(c,THR)&&ozStats(c).min>=0&&ozStats(c).int>=0.95);
     for(const t of tc){ if(thr) break;
       for(const q of meas){ if(q===t||q===plan||ozStats(q).int<0.95) continue;
         const vq=q.values,vt=ozNumVals(t);let n=0,k=0;
@@ -9222,7 +9411,7 @@ function ozRoles(){
     value=('value' in ov)?by(ov.value):(product?product.value:null);
     price=('price' in ov)?by(ov.price):(product?product.price:null);
     if(!('price' in ov)&&!product&&!value&&qty&&ozStats(qty).int>=0.95){
-      price=pool.filter(c=>c!==qty&&c!==(thr&&thr.t)&&ozStats(c).min>0&&ozStats(c).int<0.5&&!ozRate(c))[0]||null;
+      price=pool.filter(c=>said(qty,QTY)&&said(c,PRC)&&c!==qty&&c!==(thr&&thr.t)&&ozStats(c).min>0&&ozStats(c).int<0.5&&!ozRate(c))[0]||null;
       if(price) notes.push(tt(`${qty.name} tam sayı, ${price.name} kesirli: ${price.name} birim değer sayıldı (değer = ${qty.name} × ${price.name}).`,`${qty.name} is whole numbers and ${price.name} has decimals: ${price.name} was read as unit value (value = ${qty.name} × ${price.name}).`));
     }
     if(value) main=value;
@@ -9239,7 +9428,7 @@ function ozRoles(){
     }
   }
   /* Kırılımlar: ana ölçüyü en iyi açıklayanlar önce */
-  let dims=dimsAll.filter(c=>c!==item&&!(STATE.cur&&c.name===STATE.cur.name)&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name)));
+  let dims=dimsAll.filter(c=>c!==item&&!(STATE.cur&&c.name===STATE.cur.name)&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name))&&!ozDecCat(c));
   /* Alt kırılım sona: değeri başka bir kırılımı belirleyen (her ürün kodu tek kategoride, her mağaza tek bölgede) ve ondan
      çok değerli sütun, üst kırılımın arkasına gider. Yönetici önce bölge ve kategoriyle düşünür. Eklentideki OzDet ile aynı. */
   const kf=(c,i)=>{const v=c.values[i];if(v===null||v===undefined||v==='')return null;const k=fold(c.type==='date'?fmtDate(v):String(v)).trim();return k||null};
@@ -9331,6 +9520,9 @@ function ozModelZaman(R,mask){
   if(STATE.tidy) stamped=true;
   else if(g==='month'||g==='quarter'||g==='year'){stamped=true;for(let i=0;i<STATE.N&&stamped;i++){const v=dc.values[i];if(mask[i]&&v!==null&&new Date(v).getUTCDate()!==1)stamped=false}}
   if(g!=='day'&&!stamped&&end>0&&(periodNext(ps[end],g)-DAY-r.max)/DAY>tol){out.notes.push(tt(`${periodLabel(ps[end],g)} henüz tamamlanmadığı için özet ${periodLabel(ps[end-1],g)} üzerinden.`,`${periodLabel(ps[end],g)} is not complete yet, so the summary uses ${periodLabel(ps[end-1],g)}.`));end--}
+  /* Sondaki dönemlerde ana ölçü hiç yazılmamışsa (yalnız tarih girilmiş) özet değer olan son dönemden */
+  if(M){const has=new Set();for(let i=0;i<STATE.N;i++)if(mask[i]&&M.values[i]!==null)has.add(keyOf(i));let e=end;while(e>0&&!has.has(ps[e]))e--;
+    if(e<end&&has.has(ps[e])){out.notes.push(tt(`${periodLabel(ps[end],g)} için ${name} yazılmamış; özet ${periodLabel(ps[e],g)} üzerinden.`,`No ${name} is given for ${periodLabel(ps[end],g)}; the summary uses ${periodLabel(ps[e],g)}.`));end=e}}
   const cur=ps[end];
   /* Geçen yılın aynı dönemi tarihten bulunur: arada olmayan dönemler sırayı kaydırmaz */
   const cd0=new Date(cur),lagI=g==='month'||g==='quarter'?ps.indexOf(Date.UTC(cd0.getUTCFullYear()-1,cd0.getUTCMonth(),1)):g==='week'&&end>=52?end-52:-1;
@@ -9409,7 +9601,9 @@ function ozModelZaman(R,mask){
     const top=rows.slice(0,6),rest=rows.slice(6);
     if(rest.length&&agg==='sum') top.push({k:tt(`Diğerleri (${rest.length})`,`Others (${rest.length})`),other:1,now:rest.reduce((s,x)=>s+x.now,0),prev:rest.reduce((s,x)=>s+x.prev,0),d:rest.reduce((s,x)=>s+x.d,0)});
     out.change={rows:top,cols:K.cols,additive:agg==='sum',title:tt(`${out.period} ile ${out.cmpLabel} arasındaki fark, ${K.cols.map(c=>c.name).join(' ve ')} kırılımında`,`difference between ${out.period} and ${out.cmpLabel}, by ${K.cols.map(c=>c.name).join(' and ')}`)};
-    if(top.length&&!top[0].other) out.lead.push([agg==='sum'?tt('Değişimin en büyük kaynağı ','Biggest source of change: '):tt('En çok değişen ','Changed most: ')],{v:top[0].k,strong:1},[' ('],{v:ozSignVal(top[0].d,mcol),cls:ozGood(top[0].d,R.low)},[').']);
+    /* Toplam artarken "en büyük kaynak" düşen bir grup olamaz: değişimle aynı yöndeki en büyük katkı yazılır */
+    const dir=agg==='sum'?Math.sign(rows.reduce((s,x)=>s+x.d,0)):0,src=(dir&&rows.find(x=>x.d&&Math.sign(x.d)===dir))||top[0];
+    if(src&&!src.other&&src.d) out.lead.push([agg==='sum'?tt('Değişimin en büyük kaynağı ','Biggest source of change: '):tt('En çok değişen ','Changed most: ')],{v:src.k,strong:1},[' ('],{v:ozSignVal(src.d,mcol),cls:ozGood(src.d,R.low)},[').']);
     /* Dikkat: "Ne değişti" grafiğinin söylemediğini söyler. Her grup kendi geçmişiyle karşılaştırılır (eklentideki OzWatch ile aynı kural). */
     if(agg==='sum') out.alerts.push(...ozWatch(ps.slice(Math.max(0,end-11),end+1),keyOf,mask,K.fn,fn,g,mcol,pl));
     const told=new Set(out.alerts.map(a=>a.k));
@@ -9472,7 +9666,7 @@ function ozBreaks(R,mNow,fn,agg,mcol,mPrev){
     rows.sort((x,y)=>(y.v||0)-(x.v||0));
     if(rows.length>8){const rest=rows.slice(7);rows=rows.slice(0,7);if(agg==='sum'||agg==='count')rows.push({k:tt(`Diğer (${rest.length})`,`Other (${rest.length})`),other:1,v:rest.reduce((s,x)=>s+(x.v||0),0),ch:null})}
     return {col:c,rows,mcol,low:R.low};
-  }).filter(b=>b.rows.length>1);
+  }).filter(b=>b.rows.length>1&&b.rows.some(r=>r.v));
 }
 function ozDetail(R,mNow,fn,agg,mcol,mPrev,K){
   if(!K) return null;
@@ -9564,7 +9758,7 @@ function ozModelStok(R,mask){
     let rows=[...a.entries()].map(([k,acc])=>{const v=finish(acc,'sum'),p=b&&b.get(k)?finish(b.get(k),'sum'):null;return {k,v,ch:ozPct(v,p)}}).sort((x,y)=>(y.v||0)-(x.v||0));
     if(rows.length>8){const rest=rows.slice(7);rows=rows.slice(0,7);rows.push({k:tt(`Diğer (${rest.length})`,`Other (${rest.length})`),other:1,v:rest.reduce((s,x)=>s+(x.v||0),0),ch:null})}
     return {col:c,rows,mcol:vcol,low:false};
-  }).filter(b=>b.rows.length>1);
+  }).filter(b=>b.rows.length>1&&b.rows.some(r=>r.v));
   /* Detay: riskli kalemler önce, sonra en değerliler */
   const risk=i=>(q&&q(i)!==null&&q(i)<=0?4:0)+(crit&&crit[i]?3:0)+(expPast&&expPast[i]?3:0)+(exp&&exp[i]?2:0)+(idle&&idle[i]?1:0);
   const idx=[];for(let i=0;i<STATE.N;i++) if(mNow[i]) idx.push(i);
@@ -9606,16 +9800,20 @@ function ozModelListe(R,mask){
   if(M) out.cards.push(both(M));
   (R.extra||[]).forEach(S=>out.cards.push(both(S)));
   out.breaks=ozBreaks(R,mask,fn,agg,M,null);
+  /* Her satırı ayrı bir kalem olan listede de sıralama grafiği çizilir */
+  if(out.breaks.length<2&&R.item&&M&&!R.dims.includes(R.item)) out.breaks.push(...ozBreaks({...R,dims:[R.item]},mask,fn,agg,M,null));
   const b0=out.breaks[0];
   if(b0&&b0.rows.length){const top=b0.rows[0],tot=b0.rows.reduce((s,x)=>s+(x.v||0),0);
-    out.lead.push([agg==='mean'?tt(`En yüksek ortalama (${b0.col.name}): `,`Highest average (${b0.col.name}): `):tt(`En büyük ${b0.col.name}: `,`Largest ${b0.col.name}: `)],{v:String(top.k),strong:1},[agg==='sum'||agg==='count'?tt(` (toplamın ${ozPctTxt(tot?top.v/tot:null)} kadarı).`,` (${ozPctTxt(tot?top.v/tot:null)} of the total).`):` (${ozFmt(top.v,M)}).`]);}
+    out.lead.push([agg==='mean'?tt(`En yüksek ortalama (${b0.col.name}): `,`Highest average (${b0.col.name}): `):tt(`En büyük ${b0.col.name}: `,`Largest ${b0.col.name}: `)],{v:String(top.k),strong:1},[(agg==='sum'||agg==='count')&&tot&&top.v/tot>0&&top.v/tot<=1?tt(` (toplamın ${ozPctTxt(tot?top.v/tot:null)} kadarı).`,` (${ozPctTxt(tot?top.v/tot:null)} of the total).`):` (${ozFmt(top.v,M)}).`]);}
   /* Dikkat: uç değerler ve eksik veri */
   if(M){
     const vals=[];for(let i=0;i<STATE.N;i++) if(mask[i]&&M.values[i]!==null) vals.push([i,M.values[i]]);
     const xs=vals.map(x=>x[1]).sort((a,b)=>a-b),qf=p=>xs[Math.floor((xs.length-1)*p)];
     if(xs.length>=8){const q1=qf(.25),q3=qf(.75),k=1.5*(q3-q1);
-      vals.filter(([,x])=>x<q1-k||x>q3+k).sort((a,b)=>Math.abs(b[1]-(q1+q3)/2)-Math.abs(a[1]-(q1+q3)/2)).slice(0,4).forEach(([i,x])=>{
-        const lab=R.item?String(R.item.values[i]):R.dims[0]?String(R.dims[0].values[i]??tt('Satır ','Row ')+(i+1)):tt('Satır ','Row ')+(i+1);
+      vals.filter(([,x])=>x<q1-k||x>q3+k).sort((a,b)=>Math.abs(b[1]-(q1+q3)/2)-Math.abs(a[1]-(q1+q3)/2)).slice(0,8).forEach(([i,x])=>{
+        if(out.alerts.length>=4) return;
+        const lc=[R.item,...R.dims].find(c=>c&&c.values[i]!==null&&c.values[i]!==undefined),lab=lc?String(lc.values[i]):tt('Satır ','Row ')+(i+1);
+        if(out.alerts.some(a=>a.k===lab)) return;   /* aynı ad bir kez */
         out.alerts.push({k:lab,s:'uyari',t:tt('Uç değer','Outlier'),m:name+' ',v:ozFmt(x,M),w:1});
       });}
   }
@@ -9653,7 +9851,7 @@ function ozSpark(vals){
   const w=200,h=34,ok=v.filter(x=>x!==null),mn=Math.min(...ok),mx=Math.max(...ok),sx=i=>2+i*(w-6)/(v.length-1),sy=x=>h-4-(mx===mn?.5:(x-mn)/(mx-mn))*(h-8);
   let d='';v.forEach((x,i)=>{if(x===null)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(x).toFixed(1)});
   const last=v.length-1;
-  return sv('svg',{viewBox:`0 0 ${w} ${h}`,class:'oz-spark',preserveAspectRatio:'none','aria-hidden':'true'},sv('path',{d,class:'oz-sl'}),v[last]!==null?sv('circle',{cx:sx(last),cy:sy(v[last]),r:2.6,class:'oz-sd'}):null);
+  return sv('svg',{viewBox:`0 0 ${w} ${h}`,class:'oz-spark',preserveAspectRatio:'none','aria-hidden':'true'},sv('path',{d,class:'oz-sl'}),v[last]!==null?sv('path',{d:`M${sx(last).toFixed(1)},${sy(v[last]).toFixed(1)}h0`,class:'oz-sdot'}):null);
 }
 /* Eksen: yuvarlak adımlar (0, 100 bin, 200 bin…) */
 function ozTicks(lo,hi){
@@ -9662,25 +9860,28 @@ function ozTicks(lo,hi){
   return [a,b,st];
 }
 function ozLine(box,T,mcol){
-  const rows=T.rows,w=Math.max(280,box.clientWidth||600),h=230,m={t:12,r:14,b:26,l:56};
+  const rows=T.rows,w=Math.max(280,box.clientWidth||600),h=230,m={t:16,r:14,b:26,l:56};
   const hasT=rows.some(r=>r.t);
   const [mn,mx,st]=ozTicks(Math.min(0,...rows.map(r=>r.v||0)),Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
-  const sx=i=>m.l+(rows.length<2?0:i*(w-m.l-m.r)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
+  for(let v=mn;v<=mx+st/2;v+=st) m.l=Math.max(m.l,fmtCompact(v,null).length*6.8+14);
+  const pad=rows.length<=13?26:0;if(pad) m.r=34;   /* ilk değerin etiketi eksen yazısına binmesin */
+  const sx=i=>m.l+pad+(rows.length<2?0:i*(w-m.l-m.r-pad)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':T.title,class:'oz-svg'});
   for(let v=mn;v<=mx+st/2;v+=st){svg.append(sv('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'oz-grid'}),sv('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end',class:'oz-ax'},fmtCompact(v,null)))}
   const lw=Math.max(56,...rows.map(r=>String(r.label).length*6.6+14));
   const step=Math.ceil(rows.length/Math.max(2,Math.floor((w-m.l-m.r)/lw)));
   const lastX=sx(rows.length-1);
-  rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>lw))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
+  rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>lw))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':pad?'middle':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
   const path=k=>{let d='';rows.forEach((r,i)=>{if(r[k]===null||r[k]===undefined)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(r[k]).toFixed(1)});return d};
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
   /* Veri etiketleri: 13 noktaya kadar her noktada (son nokta ayrıca kalın) */
-  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
-  const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
+  const every=rows.length<=13?Math.max(1,Math.ceil((Math.max(...rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
+  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
+  const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':pad?'middle':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
   const tip=ozTip(box);
   const hit=sv('rect',{x:m.l,y:m.t,width:w-m.l-m.r,height:h-m.t-m.b,fill:'transparent'});
-  hit.addEventListener('pointermove',ev=>{const b=svg.getBoundingClientRect(),x=(ev.clientX-b.left)*w/b.width;let i=Math.round((x-m.l)/((w-m.l-m.r)/Math.max(1,L)));i=Math.max(0,Math.min(L,i));const r=rows[i];
+  hit.addEventListener('pointermove',ev=>{const b=svg.getBoundingClientRect(),x=(ev.clientX-b.left)*w/b.width;let i=Math.round((x-m.l-pad)/((w-m.l-m.r-pad)/Math.max(1,L)));i=Math.max(0,Math.min(L,i));const r=rows[i];
     tip.show(ev,[['',r.label],[cap(mcol?mcol.name:'Değer'),ozFmt(r.v,mcol)],...(hasT&&r.t?[[OZ.tname||'Plan',ozFmt(r.t,mcol)],['Oran',ozPctTxt(r.v/r.t)]]:[])])});
   hit.addEventListener('pointerleave',()=>tip.hide());
   svg.append(hit);
@@ -9695,16 +9896,18 @@ function ozFilterKey(cols,k){
 }
 function ozBars(box,B){
   const rows=B.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4;
-  const lw=Math.min(130,w*0.34),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:66;
-  const mx=Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.max(0,v||0)/mx*(w-lw-rw);
+  const need=Math.max(...rows.map(r=>String(r.k).length))*7+10,lw=Math.max(60,Math.min(need,w*(w>520?.42:.36))),nch=Math.floor((lw-8)/7),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:Math.max(66,Math.max(...rows.map(r=>ozFmt(r.v,B.mcol).length))*6.6+16);
+  /* "Diğer (150)" ölçeği belirlemez; sığmıyorsa kesik çizilir */
+  const mx=Math.max(...rows.filter(r=>!r.other).map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.min(1,Math.max(0,v||0)/mx)*(w-lw-rw);
   const sel=STATE.filters[B.col.name],tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':`${B.col.name} kırılımı`,class:'oz-svg'});
   rows.forEach((r,i)=>{
     const y=i*rh+2,on=!sel||!sel.size||sel.has(r.k);
     const lab=String(r.k);
-    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},lab.length>22?lab.slice(0,21)+'…':lab));
+    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},sv('title',null,lab),lab.length>nch?lab.slice(0,nch-1).trimEnd()+'…':lab));
     const bar=sv('rect',{x:lw,y:y+6,width:Math.max(1,sx(r.v)-lw),height:rh-12,rx:2,class:'oz-bar'+(r.other?' oz-other':'')+(on?'':' oz-off'),tabindex:r.other?null:0,role:r.other?null:'button','aria-label':`${lab}: ${ozFmt(r.v,B.mcol)}`});
     if(!r.other){const go=()=>toggleFilter(B.col.name,r.k);bar.addEventListener('click',go);bar.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}
+    if(r.other&&r.v>mx){const x=sx(r.v)-26;bar.setAttribute('width',Math.max(1,x-lw));svg.append(sv('rect',{x:x+6,y:y+6,width:20,height:rh-12,rx:2,class:'oz-bar oz-other'}))}
     bar.addEventListener('pointermove',ev=>tip.show(ev,[['',lab],['Değer',ozFmt(r.v,B.mcol)],...(r.t?[[OZ.tname||'Plan',ozFmt(r.t,B.mcol)]]:[]),...(r.ch!==null&&r.ch!==undefined?[['Kıyasa göre',ozSignPct(r.ch)]]:[])]));
     bar.addEventListener('pointerleave',()=>tip.hide());
     svg.append(bar);
@@ -9716,13 +9919,13 @@ function ozBars(box,B){
   box.replaceChildren(svg,box.querySelector('.oz-tip')||'');
 }
 function ozDiverge(box,C,mcol,low){
-  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.min(150,w*0.36),vw=70;
+  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.max(60,Math.min(Math.max(...rows.map(r=>String(r.k).length))*7+10,w*(w>520?.4:.36))),nch=Math.floor((lw-8)/7),vw=70;
   const mx=Math.max(...rows.map(r=>Math.abs(r.d)))||1,sx=v=>lw+vw+(v+mx)/(2*mx)*(w-lw-2*vw),tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':C.title,class:'oz-svg'});
   svg.append(sv('line',{x1:sx(0),x2:sx(0),y1:0,y2:h,class:'oz-zero'}));
   rows.forEach((r,i)=>{
     const y=i*rh+2,lab=String(r.k);
-    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},lab.length>24?lab.slice(0,23)+'…':lab));
+    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},sv('title',null,lab),lab.length>nch?lab.slice(0,nch-1).trimEnd()+'…':lab));
     const bar=sv('rect',{x:Math.min(sx(0),sx(r.d)),y:y+6,width:Math.max(1,Math.abs(sx(r.d)-sx(0))),height:rh-12,rx:2,class:'oz-d '+(r.other?'oz-other':'oz-'+ozGood(r.d,low)),tabindex:r.other?null:0,role:r.other?null:'button','aria-label':`${lab}: ${ozSignVal(r.d,mcol)}`});
     if(!r.other){const go=()=>ozFilterKey(C.cols,r.k);bar.addEventListener('click',go);bar.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}
     bar.addEventListener('pointermove',ev=>tip.show(ev,[['',lab],['Şimdi',ozFmt(r.now,mcol)],['Kıyas',ozFmt(r.prev,mcol)],['Fark',ozSignVal(r.d,mcol)]]));
@@ -9810,9 +10013,9 @@ function renderOzet(){
       e.setAttribute('aria-label',c.l+': '+c.v+'. '+tt('Bu sayının hangi satırlardan geldiğini göster','Show which rows this number comes from'));
       e.addEventListener('click',()=>ozDrillOpen(e,c,i));e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ozDrillOpen(e,c,i)}});}
     return e};
-  kids.push(el('div',{class:'oz-cards'},m.cards.map(cardEl)));
+  kids.push(el('div',{class:'oz-cards'+(m.cards.length<3?' oz-few':'')},m.cards.map(cardEl)));
   if(m.cards.some(c=>c.rows)) kids.push(el('p',{class:'caption oz-np',text:tt('Bir karta tıklayınca o sayının hangi satırlardan ve nasıl hesaplandığı görünür.','Click a card to see which rows the number comes from and how it was calculated.')}));
-  const later=[];
+  const later=[],indT=indicatorTable();if(indT) kids.push(indT);
   if(m.trend&&m.trend.rows.length>1){const b=el('div',{class:'oz-chart'}),hasT=m.trend.rows.some(r=>r.t);kids.push(el('section',{class:'oz-sec'},el('h3',{text:m.trend.title}),hasT?el('p',{class:'caption oz-legend'},el('i',{class:'oz-lv'}),(R.main?R.main.name:'')+' ',el('i',{class:'oz-lt'}),R.target?R.target.name:'Plan'):null,b));later.push(()=>ozLine(b,m.trend,R.profile==='stok'?(R.value||R.price||R.qty):R.main))}
   const two=[];
   if(m.change&&m.change.rows.length){const b=el('div',{class:'oz-chart'});two.push(el('section',{class:'oz-sec'},el('h3',{text:'Ne değişti?'}),el('p',{class:'caption'},cap(m.change.title)+'.',el('span',{class:'oz-np',text:tt(' Çubuğa tıklayınca sayfa o seçime göre süzülür.',' Click a bar to filter the page to it.')})),b));later.push(()=>ozDiverge(b,m.change,R.main,R.low))}
@@ -9840,7 +10043,7 @@ function renderOzet(){
   if(m.stockTable){
     const T=m.stockTable;
     kids.push(el('section',{class:'oz-sec oz-np'},el('h3',{text:'Kalem detayı'}),el('p',{class:'caption',text:'İşaretli kalemler önce, sonra büyüklüğe göre. İlk 30 kalem.'}),el('div',{class:'tw'},el('table',{class:'t oz-t'},
-      el('thead',null,el('tr',null,T.head.map(h=>el('th',{text:h})))),
+      el('thead',null,el('tr',null,T.head.map((h,i)=>el('th',{class:i&&T.rows.length&&/^[−\d₺$€%\-]/.test(String(T.rows[0].cells[i]))?'n':null,text:h})))),
       el('tbody',null,T.rows.map(r=>el('tr',null,r.cells.map((c,i)=>el('td',{class:i&&/^[−\d₺$€%\-]/.test(String(c))?'n':null,text:String(c)})),el('td',null,r.st.map(([t,c])=>el('span',{class:'oz-pill oz-'+c,text:t}))))))))));
   }
   box.replaceChildren(el('div',{class:'oz'},kids));
@@ -12089,7 +12292,7 @@ const makeTitle=(p,t)=>{const h=p.rows.find(r=>rowFill(r)>=2);return !!h&&t.name
 function makeTable(file,sheet,rows){
   const shaped=shapeTable(rows,{file,sheet});
   if(!shaped||!shaped.data.length) return null;
-  return {ids:shaped.ids||[],audit:shaped.audit||null,survey:shaped.survey||null,kind:shaped.kind||null,alt:shaped.alt||null,nums:shaped.nums||[],tidy:!!shaped.alt,id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
+  return {ind:shaped.ind||null,ids:shaped.ids||[],audit:shaped.audit||null,survey:shaped.survey||null,kind:shaped.kind||null,alt:shaped.alt||null,nums:shaped.nums||[],tidy:!!shaped.alt,id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
     sig:shaped.names.map(fold).sort().join('|'),group:null,on:true};
 }
 /* Yan yana dönemleri satıra çevirmeyi aç/kapat: tablonun iki hâli de elde tutulur */
@@ -12195,8 +12398,8 @@ function mergeTables(tabs){
   const multi=tabs.length>1;
   const sourceNames=[];
   const uniqueName=base=>{let c=base,i=1;while(index.has(fold(c))){i++;c=`${base} ${i}`}index.set(fold(c),-1);return c};
-  const fileCol=multi?uniqueName('Kaynak Dosya'):null;
-  const sheetCol=multi&&tabs.some(t=>t.sheet)?uniqueName('Kaynak Sayfa'):null;
+  const fileCol=multi?uniqueName(tt('Kaynak Dosya','Source File')):null;
+  const sheetCol=multi&&tabs.some(t=>t.sheet)?uniqueName(tt('Kaynak Sayfa','Source Sheet')):null;
   const pc=multi?sheetPeriods(tabs):null,perName=pc?uniqueName(tt('Dönem','Period')):null;
   if(pc){names.push(perName);notes.push({k:perName+':',t:tt(`${pc.from==='sheet'?'Sayfa':'Dosya'} adlarındaki dönem satırlara yazıldı; aylar birbiriyle kıyaslanabiliyor.`,`The period in the ${pc.from} names was written to the rows, so months can be compared.`)+(pc.guess?tt(` Yıl yazmıyor, ${pc.guess} sayıldı.`,` No year is given; ${pc.guess} was assumed.`):'')})}
   const core=names.length;
@@ -12246,7 +12449,7 @@ function activate(){
   const label=tabs.length===1?tableLabel(tabs[0]).replace(/ \/ .*$/,MODEL.tables.filter(t=>t.file===tabs[0].file).length>1?' / '+tabs[0].sheet:''):`${tabs.length} tablo birleşik`;
   const prevOpts=STATE.opts;
   ingestRaw(m.names,m.data,m.notes,label);
-  STATE.sourceNames=m.sourceNames;STATE.tidy=tabs.some(t=>t.tidy);STATE.forceId=tabs.flatMap(t=>t.tidy?t.ids:[]);STATE.tidyKind=(tabs.find(t=>t.tidy)||{}).kind||null;STATE.audit=auditJoin(tabs.map(t=>t.audit));STATE.survey=(tabs.find(t=>t.tidy&&t.survey)||{}).survey||null;STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums:[]);
+  STATE.sourceNames=m.sourceNames;STATE.tidy=tabs.some(t=>t.tidy);STATE.ind=tabs.length===1&&tabs[0].tidy?tabs[0].ind:null;STATE.forceId=tabs.flatMap(t=>t.tidy?t.ids:[]);STATE.tidyKind=(tabs.find(t=>t.tidy)||{}).kind||null;STATE.audit=auditJoin(tabs.map(t=>t.audit));STATE.survey=(tabs.find(t=>t.tidy&&t.survey)||{}).survey||null;STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums:[]);
   if(prevOpts) STATE.opts=prevOpts;
   layoutKey();
   seedEmbedded();

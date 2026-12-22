@@ -1,0 +1,33 @@
+"""Gerçek dosyalarda görülen düzenlerin sentetik karşılıkları (adlar ve sayılar uydurma). Beklenenler ayrı hesaplanır: python3 uret.py"""
+import json,random,datetime as dt,pathlib
+from openpyxl import Workbook
+random.seed(22);D=pathlib.Path(__file__).parent;B={}
+def yaz(ad,rows,sayfa='Sayfa1'):
+    w=Workbook();s=w.active;s.title=sayfa
+    for r in rows:s.append(r)
+    w.save(D/ad)
+# 1. Bölge satırı, altındaki illerin toplamı; yanında kod (BDDK/TBB il tabloları gibi)
+G={'Batı Yaka':['Edremit','Ayvalık','Dikili','Foça'],'Orta Yaka':['Kale','Tavas','Çal'],'Doğu Yaka':['Hasköy','Mutki','Ahlat','Tatvan'],'Kuzey Yaka':['Ünye','Fatsa']}
+R=[['İllere göre krediler',None,None,None],['Kod','İller','Kamu','Özel'],[34,'Merkez',52000,81500]];n=1;t=[52000,81500]
+for g,il in G.items():
+    v=[[n+i,x,random.randint(500,9000),random.randint(500,9000)] for i,x in enumerate(il)];n+=len(il)
+    s=[sum(x[2] for x in v),sum(x[3] for x in v)];t=[t[0]+s[0],t[1]+s[1]];R+=[[g,g,*s]]+v
+R+=[[None,'Toplam',*t],['Kaynak: birliğin üyelerinin bildirimleri; tablo üyelerin bildirimlerine göre güncellenebilir.']]
+yaz('bolge_iller.xlsx',R);B['bolge']={'ozel':t[1],'kamu':t[0],'il':14}
+# 2. Bölüm toplamı ilk satırı almamış; alt toplam aynı hatayı taşıyor
+yaz('bolum_toplami.xlsx',[['Kalem','Maliyet'],['Boru hattı',29660],['İstasyon 1',26523],['İstasyon 2',26735],['İstasyon 3',26000],['Toplam Ana Hat',79258],[None,None],['Sayaç',3150],['Vana',1200],['Toplam Bağlantı',4350],[None,None],['Genel Toplam',83608]]);B['bolum']={'toplam':113268}
+# 3. Sağdaki notta "total" geçiyor
+R=[['Hesap','Ürün','Tutar','Açıklama']]+[[random.choice(['Merkez','Şube']),f'U{i}',random.randint(100,900),None] for i in range(12)];R[5][3]='total';R[8][3]='total'
+yaz('yan_not.xlsx',R);B['not']={'toplam':sum(r[2] for r in R[1:])}
+# 4. Son iki ayın tarihi var, değeri yok
+R=[['Tarih','Hat','Miktar']];last=0
+for m in range(1,10):
+    for h in ('A','B','C'):
+        v=random.randint(100,900) if m<=7 else None;R.append([dt.datetime(2026,m,1),h,v]);last+=v if m==7 else 0
+yaz('son_ay_bos.xlsx',R);B['son']={'deger':last}
+# 5. Sıralama listesi: eşik/stok sanılmamalı
+R=[['Rank','Old Rank','Company','Region','SF','Employees']]+[[i+1,random.randint(1,12),f'Firma {i+1}',random.choice(['Kuzey','Güney','Orta']),random.randint(1,30),random.randint(1,40)] for i in range(24)]
+yaz('siralama.xlsx',R)
+# 6. ERP dökümü: üstte ölçüt satırları
+yaz('olcut_satirlari.xlsx',[['Payment Report',None,None,None,None],['Created Date:',None,None,'-',None],['Finalized Date:',None,'11.06.2026','-','11.06.2026'],['Payment Amount:',None,'-',None,None],['Beneficiary Name:',None,None,None,None],['Payment No','Payer','Beneficiary','Amount','Description']]+[[1000+i,random.choice(['A','B','C']),f'F{i%7}',500+i*10,'ödeme'] for i in range(15)]);B['olcut']={'toplam':sum(500+i*10 for i in range(15))}
+json.dump(B,open(D/'beklenen.json','w'),ensure_ascii=False,indent=1);print(B)

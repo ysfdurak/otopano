@@ -51,6 +51,26 @@ Piyasaya bakıldı: Copilot ve benzerleri temiz tablo ister, bulut araçları do
 
 **Neden uyarı yöneticinin çıktısına girmiyor?** Tutmayan toplam, raporu hazırlayanın düzelteceği bir iştir. Hepsi tutuyorsa kopyalanan metne "karşılaştırıldı, tutuyor" yazılır.
 
+## 22 Aralık 2026, üçüncü tur: internetteki 621 gerçek dosya
+İnternetten indirilen gerçek Excel dosyalarıyla denendi: 383 Enron iş kitabı (mahkeme kayıtlarıyla yayımlanan şirket dosyaları), 170 data.gov dosyası, 62 başka örnek (Nijerya hazine ödemeleri, İngiltere tarım sayımları, veri temizleme örnekleri) ve 6 seçme rapor (illere göre kredi, protestolu senet, TOBB kapasite, ABD bütçe gelir tahmini, sigorta şirketi sürdürülebilirlik tablosu, uluslararası öğrenci sayıları). Dosyalar depoya konmadı (Enron kitaplarında kişisel bilgi var); düzenleri `html/test/gercek/` altında uydurma sayılarla yeniden kuruldu.
+
+| Bulgu | Önce | Sonra |
+| --- | --- | --- |
+| Bölge satırı + altındaki iller | Kredi 34,8 milyar (doğrusu 21,9), senet 10,1 milyar (doğrusu 5,6) | Üst satır, sayısından tanınır ve çıkarılır; adı "Grup" kırılımı olur |
+| Sağdaki notta "total" sözcüğü | Satır veriden düşüyor, 60'tan çok dosyada yanlış "tutmuyor" uyarısı | Toplam sözcüğü satırın ilk sayısından önce aranır |
+| "Total Mainline Expansion" gibi bölüm toplamları | Kalem sayılıyor, tutar katlanıyordu | Sayılar doğrularsa toplamdır |
+| ABD gelir tablosu | 2034 için okunamıyordu | 572.783: dosyanın kendi toplamıyla aynı |
+| Rapor ölçütü satırları ("Created Date:") | Başlık sanılıyordu | Atlanır |
+| "Old Rank, SF altında" | Saçma stok uyarısı | Eşik ve stok için sütun adı da uymalı |
+| Değeri yazılmamış son ay | Manşet 0 ya da — | Değer olan son dönem |
+| "Değişimin en büyük kaynağı" | Toplam artarken düşen grup yazılabiliyordu | Değişimle aynı yöndeki en büyük katkı |
+
+Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısının hepsi yanlıştı ve asıl hataları kaçırıyordu; şimdi 5 dosyada 8 uyarı var, satırlarla tek tek karşılaştırıldı ve doğru. Doğrulanan toplam sayısı 889'dan 2.911'e çıktı. Yakalanan gerçek hatalar: bir boru hattı projesinin maliyet toplamı ilk kalemi (29,66 milyon $) atlamış; bir kamu raporunda bir sütun toplamı 29.912 eksik yazılmış.
+
+**Üst satır nasıl tanınıyor?** Bir satır, hemen altındaki en az iki satırın toplamına bütün sayı sütunlarında eşitse adaydır. Tek tük rastlantı elensin diye satırların en az %60'ının böyle gruplarda olması istenir. 500 rastgele düz tabloda sıfır yanlış, 300 rastgele hiyerarşide sıfır kaçan (`html/test/gercek.js`).
+
+**Ders:** Kendi ürettiğimiz testler kendi varsayımlarımızı taşır. 600 rastgele raporda sıfır yanlış alarm veren denetim, gerçek dosyalarda 60'tan çok dosyada yanıldı; çünkü üretici hiç yan not yazmıyordu.
+
 ## Kararlar ve nedenleri
 - **Rapor biçimi kuralları iki dilde ayrı yazılır (JS ve VBA).** Ortak çekirdek mümkün değil: eklenti internetsiz, kurulumsuz VBA. Bedeli: kural değişince iki dosya birlikte değişir. Korunması: aynı altı dosya iki tarafta da denenir (`html/test/rapor.js`, `excel/test/ar/runduz.py`); beklenen sayılar programdan bağımsız hesaplanır (`rapor_beklenen.py`).
 - **Birleşik hücrede sayı yayılmaz, yalnız metin yayılır.** Sayı yayılsaydı toplam katlanırdı.
@@ -60,6 +80,9 @@ Piyasaya bakıldı: Copilot ve benzerleri temiz tablo ister, bulut araçları do
 
 ## Bilinen sınırlar
 - Eklenti LibreOffice'te sınandı; bu sürüm gerçek Excel'de henüz denenmedi. "Tüm grafikler" düzeltmesi de öyle.
+- Girintili adları (her düzey ayrı sütunda) tek sütunda toplama, öğretim yılı (2023/24) ve gösterge tablosu yalnız tarayıcıda vardır.
+- Satırları farklı ölçüler olan tabloda (ekili alan, hayvan sayısı) genel toplam anlam taşımaz; program bunu ancak adlardan sezebilir.
+- Aynı projenin seçenekleri ayrı sayfalardaysa birleştirilir; tek seçenek için öteki sayfaların işareti kaldırılmalıdır.
 - Saat biçimli süreler yalnız tarayıcıda dakikaya çevrilir.
 - "(düz)" sayfası o anki verinin fotoğrafıdır: rapor sayfası değişince komut yeniden çalıştırılır.
 - Denetim, süzülmüş ya da gizlenmiş satırları dışarıda bırakan ALTTOPLAM formülünü ayırt edemez; o durumda "tutmuyor" diyebilir.

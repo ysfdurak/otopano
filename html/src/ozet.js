@@ -42,23 +42,30 @@ function ozEta(d,m){
   return bet/tot;
 }
 const OZ_CLOSED=new Set(['bitti','tamamlandi','tamam','kapandi','kapali','teslim edildi','iptal','iptal edildi','done','completed','complete','closed','cancelled','canceled','delivered','finished']);
+/* Bozuk okunmuş ondalıklı sayı sütunu kırılım olamaz ("En büyük Sütun 12: 658895,69") */
+const ozDecCat=c=>{if('_dc' in c) return c._dc;let n=0,k=0;for(const v of c.values){if(v===null)continue;n++;if(typeof v==='number'?!Number.isInteger(v):/^-?\d+[.,]\d+$/.test(String(v).trim()))k++}return c._dc=n>0&&k/n>.3};
 function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
   const numCats=cols.filter(c=>c.type==='category'&&c.uniq>1&&c.uniq<=12&&ozNumVals(c));
   const dates=cols.filter(c=>c.type==='date'&&c.uniq>0);
   const dimsAll=cols.filter(c=>ozIsDim(c)&&!c.source);
+  /* Gerçek dosyalarda yalnız değerlere bakmak saçma eşleşmeler üretiyordu ("Old Rank, SF altında"). Başlıklar anlamlıysa adın da uyması istenir;
+     başlıklar Sütun 1, Sütun 2 gibiyse eskisi gibi yalnız değerlere bakılır */
+  const plain=cols.filter(c=>/^(sutun|column|col|alan|field|kolon) ?\d+$/.test(fold(c.name))).length>=cols.length*.5&&cols.length<=20,said=(c,l)=>plain||hasPrefix(tokens(c.name),l);
+  const THR=['min','asgari','kritik','emniyet','esik','limit','guvenlik','alt','reorder','safety','threshold','siparis','sinir','hedef','maks','max'],QTY=['stok','adet','aded','miktar','mevcut','eldeki','qty','quant','stock','hand','envanter','koli','palet','sayi','count','birim'],PRC=['fiyat','price','maliyet','cost','birim','unit','deger','value'];
+  const stocky=plain||cols.some(c=>tokens(c.name).length<=4&&hasPrefix(tokens(c.name),['stok','mevcut','envanter','bakiye','inventory','stock','balance','eldeki','kalan']))||/stok|stock|envanter|inventory|bakiye/.test(fold(STATE.fileName||''));
   const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   const maxOf=c=>{let m=-Infinity;for(const v of c.values)if(v!==null&&v>m)m=v;return m};
   /* İleri tarih: değerlerin dörtte biri diğer tarihlerin (yoksa bugünün) ötesinde */
   const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?Math.max(...o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
-  const expiry=('expiry' in ov)?by(ov.expiry):(dates.filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
+  const expiry=('expiry' in ov)?by(ov.expiry):((STATE.tidy?[]:dates).filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
   const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
   let item=('item' in ov)?by(ov.item):null,series=null;
   if(!('date' in ov)||ov.date){
     for(const d of (('date' in ov)?[by(ov.date)]:past)){
-      if(!d||d.uniq<2||d.uniq>60) continue;
+      if(!d||d.uniq<2||d.uniq>60||STATE.tidy||(!stocky&&!('date' in ov)&&ov.profile!=='stok')) continue;
       const per=N/d.uniq,c=item||dimsAll.find(x=>x.uniq>=10&&x.uniq>=per*0.8&&x.uniq<=per*1.25);
       if(c&&c.uniq>=per*0.8&&c.uniq<=per*1.25){series=d;item=c;break}
     }
@@ -94,7 +101,7 @@ function ozRoles(){
   let thr=null;
   if(!('minL' in ov)){
     /* Eşik tam sayıdır (en az stok, sınır adedi); kesirli az değerli sütun (birim fiyat gibi) eşik sayılmaz */
-    const tc=[...nums.filter(c=>c.uniq<=12),...numCats].filter(c=>c!==plan&&ozStats(c).min>=0&&ozStats(c).int>=0.95);
+    const tc=[...nums.filter(c=>c.uniq<=12),...numCats].filter(c=>c!==plan&&!c.source&&said(c,THR)&&ozStats(c).min>=0&&ozStats(c).int>=0.95);
     for(const t of tc){ if(thr) break;
       for(const q of meas){ if(q===t||q===plan||ozStats(q).int<0.95) continue;
         const vq=q.values,vt=ozNumVals(t);let n=0,k=0;
@@ -138,7 +145,7 @@ function ozRoles(){
     value=('value' in ov)?by(ov.value):(product?product.value:null);
     price=('price' in ov)?by(ov.price):(product?product.price:null);
     if(!('price' in ov)&&!product&&!value&&qty&&ozStats(qty).int>=0.95){
-      price=pool.filter(c=>c!==qty&&c!==(thr&&thr.t)&&ozStats(c).min>0&&ozStats(c).int<0.5&&!ozRate(c))[0]||null;
+      price=pool.filter(c=>said(qty,QTY)&&said(c,PRC)&&c!==qty&&c!==(thr&&thr.t)&&ozStats(c).min>0&&ozStats(c).int<0.5&&!ozRate(c))[0]||null;
       if(price) notes.push(tt(`${qty.name} tam sayı, ${price.name} kesirli: ${price.name} birim değer sayıldı (değer = ${qty.name} × ${price.name}).`,`${qty.name} is whole numbers and ${price.name} has decimals: ${price.name} was read as unit value (value = ${qty.name} × ${price.name}).`));
     }
     if(value) main=value;
@@ -155,7 +162,7 @@ function ozRoles(){
     }
   }
   /* Kırılımlar: ana ölçüyü en iyi açıklayanlar önce */
-  let dims=dimsAll.filter(c=>c!==item&&!(STATE.cur&&c.name===STATE.cur.name)&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name)));
+  let dims=dimsAll.filter(c=>c!==item&&!(STATE.cur&&c.name===STATE.cur.name)&&c.uniq>=2&&c.uniq<=200&&c.type!=='id'&&c!==(minL&&by(minL.name))&&!ozDecCat(c));
   /* Alt kırılım sona: değeri başka bir kırılımı belirleyen (her ürün kodu tek kategoride, her mağaza tek bölgede) ve ondan
      çok değerli sütun, üst kırılımın arkasına gider. Yönetici önce bölge ve kategoriyle düşünür. Eklentideki OzDet ile aynı. */
   const kf=(c,i)=>{const v=c.values[i];if(v===null||v===undefined||v==='')return null;const k=fold(c.type==='date'?fmtDate(v):String(v)).trim();return k||null};
@@ -247,6 +254,9 @@ function ozModelZaman(R,mask){
   if(STATE.tidy) stamped=true;
   else if(g==='month'||g==='quarter'||g==='year'){stamped=true;for(let i=0;i<STATE.N&&stamped;i++){const v=dc.values[i];if(mask[i]&&v!==null&&new Date(v).getUTCDate()!==1)stamped=false}}
   if(g!=='day'&&!stamped&&end>0&&(periodNext(ps[end],g)-DAY-r.max)/DAY>tol){out.notes.push(tt(`${periodLabel(ps[end],g)} henüz tamamlanmadığı için özet ${periodLabel(ps[end-1],g)} üzerinden.`,`${periodLabel(ps[end],g)} is not complete yet, so the summary uses ${periodLabel(ps[end-1],g)}.`));end--}
+  /* Sondaki dönemlerde ana ölçü hiç yazılmamışsa (yalnız tarih girilmiş) özet değer olan son dönemden */
+  if(M){const has=new Set();for(let i=0;i<STATE.N;i++)if(mask[i]&&M.values[i]!==null)has.add(keyOf(i));let e=end;while(e>0&&!has.has(ps[e]))e--;
+    if(e<end&&has.has(ps[e])){out.notes.push(tt(`${periodLabel(ps[end],g)} için ${name} yazılmamış; özet ${periodLabel(ps[e],g)} üzerinden.`,`No ${name} is given for ${periodLabel(ps[end],g)}; the summary uses ${periodLabel(ps[e],g)}.`));end=e}}
   const cur=ps[end];
   /* Geçen yılın aynı dönemi tarihten bulunur: arada olmayan dönemler sırayı kaydırmaz */
   const cd0=new Date(cur),lagI=g==='month'||g==='quarter'?ps.indexOf(Date.UTC(cd0.getUTCFullYear()-1,cd0.getUTCMonth(),1)):g==='week'&&end>=52?end-52:-1;
@@ -325,7 +335,9 @@ function ozModelZaman(R,mask){
     const top=rows.slice(0,6),rest=rows.slice(6);
     if(rest.length&&agg==='sum') top.push({k:tt(`Diğerleri (${rest.length})`,`Others (${rest.length})`),other:1,now:rest.reduce((s,x)=>s+x.now,0),prev:rest.reduce((s,x)=>s+x.prev,0),d:rest.reduce((s,x)=>s+x.d,0)});
     out.change={rows:top,cols:K.cols,additive:agg==='sum',title:tt(`${out.period} ile ${out.cmpLabel} arasındaki fark, ${K.cols.map(c=>c.name).join(' ve ')} kırılımında`,`difference between ${out.period} and ${out.cmpLabel}, by ${K.cols.map(c=>c.name).join(' and ')}`)};
-    if(top.length&&!top[0].other) out.lead.push([agg==='sum'?tt('Değişimin en büyük kaynağı ','Biggest source of change: '):tt('En çok değişen ','Changed most: ')],{v:top[0].k,strong:1},[' ('],{v:ozSignVal(top[0].d,mcol),cls:ozGood(top[0].d,R.low)},[').']);
+    /* Toplam artarken "en büyük kaynak" düşen bir grup olamaz: değişimle aynı yöndeki en büyük katkı yazılır */
+    const dir=agg==='sum'?Math.sign(rows.reduce((s,x)=>s+x.d,0)):0,src=(dir&&rows.find(x=>x.d&&Math.sign(x.d)===dir))||top[0];
+    if(src&&!src.other&&src.d) out.lead.push([agg==='sum'?tt('Değişimin en büyük kaynağı ','Biggest source of change: '):tt('En çok değişen ','Changed most: ')],{v:src.k,strong:1},[' ('],{v:ozSignVal(src.d,mcol),cls:ozGood(src.d,R.low)},[').']);
     /* Dikkat: "Ne değişti" grafiğinin söylemediğini söyler. Her grup kendi geçmişiyle karşılaştırılır (eklentideki OzWatch ile aynı kural). */
     if(agg==='sum') out.alerts.push(...ozWatch(ps.slice(Math.max(0,end-11),end+1),keyOf,mask,K.fn,fn,g,mcol,pl));
     const told=new Set(out.alerts.map(a=>a.k));
@@ -388,7 +400,7 @@ function ozBreaks(R,mNow,fn,agg,mcol,mPrev){
     rows.sort((x,y)=>(y.v||0)-(x.v||0));
     if(rows.length>8){const rest=rows.slice(7);rows=rows.slice(0,7);if(agg==='sum'||agg==='count')rows.push({k:tt(`Diğer (${rest.length})`,`Other (${rest.length})`),other:1,v:rest.reduce((s,x)=>s+(x.v||0),0),ch:null})}
     return {col:c,rows,mcol,low:R.low};
-  }).filter(b=>b.rows.length>1);
+  }).filter(b=>b.rows.length>1&&b.rows.some(r=>r.v));
 }
 function ozDetail(R,mNow,fn,agg,mcol,mPrev,K){
   if(!K) return null;
@@ -480,7 +492,7 @@ function ozModelStok(R,mask){
     let rows=[...a.entries()].map(([k,acc])=>{const v=finish(acc,'sum'),p=b&&b.get(k)?finish(b.get(k),'sum'):null;return {k,v,ch:ozPct(v,p)}}).sort((x,y)=>(y.v||0)-(x.v||0));
     if(rows.length>8){const rest=rows.slice(7);rows=rows.slice(0,7);rows.push({k:tt(`Diğer (${rest.length})`,`Other (${rest.length})`),other:1,v:rest.reduce((s,x)=>s+(x.v||0),0),ch:null})}
     return {col:c,rows,mcol:vcol,low:false};
-  }).filter(b=>b.rows.length>1);
+  }).filter(b=>b.rows.length>1&&b.rows.some(r=>r.v));
   /* Detay: riskli kalemler önce, sonra en değerliler */
   const risk=i=>(q&&q(i)!==null&&q(i)<=0?4:0)+(crit&&crit[i]?3:0)+(expPast&&expPast[i]?3:0)+(exp&&exp[i]?2:0)+(idle&&idle[i]?1:0);
   const idx=[];for(let i=0;i<STATE.N;i++) if(mNow[i]) idx.push(i);
@@ -522,16 +534,20 @@ function ozModelListe(R,mask){
   if(M) out.cards.push(both(M));
   (R.extra||[]).forEach(S=>out.cards.push(both(S)));
   out.breaks=ozBreaks(R,mask,fn,agg,M,null);
+  /* Her satırı ayrı bir kalem olan listede de sıralama grafiği çizilir */
+  if(out.breaks.length<2&&R.item&&M&&!R.dims.includes(R.item)) out.breaks.push(...ozBreaks({...R,dims:[R.item]},mask,fn,agg,M,null));
   const b0=out.breaks[0];
   if(b0&&b0.rows.length){const top=b0.rows[0],tot=b0.rows.reduce((s,x)=>s+(x.v||0),0);
-    out.lead.push([agg==='mean'?tt(`En yüksek ortalama (${b0.col.name}): `,`Highest average (${b0.col.name}): `):tt(`En büyük ${b0.col.name}: `,`Largest ${b0.col.name}: `)],{v:String(top.k),strong:1},[agg==='sum'||agg==='count'?tt(` (toplamın ${ozPctTxt(tot?top.v/tot:null)} kadarı).`,` (${ozPctTxt(tot?top.v/tot:null)} of the total).`):` (${ozFmt(top.v,M)}).`]);}
+    out.lead.push([agg==='mean'?tt(`En yüksek ortalama (${b0.col.name}): `,`Highest average (${b0.col.name}): `):tt(`En büyük ${b0.col.name}: `,`Largest ${b0.col.name}: `)],{v:String(top.k),strong:1},[(agg==='sum'||agg==='count')&&tot&&top.v/tot>0&&top.v/tot<=1?tt(` (toplamın ${ozPctTxt(tot?top.v/tot:null)} kadarı).`,` (${ozPctTxt(tot?top.v/tot:null)} of the total).`):` (${ozFmt(top.v,M)}).`]);}
   /* Dikkat: uç değerler ve eksik veri */
   if(M){
     const vals=[];for(let i=0;i<STATE.N;i++) if(mask[i]&&M.values[i]!==null) vals.push([i,M.values[i]]);
     const xs=vals.map(x=>x[1]).sort((a,b)=>a-b),qf=p=>xs[Math.floor((xs.length-1)*p)];
     if(xs.length>=8){const q1=qf(.25),q3=qf(.75),k=1.5*(q3-q1);
-      vals.filter(([,x])=>x<q1-k||x>q3+k).sort((a,b)=>Math.abs(b[1]-(q1+q3)/2)-Math.abs(a[1]-(q1+q3)/2)).slice(0,4).forEach(([i,x])=>{
-        const lab=R.item?String(R.item.values[i]):R.dims[0]?String(R.dims[0].values[i]??tt('Satır ','Row ')+(i+1)):tt('Satır ','Row ')+(i+1);
+      vals.filter(([,x])=>x<q1-k||x>q3+k).sort((a,b)=>Math.abs(b[1]-(q1+q3)/2)-Math.abs(a[1]-(q1+q3)/2)).slice(0,8).forEach(([i,x])=>{
+        if(out.alerts.length>=4) return;
+        const lc=[R.item,...R.dims].find(c=>c&&c.values[i]!==null&&c.values[i]!==undefined),lab=lc?String(lc.values[i]):tt('Satır ','Row ')+(i+1);
+        if(out.alerts.some(a=>a.k===lab)) return;   /* aynı ad bir kez */
         out.alerts.push({k:lab,s:'uyari',t:tt('Uç değer','Outlier'),m:name+' ',v:ozFmt(x,M),w:1});
       });}
   }
@@ -569,7 +585,7 @@ function ozSpark(vals){
   const w=200,h=34,ok=v.filter(x=>x!==null),mn=Math.min(...ok),mx=Math.max(...ok),sx=i=>2+i*(w-6)/(v.length-1),sy=x=>h-4-(mx===mn?.5:(x-mn)/(mx-mn))*(h-8);
   let d='';v.forEach((x,i)=>{if(x===null)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(x).toFixed(1)});
   const last=v.length-1;
-  return sv('svg',{viewBox:`0 0 ${w} ${h}`,class:'oz-spark',preserveAspectRatio:'none','aria-hidden':'true'},sv('path',{d,class:'oz-sl'}),v[last]!==null?sv('circle',{cx:sx(last),cy:sy(v[last]),r:2.6,class:'oz-sd'}):null);
+  return sv('svg',{viewBox:`0 0 ${w} ${h}`,class:'oz-spark',preserveAspectRatio:'none','aria-hidden':'true'},sv('path',{d,class:'oz-sl'}),v[last]!==null?sv('path',{d:`M${sx(last).toFixed(1)},${sy(v[last]).toFixed(1)}h0`,class:'oz-sdot'}):null);
 }
 /* Eksen: yuvarlak adımlar (0, 100 bin, 200 bin…) */
 function ozTicks(lo,hi){
@@ -578,25 +594,28 @@ function ozTicks(lo,hi){
   return [a,b,st];
 }
 function ozLine(box,T,mcol){
-  const rows=T.rows,w=Math.max(280,box.clientWidth||600),h=230,m={t:12,r:14,b:26,l:56};
+  const rows=T.rows,w=Math.max(280,box.clientWidth||600),h=230,m={t:16,r:14,b:26,l:56};
   const hasT=rows.some(r=>r.t);
   const [mn,mx,st]=ozTicks(Math.min(0,...rows.map(r=>r.v||0)),Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
-  const sx=i=>m.l+(rows.length<2?0:i*(w-m.l-m.r)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
+  for(let v=mn;v<=mx+st/2;v+=st) m.l=Math.max(m.l,fmtCompact(v,null).length*6.8+14);
+  const pad=rows.length<=13?26:0;if(pad) m.r=34;   /* ilk değerin etiketi eksen yazısına binmesin */
+  const sx=i=>m.l+pad+(rows.length<2?0:i*(w-m.l-m.r-pad)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':T.title,class:'oz-svg'});
   for(let v=mn;v<=mx+st/2;v+=st){svg.append(sv('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'oz-grid'}),sv('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end',class:'oz-ax'},fmtCompact(v,null)))}
   const lw=Math.max(56,...rows.map(r=>String(r.label).length*6.6+14));
   const step=Math.ceil(rows.length/Math.max(2,Math.floor((w-m.l-m.r)/lw)));
   const lastX=sx(rows.length-1);
-  rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>lw))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
+  rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>lw))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':pad?'middle':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
   const path=k=>{let d='';rows.forEach((r,i)=>{if(r[k]===null||r[k]===undefined)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(r[k]).toFixed(1)});return d};
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
   /* Veri etiketleri: 13 noktaya kadar her noktada (son nokta ayrıca kalın) */
-  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
-  const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
+  const every=rows.length<=13?Math.max(1,Math.ceil((Math.max(...rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
+  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
+  const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':pad?'middle':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
   const tip=ozTip(box);
   const hit=sv('rect',{x:m.l,y:m.t,width:w-m.l-m.r,height:h-m.t-m.b,fill:'transparent'});
-  hit.addEventListener('pointermove',ev=>{const b=svg.getBoundingClientRect(),x=(ev.clientX-b.left)*w/b.width;let i=Math.round((x-m.l)/((w-m.l-m.r)/Math.max(1,L)));i=Math.max(0,Math.min(L,i));const r=rows[i];
+  hit.addEventListener('pointermove',ev=>{const b=svg.getBoundingClientRect(),x=(ev.clientX-b.left)*w/b.width;let i=Math.round((x-m.l-pad)/((w-m.l-m.r-pad)/Math.max(1,L)));i=Math.max(0,Math.min(L,i));const r=rows[i];
     tip.show(ev,[['',r.label],[cap(mcol?mcol.name:'Değer'),ozFmt(r.v,mcol)],...(hasT&&r.t?[[OZ.tname||'Plan',ozFmt(r.t,mcol)],['Oran',ozPctTxt(r.v/r.t)]]:[])])});
   hit.addEventListener('pointerleave',()=>tip.hide());
   svg.append(hit);
@@ -611,16 +630,18 @@ function ozFilterKey(cols,k){
 }
 function ozBars(box,B){
   const rows=B.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4;
-  const lw=Math.min(130,w*0.34),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:66;
-  const mx=Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.max(0,v||0)/mx*(w-lw-rw);
+  const need=Math.max(...rows.map(r=>String(r.k).length))*7+10,lw=Math.max(60,Math.min(need,w*(w>520?.42:.36))),nch=Math.floor((lw-8)/7),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:Math.max(66,Math.max(...rows.map(r=>ozFmt(r.v,B.mcol).length))*6.6+16);
+  /* "Diğer (150)" ölçeği belirlemez; sığmıyorsa kesik çizilir */
+  const mx=Math.max(...rows.filter(r=>!r.other).map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.min(1,Math.max(0,v||0)/mx)*(w-lw-rw);
   const sel=STATE.filters[B.col.name],tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':`${B.col.name} kırılımı`,class:'oz-svg'});
   rows.forEach((r,i)=>{
     const y=i*rh+2,on=!sel||!sel.size||sel.has(r.k);
     const lab=String(r.k);
-    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},lab.length>22?lab.slice(0,21)+'…':lab));
+    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},sv('title',null,lab),lab.length>nch?lab.slice(0,nch-1).trimEnd()+'…':lab));
     const bar=sv('rect',{x:lw,y:y+6,width:Math.max(1,sx(r.v)-lw),height:rh-12,rx:2,class:'oz-bar'+(r.other?' oz-other':'')+(on?'':' oz-off'),tabindex:r.other?null:0,role:r.other?null:'button','aria-label':`${lab}: ${ozFmt(r.v,B.mcol)}`});
     if(!r.other){const go=()=>toggleFilter(B.col.name,r.k);bar.addEventListener('click',go);bar.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}
+    if(r.other&&r.v>mx){const x=sx(r.v)-26;bar.setAttribute('width',Math.max(1,x-lw));svg.append(sv('rect',{x:x+6,y:y+6,width:20,height:rh-12,rx:2,class:'oz-bar oz-other'}))}
     bar.addEventListener('pointermove',ev=>tip.show(ev,[['',lab],['Değer',ozFmt(r.v,B.mcol)],...(r.t?[[OZ.tname||'Plan',ozFmt(r.t,B.mcol)]]:[]),...(r.ch!==null&&r.ch!==undefined?[['Kıyasa göre',ozSignPct(r.ch)]]:[])]));
     bar.addEventListener('pointerleave',()=>tip.hide());
     svg.append(bar);
@@ -632,13 +653,13 @@ function ozBars(box,B){
   box.replaceChildren(svg,box.querySelector('.oz-tip')||'');
 }
 function ozDiverge(box,C,mcol,low){
-  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.min(150,w*0.36),vw=70;
+  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.max(60,Math.min(Math.max(...rows.map(r=>String(r.k).length))*7+10,w*(w>520?.4:.36))),nch=Math.floor((lw-8)/7),vw=70;
   const mx=Math.max(...rows.map(r=>Math.abs(r.d)))||1,sx=v=>lw+vw+(v+mx)/(2*mx)*(w-lw-2*vw),tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':C.title,class:'oz-svg'});
   svg.append(sv('line',{x1:sx(0),x2:sx(0),y1:0,y2:h,class:'oz-zero'}));
   rows.forEach((r,i)=>{
     const y=i*rh+2,lab=String(r.k);
-    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},lab.length>24?lab.slice(0,23)+'…':lab));
+    svg.append(sv('text',{x:0,y:y+rh/2+4,class:'oz-lb'},sv('title',null,lab),lab.length>nch?lab.slice(0,nch-1).trimEnd()+'…':lab));
     const bar=sv('rect',{x:Math.min(sx(0),sx(r.d)),y:y+6,width:Math.max(1,Math.abs(sx(r.d)-sx(0))),height:rh-12,rx:2,class:'oz-d '+(r.other?'oz-other':'oz-'+ozGood(r.d,low)),tabindex:r.other?null:0,role:r.other?null:'button','aria-label':`${lab}: ${ozSignVal(r.d,mcol)}`});
     if(!r.other){const go=()=>ozFilterKey(C.cols,r.k);bar.addEventListener('click',go);bar.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}
     bar.addEventListener('pointermove',ev=>tip.show(ev,[['',lab],['Şimdi',ozFmt(r.now,mcol)],['Kıyas',ozFmt(r.prev,mcol)],['Fark',ozSignVal(r.d,mcol)]]));
@@ -726,9 +747,9 @@ function renderOzet(){
       e.setAttribute('aria-label',c.l+': '+c.v+'. '+tt('Bu sayının hangi satırlardan geldiğini göster','Show which rows this number comes from'));
       e.addEventListener('click',()=>ozDrillOpen(e,c,i));e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ozDrillOpen(e,c,i)}});}
     return e};
-  kids.push(el('div',{class:'oz-cards'},m.cards.map(cardEl)));
+  kids.push(el('div',{class:'oz-cards'+(m.cards.length<3?' oz-few':'')},m.cards.map(cardEl)));
   if(m.cards.some(c=>c.rows)) kids.push(el('p',{class:'caption oz-np',text:tt('Bir karta tıklayınca o sayının hangi satırlardan ve nasıl hesaplandığı görünür.','Click a card to see which rows the number comes from and how it was calculated.')}));
-  const later=[];
+  const later=[],indT=indicatorTable();if(indT) kids.push(indT);
   if(m.trend&&m.trend.rows.length>1){const b=el('div',{class:'oz-chart'}),hasT=m.trend.rows.some(r=>r.t);kids.push(el('section',{class:'oz-sec'},el('h3',{text:m.trend.title}),hasT?el('p',{class:'caption oz-legend'},el('i',{class:'oz-lv'}),(R.main?R.main.name:'')+' ',el('i',{class:'oz-lt'}),R.target?R.target.name:'Plan'):null,b));later.push(()=>ozLine(b,m.trend,R.profile==='stok'?(R.value||R.price||R.qty):R.main))}
   const two=[];
   if(m.change&&m.change.rows.length){const b=el('div',{class:'oz-chart'});two.push(el('section',{class:'oz-sec'},el('h3',{text:'Ne değişti?'}),el('p',{class:'caption'},cap(m.change.title)+'.',el('span',{class:'oz-np',text:tt(' Çubuğa tıklayınca sayfa o seçime göre süzülür.',' Click a bar to filter the page to it.')})),b));later.push(()=>ozDiverge(b,m.change,R.main,R.low))}
@@ -756,7 +777,7 @@ function renderOzet(){
   if(m.stockTable){
     const T=m.stockTable;
     kids.push(el('section',{class:'oz-sec oz-np'},el('h3',{text:'Kalem detayı'}),el('p',{class:'caption',text:'İşaretli kalemler önce, sonra büyüklüğe göre. İlk 30 kalem.'}),el('div',{class:'tw'},el('table',{class:'t oz-t'},
-      el('thead',null,el('tr',null,T.head.map(h=>el('th',{text:h})))),
+      el('thead',null,el('tr',null,T.head.map((h,i)=>el('th',{class:i&&T.rows.length&&/^[−\d₺$€%\-]/.test(String(T.rows[0].cells[i]))?'n':null,text:h})))),
       el('tbody',null,T.rows.map(r=>el('tr',null,r.cells.map((c,i)=>el('td',{class:i&&/^[−\d₺$€%\-]/.test(String(c))?'n':null,text:String(c)})),el('td',null,r.st.map(([t,c])=>el('span',{class:'oz-pill oz-'+c,text:t}))))))))));
   }
   box.replaceChildren(el('div',{class:'oz'},kids));

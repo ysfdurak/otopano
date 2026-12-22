@@ -636,3 +636,7 @@ table.t th.n{text-align:right}
 .asis b{color:var(--ink)}
 .asis ul{margin:8px 0 0;padding-left:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 24px}
 @media (max-width:900px){.asis ul{grid-template-columns:1fr}}
+.oz-few{grid-template-columns:repeat(auto-fit,minmax(190px,380px))}
+.oz-sdot{stroke:var(--focus);stroke-width:6;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
+.oz-ind .oz-spark{width:120px;height:26px;display:block}
+.oz-cur select{margin-left:8px;max-width:100%}
