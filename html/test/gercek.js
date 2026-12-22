@@ -44,4 +44,14 @@ ok(eq(r.girinti,['Kalem',1324,0]),'girintili adlar, notlar ve toplam dökümü d
 ok(r.ogretim==='date','öğretim yılı tarih olarak okunuyor',r.ogretim);
 ok(eq(r.gizli,[0,5700]),'adında toplam yazmayan bölüm toplamı sayılmıyor',r.gizli);
 ok(r.fuzz[0]<=2&&r.fuzz[1]===0,'üst satır arama: 500 düz tabloda '+r.fuzz[0]+' yanlış, 300 hiyerarşide '+r.fuzz[1]+' kaçan',r.fuzz);
+/* Dosyadan özete kadar */
+const fs=require('fs'),D=path.join(__dirname,'gercek'),B=JSON.parse(fs.readFileSync(path.join(D,'beklenen.json')));
+const ac=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await q.waitForFunction(()=>document.querySelector('#ozetPanel .oz-card'));
+ const x=await q.evaluate(()=>({kind:ozModel().kind,bad:STATE.audit?STATE.audit.bad.map(b=>[b.no,b.why]):[],metin:document.querySelector('#ozetPanel').innerText,top:Object.fromEntries(STATE.columns.filter(c=>c.type==='number').map(c=>[c.name,c.values.reduce((a,v)=>a+(v||0),0)])),n:STATE.N,bos:[...document.querySelectorAll('.oz-svg text')].some(t=>t.textContent==='null')}));await q.close();return x};
+let x=await ac('bolge_iller.xlsx');ok(x.top['Özel']===B.bolge.ozel&&x.n===B.bolge.il&&/Batı Yaka/.test(x.metin),'dosya: il toplamları, bölge kırılımı',x.top);
+x=await ac('bolum_toplami.xlsx');ok(x.top.Maliyet===B.bolum.toplam&&x.bad.length===2&&/2\. satır/.test(x.bad[0][1])&&x.bad[1][0]===12,'dosya: atlanan satır ve taşınan hata',x.bad);
+x=await ac('yan_not.xlsx');ok(x.top.Tutar===B.not.toplam,'dosya: nottaki total',x.top);
+x=await ac('son_ay_bos.xlsx');ok(/Tem 2026 için Miktar/.test(x.metin),'dosya: değeri olmayan son ay atlanır',x.metin.slice(0,300));
+x=await ac('siralama.xlsx');ok(x.kind!=='stok'&&!/altında/.test(x.metin),'dosya: sıralama listesi stok değil',x.kind);
+x=await ac('olcut_satirlari.xlsx');ok(x.top.Amount===B.olcut.toplam,'dosya: ölçüt satırları',x.top);
 await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

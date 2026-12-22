@@ -72,6 +72,11 @@ Private oCurV As String
 ' Raporun kendi toplamlarının denetimi (Otodenet)
 Private mDnOk As Long
 Private mDnBad As Long
+Private mDrp() As Boolean
+Private mPar() As Boolean
+Private mUpR() As Long
+Private mNDrp As Long
+Private mNPar As Long
 Private mDnText As String
 Private mDnRow As Long
 Private mDnCol As Long
@@ -406,13 +411,51 @@ Private Function OzDet(ByVal c As Long, ByVal p As Long) As Boolean
     OzDet = (n > 0)
 End Function
 
+' Başlıklar anlamlıysa rolün adı da uymalı ("Old Rank, SF altında" gibi saçma eşik çıkmasın). k: 1 eşik, 2 miktar, 3 birim değer
+Private Function OzSaid(ByVal c As Long, ByVal k As Long) As Boolean
+    Dim s As String, w As Variant, a As Variant
+    s = DzWords(mPNames(c))
+    If k = 1 Then
+        a = Array("min", "asgari", "kritik", "emniyet", "esik", "limit", "guvenlik", "alt", "reorder", "safety", "threshold", "siparis", "sinir", "hedef", "maks", "max")
+    ElseIf k = 2 Then
+        a = Array("stok", "adet", "aded", "miktar", "mevcut", "eldeki", "qty", "quant", "stock", "hand", "envanter", "koli", "palet", "sayi", "count", "birim")
+    Else
+        a = Array("fiyat", "price", "maliyet", "cost", "birim", "unit", "deger", "value")
+    End If
+    For Each w In a
+        If InStr(s, " " & w) > 0 Then OzSaid = True
+    Next w
+End Function
+
+' Dosya stok ya da bakiye görüntüsü mü; plainH: başlıklar Sütun 1, Sütun 2 gibi, ada bakılamaz
+Private Function OzStocky(ByRef plainH As Boolean) As Boolean
+    Dim c As Long, n As Long, s As String, w As Variant
+    For c = 1 To mPN
+        s = Trim$(DzWords(mPNames(c)))
+        For Each w In Array("sutun ", "column ", "col ", "alan ", "field ", "kolon ")
+            If Left$(s, Len(w)) = w And DzDigits(Mid$(s, Len(w) + 1)) Then n = n + 1
+        Next w
+        If UBound(Split(s, " ")) <= 3 Then
+            For Each w In Array("stok", "mevcut", "envanter", "bakiye", "inventory", "stock", "balance", "eldeki", "kalan")
+                If InStr(" " & s, " " & w) > 0 Then OzStocky = True
+            Next w
+        End If
+    Next c
+    plainH = (n >= mPN * 0.5 And mPN <= 20)
+    If plainH Then OzStocky = True
+    If Not mPWs Is Nothing Then
+        s = DzWords(mPWs.Name & " " & ActiveWorkbook.Name)
+        If InStr(s, " stok") > 0 Or InStr(s, " stock") > 0 Or InStr(s, " envanter") > 0 Or InStr(s, " inventory") > 0 Or InStr(s, " bakiye") > 0 Then OzStocky = True
+    End If
+End Function
+
 Private Sub OzRoles(ByVal keepProf As String)
     Dim c As Long, i As Long, j As Long, k As Long, d As Long, a As Long, b As Long, t As Long, q As Long, ser As Long, ent As Boolean, evLog As Boolean
     Dim x As Double, y As Double, z As Double, n As Long, ok As Long, best As Double, sc As Double, per As Double, r As Double, f As Double, mr As Double
     Dim past() As Long, nPast As Long, plan As Long, act As Long, prQ As Long, prP As Long, prV As Long, thT As Long, thQ As Long
     Dim meas() As Long, nM As Long, pm() As Long, nPm As Long, va As Variant, vb As Variant, vc As Variant, tc() As Long, nT As Long
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
-    Dim kid() As Boolean
+    Dim kid() As Boolean, tdy As Boolean, stky As Boolean, plainH As Boolean
     OzPrep
     DnFindCur
     oNotes = ""
@@ -426,9 +469,12 @@ Private Sub OzRoles(ByVal keepProf As String)
     ' İleri tarih
     oExp = 0
     best = 0
+    ' Yan yana dönemlerden çevrilen tabloda tarih dönemdir; ileri tarih ya da stok görüntüsü sayılmaz
+    If Not mPWs Is Nothing Then tdy = (InStr(mPWs.Name, T2(" (düz)", " (tidy)")) > 0)
+    stky = OzStocky(plainH)
     For c = 1 To mPN
         If mPKind(c) = K_DATE And OzOk(c) Then
-            sc = OzFut(c)
+            If tdy Then sc = 0 Else sc = OzFut(c)
             If sc >= 0.25 And sc > best Then
                 best = sc
                 oExp = c
@@ -457,7 +503,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     ser = 0
     For k = 1 To nPast
         d = past(k)
-        If mPUniq(d) >= 2 And mPUniq(d) <= 60 Then
+        If mPUniq(d) >= 2 And mPUniq(d) <= 60 And ((Not tdy And stky) Or keepProf = "stok") Then
             per = oRows / mPUniq(d)
             For c = 1 To mPN
                 If ser = 0 And OzIsDim(c) Then
@@ -475,7 +521,7 @@ Private Sub OzRoles(ByVal keepProf As String)
             If OzIsDim(c) And mPUniq(c) >= oRows * 0.9 Then
                 If oItem = 0 Then
                     oItem = c
-                ElseIf mPUniq(c) > mPUniq(oItem) Then
+                ElseIf mPUniq(c) > mPUniq(oItem) Or (mPUniq(c) = mPUniq(oItem) And mPKind(oItem) = K_ID And mPKind(c) <> K_ID) Then
                     oItem = c
                 End If
             End If
@@ -586,7 +632,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     ' Eşik: az farklı değerli bir sütun; bir ölçü onun altında kalabiliyor
     ReDim tc(1 To mPN)
     For c = 1 To mPN
-        If mPKind(c) = K_NUM And mPUniq(c) > 1 And mPUniq(c) <= 12 And c <> plan And OzOk(c) Then
+        If mPKind(c) = K_NUM And mPUniq(c) > 1 And mPUniq(c) <= 12 And c <> plan And OzOk(c) And (plainH Or OzSaid(c, 1)) Then
             ' Eşik tam sayıdır; kesirli az değerli sütun (birim fiyat gibi) eşik sayılmaz
             If oSt(c, 4) >= 0 And oSt(c, 6) >= 0.95 Then
                 nT = nT + 1
@@ -595,7 +641,7 @@ Private Sub OzRoles(ByVal keepProf As String)
         End If
     Next c
     For c = 1 To mPN
-        If mPKind(c) = K_CAT And mPUniq(c) > 1 And mPUniq(c) <= 12 And OzOk(c) Then
+        If mPKind(c) = K_CAT And mPUniq(c) > 1 And mPUniq(c) <= 12 And OzOk(c) And (plainH Or OzSaid(c, 1)) Then
             If oSt(c, 4) >= 0 Then
                 nT = nT + 1
                 tc(nT) = c
@@ -704,11 +750,11 @@ Private Sub OzRoles(ByVal keepProf As String)
         End If
         ' Birim: miktar tam sayı, başka bir ölçü kesirli ve pozitifse değer = miktar × birim
         If oVal = 0 And oQty > 0 Then
-            If oSt(oQty, 6) >= 0.95 Then
+            If oSt(oQty, 6) >= 0.95 And (plainH Or OzSaid(oQty, 2)) Then
                 For i = 1 To nM
                     c = meas(i)
                     If oPrice = 0 And c <> oQty And c <> thT And c <> plan Then
-                        If oSt(c, 4) > 0 And oSt(c, 6) < 0.5 Then oPrice = c
+                        If oSt(c, 4) > 0 And oSt(c, 6) < 0.5 And (plainH Or OzSaid(c, 3)) Then oPrice = c
                     End If
                 Next i
                 If oPrice > 0 Then OzNoteAdd mPNames(oQty) & " tam sayı, " & mPNames(oPrice) & " kesirli: " & mPNames(oPrice) & " birim değer sayıldı (değer = " & mPNames(oQty) & " × " & mPNames(oPrice) & ")."
@@ -1392,7 +1438,7 @@ Private Function OzIsTotal(ByVal v As Variant) As Boolean
 End Function
 
 Private Sub OzFindTotals()
-    Dim c As Long, v As Variant, i As Long
+    Dim c As Long, v As Variant, i As Long, k As Long, u As Variant, lf As Boolean, x As Double
     oTotCol = 0
     oNSkip = 0
     ReDim oSkip(1 To oRows)
@@ -1400,7 +1446,18 @@ Private Sub OzFindTotals()
         If mPKind(c) = K_CAT Or mPKind(c) = K_TEXT Then
             v = OzCol(c)
             For i = 1 To oRows
+                lf = False
                 If OzIsTotal(v(i)) Then
+                    ' Solunda sayı olan "total" bir nottur, satır toplam değildir
+                    For k = 1 To c - 1
+                        If mPKind(k) = K_NUM Then
+                            u = OzCol(k)
+                            If OzNum(u(i), x) Then lf = True
+                        End If
+                    Next k
+                    lf = Not lf
+                End If
+                If lf Then
                     If Not oSkip(i) Then
                         oSkip(i) = True
                         oNSkip = oNSkip + 1
@@ -2498,6 +2555,28 @@ Private Sub OzZaman()
             e = e - 1
         End If
     End If
+    ' Son dönemlerde ana ölçü hiç yazılmamışsa (yalnız tarih girilmiş) özet, değer olan son dönemden
+    If oMain > 0 And e > 1 Then
+        mv = OzCol(oMain)
+        k = 0
+        For i = 1 To oRows
+            If Not oSkip(i) Then
+                If OzNum(dv(i), x) And OzNum(mv(i), y) Then
+                    For j = e To k + 1 Step -1
+                        If x >= ps(j) Then
+                            k = j
+                            Exit For
+                        End If
+                    Next j
+                End If
+            End If
+            If k = e Then Exit For
+        Next i
+        If k > 0 And k < e Then
+            note = T2("Son dönemde " & OzNm(oMain) & " yazılmamış; özet, değer olan son dönem üzerinden.", "The latest period has no " & OzNm(oMain) & "; the summary uses the last period that has one.")
+            e = k
+        End If
+    End If
     ' Geçen yılın aynı dönemi tarihten bulunur: arada olmayan dönemler sırayı kaydırmaz
     If g = "month" Or g = "quarter" Then
         For i = 1 To e
@@ -3134,7 +3213,12 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
         Else
             mOS.Cells(rr, 11).Formula = "=" & OA(rr, 2)
         End If
-        mOS.Cells(rr, 12).Formula = "=ABS(" & OA(rr, 6) & ")"
+        ' Toplam artarken "en büyük kaynak" düşen bir grup olamaz: değişimle ters yöndekiler sona
+        If oAgg = "sum" Then
+            mOS.Cells(rr, 12).Formula = "=ABS(" & OA(rr, 6) & ")*IF(" & OA(rr, 6) & "*(N($AB$5)-N($AB$6))<0,0.000001,1)"
+        Else
+            mOS.Cells(rr, 12).Formula = "=ABS(" & OA(rr, 6) & ")"
+        End If
     Next i
     mOS.Range(mOS.Cells(r0 + 1, 4), mOS.Cells(r0 + n, 6)).NumberFormat = "#,##0"
     mOS.Range(mOS.Cells(r0 + 1, 8), mOS.Cells(r0 + n, 8)).NumberFormat = "#,##0"

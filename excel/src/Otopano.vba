@@ -499,7 +499,7 @@ Private Function TokenHit(ByVal toks As Variant, ByVal exact As String, ByVal pr
 End Function
 
 Private Function IsIdName(ByVal toks As Variant) As Boolean
-    IsIdName = TokenHit(toks, "id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid barkod barcode posta zip plaka eposta email mail iban key anahtar", "")
+    IsIdName = TokenHit(toks, "id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid sira rank barkod barcode posta zip plaka eposta email mail iban key anahtar", "")
 End Function
 
 Private Function IsDimName(ByVal toks As Variant) As Boolean

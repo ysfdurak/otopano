@@ -259,7 +259,7 @@ function auditTotals(names,data,nos){
       if(eq(v,s/xs.length)||eq(v,Math.max(...xs.slice(0,50000)))||eq(v,xs.length)) return;
       if(!s||Math.abs(v-s)/Math.abs(s)>=.499) return;   /* tam yarısı: aradaki alt toplamlar başka adla yazılmış */
       const y=why(R,nc,v-s);
-      const same=!y.w&&res.bad.find(x=>x.c===names[nc.c]&&eq(x.said-x.calc,v-s));
+      const same=!y.w&&res.bad.find(x=>x.c===names[nc.c]&&eq(x.said-x.calc,v-s)&&R.length&&nos[R[0]]<x.no);
       if(same) y.s=tt(`Fark, ${same.no}. satırdaki ${same.l} toplamından geliyor.`,`The gap comes from ${same.l} in row ${same.no}.`);
       if(!y.w&&!y.s&&strongRow){const o=numCols.find(x=>x!==nc&&N(r[x.c])>1&&eq(s-v,N(r[x.c])));if(o) y.s=tt(`Fark, aynı satırdaki ${names[o.c]} toplamına eşit (${ozFmt(N(r[o.c]),null)}); toplamdan bilerek mi düşülmüş, bak.`,`The gap equals the ${names[o.c]} total in the same row (${ozFmt(N(r[o.c]),null)}); check whether it was left out on purpose.`)}
       got.push({l:String(l.t).replace(/\s+/g,' ').trim(),no:nos[i],c:names[nc.c],said:v,calc:s,why:y.s,w:y.w,k:xs.length})});
