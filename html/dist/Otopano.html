@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-Zxu5DjnfKQh3SkyYWB3kbP3fgUzxIw9Uj5QoFV4HSmc=' 'sha256-3b4pRZYlTYnLL+4RQ0riohzoJ6XqpB5MjDYSj9NIYoo=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-xbPXFFHlYck1D+/RpjvcdfzeFTr0QyQGcwZN+mqTims=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-1HTTRGXmYuNcCg8e87+Z6AKcRULnRCeZ11TtT/ArtBs=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-uABTHbs71Q7LWel6RoKcK0z4ymtDmdqoVyKQnda7d9g='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-QRImVQq+DdQeyam8cJ7udgsLWhAYOjsR7OyBrQmcRzY=' 'sha256-CZCynsJgkV2ssca7Rl8J6N4akai4AyKqGFl856xBN5s=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-xbPXFFHlYck1D+/RpjvcdfzeFTr0QyQGcwZN+mqTims=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-1HTTRGXmYuNcCg8e87+Z6AKcRULnRCeZ11TtT/ArtBs=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-LJ1PEcd8FgR/hEIfxLNjsN3C2+tgdAPaZ7o2qqzNxQo='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1289,6 +1289,129 @@ function tabloOku(girdi, secenekler = {}) {
 
 const api = { SURUM, SINIRLAR, HATA_METINLERI, IceAktarmaHatasi, metinCoz, csvAyristir, ayracBul, satirlaraAyir, baslikAnahtari, basliklariEsle, baslikSatiriBul, sayiCoz, sayiOku, sutunuCoz, ornekSatirMi, csvHucre, csvYaz, tabloOku };
 kok.IceAktarma = api;
+if (typeof module === 'object' && module.exports) module.exports = api;
+})(globalThis);
+
+// Ortak çatı paket 2: arayüz parçaları. Kaynak: ysfdurak.com/sablonlar/ortak-cati/arayuz.klasik.cjs
+// ÜRETİLMİŞ DOSYA: klasik-uret.mjs, arayuz.mjs'ten üretir; tek fark "export" yerine sondaki OrtakArayuz nesnesi.
+(function (kok) {
+'use strict';
+// Kopya `esitle.sh` ile gelir, elle değişmez (tara.py → kopya-sapma). Bağımlılık yok, stil yazmaz.
+// Geri bildirim düğmesi (sablonlar/geri-bildirim) ve alt bilgi sırası (docs/ORTAK_ARAYUZ.md) ayrı durur.
+
+const SURUM = '1.0.0';
+const kurulu = new WeakSet();
+
+/**
+ * Odaktaki sayı alanında fare tekerleği değeri değiştirmesin (hata defterinde 7 projede tekrarlanan hata).
+ * Alan odaktan çıkar, sayfa kaymaya devam eder. Bir kez çağrılır; ikinci çağrı ikinci dinleyici eklemez.
+ * Kendi içinde kaydırma yutan bölümler (harita, tuval) etkilenmesin diye yakalama aşamasında dinler.
+ */
+function sayiAlaniKoru(belge = document) {
+  if (kurulu.has(belge)) return;
+  kurulu.add(belge);
+  belge.addEventListener('wheel', olay => {
+    const a = belge.activeElement;
+    if (a && a.tagName === 'INPUT' && a.type === 'number' && (olay.target === a)) a.blur();
+  }, { passive: true, capture: true });
+}
+
+/**
+ * Boş durum kutusu: ne yok, neden yok, ne yapılır. Metin kullanıcının dilinde verilir; HTML olarak yorumlanmaz.
+ * bosDurum({ baslik: 'Kayıt yok', aciklama: 'Süzgece uyan kayıt bulunamadı.', dugme: 'Süzgeci temizle', tikla })
+ * Stil projede: .bos-durum, .bos-durum h3, .bos-durum p, .bos-durum button.
+ */
+function bosDurum({ baslik, aciklama = '', dugme = '', tikla = null, belge = document }) {
+  if (!baslik) throw new Error('bosDurum: baslik gerekli (boş kutu "yüklenemedi" sanılır)');
+  const kutu = belge.createElement('div');
+  kutu.className = 'bos-durum'; kutu.setAttribute('role', 'status');
+  const ekle = (etiket, metin) => { const e = belge.createElement(etiket); e.textContent = metin; kutu.append(e); return e; };
+  ekle('h3', baslik);
+  if (aciklama) ekle('p', aciklama);
+  if (dugme && tikla) { const d = ekle('button', dugme); d.type = 'button'; d.addEventListener('click', tikla); }
+  return kutu;
+}
+
+const api = { SURUM, sayiAlaniKoru, bosDurum };
+kok.OrtakArayuz = api;
+if (typeof module === 'object' && module.exports) module.exports = api;
+})(globalThis);
+
+// Ortak çatı paket 3: tarih ve saat. Kaynak: ysfdurak.com/sablonlar/ortak-cati/zaman.klasik.cjs
+// ÜRETİLMİŞ DOSYA: klasik-uret.mjs, zaman.mjs'ten üretir; tek fark "export" yerine sondaki OrtakZaman nesnesi.
+(function (kok) {
+'use strict';
+// Kopya `esitle.sh` ile gelir, elle değişmez (tara.py → kopya-sapma). Python eşi: zaman.py (aynı vakalar: vakalar.json).
+//
+// "Bugün" iki türlüdür, karıştırılmaz:
+//   trGunu()   sunucu ve ortak kayıt: Türkiye günü. UTC günü 00.00–03.00 arasında bir gün geridedir.
+//   yerelGun() verisi kullanıcının cihazında kalan araç: cihazın günü (dosya adı, seri, sertifika tarihi).
+// Gün "YYYY-AA-GG" metnidir; an, epoch milisaniyesidir.
+
+const SURUM = '1.0.0';
+const GUN_MS = 86_400_000;
+const UC_SAAT = 3 * 3_600_000;
+
+const iso = ms => new Date(ms).toISOString();
+const iki = n => String(n).padStart(2, '0');
+
+/**
+ * Türkiye takvim günü. zaman: epoch ms ya da Date. Sabit UTC+3 (27 Mart 2016'dan beri; daha eski kış anlarında 1 saat fark
+ * eder). Intl kullanılmaz: her çağrıda biçimleyici açmak yük testinde geri verilmeyen bellek biriktiriyordu.
+ */
+function trGunu(zaman = Date.now()) {
+  return iso(Number(zaman) + UC_SAAT).slice(0, 10);
+}
+/** Kullanıcının cihazındaki takvim günü (UTC günü değil). */
+function yerelGun(d = new Date()) { return `${String(d.getFullYear()).padStart(4, '0')}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`; }
+/** Türkiye saati (0-23). */
+const trSaati = (zaman = Date.now()) => new Date(Number(zaman) + UC_SAAT).getUTCHours();
+/** Gün + saat + dakika (Türkiye saati) → an. saat 24 = ertesi gün 00:00. */
+const trAni = (gun, saat = 0, dakika = 0) => Date.parse(`${gun}T00:00:00+03:00`) + (saat * 60 + dakika) * 60_000;
+/** An → "2026-11-24T14:05:00+03:00". */
+const trIso = ms => (ms == null ? null : iso(ms + UC_SAAT).slice(0, 19) + '+03:00');
+
+/** Takvimde olan gün mü? 30 Şubat hayır (Date.parse onu sessizce 2 Mart yapar). */
+const gunGecerli = g => typeof g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g)
+  && !Number.isNaN(Date.parse(`${g}T00:00:00Z`)) && iso(Date.parse(`${g}T00:00:00Z`)).slice(0, 10) === g;
+/** "2026-12-27" ya da "27.12.2026" → "2026-12-27"; takvimde yoksa ya da biçim farklıysa ("7.1.2027") null. */
+function gunOku(v) {
+  const s = String(v ?? '').trim(), m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s);
+  const g = m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+  return gunGecerli(g) ? g : null;
+}
+/** Gün → "27.12.2026" (en: "27/12/2026"); boşsa "–". */
+const gunYaz = (gun, dil = 'tr') => (gun ? [gun.slice(8, 10), gun.slice(5, 7), gun.slice(0, 4)].join(dil === 'en' ? '/' : '.') : '–');
+
+const gunEkle = (gun, n) => iso(Date.parse(`${gun}T12:00:00Z`) + n * GUN_MS).slice(0, 10);
+/** b - a, gün. */
+const gunFarki = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / GUN_MS);
+/** 0 pazar … 6 cumartesi. */
+const haftaGunu = gun => new Date(`${gun}T12:00:00Z`).getUTCDay();
+
+/**
+ * Aylık tekrar. hedefGun (1-31) kayıtta AYRI saklanır ve her adımda verilir; önceki sonuçtan türetilirse
+ * 31 Ocak → 28 Şubat → 28 Mart diye kalıcı kayar. ayEkle('2027-02-28', 1, 31) → '2027-03-31'.
+ */
+function ayEkle(gun, n, hedefGun = Number(gun.slice(8, 10))) {
+  const toplam = Number(gun.slice(0, 4)) * 12 + Number(gun.slice(5, 7)) - 1 + n, yil = Math.floor(toplam / 12), ay = toplam % 12;
+  const son = new Date(Date.UTC(yil, ay + 1, 0)).getUTCDate();
+  return `${String(yil).padStart(4, '0')}-${iki(ay + 1)}-${iki(Math.min(hedefGun, son))}`;
+}
+
+/**
+ * Anın ait olduğu vardiya günü: gün ilk vardiyanın saatinde başlar, gece yarısını aşan vardiya başladığı güne yazılır.
+ * vardiyaGunu(24 Kasım 02:30, '07:00') → '…-11-23'.
+ */
+function vardiyaGunu(zaman, gunBasi = '07:00') {
+  const [s, d] = gunBasi.split(':').map(Number);
+  return trGunu(Number(zaman) - (s * 60 + d) * 60_000);
+}
+/** Zaman penceresi her zaman iki uçludur: bas ≤ t < bit (gelecekteki kayıt "son 30 dakika"ya girmez). */
+const pencerede = (t, bas, bit) => t >= bas && t < bit;
+
+const api = { SURUM, GUN_MS, trGunu, yerelGun, trSaati, trAni, trIso, gunGecerli, gunOku, gunYaz, gunEkle, gunFarki, haftaGunu, ayEkle, vardiyaGunu, pencerede };
+kok.OrtakZaman = api;
 if (typeof module === 'object' && module.exports) module.exports = api;
 })(globalThis);
 
@@ -3894,7 +4017,7 @@ function renderScen(){
       const name=nm.value.trim();
       if(!name){SC.msg='Senaryoya bir ad ver.';renderScen();return}
       const list=scList().filter(x=>x.name!==name);
-      list.unshift({name,saved:new Date().toISOString().slice(0,10),source:w.label,steps});
+      list.unshift({name,saved:OrtakZaman.yerelGun(),source:w.label,steps});
       scSave(list);SC.msg=`${name} kaydedildi.`;SC.prompt=false;renderScen();
     };
     save.append(el('div',{class:'fxactions'},nm,el('button',{class:'btn main',type:'button',text:'Senaryoyu kaydet',onclick:doSave})));
@@ -13958,6 +14081,7 @@ $('exportPano').addEventListener('click',async()=>{
 });
 /* Dosyaya gömülü veri varsa doğrudan panoyu aç */
 {const t=captureAppSource();bootEmbedded(t)}
+OrtakArayuz.sayiAlaniKoru();
 
 ;try{i18nStart()}catch(e){console.error(e)}</script>
 </body>

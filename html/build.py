@@ -29,7 +29,7 @@ for key, val in {
     '/*CSS*/': (src/'style.css').read_text(encoding='utf-8'),
     '/*XLSX*/': js(nm/'@e965/xlsx/dist/xlsx.full.min.js'),
     '/*CHART*/': js(nm/'chart.js/dist/chart.umd.js'),
-    '/*DATA*/': js(src/'i18n.js')+'\nconst I18N_DICT='+json.dumps(json.loads((src/'i18n_en.json').read_text(encoding='utf-8')) if (src/'i18n_en.json').exists() else {},ensure_ascii=False)+';i18nInit(I18N_DICT);\n'+js(src/'ice-aktarma.js')+'\n'+js(src/'data.js')+'\n'+js(src/'tidy.js')+'\n'+js(src/'denetim.js'),
+    '/*DATA*/': js(src/'i18n.js')+'\nconst I18N_DICT='+json.dumps(json.loads((src/'i18n_en.json').read_text(encoding='utf-8')) if (src/'i18n_en.json').exists() else {},ensure_ascii=False)+';i18nInit(I18N_DICT);\n'+js(src/'ice-aktarma.js')+'\n'+js(src/'ortak-arayuz.js')+'\n'+js(src/'ortak-zaman.js')+'\n'+js(src/'data.js')+'\n'+js(src/'tidy.js')+'\n'+js(src/'denetim.js'),
     '/*FX*/': js(src/'fx.js'),
     '/*TOOLS*/': js(src/'tools.js'),
     '/*XL*/': js(src/'xl.js'),
