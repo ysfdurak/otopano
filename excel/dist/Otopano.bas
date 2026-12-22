@@ -826,7 +826,64 @@ Private Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows
             End If
         End If
     Next r
-    If mdy > dmy Then DateOrderOf = "mdy" Else DateOrderOf = "dmy"
+    If mdy > dmy Then
+        DateOrderOf = "mdy"
+    ElseIf dmy > mdy Then
+        DateOrderOf = "dmy"
+    Else
+        DateOrderOf = GuessOrder(data, c, lim)
+    End If
+End Function
+
+
+' Gunlerin hepsi 12 ve altindaysa sira degerden anlasilmaz (1/1/2024, 2/1/2024 ... 12/1/2024 ABD'de aylik listedir).
+' Tarayici surumundeki guessOrder ile ayni: hep ayni kalan parca gundur; nokta varsa gun.ay; sonra bilgisayarin tarih ayari.
+Private Function GuessOrder(ByRef data As Variant, ByVal c As Long, ByVal lim As Long) As String
+    Dim r As Long, s As String, a As String, b As String, x As String, i As Long
+    Dim sa(1 To 12) As Boolean, sb(1 To 12) As Boolean, na As Long, nb As Long, dot As Boolean, pm As Boolean
+    GuessOrder = "dmy"
+    For r = 1 To lim
+        If VarType(data(r, c)) = vbString Then
+            s = Trim$(CStr(data(r, c)))
+            If LCase$(Right$(s, 3)) = " am" Or LCase$(Right$(s, 3)) = " pm" Then pm = True
+            If InStr(s, " ") > 0 Then s = Left$(s, InStr(s, " ") - 1)
+            If DatePart3(s, a, b, x) Then
+                If Len(a) <= 2 Then
+                    If CLng(a) >= 1 And CLng(a) <= 12 And CLng(b) >= 1 And CLng(b) <= 12 Then
+                        sa(CLng(a)) = True
+                        sb(CLng(b)) = True
+                        If InStr(s, ".") > 0 Then dot = True
+                    End If
+                End If
+            End If
+        End If
+    Next r
+    For i = 1 To 12
+        If sa(i) Then na = na + 1
+        If sb(i) Then nb = nb + 1
+    Next i
+    If na = 0 Then Exit Function
+    If na >= 3 And nb = 1 Then
+        GuessOrder = "mdy"
+    ElseIf (nb >= 3 And na = 1) Or dot Then
+        GuessOrder = "dmy"
+    ElseIf pm Then
+        GuessOrder = "mdy"
+    ElseIf LocalMDY() Then
+        GuessOrder = "mdy"
+    End If
+End Function
+
+
+Private Function LocalMDY() As Boolean
+    On Error Resume Next
+    ' xlDateOrder (32): 0 = ay-gun-yil
+    Dim v As Variant
+    v = Application.International(32)
+    If Err.Number = 0 Then
+        If IsNumeric(v) And Not IsEmpty(v) Then LocalMDY = (CLng(v) = 0)
+    End If
+    Err.Clear
 End Function
 
 
@@ -1338,7 +1395,7 @@ Private Function HeaderName(ByRef arr As Variant, ByVal hdr As Long, ByVal c As 
     If hdr > 0 Then
         If Not IsError(arr(hdr, c)) Then s = CleanSpaces(CStr(arr(hdr, c)))
     End If
-    If Len(s) = 0 Then s = TX("S\u00FCtun ") & c
+    If Len(s) = 0 Then s = T2(TX("S\u00FCtun "), "Column ") & c
     HeaderName = s
 End Function
 
@@ -1377,10 +1434,10 @@ Public Sub CombineSources(ByRef srcs As Variant, ByRef hdrs As Variant, ByRef fi
                     k = ""
                 End If
             Else
-                k = Fold(TX("S\u00FCtun ") & c)
+                k = Fold(T2(TX("S\u00FCtun "), "Column ") & c)
             End If
             If Len(k) = 0 Then
-                If ColumnHasData(arr, hdr, c) Then k = Fold(TX("S\u00FCtun ") & c)
+                If ColumnHasData(arr, hdr, c) Then k = Fold(T2(TX("S\u00FCtun "), "Column ") & c)
             End If
             If Len(k) > 0 Then
                 ' Ayni dosyada ayni adli iki sutun varsa ikincisi ayri tutulur
@@ -1936,7 +1993,7 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
                         n = 0
                         For c = 1 To nC
                             If hdr = 0 Then
-                                nm = TX("S\u00FCtun ") & c
+                                nm = T2(TX("S\u00FCtun "), "Column ") & c
                             ElseIf CellFilled(arr(hdr, c)) Then
                                 nm = HeaderName(arr, hdr, c)
                             Else
@@ -5895,7 +5952,7 @@ End Function
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
     Dim info As ColInfo
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
-    If Len(info.Nm) = 0 Then info.Nm = TX("S\u00FCtun ") & c
+    If Len(info.Nm) = 0 Then info.Nm = T2(TX("S\u00FCtun "), "Column ") & c
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
@@ -9930,7 +9987,7 @@ Public Sub X_BaslikTemizle()
     For c = t.firstCol To t.lastCol
         s = CStr(t.ws.Cells(t.hdrRow, c).Value)
         ns = CleanInvisible(s)
-        If Len(ns) = 0 Then ns = TX("S\u00FCtun ") & (c - t.firstCol + 1)
+        If Len(ns) = 0 Then ns = T2(TX("S\u00FCtun "), "Column ") & (c - t.firstCol + 1)
         ns = ProperTrText(ns)
         If ns <> s Then
             t.ws.Cells(t.hdrRow, c).Value = "'" & ns
@@ -27938,7 +27995,7 @@ Public Function OzDuz() As Boolean
         If Len(hd(c)) = 0 Then
             For r = 1 To nR
                 If Not DzBlank(b(r, c)) Then
-                    hd(c) = TX("S\u00FCtun ") & c
+                    hd(c) = T2(TX("S\u00FCtun "), "Column ") & c
                     Exit For
                 End If
             Next r
@@ -30040,7 +30097,7 @@ Private Function DnSheets() As Boolean
             ReDim cw(1 To nC)
             For c = 1 To nC
                 hd(c) = DzTxt(a(hr(i), c))
-                If Len(hd(c)) = 0 Then hd(c) = TX("S\u00FCtun ") & c
+                If Len(hd(c)) = 0 Then hd(c) = T2(TX("S\u00FCtun "), "Column ") & c
                 cw(c) = sh(i).UsedRange.Column + c - 1
                 If i = 1 Then outA(1, c) = hd(c)
                 For r = 1 To nR

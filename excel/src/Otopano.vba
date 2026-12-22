@@ -457,7 +457,62 @@ Private Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows
             End If
         End If
     Next r
-    If mdy > dmy Then DateOrderOf = "mdy" Else DateOrderOf = "dmy"
+    If mdy > dmy Then
+        DateOrderOf = "mdy"
+    ElseIf dmy > mdy Then
+        DateOrderOf = "dmy"
+    Else
+        DateOrderOf = GuessOrder(data, c, lim)
+    End If
+End Function
+
+' Günlerin hepsi 12 ve altındaysa sıra değerden anlaşılmaz (1/1/2024, 2/1/2024 ... 12/1/2024 ABD'de aylık listedir).
+' Tarayıcı sürümündeki guessOrder ile aynı: hep aynı kalan parça gündür; nokta varsa gün.ay; sonra bilgisayarın tarih ayarı.
+Private Function GuessOrder(ByRef data As Variant, ByVal c As Long, ByVal lim As Long) As String
+    Dim r As Long, s As String, a As String, b As String, x As String, i As Long
+    Dim sa(1 To 12) As Boolean, sb(1 To 12) As Boolean, na As Long, nb As Long, dot As Boolean, pm As Boolean
+    GuessOrder = "dmy"
+    For r = 1 To lim
+        If VarType(data(r, c)) = vbString Then
+            s = Trim$(CStr(data(r, c)))
+            If LCase$(Right$(s, 3)) = " am" Or LCase$(Right$(s, 3)) = " pm" Then pm = True
+            If InStr(s, " ") > 0 Then s = Left$(s, InStr(s, " ") - 1)
+            If DatePart3(s, a, b, x) Then
+                If Len(a) <= 2 Then
+                    If CLng(a) >= 1 And CLng(a) <= 12 And CLng(b) >= 1 And CLng(b) <= 12 Then
+                        sa(CLng(a)) = True
+                        sb(CLng(b)) = True
+                        If InStr(s, ".") > 0 Then dot = True
+                    End If
+                End If
+            End If
+        End If
+    Next r
+    For i = 1 To 12
+        If sa(i) Then na = na + 1
+        If sb(i) Then nb = nb + 1
+    Next i
+    If na = 0 Then Exit Function
+    If na >= 3 And nb = 1 Then
+        GuessOrder = "mdy"
+    ElseIf (nb >= 3 And na = 1) Or dot Then
+        GuessOrder = "dmy"
+    ElseIf pm Then
+        GuessOrder = "mdy"
+    ElseIf LocalMDY() Then
+        GuessOrder = "mdy"
+    End If
+End Function
+
+Private Function LocalMDY() As Boolean
+    On Error Resume Next
+    ' xlDateOrder (32): 0 = ay-gün-yıl
+    Dim v As Variant
+    v = Application.International(32)
+    If Err.Number = 0 Then
+        If IsNumeric(v) And Not IsEmpty(v) Then LocalMDY = (CLng(v) = 0)
+    End If
+    Err.Clear
 End Function
 
 ' ---------- Sütun adı ipuçları ----------
@@ -947,7 +1002,7 @@ Private Function HeaderName(ByRef arr As Variant, ByVal hdr As Long, ByVal c As 
     If hdr > 0 Then
         If Not IsError(arr(hdr, c)) Then s = CleanSpaces(CStr(arr(hdr, c)))
     End If
-    If Len(s) = 0 Then s = "Sütun " & c
+    If Len(s) = 0 Then s = T2("Sütun ", "Column ") & c
     HeaderName = s
 End Function
 
@@ -985,10 +1040,10 @@ Public Sub CombineSources(ByRef srcs As Variant, ByRef hdrs As Variant, ByRef fi
                     k = ""
                 End If
             Else
-                k = Fold("Sütun " & c)
+                k = Fold(T2("Sütun ", "Column ") & c)
             End If
             If Len(k) = 0 Then
-                If ColumnHasData(arr, hdr, c) Then k = Fold("Sütun " & c)
+                If ColumnHasData(arr, hdr, c) Then k = Fold(T2("Sütun ", "Column ") & c)
             End If
             If Len(k) > 0 Then
                 ' Aynı dosyada aynı adlı iki sütun varsa ikincisi ayrı tutulur
@@ -1520,7 +1575,7 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
                         n = 0
                         For c = 1 To nC
                             If hdr = 0 Then
-                                nm = "Sütun " & c
+                                nm = T2("Sütun ", "Column ") & c
                             ElseIf CellFilled(arr(hdr, c)) Then
                                 nm = HeaderName(arr, hdr, c)
                             Else

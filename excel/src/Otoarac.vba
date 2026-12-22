@@ -99,7 +99,7 @@ End Function
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
     Dim info As ColInfo
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
-    If Len(info.Nm) = 0 Then info.Nm = "Sütun " & c
+    If Len(info.Nm) = 0 Then info.Nm = T2("Sütun ", "Column ") & c
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
@@ -3738,7 +3738,7 @@ Public Sub X_BaslikTemizle()
     For c = t.firstCol To t.lastCol
         s = CStr(t.ws.Cells(t.hdrRow, c).Value)
         ns = CleanInvisible(s)
-        If Len(ns) = 0 Then ns = "Sütun " & (c - t.firstCol + 1)
+        If Len(ns) = 0 Then ns = T2("Sütun ", "Column ") & (c - t.firstCol + 1)
         ns = ProperTrText(ns)
         If ns <> s Then
             t.ws.Cells(t.hdrRow, c).Value = "'" & ns

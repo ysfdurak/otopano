@@ -197,7 +197,7 @@ function toolResult(title,head,rows,opt){
   const box=el('div',{class:'toolres'},el('div',{class:'fxhead'},el('div',null,el('h3',{text:title}),opt.note?el('p',{class:'finding',text:opt.note}):null),
     el('div',{class:'fxtools'},
       opt.table?el('button',{class:'btn line',type:'button',text:'Yeni tablo olarak ekle',onclick:()=>addGeneratedTable(opt.table,head,rows)}):null,
-      rows.length?el('button',{class:'btn main',type:'button',text:"Excel'e aktar",onclick:()=>downloadBook(title,[{name:opt.sheet||title,aoa:[head,...rows],widths:head.map(h=>Math.min(32,String(h).length+8))}])}):null)));
+      rows.length?el('button',{class:'btn main',type:'button',text:"Excel'e aktar",onclick:()=>downloadBook(trS(title),[{name:trS(opt.sheet||title),aoa:[head.map(h=>typeof h==='string'?trS(h):h),...rows],widths:head.map(h=>Math.min(32,String(h).length+8))}])}):null)));
   const shown=rows.slice(0,200);
   if(rows.length) box.append(tableNode({head:head.map(String),rows:shown.map(r=>r.map((x,ci)=>x===null||x===undefined?'':typeof x==='object'&&'v' in x?fmtDate((x.v-25569)*864e5):typeof x==='number'&&!(opt.plain||[]).includes(ci)?nf2.format(x):String(x))),num:opt.num||[],more:Math.max(0,rows.length-200)}));
   else box.append(el('p',{class:'finding',text:opt.empty||'Sonuç yok.'}));
@@ -410,7 +410,7 @@ const TOOL_VIEWS={
         if(b.val<a.val) throw new Error('Bitiş, başlangıçtan önce olamaz.');
         if((b.val-a.val)/s>100000) throw new Error('En çok 100.000 satır oluşturulur.');
         const rows=[];
-        for(let n=a.val;n<=b.val;n+=s){const d=serialToDate(n);rows.push([{t:'n',v:n,z:DATE_FMT},d.getUTCFullYear(),d.getUTCMonth()+1,Math.ceil((d.getUTCMonth()+1)/3),isoWeek(n)])}
+        for(let n=a.val;n<=b.val;n+=s){const d=serialToDate(n);rows.push([{t:'n',v:n,z:xlDate()},d.getUTCFullYear(),d.getUTCMonth()+1,Math.ceil((d.getUTCMonth()+1)/3),isoWeek(n)])}
         TOOLS.res=toolResult('Tarih aralığı',['Tarih','Yıl','Ay','Çeyrek','Hafta'],rows,{sheet:'Tarihler',table:'Tarih aralığı',num:[1,2,3,4],plain:[1,2,3,4],note:`${fmtInt(rows.length)} satır.`});
       })));
   },
@@ -426,7 +426,7 @@ const TOOL_VIEWS={
         if(typeof v==='number'){if(v<mn)mn=v;if(v>mx)mx=v}
       }
       const isD=c.type==='date',has=mn!==Infinity;
-      return [c.name,c.spec?'Formül':(TYPE_LABEL[c.type]||c.type),filled,w.N-filled-errs,errs,u.size,has?(isD?{t:'n',v:mn/864e5+25569,z:DATE_FMT}:mn):'',has?(isD?{t:'n',v:mx/864e5+25569,z:DATE_FMT}:mx):''];
+      return [c.name,c.spec?'Formül':(TYPE_LABEL[c.type]||c.type),filled,w.N-filled-errs,errs,u.size,has?(isD?{t:'n',v:mn/864e5+25569,z:xlDate()}:mn):'',has?(isD?{t:'n',v:mx/864e5+25569,z:xlDate()}:mx):''];
     });
     body.append(toolResult(`${w.label} profili`,['Sütun','Tür','Dolu','Boş','Hata','Farklı değer','En küçük','En büyük'],rows,{num:[2,3,4,5,6,7],sheet:'Veri profili'}));
   },

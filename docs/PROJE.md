@@ -89,6 +89,13 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 - Eklentide bir sayfadaki tablolardan yalnız seçili hücrenin bulunduğu özetlenir.
 - Eklenti dosyası (.xlam) ilk kez Excel içinde üretilir; hazır .xlam gerçek Excel denemesinden sonra pakete girer.
 
+## İngilizce sürüm gerçek dosyalarla (22 Aralık 2026)
+120 gerçek dosya İngilizce (ABD) tarayıcıda açıldı; 35'inin panosu iki dilde indirilip sayı sayı karşılaştırıldı. Bulunan ve düzeltilenler:
+- **Tarih sırası:** "1/1/2024, 2/1/2024 … 12/1/2024" ABD'de aylık listedir; program 1–12 Ocak sanıyordu. Artık hep aynı kalan parça gün sayılır; sonra öbür tarih sütunlarına, en son bilgisayarın diline bakılır. Sıra sütun tipinden de değiştirilebilir. Aynı kural eklentide var.
+- **İnen dosyalar:** İngilizcede "temiz veri" CSV'si noktalı virgül ve ondalık virgülle, panonun Excel'i Türkçe başlıklarla iniyordu. Artık CSV virgül ayraçlı, Excel baştan sona İngilizce.
+- **Tarih yazımı:** İngilizcede 03/05/2001 yerine "3 May 2001" yazılır; ABD'li ile İngiliz farklı okuyordu.
+- Test: `html/test/ingilizce.js`; eklentide `OZEN=1 excel/test/ar/runduz.py`.
+
 ## Burada bir test daha yapalım
 Gerçek Excel'de beş dakika: ayları yan yana duran bir raporda **Otomatik tasarla**; "(düz)" sayfası, özet ve senin sayfanın değişmediği. Sonra aynı dosyada **Tüm grafikler** süresi.
 

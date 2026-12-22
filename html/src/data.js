@@ -182,7 +182,21 @@ function dateOrder(vals){
     if(!m) continue;
     if(+m[1]>12) dmy++; else if(+m[2]>12) mdy++;
   }
-  return {order:mdy>dmy?'mdy':'dmy',ambiguous:dmy===0&&mdy===0&&vals.some(s=>typeof s==='string'&&/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}/.test(s.trim()))};
+  return {order:mdy>dmy?'mdy':'dmy',dmy,mdy,ambiguous:dmy===0&&mdy===0&&vals.some(s=>typeof s==='string'&&/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}/.test(s.trim()))};
+}
+/* Bütün günler 12 ve altındaysa sıra değerden anlaşılmaz ("1/1/2024, 2/1/2024 … 12/1/2024": ABD'de aylık liste, bizde 12 günlük).
+   Sırasıyla: hep aynı kalan parça gündür; nokta varsa gün.ay; AM/PM varsa ay/gün; dosyanın öbür tarih sütunları; ABD ayarlı tarayıcı. */
+const US_LOCALE=(()=>{try{const l=(navigator.languages&&navigator.languages[0])||navigator.language||'';return /^en-(us|ph)$/i.test(l)||l.toLowerCase()==='en'&&/^America\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'')}catch(e){return false}})();
+function guessOrder(vals,fileOrd){
+  const A=new Set(),B=new Set();let dot=0,ampm=0;
+  for(const s of vals){const m=typeof s==='string'&&s.trim().match(/^(\d{1,2})([-/.])(\d{1,2})[-/.](\d{2,4})(.*)$/);if(!m) continue;
+    A.add(+m[1]);B.add(+m[3]);if(m[2]==='.')dot++;if(/\b[ap]\.?m\b/i.test(m[5]))ampm++}
+  if(A.size>=3&&B.size===1) return 'mdy';
+  if(B.size>=3&&A.size===1) return 'dmy';
+  if(dot) return 'dmy';
+  if(ampm) return 'mdy';
+  if(fileOrd&&fileOrd.dmy!==fileOrd.mdy) return fileOrd.mdy>fileOrd.dmy?'mdy':'dmy';
+  return LANG==='en'&&US_LOCALE?'mdy':'dmy';
 }
 
 /* ---------- Sayı ---------- */
@@ -282,6 +296,10 @@ function buildDataset(){
   for(let c=0;c<names.length;c++) for(let i=0;i<Math.min(N,2000);i++){
     const v=working[i][c];if(typeof v==='string'&&looksNumeric(v)){const d=decimalVote(v);if(d===','||d==='.')fileVote[d]++}
   }
+  /* Gün-ay sırası için dosya geneli: bir sütunda 25/1 ya da 1/25 varsa belirsiz sütunlar da o sırayla okunur */
+  const fileOrd={dmy:0,mdy:0};
+  for(let c=0;c<names.length;c++){const v=[];for(let i=0;i<Math.min(N,2000);i++)v.push(working[i][c]);const o=dateOrder(v);if(o.mdy>o.dmy)fileOrd.mdy++;else if(o.dmy>o.mdy)fileOrd.dmy++}
+  fileVote.ord=fileOrd;
   let columns=names.map((name,c)=>buildColumn(name,c,working,fileVote,overrides[name]));
   /* Aykırı satırlar (eklentideki OzFindOutliers ile aynı kural): sayı sütununda çeyrekler açıklığının 10 katı dışında,
      sütunun %1'inden az, geri kalan en büyük değerin en az 10 katı ve toplam en çok 5 satır. Veri girişi hatası gibi duranlar varsayılan olarak hesaba katılmaz. */
@@ -349,6 +367,8 @@ function buildColumn(name,c,rows,fileVote,override){
     if(sy.every(v=>v!==null)&&new Set(sy).size>2&&sy.some(v=>(v+1)%100>12)){let k=0;for(let i=0;i<N;i++)if(raw[i]!==null)raw[i]=sy[k++]+'-01-01';for(let i=0;i<nP;i++)present[i]=sy[i]+'-01-01'}}
   /* tip tespiti */
   const dInfo=dateOrder(present.slice(0,5000));
+  if(dInfo.ambiguous) dInfo.order=guessOrder(present.slice(0,5000),fileVote.ord);
+  if(override==='date_dmy'||override==='date_mdy'){dInfo.order=override.slice(5);dInfo.ambiguous=false;override='date'}
   let dateHits=0,numHits=0,leadZero=0,allNumType=true;
   for(const v of present){
     if(typeof v==='number'){numHits++;continue}
@@ -454,7 +474,8 @@ function buildColumn(name,c,rows,fileVote,override){
     }
     col.invalid=inv;col.invalidEx=ex;col.min=mn;col.max=mx;
     col.uniq=new Set(vals.filter(v=>v!==null)).size;
-    if(dInfo.ambiguous) col.ambig='Gün ve ay ayırt edilemedi. Tarihler gün.ay.yıl sırasıyla okundu.';
+    if(present.some(s=>typeof s==='string'&&/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}/.test(s.trim()))) col.dateOrd=dInfo.order;
+    if(dInfo.ambiguous) col.ambig=dInfo.order==='mdy'?'Gün ve ay ayırt edilemedi. Tarihler ay/gün/yıl sırasıyla okundu; yanlışsa sütun tipinden değiştir.':'Gün ve ay ayırt edilemedi. Tarihler gün.ay.yıl sırasıyla okundu; yanlışsa sütun tipinden değiştir.';
   }else{
     /* Bozuk kodlanmış Türkçe (Ä° → İ): yalnız iki baytlık kalıplar; tek harflik cp1254 kalıpları (ý, þ) başka dillerde gerçek harf olabilir */
     let moj=0;const mojEx=[];
@@ -520,7 +541,9 @@ const fmtCompact=(n,col)=>{
 const MONTH_SHORT=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const MONTH_SHORT_TR=MONTH_SHORT.slice(),MONTH_SHORT_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pad2=n=>String(n).padStart(2,'0');
-const fmtDate=t=>{const d=new Date(t);return LANG==='en'?`${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth()+1)}/${d.getUTCFullYear()}`:`${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth()+1)}.${d.getUTCFullYear()}`};
+const fmtDate=t=>{const d=new Date(t);return LANG==='en'?`${d.getUTCDate()} ${MONTH_SHORT_EN[d.getUTCMonth()]} ${d.getUTCFullYear()}`:`${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth()+1)}.${d.getUTCFullYear()}`};
+/* Excel'e yazılan tarih biçimi. İngilizcede ay adla yazılır: 03/05/2001 ABD'de 5 Mart, İngiltere'de 3 Mayıs okunur */
+const xlDate=()=>LANG==='en'?'d mmm yyyy':'dd.mm.yyyy';
 const isoDate=t=>new Date(t).toISOString().slice(0,10);
 
 /* ---------- Toplama ---------- */

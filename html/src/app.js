@@ -280,8 +280,8 @@ function renderRail(){
       if(v===c.autoType&&!STATE.overrides[c.name]) return;
       if(v===c.autoType) delete STATE.overrides[c.name]; else STATE.overrides[c.name]=v;
       saveLayout();rebuild(true);
-    }},Object.entries(TYPE_LABEL).map(([k,l])=>el('option',{value:k,text:l})));
-    sel.value=c.type;
+    }},Object.entries(c.dateOrd?{...TYPE_LABEL,date_dmy:'Tarih: gün.ay.yıl',date_mdy:'Tarih: ay/gün/yıl'}:TYPE_LABEL).map(([k,l])=>el('option',{value:k,text:l})));
+    sel.value=STATE.overrides[c.name]&&/^date_/.test(STATE.overrides[c.name])&&c.dateOrd?STATE.overrides[c.name]:c.type;
     const ctl=el('div',{class:'colctl'},sel);
     if(c.type==='number'){
       const a=el('select',{'aria-label':c.name+' hesabı',onchange:e=>{
@@ -733,8 +733,9 @@ function applyBookmark(b){
 
 /* ---------- Grafik başlığı ve hesap ---------- */
 const measureOf=s=>s.y?STATE.byName.get(s.y):null;
-const measureName=s=>s.y&&s.agg!=='count'?`${AGG_LABEL[s.agg].toLocaleLowerCase('tr')} ${s.y}`:'kayıt sayısı';
-const cap=s=>s.charAt(0).toLocaleUpperCase('tr')+s.slice(1);
+const measureName=s=>s.y&&s.agg!=='count'?`${AGG_LABEL[s.agg].toLocaleLowerCase('tr')} ${s.y}`:tt('kayıt sayısı','record count');
+/* İngilizcede ve sütun adıyla başlayan metinde Türkçe büyük harf kullanılmaz (income → İncome oluyordu) */
+const cap=s=>{const u=LANG==='en'||(s[0]==='i'&&STATE.columns&&STATE.columns.some(c=>c.name[0]==='i'&&s.startsWith(c.name)&&!/[çğıöşü]/i.test(c.name)));return s.charAt(0).toLocaleUpperCase(u?'en':'tr')+s.slice(1)};
 function foldTop(entries,top,measure,agg,orderedCol){
   /* entries: [key, acc]. Kalanı Diğer'de toplar */
   const scored=entries.map(([k,a])=>({k,a,v:finish(a,agg)}));
@@ -1234,24 +1235,26 @@ function renderAll(){
 /* ---------- Dışa aktarma ---------- */
 function exportCsv(){
   const cols=STATE.columns,mask=computeMask(null);
+  /* Ayraçlar dile göre: Türkçe Excel ; ve ondalık virgül, İngilizce Excel , ve ondalık nokta bekler */
+  const en=LANG==='en',S=en?',':';';
   const esc=v=>{
     let s=v===null||v===undefined?'':String(v);
     if(/^[=+@\t\r]/.test(s)||(/^-/.test(s)&&!/^-[\d.,]+$/.test(s))) s="'"+s;
-    return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+    return s.includes(S)||/["\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   };
-  const lines=[cols.map(c=>esc(c.name)).join(';')];
+  const lines=[cols.map(c=>esc(c.name)).join(S)];
   for(let i=0;i<STATE.N;i++){
     if(!mask[i]) continue;
     lines.push(cols.map(c=>{
       const v=c.values[i];
       if(v===null) return '';
       if(c.type==='date') return isoDate(v);
-      if(c.type==='number') return String(v).replace('.',',');
+      if(c.type==='number') return en?String(v):String(v).replace('.',',');
       return esc(v);
-    }).join(';'));
+    }).join(S));
   }
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=el('a',{download:safeName(STATE.fileName.replace(/\.[^.]+$/,''))+'-temiz.csv',href:URL.createObjectURL(blob)});
+  const a=el('a',{download:safeName(STATE.fileName.replace(/\.[^.]+$/,''))+tt('-temiz.csv','-clean.csv'),href:URL.createObjectURL(blob)});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 
