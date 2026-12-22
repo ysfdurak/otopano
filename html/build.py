@@ -57,4 +57,7 @@ html = html.replace('/*CSP*/', CSP, 1)
 out = root / 'dist'
 out.mkdir(exist_ok=True)
 (out/'Otopano.html').write_text(html, encoding='utf-8')
+# Kök dist/ kullanıcıya verilen kopyadır; her derlemede birlikte güncellenir (CI ikisini karşılaştırır).
+(root.parent/'dist').mkdir(exist_ok=True)
+(root.parent/'dist'/'Otopano.html').write_text(html, encoding='utf-8')
 print((out/'Otopano.html').stat().st_size)
