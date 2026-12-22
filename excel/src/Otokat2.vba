@@ -2516,6 +2516,7 @@ Public Function CmdAlias(ByVal id As String) As String
         Case "X_TurkceYerinde", "F_TurkceOnar": CmdAlias = "bozuk karakter düzelt"
         Case "X_AsagiDoldur": CmdAlias = "çöz ve doldur birleştirilmiş"
         Case "X_YoneticiOzeti": CmdAlias = "dashboard oluştur özet otomatik tasarla"
+        Case "X_ToplamDenetle": CmdAlias = "genel toplam ara toplam yanlış tutmuyor kontrol denetle hata"
         Case "X_OzetPdf": CmdAlias = "pdf yazdır tek sayfa çıktı özet kaydet print"
         Case "X_OzetSatirlar": CmdAlias = "bu sayı nereden geldi kaynak satırlar süz detay drill"
         Case "X_SablondanKur": CmdAlias = "dashboard şablon hazır rapor"

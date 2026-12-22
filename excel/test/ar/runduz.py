@@ -45,10 +45,12 @@ def ok(c,t,x=None):
     global bad
     if not c: bad+=1
     print(('ok   ' if c else 'HATA ')+t+('' if c else ' -> '+repr(x)))
-T=[('genis_aylar.xlsx',B['genis']['ekim']),('iki_baslik.xlsx',B['iki']['son']),('plan_fiili.xlsx',None),('yillar.xlsx',B['yil']['son']),('proje.xlsx',None),('personel.xlsx',None)]
+B2=json.loads((repo/'html/test/rapor2/beklenen.json').read_text())
+T2=[('ay_sayfalari_2026.xlsx',B2['ay']['mart']),('sube_sayfalari.xlsx',None),('iki_tablo.xlsx',4),('yan_yana_tablo.xlsx',7),('sube_bloklari.xlsx',12),('yanlis_toplam.xlsx',None),('satir_toplami_2026.xlsx',None),('para_sutunu.xlsx',None),('para_metin.xlsx',9),('para_bicim.xlsx',9),('haftalar_2026.xlsx',B2['hafta']['son']),('gunler.xlsx',None),('anket.xlsx',240)]
+T=[('genis_aylar.xlsx',B['genis']['ekim']),('iki_baslik.xlsx',B['iki']['son']),('plan_fiili.xlsx',None),('yillar.xlsx',B['yil']['son']),('proje.xlsx',None),('personel.xlsx',None)]+T2
 for f,want in T:
     if len(sys.argv)>1 and f not in sys.argv[1:]: continue
-    doc=desk.loadComponentFromURL((repo/'html/test/rapor'/f).as_uri(),'_blank',0,())
+    doc=desk.loadComponentFromURL((repo/'html/test'/('rapor2' if f in dict(T2) else 'rapor')/f).as_uri(),'_blank',0,())
     ilk=doc.Sheets.getByIndex(0);once=[tuple(r) for r in ilk.getCellRangeByPosition(0,0,14,25).getFormulaArray()]
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
@@ -64,6 +66,19 @@ for f,want in T:
     if f=='proje.xlsx': ok(any('30 gün' in x[1] and float(x[3].replace(',','.'))==B['proje']['yakin'] for x in k),'biten projeler gecikmiş sayılmıyor',k)
     if f=='personel.xlsx': ok(any(x[1].startswith('Yaş') and abs(float(x[3].replace(',','.'))-float(B['per']['yas'].replace(',','.')))<.01 for x in k),'yaş ortalaması',k)
     if f=='plan_fiili.xlsx': ok('Fiili / Plan' in t,'Plan hedef olarak okunuyor')
+    has=lambda x:x in t
+    num=lambda i:float(k[i][3].replace(',','.')) if len(k)>i else None
+    if f=='sube_sayfalari.xlsx': ok(has('Birleşik') and num(1) is not None,'şube sayfaları birleşti',k)
+    if f=='iki_tablo.xlsx': ok(num(1)==B2['iki']['adet'],'iki tablo karışmıyor',k)
+    if f=='yan_yana_tablo.xlsx': ok(num(1)==B2['yanyana']['adet'],'yan yana iki tablo',k)
+    if f=='sube_bloklari.xlsx': ok(num(1)==B2['blok']['koli'] and has('7 toplam satırlardan'),'şube parçaları tek tablo, 7 toplam tutuyor',k)
+    if f=='yanlis_toplam.xlsx': ok(has('2 toplam tutmuyor') and has('Fark, 5 numaralı satır') and has('7 numaralı satırdaki sayı metin') and num(1)==B2['yanlis']['satis'],'yanlış toplamlar nedeniyle söyleniyor',k)
+    if f=='satir_toplami_2026.xlsx': ok(has('1 toplam tutmuyor') and has('4. satır, Toplam'),'satır toplamı denetleniyor',k)
+    if f=='para_sutunu.xlsx': ok('Kasım' in t and num(0)==B2['para']['kasimTL'] and has('Farklı para birimleri'),'yalnız TL toplanıyor',(k,B2['para']))
+    if f=='para_metin.xlsx': ok(abs(num(1)-B2['paraMetin']['TL'])<.01,'hücredeki para birimi',k)
+    if f=='para_bicim.xlsx': ok(num(1)==B2['paraBicim']['TL'],'biçimdeki para birimi',k)
+    if f=='gunler.xlsx': ok(has('30.11.2026') or has('30 Kas'),'gün başlıkları',k)
+    if f=='anket.xlsx': ok(abs(num(1)-B2['anket']['ort'])<.001,'anket ortalaması',k)
     ok(once==[tuple(r) for r in doc.Sheets.getByIndex(0).getCellRangeByPosition(0,0,14,25).getFormulaArray()],f+': kullanıcının sayfası değişmedi')
     doc.close(True)
 proc.terminate()

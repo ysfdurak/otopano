@@ -872,6 +872,7 @@ Private Sub LxLoad5()
     LxAdd "Rapor", "Report"
     LxAdd "Rapor filtresi", "Report filter"
     LxAdd "Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.", "On the report sheet set the Düzelt column to Evet or Hayır, and change the suggested value if needed. Then choose Apply match fixes in the menu."
+    LxAdd "Rapordaki toplamları denetle (tutuyor mu)", "Check the totals in the report (do they add up)"
     LxAdd "Raporlar", "Reports"
     LxAdd "Renge göre say ve topla", "Count and sum by colour"
     LxAdd "Rengi alınacak hücreyi seç.", "Select the cell to take the colour from."
@@ -907,9 +908,9 @@ Private Sub LxLoad5()
     LxAdd "Satış panosu", "Sales dashboard"
     LxAdd "Satış raporu", "Sales report"
     LxAdd "Satış seyri", "Sales trend"
-    LxAdd "Sayfa", "Sheet"
 End Sub
 Private Sub LxLoad6()
+    LxAdd "Sayfa", "Sheet"
     LxAdd "Sayfa bulunamadı.", "Sheet not found."
     LxAdd "Sayfa içindekiler listesi", "Sheet table of contents"
     LxAdd "Sayfa koruma", "Sheet protection"
@@ -1050,6 +1051,7 @@ Private Sub LxLoad6()
     LxAdd "Toplam kaç karakter olsun?", "Total length in characters?"
     LxAdd "Toplam satırı", "Total row"
     LxAdd "Toplam satırı: ek", "Total row: more"
+    LxAdd "Toplamları denetle", "Check totals"
     LxAdd "Toplamın", "Share of total"
     LxAdd "Tutarsız formül", "Inconsistent formula"
     LxAdd "Tutarsız formülleri seç", "Select inconsistent formulas"
@@ -1088,10 +1090,10 @@ Private Sub LxLoad6()
     LxAdd "YIL", "YEAR"
     LxAdd "YUKARIYUVARLA", "ROUNDUP"
     LxAdd "YUVARLA", "ROUND"
-    LxAdd "Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.", "No close value found. If you know the right one, type it in the new value column."
-    LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
 End Sub
 Private Sub LxLoad7()
+    LxAdd "Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.", "No close value found. If you know the right one, type it in the new value column."
+    LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
     LxAdd "Yalnız bu listede", "Only in this list"
     LxAdd "Yalnız bu listede:", "Only in this list:"
     LxAdd "Yalnız diğer listede", "Only in the other list"
@@ -1270,10 +1272,10 @@ Private Sub LxLoad7()
     LxAdd "kategori sütunu", "category column"
     LxAdd "kategori ve tarih sütunu", "a category and a date column"
     LxAdd "kaydedildi.", "saved."
-    LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
-    LxAdd "kayıt).", "records)."
 End Sub
 Private Sub LxLoad8()
+    LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
+    LxAdd "kayıt).", "records)."
     LxAdd "kayıt.", "records."
     LxAdd "kayıtların tarihi", "date of the records"
     LxAdd "kesirli birim değer (değer = miktar × birim)", "decimal unit value (value = quantity × unit)"
@@ -1452,10 +1454,10 @@ Private Sub LxLoad8()
     LxAdd "· ölçü:", "· measure:"
     LxAdd "ÇAPRAZARA", "XLOOKUP"
     LxAdd "ÇOKETOPLA: koşullu toplam", "SUMIFS: conditional sum"
-    LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
-    LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
+    LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
     LxAdd "Çapraz özet tablo", "Cross summary table"
     LxAdd "Çar", "Wed"
     LxAdd "Çeyrek", "Quarter"

@@ -58,6 +58,9 @@ function ozxBuild(){
   cols.forEach(c=>{if(c.type!=='category'&&c.type!=='text')return;
     for(let i=0;i<N;i++){const v=c.values[i];if(typeof v!=='string')continue;
       if(OZX_TOTALS.has(fold(v).trim())){if(!skip[i]){skip[i]=true;nSkip++}if(!totCol)totCol=c}}});
+  /* Farklı para birimleri: dosya seçili para birimiyle açılır, süzgeç hücresi ona ayarlanır */
+  const curC0=STATE.cur&&col(STATE.byName.get(STATE.cur.name)),curSel=curC0?[...(STATE.filters[STATE.cur.name]||[])]:[],curV=curSel.length===1?curSel[0]:null;
+  if(curV!==null) for(let i=0;i<N;i++) if(curC0.values[i]!==curV) skip[i]=true;
 
   /* Biçim parçaları (yerel ayardan bağımsız) */
   const SFX=LANG==='en'?['M','K']:[' Mn',' bin'];
@@ -96,12 +99,12 @@ function ozxBuild(){
   /* Süzgeçler */
   const fDim=[],fCell=[],ALL=tt('(Tümü)','(All)');
   const filters=()=>{
-    oDims.slice(0,3).forEach((c,k)=>{
+    (curC0?[curC0,...oDims].slice(0,3):oDims.slice(0,3)).forEach((c,k)=>{
       const cc=11+k*3,lc=30+k;
       T(5,cc,nm(c),{b:1,wrap:1,v:'center',sz:9});fCell.push(OA(5,cc+1));fDim.push(c);
-      T(5,cc+1,ALL,INPUT);T(4,lc,nm(c));T(5,lc,ALL);
+      T(5,cc+1,ALL,INPUT);if(c===curC0&&curV!==null) T(5,cc+1,String(curV),INPUT);T(4,lc,nm(c));T(5,lc,ALL);
       const seen=new Set();let n=0;
-      for(let i=0;i<N&&n<300;i++){if(skip[i])continue;const kk=key(c,i);if(!kk||seen.has(kk))continue;seen.add(kk);n++;
+      for(let i=0;i<N&&n<300;i++){if(skip[i]&&c!==curC0)continue;const kk=key(c,i);if(!kk||seen.has(kk))continue;seen.add(kk);n++;
         const v=c.type==='date'?raw(c,i):c.values[i];V(5+n,lc,typeof v==='number'?v:String(v),c.type==='date'?{fmt:'dd.mm.yyyy'}:{})}
       valids.push({ref:colLetter(cc)+'5',list:`${OA(5,lc)}:${OA(5+n,lc)}`});
     });
@@ -140,7 +143,7 @@ function ozxBuild(){
     const pStart=x=>{const d=new Date(ozxMs(Math.floor(x)));if(g==='quarter'||g==='year')return ozxSer(periodStart(ozxMs(Math.floor(x)),g));if(g==='month')return ozxSer(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1));if(g==='week')return Math.floor(x)-((d.getUTCDay()+6)%7);return Math.floor(x)};
     const pNext=x=>{const d=new Date(ozxMs(x));if(STEP[g])return ozxSer(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+STEP[g],1));return g==='week'?x+7:x+1};
     const nextF=a=>STEP[g]?`=EDATE(${a},${STEP[g]})`:g==='week'?`=${a}+7`:`=${a}+1`;
-    let ps=[];for(let cur=pStart(mn);cur<=mx&&ps.length<1500;cur=pNext(cur))ps.push(cur);
+    if(STATE.tidy)stamped=true;let ps=[];for(let cur=pStart(mn);cur<=mx&&ps.length<1500;cur=pNext(cur))ps.push(cur);
     if(STATE.tidy){const has=new Set(ds.filter(x=>x!==undefined).map(pStart));ps=ps.filter(p=>has.has(p))}
     let e=ps.length-1,note='';const tol=g==='month'?3:1;
     if(g!=='day'&&!stamped&&e>0&&pNext(ps[e])-1-mx>tol){note=tt('Son dönem henüz tamamlanmadığı için özet bir önceki dönem üzerinden.','The last period is not complete yet, so the summary uses the one before.');e--}

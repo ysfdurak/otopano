@@ -34,8 +34,12 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.63.0
           npx playwright install --with-deps chromium
           node test/rapor.js
+          node test/rapor2.js
+          node test/denetim.js
           node test/hoyrat.js
           node test/sade.js
+      - name: Yayın klasörü (Cloudflare) kuruluyor mu
+        run: node tools/yayin.mjs && test -s yayin/index.html && test -s yayin/_headers
       - name: Excel eklentisini derle
         working-directory: excel
         run: |

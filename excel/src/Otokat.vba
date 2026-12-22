@@ -3112,7 +3112,7 @@ Public Function RibbonXml() As String
     sec = Array("Pano", "Veriyi düzelt", "Formül ve araçlar", "Küp ve arşiv", "Diğer araçlar")
     ico = Array("ChartInsert", "ClearAll", "AutoSum", "PivotTableInsert", "HappyFace")
     s = "<customUI xmlns=""http://schemas.microsoft.com/office/2006/01/customui"" onLoad=""RibbonOnLoad""><ribbon><tabs><tab id=""otopanoTab"" label=""Otopano"">"
-    s = s & "<group " & RibLab("otoGoz", "Özet") & " imageMso=""ChartInsert"">" & RibbonBig("otoAra", "Ne yapmak istiyorsun?", "X_KomutAra", "FindDialog") & RibbonBig("otoOzet", "Otomatik tasarla", "X_YoneticiOzeti", "ChartInsert") & RibbonBig("otoSablon", "Şablondan kur", "X_SablondanKur", "TableStylesGallery") & RibbonBig("otoOzPdf", "PDF olarak kaydet", "X_OzetPdf", "FileSaveAsPdfOrXps") & RibbonBig("otoOzSatir", "Satırları göster", "X_OzetSatirlar", "Filter") & RibbonBig("otoDil", "Türkçe / English", "X_Dil", "Translate") & "</group>"
+    s = s & "<group " & RibLab("otoGoz", "Özet") & " imageMso=""ChartInsert"">" & RibbonBig("otoAra", "Ne yapmak istiyorsun?", "X_KomutAra", "FindDialog") & RibbonBig("otoOzet", "Otomatik tasarla", "X_YoneticiOzeti", "ChartInsert") & RibbonBig("otoSablon", "Şablondan kur", "X_SablondanKur", "TableStylesGallery") & RibbonBig("otoDenet", "Toplamları denetle", "X_ToplamDenetle", "AcceptInvitation") & RibbonBig("otoOzPdf", "PDF olarak kaydet", "X_OzetPdf", "FileSaveAsPdfOrXps") & RibbonBig("otoOzSatir", "Satırları göster", "X_OzetSatirlar", "Filter") & RibbonBig("otoDil", "Türkçe / English", "X_Dil", "Translate") & "</group>"
     For k = 0 To UBound(sec)
         ' Şerit daralınca grup tek düğmeye iner: grubun kendi simgesi görünür
         b = "<group " & RibLab("otoG" & k, CStr(sec(k))) & " imageMso=""" & ico(k) & """>"

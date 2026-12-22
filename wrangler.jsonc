@@ -1,0 +1,10 @@
+// Cloudflare Workers: tarayıcı sürümünü statik site olarak yayınlar. Sunucu kodu yoktur; dosya tarayıcıda işlenir.
+// Cloudflare'de derleme komutu: node tools/yayin.mjs   (ağ ve bağımlılık gerektirmez)
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "otopano",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./yayin" },
+  "previews": {},
+  "routes": [{ "pattern": "otopano.ysfdurak.com", "custom_domain": true }]
+}

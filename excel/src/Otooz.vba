@@ -66,6 +66,16 @@ Private oTplInfo As String
 Private tA(1 To 13) As Long
 Private tDims(1 To 4) As Long
 Private tND As Long
+' Karışık para birimi: sütun ve gösterilen para birimi
+Private oCur As Long
+Private oCurV As String
+' Raporun kendi toplamlarının denetimi (Otodenet)
+Private mDnOk As Long
+Private mDnBad As Long
+Private mDnText As String
+Private mDnRow As Long
+Private mDnCol As Long
+Private mDnOnly As Boolean
 
 Private Function OzIsDim(ByVal c As Long) As Boolean
     OzIsDim = (mPKind(c) = K_CAT Or mPKind(c) = K_TEXT Or mPKind(c) = K_ID)
@@ -224,6 +234,8 @@ Private Function OzMeanLike(ByVal c As Long) As Boolean
         OzMeanLike = True
     ElseIf OzRate(c) Then
         OzMeanLike = True
+    ElseIf DnSumName(c) Then
+        OzMeanLike = False
     ElseIf OzOk(c) Then
         OzMeanLike = (oSt(c, 1) > 1 And oSt(c, 6) < 0.5 And oSt(c, 4) > 0 And oSt(c, 9) < 0.5)
     End If
@@ -402,6 +414,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
     Dim kid() As Boolean
     OzPrep
+    DnFindCur
     oNotes = ""
     oTplName = ""
     oTplInfo = ""
@@ -739,7 +752,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     ReDim sco(1 To mPN)
     For c = 1 To mPN
         sco(c) = -1E+300
-        If OzIsDim(c) And c <> oItem And mPKind(c) <> K_ID And mPUniq(c) >= 2 And mPUniq(c) <= 200 And c <> thT Then
+        If OzIsDim(c) And c <> oItem And mPKind(c) <> K_ID And mPUniq(c) >= 2 And mPUniq(c) <= 200 And c <> thT And c <> oCur Then
             If oMain > 0 Then
                 sc = OzEta(c, oMain)
                 If mPUniq(c) > 50 Then
@@ -1397,6 +1410,12 @@ Private Sub OzFindTotals()
             Next i
         End If
     Next c
+    If oCur > 0 Then
+        v = OzCol(oCur)
+        For i = 1 To oRows
+            If CStr(v(i)) <> oCurV Then oSkip(i) = True
+        Next i
+    End If
     OzFindOutliers
 End Sub
 
@@ -1510,9 +1529,9 @@ End Function
 Private Sub OzFilters()
     Dim k As Long, c As Long, v As Variant, keys As Object, i As Long, n As Long, key As String, col As Long, lc As Long
     oNF = 0
-    For k = 1 To oND
+    For k = IIf(oCur > 0, 0, 1) To oND
         If oNF < 3 Then
-            c = oDims(k)
+            If k = 0 Then c = oCur Else c = oDims(k)
             oNF = oNF + 1
             oFDim(oNF) = c
             col = 11 + (oNF - 1) * 3
@@ -1520,7 +1539,7 @@ Private Sub OzFilters()
             mOS.Cells(5, col).Value = "'" & mPNames(c)
             mOS.Cells(5, col).Font.Bold = True
             oFCell(oNF) = OA(5, col + 1)
-            mOS.Cells(5, col + 1).Value = OzAll()
+            If c = oCur Then mOS.Cells(5, col + 1).Value = "'" & oCurV Else mOS.Cells(5, col + 1).Value = OzAll()
             mOS.Cells(5, col + 1).Interior.Color = RGB(255, 247, 214)
             mOS.Cells(4, lc).Value = "'" & mPNames(c)
             mOS.Cells(5, lc).Value = OzAll()
@@ -1528,7 +1547,7 @@ Private Sub OzFilters()
             Set keys = NewSet()
             n = 0
             For i = 1 To oRows
-                If Not oSkip(i) Then
+                If Not oSkip(i) Or c = oCur Then
                     key = OzKey(v(i))
                     If Len(key) > 0 And n < 300 Then
                         If IndexGet(keys, key) = 0 Then
@@ -1545,7 +1564,7 @@ Private Sub OzFilters()
             Next i
             On Error Resume Next
             mOS.Cells(5, col + 1).Validation.Delete
-            mOS.Cells(5, col + 1).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=" & OA(5, lc) & ":" & OA(5 + n, lc)
+            mOS.Cells(5, col + 1).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=" & OA(IIf(c = oCur, 6, 5), lc) & ":" & OA(5 + n, lc)
             Err.Clear
             On Error GoTo 0
         End If
@@ -1798,6 +1817,9 @@ Public Sub X_YoneticiOzeti()
     ' Özet sayfasının üstünde basılırsa: o sayfa korumalı ve veri değil. Excel'in İngilizce hatası yerine
     ' kaynak veri sayfasına geçmeyi öner (Excel denemesi, 7 Aralık).
     If Not OzFromSummary() Then Exit Sub
+    DnReset
+    ' Her ay ya da şube ayrı sayfadaysa birlikte
+    If Not DnSheets() Then Exit Sub
     ' Rapor biçimindeki sayfa (iki satır başlık, birleşik hücre, yan yana aylar) önce düz tabloya çevrilir
     If Not OzDuz() Then Exit Sub
     If Not ProfileActive() Then Exit Sub
@@ -1840,6 +1862,8 @@ Public Sub X_YoneticiOzeti()
     For Each ln In Split(nvNotes, vbLf)
         If Len(ln) > 0 Then OzNoteAdd CStr(ln)
     Next ln
+    If mDnOk > 0 And mDnBad = 0 Then OzNoteAdd DnSummary()
+    If oCur > 0 Then OzNoteAdd T2("Farklı para birimleri toplanmaz; özet " & oCurV & " satırlarıyla kuruldu. Ötekini " & mPNames(oCur) & " süzgecinden seç.", "Different currencies are not added together; the summary is built from the " & oCurV & " rows. Pick another in the " & mPNames(oCur) & " filter.")
     OzBuildSheet
     Exit Sub
 Fail:
@@ -2434,6 +2458,16 @@ Private Sub OzZaman()
     ' Tarihler hep dönem başıysa veri o tanede toplanmıştır: aylık tablo haftaya bölünmez
     If stamped And mx > mn Then g = OzFloor(dv, mx - mn)
     tidy = (InStr(mPWs.Name, T2(" (düz)", " (tidy)")) > 0)
+    ' Yan yana haftalardan çevrilen tablo: bütün tarihler pazartesi
+    If tidy And Not stamped Then
+        stamped = True
+        For i = 1 To oRows
+            If OzNum(dv(i), x) Then
+                If Weekday(CDate(Int(x)), 2) <> 1 Then stamped = False
+            End If
+        Next i
+        If stamped And mx > mn Then g = "week"
+    End If
     cur = OzPStart(mn, g)
     Do While cur <= mx And nP < 1500
         ' Rapordan çevrilen tabloda hiç yazmayan dönem sıfır değil, yoktur

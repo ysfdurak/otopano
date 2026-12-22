@@ -33,6 +33,9 @@ If Excel says "An error occurred while loading 'Otopano'" at startup
  - Repeat step A with the current Otopano.bas from this folder, then restart Excel.
 
 Özet sayfasında
+ - "Toplamları denetle" (şerit): sayfadaki genel toplam, ara toplam ve satır
+   toplamlarını satırlardan yeniden hesaplar; tutmayanı nedeniyle söyler.
+   Sayfanda hiçbir şey değiştirmez.
  - Her kartın altındaki "Hesap" satırı sayının nasıl bulunduğunu söyler.
    Şeritte Otopano > Özet > "Satırları göster": verinin bulunduğu sayfayı
    özetin dönemine ve sarı süzgeçlere göre süzer; sayının dayandığı satırları görürsün.
@@ -71,6 +74,8 @@ C) If macros are not allowed at all
    on the Summary tab. The .xlsx has the same summary sheet with live formulas.
 
 On the summary sheet
+ - "Toplamları denetle" / "Check totals" (ribbon) recalculates the totals written
+   on the sheet from the rows and explains any that are off. It changes nothing.
  - The "Calc" line under each card says how the number was found.
    Otopano > Summary > "Show rows" filters your data sheet to the summary's
    period and yellow filters, so you see the rows behind the number.

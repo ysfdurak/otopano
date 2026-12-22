@@ -58,7 +58,7 @@ function ozText(m,R){
   L.push(cap(flat),'');const note=ozNoteGet();if(note) L.push(note,'');
   m.cards.forEach(c=>L.push(`• ${c.l} (${trS(c.w)}): ${c.v}${c.d&&c.d[1]?` · ${String(trS(c.d[0])).trim()} ${c.d[1]}`:''}`));
   if(m.alerts.length){L.push('',tt('Dikkat edilecekler','Points to watch'));m.alerts.forEach(a=>L.push(`• ${a.k}: ${a.t}. ${a.m}${a.v}`))}
-  L.push('',`${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')} · ${fmtInt(STATE.N)} ${tt('satır','rows')}${typeof filterText==='function'?' · '+trS(filterText()):''}`);
+  L.push('',`${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')} · ${fmtInt(STATE.N)} ${tt('satır','rows')}${typeof filterText==='function'?' · '+trS(filterText()):''}${STATE.audit&&!STATE.audit.bad.length?' · '+tt('Rapordaki toplamlarla karşılaştırıldı, tutuyor','Checked against the totals in the report, all match'):''}`);
   return L.join('\n');
 }
 async function ozCopy(m,R,btn){

@@ -54,7 +54,7 @@ Private Function DzDigits(ByVal s As String) As Boolean
     DzDigits = True
 End Function
 
-' Başlıktaki dönem. kd: 1 ay, 2 tarih, 3 çeyrek, 4 yıl; 0 dönem değil. yr = 0: yıl yazmıyor
+' Başlıktaki dönem. kd: 1 ay, 2 tarih, 3 çeyrek, 4 yıl, 5 hafta (mo = hafta numarası); 0 dönem değil. yr = 0: yıl yazmıyor
 Private Function DzPeriod(ByVal v As Variant, ByRef yr As Long, ByRef mo As Long, ByRef dy As Long, ByRef rest As String) As Long
     Dim s As String, w As Variant, i As Long, f As String, q As Long, nR As Long, p As String
     yr = 0
@@ -106,6 +106,36 @@ Private Function DzPeriod(ByVal v As Variant, ByRef yr As Long, ByRef mo As Long
         p = Replace(p, Mid$("_-/.,'()", i, 1), " ")
     Next i
     w = Split(CleanSpaces(p), " ")
+    ' Hafta 36, 36. Hafta, W36, 2026 Hafta 5
+    For i = 0 To UBound(w)
+        f = Fold(CStr(w(i)))
+        If f = "hafta" Or f = "week" Or f = "wk" Then
+            If i < UBound(w) Then
+                If DzDigits(w(i + 1)) And Len(w(i + 1)) <= 2 Then q = CLng(w(i + 1))
+            End If
+            If q = 0 And i > 0 Then
+                If DzDigits(w(i - 1)) And Len(w(i - 1)) <= 2 Then q = CLng(w(i - 1))
+            End If
+        ElseIf Left$(f, 1) = "w" And Len(f) >= 2 And Len(f) <= 3 Then
+            If DzDigits(Mid$(f, 2)) Then q = CLng(Mid$(f, 2))
+        End If
+        If q > 0 Then Exit For
+    Next i
+    If q >= 1 And q <= 53 Then
+        For i = 0 To UBound(w)
+            f = Fold(CStr(w(i)))
+            If Len(f) = 4 And DzDigits(f) And Left$(f, 2) = "20" Then
+                yr = CLng(f)
+            ElseIf f <> "hafta" And f <> "week" And f <> "wk" And f <> CStr(q) And f <> "w" & q And f <> "0" & q Then
+                If Len(rest) > 0 Then rest = rest & " "
+                rest = rest & w(i)
+            End If
+        Next i
+        mo = q
+        DzPeriod = 5
+        Exit Function
+    End If
+    q = 0
     i = 0
     Do While i <= UBound(w)
         f = Fold(CStr(w(i)))
@@ -155,7 +185,7 @@ End Function
 
 ' Bir satırın başlık olabilirliği: metinlerin çoğunluğu ya da artan yıl/tarih dizisi
 Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long, ByVal widest As Long) As Boolean
-    Dim c As Long, fill As Long, tx As Long, ys As Long, ds As Long, oth As Long, last As Double, inc As Boolean, v As Variant
+    Dim c As Long, fill As Long, tx As Long, ys As Long, ds As Long, oth As Long, last As Double, inc As Boolean, v As Variant, dr As Long
     inc = True
     last = -1
     For c = 1 To nC
@@ -165,6 +195,7 @@ Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long
             If DzTextCell(v) Then
                 tx = tx + 1
             ElseIf DzNum(v) Then
+                If v = dr + 1 Then dr = dr + 1
                 If v = Int(v) And v >= 1990 And v <= 2100 Then ys = ys + 1 Else oth = oth + 1
                 If v <= last Then inc = False
                 last = v
@@ -177,6 +208,9 @@ Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long
     Next c
     If fill < 1 Or fill < widest * 0.6 Then Exit Function
     If tx >= fill * 0.7 Then
+        DzHeadRow = True
+    ElseIf tx > 0 And dr >= 20 And dr = oth And ys + ds = 0 Then
+        ' 1, 2, 3 ... 31: gün başlıkları
         DzHeadRow = True
     ElseIf tx > 0 And inc And oth = 0 Then
         DzHeadRow = ((ys >= 2 And ds = 0) Or (ds >= 3 And ys = 0))
@@ -252,8 +286,8 @@ End Function
 Public Function OzDuz() As Boolean
     Dim ws As Object, ur As Object, a As Variant, nR As Long, nC As Long, r As Long, c As Long, n As Long, mrg As Boolean, nMrg As Long, cel As Object, ma As Object
     Dim map() As Long, h As Long, widest As Long, fl As Long, hd() As Variant, joined As Boolean, first As Long, above As String, b As Variant, i As Long, k As Long
-    Dim kd() As Long, py() As Long, pm() As Long, pd() As Long, rs() As String, cnt(1 To 4) As Long, kn As Long, y As Long, m As Long, d As Long, s As String
-    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String
+    Dim kd() As Long, py() As Long, pm() As Long, pd() As Long, rs() As String, cnt(1 To 5) As Long, kn As Long, y As Long, m As Long, d As Long, s As String
+    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long
     OzDuz = True
     Set ws = ActiveSheet
     If TypeName(ws) <> "Worksheet" Then Exit Function
@@ -288,6 +322,14 @@ Public Function OzDuz() As Boolean
             Next c
         Next r
     End If
+    r = 0
+    c = 0
+    On Error Resume Next
+    r = ActiveCell.Row - ur.Row + 1
+    c = ActiveCell.Column - ur.Column + 1
+    Err.Clear
+    On Error GoTo 0
+    spl = DnSplit(a, nR, nC, rn, cn, r, c, spW)
     ' Boş satırlar atlanır
     ReDim map(1 To nR)
     For r = 1 To nR
@@ -332,7 +374,15 @@ Public Function OzDuz() As Boolean
     If n - h < 1 Then Exit Function
     ' Gövde
     ReDim b(1 To n - h, 1 To nC)
+    ReDim rb(1 To n - h)
+    ReDim rw(1 To n - h)
+    ReDim cw(1 To nC)
+    For c = 1 To nC
+        If cn(c) > 0 Then cw(c) = ur.Column + cn(c) - 1 Else cw(c) = 1
+    Next c
     For i = h + 1 To n
+        rb(i - h) = rn(map(i))
+        rw(i - h) = ur.Row + rb(i - h) - 1
         For c = 1 To nC
             b(i - h, c) = a(map(i), c)
         Next c
@@ -349,6 +399,9 @@ Public Function OzDuz() As Boolean
             Next r
         End If
     Next c
+    If Not mDnOnly Then DnReset
+    DnAudit b, nR, nC, hd, rw, cw, ""
+    If Not mDnOnly Then curX = DnCurrency(ur, b, nR, nC, rb, cn, cv)
     ' Dönem sütunları
     ReDim kd(1 To nC)
     ReDim py(1 To nC)
@@ -363,17 +416,70 @@ Public Function OzDuz() As Boolean
         rs(c) = s
         If kd(c) > 0 Then cnt(kd(c)) = cnt(kd(c)) + 1
     Next c
+    ' 1..31 gün başlıkları: ay ve yıl üst satırlardan, sayfa ya da dosya adından
+    dc = 0
+    For c = 1 To nC
+        If CStr(hd(c)) = CStr(dc + 1) Then dc = dc + 1
+    Next c
+    If dc >= 20 Then
+        m = 0
+        y = 0
+        For Each w In Split(Trim$(DzWords(above)), " ")
+            If m = 0 Then m = DzMonth(CStr(w))
+            If Len(w) = 4 And Left$(w, 2) = "20" And DzDigits(CStr(w)) Then y = CLng(w)
+        Next w
+        If m > 0 Then
+            If y = 0 Then y = Year(Date)
+            For c = 1 To nC
+                If DzDigits(CStr(hd(c))) And Len(hd(c)) <= 2 Then
+                    If Month(DateSerial(y, m, CLng(hd(c)))) = m Then
+                        kd(c) = 2
+                        py(c) = y
+                        pm(c) = m
+                        pd(c) = CLng(hd(c))
+                        rs(c) = ""
+                        cnt(2) = cnt(2) + 1
+                    End If
+                End If
+            Next c
+        End If
+    End If
     kn = 1
-    For i = 2 To 4
+    For i = 2 To 5
         If cnt(i) > cnt(kn) Then kn = i
     Next i
+    If cnt(kn) > 0 Then DnAuditRows b, nR, nC, hd, kd, kn, rs, rw, cw
+    If mDnOnly Then Exit Function
+    If mDnBad > 0 Then Say DnSummary() & vbCrLf & T2("Özet, raporda yazan toplamı değil satırların kendisini kullanır.", "The summary uses the rows themselves, not the totals written in the report.")
+    If curX Then
+        ' Para birimi ayrı sütuna
+        ReDim b2(1 To nR, 1 To nC + 1)
+        For r = 1 To nR
+            For c = 1 To nC
+                b2(r, c) = b(r, c)
+            Next c
+            If Len(cv(r)) > 0 Then b2(r, nC + 1) = cv(r)
+        Next r
+        b = b2
+        nC = nC + 1
+        ReDim Preserve hd(1 To nC)
+        hd(nC) = T2("Para birimi", "Currency")
+        ReDim Preserve kd(1 To nC)
+        ReDim Preserve py(1 To nC)
+        ReDim Preserve pm(1 To nC)
+        ReDim Preserve pd(1 To nC)
+        ReDim Preserve rs(1 To nC)
+    End If
     If cnt(kn) > 0 Then nOut = DzWide(b, nR, nC, hd, kd, py, pm, pd, rs, kn, above, outA, oC, why)
+    If nOut = 0 Then nOut = DnSurvey(b, nR, nC, hd, outA, oC, why)
     If nOut = 0 Then
-        If Not joined And nMrg = 0 And k = 0 Then Exit Function
+        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX Then Exit Function
         nOut = DzPlain(b, nR, nC, hd, outA, oC)
     End If
     If joined Then why = T2("iki satırlı başlık birleştirilecek", "the two-row heading will be joined") & IIf(Len(why) > 0, "; ", "") & why
     If nMrg + k > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2("birleştirilmiş ya da boş bırakılan " & (nMrg + k) & " hücre doldurulacak", (nMrg + k) & " merged or blank cells will be filled")
+    If spl Then why = why & IIf(Len(why) > 0, "; ", "") & spW
+    If curX Then why = why & IIf(Len(why) > 0, "; ", "") & T2("para birimi ayrı sütuna yazılacak", "the currency will go into its own column")
     msg = T2("Bu sayfa rapor biçiminde: " & why & "." & vbCrLf & vbCrLf & "Özet doğru çıksın diye yeni bir sayfada düz tablo kurulsun mu? Senin sayfana dokunulmaz.", "This sheet is laid out as a report: " & why & "." & vbCrLf & vbCrLf & "Build a plain table on a new sheet so the summary is right? Your sheet is not touched.")
     If Not AskYesUI(msg) Then Exit Function
     nm = DzSheetName(ws.Parent, ws.Name, T2(" (düz)", " (tidy)"))
@@ -596,7 +702,7 @@ Private Function DzWide(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, 
     ReDim per(1 To nC)
     For c = 1 To nC
         If use(c) Then
-            x = CDbl(DateSerial(py(c), pm(c), pd(c)))
+            x = DnSer(kd(c), py(c), pm(c), pd(c))
             hit = False
             For i = 1 To nP
                 If per(i) = x Then hit = True
@@ -614,7 +720,7 @@ Private Function DzWide(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, 
         For c = 1 To nC
             If use(c) Then
                 If Fold(rs(c)) = Fold(meas(i)) Then
-                    x = CDbl(DateSerial(py(c), pm(c), pd(c)))
+                    x = DnSer(kd(c), py(c), pm(c), pd(c))
                     For j = 1 To nP
                         If per(j) = x Then
                             If at(i, j) > 0 Then Exit Function
