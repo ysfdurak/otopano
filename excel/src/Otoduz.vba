@@ -413,7 +413,7 @@ Public Function OzDuz() As Boolean
         If Len(hd(c)) = 0 Then
             For r = 1 To nR
                 If Not DzBlank(b(r, c)) Then
-                    hd(c) = "Sütun " & c
+                    hd(c) = T2("Sütun ", "Column ") & c
                     Exit For
                 End If
             Next r

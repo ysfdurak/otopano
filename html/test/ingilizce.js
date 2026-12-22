@@ -1,0 +1,25 @@
+/* İngilizce sürüm gerçek kullanıcı gibi: ABD tarihleri, CSV ayraçları, indirilen Excel'in dili (22 Aralık 2026 gerçek veri turu). */
+const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
+const XLSX=require(path.join(__dirname,'..','node_modules','@e965','xlsx'));
+(async()=>{const b=await chromium.launch();let bad=0;const ok=(c,t,x)=>{if(!c)bad++;console.log((c?'ok   ':'HATA ')+t+(c?'':' → '+JSON.stringify(x)))};
+const ac=async(loc,ad,csv)=>{const c=await b.newContext({locale:loc,acceptDownloads:true}),p=await c.newPage();await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));
+ await p.setInputFiles('#file',{name:ad+'.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await p.waitForFunction(()=>typeof STATE!=='undefined'&&STATE.columns&&STATE.columns.length);await p.waitForTimeout(400);return p};
+const tarih=(p,i=0)=>p.evaluate(i=>STATE.columns[i].values.slice(0,3).map(x=>x&&new Date(x).toISOString().slice(0,10)).join(),i);
+const indir=async(p,id)=>{const[d]=await Promise.all([p.waitForEvent('download'),p.evaluate(i=>document.getElementById(i).click(),id)]);return {ad:d.suggestedFilename(),buf:fs.readFileSync(await d.path())}};
+const aylik='Date,Region,Sales\n'+[...Array(12)].map((_,i)=>`${i+1}/1/2024,${i%2?'East':'West'},"${(1000+i*37.25).toLocaleString('en-US')}"`).join('\n');
+const hafta='Date,Sales\n1/2/2024,10\n1/9/2024,20\n2/6/2024,30\n3/5/2024,40';
+let p=await ac('tr-TR','aylik',aylik);ok(await tarih(p)==='2024-01-01,2024-02-01,2024-03-01','ABD aylık listesi (ay/1/yıl) dilden bağımsız doğru okunuyor',await tarih(p));
+p=await ac('en-US','hafta',hafta);ok(await tarih(p)==='2024-01-02,2024-01-09,2024-02-06','belirsiz tarih ABD ayarında ay/gün',await tarih(p));
+await p.evaluate(()=>{STATE.overrides.Date='date_dmy';rebuild(true)});ok(await tarih(p)==='2024-02-01,2024-09-01,2024-06-02','sütun tipinden gün/ay sırasına çevrilebiliyor',await tarih(p));
+p=await ac('en-GB','hafta',hafta);ok(await tarih(p)==='2024-02-01,2024-09-01,2024-06-02','İngiltere ayarında gün/ay',await tarih(p));
+p=await ac('tr-TR','iki','Order,Ship,Sales\n1/2/2024,1/25/2024,10\n3/4/2024,3/29/2024,20');ok(await tarih(p)==='2024-01-02,2024-03-04','öbür tarih sütunu sırayı söylüyor',await tarih(p));
+const cok='income_group,Order date,Region,Sales\n'+[...Array(60)].map((_,i)=>`${['low','mid','high'][i%3]},2024-${String(i%12+1).padStart(2,'0')}-15,"${['West, coast','East','North'][i%3]}",${(i*13.5+7).toFixed(2)}`).join('\n');
+p=await ac('en-US','sales',cok);let d=await indir(p,'exportCsv');const s=d.buf.toString('utf8').replace(/^\ufeff/,'').split('\r\n');
+ok(d.ad==='sales-clean.csv'&&s[0]==='income_group,Order date,Region,Sales'&&s[1]==='low,2024-01-15,"West, coast",7'&&s[2]==='mid,2024-02-15,East,20.5','İngilizce CSV: virgül ayraç, noktalı ondalık',[d.ad,...s.slice(0,3)]);
+d=await indir(p,'exportPano');const wb=XLSX.read(d.buf),metin=wb.SheetNames.flatMap(n=>[n,...Object.entries(wb.Sheets[n]).filter(([k,c])=>k[0]!=='!'&&c.t==='s').map(([,c])=>c.v)]);
+const sizan=metin.filter(t=>/[çğışöüÇĞİŞÖÜ]|\b(ve|bazında|Kayıt|Toplam|Diğer|Filtre|Pano)\b/.test(t));ok(d.ad==='sales-dashboard.xlsx'&&metin.length>40&&!sizan.length,'İngilizce panodan inen Excel baştan sona İngilizce',[d.ad,metin.length,sizan.slice(0,5)]);
+const ekran=await p.evaluate(()=>{const o=[];document.querySelectorAll('h2,h3').forEach(h=>o.push(h.textContent));return [cap('income_group'),...o]});ok(ekran[0]==='Income_group'&&!ekran.some(t=>t.includes('İ')),'income → Income (İncome değil)',ekran.filter(t=>t.includes('İ')));
+p=await ac('tr-TR','satis',cok);d=await indir(p,'exportCsv');ok(d.ad==='satis-temiz.csv'&&d.buf.toString('utf8').includes('\r\nmid;2024-02-15;East;20,5'),'Türkçe CSV değişmedi',d.ad);
+ok((await p.evaluate(()=>[extractNumber('Tutar 1.250 TL'),toNum('1.250'),toNum('1,5')])).join()==='1250,1250,1.5','Türkçede 1.250 bin iki yüz elli');
+p=await ac('en-US','x',cok);ok((await p.evaluate(()=>[extractNumber('Total 1,234 units'),extractNumber('Total 1,234.50'),toNum('1,234'),toNum('1.5')])).join()==='1234,1234.5,1234,1.5','İngilizcede 1,234 bin iki yüz otuz dört');
+await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

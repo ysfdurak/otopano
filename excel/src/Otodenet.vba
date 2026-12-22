@@ -603,7 +603,7 @@ Private Function DnNum(ByVal v As Variant, ByRef x As Double, ByRef isT As Boole
     ElseIf VarType(v) = vbString Then
         s = CleanSpaces(CStr(v))
         If Len(s) > 0 And Len(s) <= 30 Then
-            p = ParseNum(s, ",")
+            p = ParseNum(s, TextDec(s))
             If Not IsEmpty(p) Then
                 x = CDbl(p)
                 isT = True
@@ -1610,7 +1610,7 @@ Private Function DnSheets() As Boolean
             ReDim cw(1 To nC)
             For c = 1 To nC
                 hd(c) = DzTxt(a(hr(i), c))
-                If Len(hd(c)) = 0 Then hd(c) = "Sütun " & c
+                If Len(hd(c)) = 0 Then hd(c) = T2("Sütun ", "Column ") & c
                 cw(c) = sh(i).UsedRange.Column + c - 1
                 If i = 1 Then outA(1, c) = hd(c)
                 For r = 1 To nR

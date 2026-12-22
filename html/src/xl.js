@@ -60,13 +60,21 @@ const excelFmtFor=col=>{
   if(col.unit==='%') return '#,##0.0"%"';
   return `#,##0 "${col.unit}"`;
 };
+/* Ekrandaki metin sözlükten geçer; Excel'e giden başlık, eksen ve etiketler de aynı sözlükten geçmeli (sütun ve kategori adları çevrilmez) */
+const xlTr=x=>{
+  if(LANG!=='en') return x;
+  const y={...x};['catName','xName','yName','rowName','colName'].forEach(k=>{if(typeof y[k]==='string')y[k]=trS(y[k])});
+  if(y.labels) y.labels=y.labels.map(l=>trS(String(l)));
+  if(y.series) y.series=y.series.map(s=>({...s,name:trS(s.name)}));
+  return y;
+};
 function dashboardModel(){
   const mask=computeMask(null);
   const items=[];
   STATE.specs.filter(s=>!s.hidden).forEach(s=>{
     try{
       const b=buildChart(s,mask,'xl'+s.id);
-      if(!b.empty&&b.xl) items.push({spec:s,title:b.title,finding:b.finding||'',xl:b.xl,wide:!!s.wide});
+      if(!b.empty&&b.xl) items.push({spec:s,title:trS(b.title),finding:trS(b.finding||''),xl:xlTr(b.xl),wide:!!s.wide});
     }catch(e){console.error(e)}
   });
   return {mask,items};
@@ -75,14 +83,14 @@ function filterText(){
   const parts=[];
   Object.entries(STATE.filters).forEach(([k,s])=>{if(s.size)parts.push(`${k}: ${[...s].join(', ')}`)});
   if(STATE.datePreset!=='all') parts.push(tt(`Tarih: ${STATE.dateFrom?fmtDate(STATE.dateFrom):'başlangıç'} – ${STATE.dateTo?fmtDate(STATE.dateTo):'son'}`,`Date: ${STATE.dateFrom?fmtDate(STATE.dateFrom):'start'} – ${STATE.dateTo?fmtDate(STATE.dateTo):'end'}`));
-  return parts.length?`Filtre: ${parts.join('; ')}`:'Filtre yok, tüm veri.';
+  return parts.length?tt('Filtre','Filter')+`: ${parts.join('; ')}`:tt('Filtre yok, tüm veri.','No filter, all data.');
 }
 async function exportDashboardXlsx(){
   const wb=buildWorkbook();
   const {mask,items}=dashboardModel();
-  const DATA='Pano_Veri',PANO='Pano';
+  const DATA=tt('Pano_Veri','Dashboard_Data'),PANO=tt('Pano','Dashboard');
   const used=new Set(wb.SheetNames.map(n=>n.toLocaleLowerCase('tr')));
-  if(used.has('pano')||used.has('pano_veri')) throw new Error('Veri sayfalarından biri Pano adını kullanıyor.');
+  if(used.has(PANO.toLocaleLowerCase('tr'))||used.has(DATA.toLocaleLowerCase('tr'))) throw new Error(tt('Veri sayfalarından biri Pano adını kullanıyor.','One of the data sheets is already named Dashboard.'));
   const d={},p={};
   const set=(ws,r,c,cell)=>{ws[XLSX.utils.encode_cell({r,c})]=cell};
   const num=(v,z)=>typeof v==='number'?(z?{t:'n',v,z}:{t:'n',v}):null;
@@ -90,11 +98,11 @@ async function exportDashboardXlsx(){
   const charts=[],anchors=[],heatRanges=[];
   let drow=0;
   /* Başlık ve KPI */
-  set(p,0,1,{t:'s',v:`Pano: ${STATE.fileName}`});
+  set(p,0,1,{t:'s',v:`${tt('Pano','Dashboard')}: ${STATE.fileName}`});
   set(p,1,1,{t:'s',v:filterText()});
   const {measures:M}=rankColumns();
   const tiles=M.slice(0,3).map(c=>({l:`${AGG_LABEL[c.agg]} ${c.name}`,v:overall(mask,c,c.agg),z:excelFmtFor(c)}));
-  tiles.push({l:'Kayıt sayısı',v:mask.reduce((a,b)=>a+b,0),z:'#,##0'});
+  tiles.push({l:tt('Kayıt sayısı','Record count'),v:mask.reduce((a,b)=>a+b,0),z:'#,##0'});
   tiles.forEach((t,i)=>{set(p,3,1+i*4,{t:'s',v:t.l});const c=num(t.v,t.z);if(c)set(p,4,1+i*4,c)});
   let top=6,col=0;
   const W=8,H=17;
@@ -144,7 +152,7 @@ async function exportDashboardXlsx(){
     const x=it.xl;
     set(p,top,1,{t:'s',v:it.title});
     const r0=top+1;
-    set(p,r0,1,{t:'s',v:`${x.rowName} / ${x.colName}`});
+    set(p,r0,1,{t:'s',v:`${trS(x.rowName)} / ${trS(x.colName)}`});
     x.cols.forEach((c,j)=>set(p,r0,2+j,{t:'s',v:String(c)}));
     x.rows.forEach((rn,i)=>{
       set(p,r0+1+i,1,{t:'s',v:String(rn)});
@@ -165,7 +173,7 @@ async function exportDashboardXlsx(){
   const out=attachCharts(new Uint8Array(raw),wb,PANO,charts,anchors,heatRanges);
   const blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url=URL.createObjectURL(blob);
-  const a=el('a',{download:safeName((STATE.fileName||'Otopano').replace(/\.[^.]+$/,''))+'-pano.xlsx',href:url});
+  const a=el('a',{download:safeName((STATE.fileName||'Otopano').replace(/\.[^.]+$/,''))+tt('-pano.xlsx','-dashboard.xlsx'),href:url});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
   return {charts:charts.length,heat:heatRanges.length};
 }

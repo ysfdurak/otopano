@@ -192,13 +192,13 @@ function downloadBook(name,sheets){
 /* Hücre değerleri tarih ve sayı olarak yazılır */
 function xlCell(c,v){
   if(v===null||v===undefined) return null;
-  if(c.type==='date'&&typeof v==='number') return {t:'n',v:v/864e5+25569,z:'dd.mm.yyyy'};
+  if(c.type==='date'&&typeof v==='number') return {t:'n',v:v/864e5+25569,z:xlDate()};
   return v;
 }
 function downloadDrill(cols){
   const aoa=[cols.map(c=>c.name)];
   DRILL.idx.forEach(i=>aoa.push(cols.map(c=>xlCell(c,c.values[i]))));
-  downloadBook(`Detay ${DRILL.label}`,[{name:'Detay',aoa,widths:cols.map(c=>Math.min(30,c.name.length+6))}]);
+  downloadBook(`${tt('Detay','Detail')} ${trS(DRILL.label)}`,[{name:tt('Detay','Detail'),aoa,widths:cols.map(c=>Math.min(30,c.name.length+6))}]);
 }
 
 /* ---------- Dilimleyiciler ---------- */

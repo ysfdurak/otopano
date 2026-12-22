@@ -169,7 +169,7 @@ function exportHtml(o){
   const cut=tag.indexOf('></scr')+1;
   const html=APP_SOURCE.slice(0,at)+tag.slice(0,cut)+json+tag.slice(cut)+APP_SOURCE.slice(at+tag.length);
   const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
-  const a=el('a',{download:safeName(STATE.fileName.replace(/\.[^.]+$/,''))+'-pano.html',href:url});
+  const a=el('a',{download:safeName(STATE.fileName.replace(/\.[^.]+$/,''))+tt('-pano.html','-dashboard.html'),href:url});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
   return html.length;
 }
@@ -443,5 +443,5 @@ TOOL_VIEWS.colors=(body)=>{
   if(!rows.length){body.append(el('p',{class:'finding',text:'Seçili sayfalarda dolgu rengi olan hücre bulunamadı.'}));return}
   const tb=el('table',{class:'t'},el('thead',null,el('tr',null,['Dosya','Sayfa','Renk','Hücre','Sayıların toplamı'].map((h,i)=>el('th',{class:i>2?'n':'',text:h})))),
     el('tbody',null,rows.map(r=>el('tr',null,el('td',{text:r.file}),el('td',{text:r.sheet}),el('td',null,r.key[0]==='#'?el('i',{class:'swatch',style:`background:${r.key}`}):null,r.key),el('td',{class:'n',text:fmtInt(r.n)}),el('td',{class:'n',text:nf2.format(r.sum)})))));
-  body.append(el('div',{class:'tw'},tb),el('div',{class:'fxactions'},el('button',{class:'btn main',type:'button',text:"Excel'e aktar",onclick:()=>downloadBook('Renge gore',[{name:'Renkler',aoa:[['Dosya','Sayfa','Renk','Hücre','Sayıların toplamı'],...rows.map(r=>[r.file,r.sheet,r.key,r.n,r.sum])],widths:[24,16,12,8,16]}])})));
+  body.append(el('div',{class:'tw'},tb),el('div',{class:'fxactions'},el('button',{class:'btn main',type:'button',text:"Excel'e aktar",onclick:()=>downloadBook(tt('Renge gore','By colour'),[{name:tt('Renkler','Colours'),aoa:[LANG==='en'?['File','Sheet','Colour','Cells','Sum of numbers']:['Dosya','Sayfa','Renk','Hücre','Sayıların toplamı'],...rows.map(r=>[r.file,r.sheet,r.key,r.n,r.sum])],widths:[24,16,12,8,16]}])})));
 };

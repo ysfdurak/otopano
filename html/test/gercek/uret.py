@@ -30,4 +30,10 @@ R=[['Rank','Old Rank','Company','Region','SF','Employees']]+[[i+1,random.randint
 yaz('siralama.xlsx',R)
 # 6. ERP dökümü: üstte ölçüt satırları
 yaz('olcut_satirlari.xlsx',[['Payment Report',None,None,None,None],['Created Date:',None,None,'-',None],['Finalized Date:',None,'11.06.2026','-','11.06.2026'],['Payment Amount:',None,'-',None,None],['Beneficiary Name:',None,None,None,None],['Payment No','Payer','Beneficiary','Amount','Description']]+[[1000+i,random.choice(['A','B','C']),f'F{i%7}',500+i*10,'ödeme'] for i in range(15)]);B['olcut']={'toplam':sum(500+i*10 for i in range(15))}
+# 7. ABD'den gelen aylık liste: tarihler metin, ay/gün/yıl ("2/1/2026" = 1 Şubat)
+R=[['Date','Region','Sales']];last=0
+for m in range(1,11):
+    for h in ('East','West','North'):
+        v=1000+m*37+len(h)*11;R.append([f'{m}/1/2026',h,v]);last+=v if m==10 else 0
+yaz('abd_aylik.xlsx',R);B['abd']={'deger':last,'toplam':sum(r[2] for r in R[1:])}
 json.dump(B,open(D/'beklenen.json','w'),ensure_ascii=False,indent=1);print(B)

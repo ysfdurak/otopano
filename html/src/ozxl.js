@@ -442,7 +442,7 @@ function ozxStyles(){
   const BUILTIN={'0.0%':null,'0.00%':10,'#,##0':3,'0%':9};
   const font=s=>{const k=`${s.b?1:0}|${s.sz||11}|${s.color||''}`;if(k==='0|11|')return 0;if(!fK.has(k)){fK.set(k,fonts.length);fonts.push(`<font>${s.b?'<b/>':''}<sz val="${s.sz||11}"/>${s.color?`<color rgb="FF${s.color}"/>`:''}<name val="Calibri"/><family val="2"/></font>`)}return fK.get(k)};
   const fill=s=>{if(!s.fill)return 0;if(!flK.has(s.fill)){flK.set(s.fill,fills.length);fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${s.fill}"/><bgColor indexed="64"/></patternFill></fill>`)}return flK.get(s.fill)};
-  const nf=s=>{if(!s.fmt)return 0;if(BUILTIN[s.fmt])return BUILTIN[s.fmt];if(!nK.has(s.fmt)){nK.set(s.fmt,164+fmts.length);fmts.push(`<numFmt numFmtId="${164+fmts.length}" formatCode="${XML_ESC(s.fmt)}"/>`)}return nK.get(s.fmt)};
+  const nf=s=>{if(!s.fmt)return 0;if(s.fmt==='dd.mm.yyyy')s={...s,fmt:xlDate()};if(BUILTIN[s.fmt])return BUILTIN[s.fmt];if(!nK.has(s.fmt)){nK.set(s.fmt,164+fmts.length);fmts.push(`<numFmt numFmtId="${164+fmts.length}" formatCode="${XML_ESC(s.fmt)}"/>`)}return nK.get(s.fmt)};
   const id=s=>{const k=JSON.stringify(s||{});if(xK.has(k))return xK.get(k);
     const fo=font(s),fi=fill(s),n=nf(s),al=s.wrap||s.v||s.h?`<alignment${s.h?` horizontal="${s.h}"`:''}${s.v?` vertical="${s.v}"`:''}${s.wrap?' wrapText="1"':''}/>`:'';
     xfs.push(`<xf numFmtId="${n}" fontId="${fo}" fillId="${fi}" borderId="0" xfId="0"${n?' applyNumberFormat="1"':''}${fo?' applyFont="1"':''}${fi?' applyFill="1"':''}${al?' applyAlignment="1"':''}${s.unlock?' applyProtection="1"':''}${al||s.unlock?'>'+al+(s.unlock?'<protection locked="0"/>':'')+'</xf>':'/>'}`);
