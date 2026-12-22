@@ -1393,3 +1393,4 @@ $('exportPano').addEventListener('click',async()=>{
 });
 /* Dosyaya gömülü veri varsa doğrudan panoyu aç */
 {const t=captureAppSource();bootEmbedded(t)}
+OrtakArayuz.sayiAlaniKoru();

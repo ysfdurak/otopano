@@ -1266,7 +1266,7 @@ function renderScen(){
       const name=nm.value.trim();
       if(!name){SC.msg='Senaryoya bir ad ver.';renderScen();return}
       const list=scList().filter(x=>x.name!==name);
-      list.unshift({name,saved:new Date().toISOString().slice(0,10),source:w.label,steps});
+      list.unshift({name,saved:OrtakZaman.yerelGun(),source:w.label,steps});
       scSave(list);SC.msg=`${name} kaydedildi.`;SC.prompt=false;renderScen();
     };
     save.append(el('div',{class:'fxactions'},nm,el('button',{class:'btn main',type:'button',text:'Senaryoyu kaydet',onclick:doSave})));
