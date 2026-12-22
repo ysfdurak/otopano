@@ -1,0 +1,735 @@
+' ---------- Rapor biçimindeki sayfayı düz tabloya çevirme ----------
+' Kurallar tarayıcıdaki html/src/tidy.js ile aynıdır; birini değiştirince ötekini de değiştir.
+' İki satır başlık, birleştirilmiş hücre, boş bırakılan tekrarlar ve yan yana dönemler. Kullanıcının sayfasına dokunulmaz:
+' sonuç "<sayfa> (düz)" adlı yeni sayfaya yazılır.
+
+Private Function DzBlank(ByVal v As Variant) As Boolean
+    If IsError(v) Then
+        DzBlank = True
+    ElseIf IsEmpty(v) Then
+        DzBlank = True
+    ElseIf VarType(v) = vbString Then
+        DzBlank = (Len(Trim$(CStr(v))) = 0)
+    End If
+End Function
+
+Private Function DzNum(ByVal v As Variant) As Boolean
+    Select Case VarType(v)
+        Case vbDouble, vbInteger, vbLong, vbSingle, vbCurrency, vbDecimal: DzNum = True
+    End Select
+End Function
+
+' Sözcüklere ayrılmış sade metin: " ocak 2026 satis "
+Private Function DzWords(ByVal s As String) As String
+    Dim i As Long, ch As String, o As String, f As String
+    f = Fold(s)
+    For i = 1 To Len(f)
+        ch = Mid$(f, i, 1)
+        If (ch >= "a" And ch <= "z") Or (ch >= "0" And ch <= "9") Then o = o & ch Else o = o & " "
+    Next i
+    Do While InStr(o, "  ") > 0
+        o = Replace(o, "  ", " ")
+    Loop
+    DzWords = " " & Trim$(o) & " "
+End Function
+
+Private Function DzMonth(ByVal w As String) As Long
+    Dim a As Variant, b As Variant, i As Long
+    a = Array("ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik")
+    b = Array("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+    For i = 0 To 11
+        If w = a(i) Or w = Left$(a(i), 3) Or w = b(i) Or w = Left$(b(i), 3) Then
+            DzMonth = i + 1
+            Exit Function
+        End If
+    Next i
+End Function
+
+Private Function DzDigits(ByVal s As String) As Boolean
+    Dim i As Long
+    If Len(s) = 0 Then Exit Function
+    For i = 1 To Len(s)
+        If Mid$(s, i, 1) < "0" Or Mid$(s, i, 1) > "9" Then Exit Function
+    Next i
+    DzDigits = True
+End Function
+
+' Başlıktaki dönem. kd: 1 ay, 2 tarih, 3 çeyrek, 4 yıl; 0 dönem değil. yr = 0: yıl yazmıyor
+Private Function DzPeriod(ByVal v As Variant, ByRef yr As Long, ByRef mo As Long, ByRef dy As Long, ByRef rest As String) As Long
+    Dim s As String, w As Variant, i As Long, f As String, q As Long, nR As Long, p As String
+    yr = 0
+    mo = 0
+    dy = 1
+    rest = ""
+    If DzBlank(v) Then Exit Function
+    If VarType(v) = vbDate Then
+        If CDbl(v) < 366 Then Exit Function
+        yr = Year(v)
+        mo = Month(v)
+        dy = Day(v)
+        DzPeriod = IIf(dy = 1, 1, 2)
+        Exit Function
+    End If
+    s = Trim$(CStr(v))
+    p = Replace(Replace(s, "/", "."), "-", ".")
+    w = Split(p, ".")
+    If UBound(w) = 1 Then
+        If DzDigits(w(0)) And DzDigits(w(1)) And Len(p) <= 7 Then
+            If Len(w(1)) = 4 And CLng(w(0)) >= 1 And CLng(w(0)) <= 12 Then
+                yr = CLng(w(1))
+                mo = CLng(w(0))
+            ElseIf Len(w(0)) = 4 And CLng(w(1)) >= 1 And CLng(w(1)) <= 12 Then
+                yr = CLng(w(0))
+                mo = CLng(w(1))
+            End If
+            If yr >= 1990 And yr <= 2100 Then DzPeriod = 1
+            Exit Function
+        End If
+    ElseIf UBound(w) = 2 Then
+        If DzDigits(w(0)) And DzDigits(w(1)) And DzDigits(w(2)) And Len(p) <= 10 Then
+            If Len(w(2)) = 4 Then
+                dy = CLng(w(0))
+                yr = CLng(w(2))
+            ElseIf Len(w(0)) = 4 Then
+                dy = CLng(w(2))
+                yr = CLng(w(0))
+            Else
+                Exit Function
+            End If
+            mo = CLng(w(1))
+            If mo >= 1 And mo <= 12 And dy >= 1 And dy <= 31 Then DzPeriod = IIf(dy = 1 And Len(w(0)) = 4, 1, 2)
+            Exit Function
+        End If
+    End If
+    p = s
+    For i = 1 To Len("_-/.,'()")
+        p = Replace(p, Mid$("_-/.,'()", i, 1), " ")
+    Next i
+    w = Split(CleanSpaces(p), " ")
+    i = 0
+    Do While i <= UBound(w)
+        f = Fold(CStr(w(i)))
+        If Len(f) = 0 Then
+        ElseIf mo = 0 And q = 0 And DzMonth(f) > 0 Then
+            mo = DzMonth(f)
+            If yr = 0 And i < UBound(w) Then
+                If Len(w(i + 1)) = 2 And DzDigits(w(i + 1)) Then
+                    yr = 2000 + CLng(w(i + 1))
+                    i = i + 1
+                End If
+            End If
+        ElseIf yr = 0 And Len(f) = 4 And DzDigits(f) And (Left$(f, 2) = "19" Or Left$(f, 2) = "20") Then
+            yr = CLng(f)
+        ElseIf q = 0 And mo = 0 And Len(f) = 2 And (Left$(f, 1) = "c" Or Left$(f, 1) = "q") And InStr("1234", Right$(f, 1)) > 0 Then
+            q = CLng(Right$(f, 1))
+        Else
+            If Len(rest) > 0 Then rest = rest & " "
+            rest = rest & w(i)
+            nR = nR + 1
+        End If
+        i = i + 1
+    Loop
+    If mo > 0 Then
+        DzPeriod = 1
+    ElseIf q > 0 Then
+        mo = (q - 1) * 3 + 1
+        DzPeriod = 3
+    ElseIf yr > 0 And nR <= 1 Then
+        mo = 1
+        DzPeriod = 4
+    End If
+End Function
+
+Private Function DzTextCell(ByVal v As Variant) As Boolean
+    Dim i As Long, s As String
+    If VarType(v) <> vbString Then Exit Function
+    s = Trim$(CStr(v))
+    If IsDate(s) And DzDigits(Replace(Replace(Replace(s, ".", ""), "/", ""), "-", "")) Then Exit Function
+    For i = 1 To Len(s)
+        If InStr("0123456789.,%$()- ", Mid$(s, i, 1)) = 0 And AscW(Mid$(s, i, 1)) <> 8378 And AscW(Mid$(s, i, 1)) <> 8364 Then
+            DzTextCell = True
+            Exit Function
+        End If
+    Next i
+End Function
+
+' Bir satırın başlık olabilirliği: metinlerin çoğunluğu ya da artan yıl/tarih dizisi
+Private Function DzHeadRow(ByRef a As Variant, ByVal r As Long, ByVal nC As Long, ByVal widest As Long) As Boolean
+    Dim c As Long, fill As Long, tx As Long, ys As Long, ds As Long, oth As Long, last As Double, inc As Boolean, v As Variant
+    inc = True
+    last = -1
+    For c = 1 To nC
+        v = a(r, c)
+        If Not DzBlank(v) Then
+            fill = fill + 1
+            If DzTextCell(v) Then
+                tx = tx + 1
+            ElseIf DzNum(v) Then
+                If v = Int(v) And v >= 1990 And v <= 2100 Then ys = ys + 1 Else oth = oth + 1
+                If v <= last Then inc = False
+                last = v
+            ElseIf VarType(v) = vbDate Then
+                ds = ds + 1
+                If CDbl(v) <= last Then inc = False
+                last = CDbl(v)
+            End If
+        End If
+    Next c
+    If fill < 1 Or fill < widest * 0.6 Then Exit Function
+    If tx >= fill * 0.7 Then
+        DzHeadRow = True
+    ElseIf tx > 0 And inc And oth = 0 Then
+        DzHeadRow = ((ys >= 2 And ds = 0) Or (ds >= 3 And ys = 0))
+    End If
+End Function
+
+' Hücre metni: tarih başlığı da ada girebilsin
+Private Function DzTxt(ByVal v As Variant) As String
+    If DzBlank(v) Then Exit Function
+    If VarType(v) = vbDate Then DzTxt = Format$(v, "yyyy-mm-dd") Else DzTxt = CleanSpaces(CStr(v))
+End Function
+
+' İki satırlı başlık: hd dizisine birleşik adları yazar
+Private Function DzJoin(ByRef a As Variant, ByVal t As Long, ByVal b As Long, ByVal nC As Long, ByRef hd() As Variant) As Boolean
+    Dim c As Long, nt As Long, nb As Long, span As Long, grp() As Long, nG As Long, keyCol As Boolean, w As Long, okW As Boolean, wide As Long, g As String, tt As String, ss As String, y As Long, m As Long, d As Long, rs As String
+    ReDim grp(1 To nC)
+    For c = 1 To nC
+        If Not DzBlank(a(t, c)) Then nt = nt + 1
+        If Not DzBlank(a(b, c)) Then nb = nb + 1
+    Next c
+    If nt < 2 Or nb < 2 Then Exit Function
+    For c = 1 To nC
+        If DzNum(a(b, c)) Then
+            If DzPeriod(a(b, c), y, m, d, rs) = 0 Then Exit Function
+        End If
+        If DzBlank(a(t, c)) And Not DzBlank(a(b, c)) Then span = span + 1
+        If DzBlank(a(t, c)) Then
+            If nG > 0 And Not DzBlank(a(b, c)) Then grp(nG) = grp(nG) + 1
+        ElseIf DzBlank(a(b, c)) Then
+            keyCol = True
+        ElseIf Fold(DzTxt(a(t, c))) = Fold(DzTxt(a(b, c))) Then
+            keyCol = True
+        Else
+            nG = nG + 1
+            grp(nG) = 1
+        End If
+    Next c
+    If span < 1 Then Exit Function
+    okW = True
+    For c = 1 To nG
+        If grp(c) > 1 Then
+            wide = wide + 1
+            If w = 0 Then w = grp(c)
+            If grp(c) <> w Then okW = False
+        End If
+    Next c
+    If wide = 0 Then Exit Function
+    If Not keyCol And Not (wide >= 2 And okW) Then Exit Function
+    ReDim hd(1 To nC)
+    For c = 1 To nC
+        tt = DzTxt(a(t, c))
+        ss = DzTxt(a(b, c))
+        If Len(tt) > 0 Then g = tt
+        If Len(ss) = 0 Then
+            hd(c) = tt
+        ElseIf Len(g) = 0 Or Fold(g) = Fold(ss) Then
+            hd(c) = ss
+        Else
+            hd(c) = g & " " & ss
+        End If
+    Next c
+    DzJoin = True
+End Function
+
+Private Function DzTotal(ByVal v As Variant) As Boolean
+    Dim f As String
+    If VarType(v) <> vbString Then Exit Function
+    f = Fold(CStr(v))
+    DzTotal = OzIsTotal(v) Or Right$(f, 7) = " toplam" Or Right$(f, 8) = " toplami" Or Right$(f, 6) = " total"
+End Function
+
+' Etkin sayfa rapor biçimindeyse düz tablo sayfası önerir. Dönen değer: özet kurmaya devam edilsin mi
+Public Function OzDuz() As Boolean
+    Dim ws As Object, ur As Object, a As Variant, nR As Long, nC As Long, r As Long, c As Long, n As Long, mrg As Boolean, nMrg As Long, cel As Object, ma As Object
+    Dim map() As Long, h As Long, widest As Long, fl As Long, hd() As Variant, joined As Boolean, first As Long, above As String, b As Variant, i As Long, k As Long
+    Dim kd() As Long, py() As Long, pm() As Long, pd() As Long, rs() As String, cnt(1 To 4) As Long, kn As Long, y As Long, m As Long, d As Long, s As String
+    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String
+    OzDuz = True
+    Set ws = ActiveSheet
+    If TypeName(ws) <> "Worksheet" Then Exit Function
+    If InStr(ws.Name, T2(" (düz)", " (tidy)")) > 0 Or OzIsSheet(ws) Or Left$(ws.Name, 5) = "Panom" Then Exit Function
+    Set ur = ws.UsedRange
+    nR = ur.Rows.Count
+    nC = ur.Columns.Count
+    If nR < 3 Or nC < 2 Or nC > 400 Or CDbl(nR) * nC > 3000000# Then Exit Function
+    a = ur.Value
+    ' Birleştirilmiş hücre: metin alttaki satırlara da yazılır (sayı yayılmaz, yoksa toplam katlanır)
+    On Error Resume Next
+    mrg = True
+    mrg = Not (ur.MergeCells = False)
+    If Err.Number <> 0 Then mrg = True
+    Err.Clear
+    On Error GoTo 0
+    If mrg And CDbl(nR) * nC <= 60000# Then
+        For r = 2 To nR
+            For c = 1 To nC
+                If DzBlank(a(r, c)) Then
+                    Set cel = ur.Cells(r, c)
+                    If cel.MergeCells Then
+                        Set ma = cel.MergeArea
+                        If ma.Rows.Count > 1 And ma.Column = cel.Column And ma.Row < cel.Row Then
+                            If VarType(ma.Cells(1, 1).Value) = vbString Then
+                                a(r, c) = ma.Cells(1, 1).Value
+                                nMrg = nMrg + 1
+                            End If
+                        End If
+                    End If
+                End If
+            Next c
+        Next r
+    End If
+    ' Boş satırlar atlanır
+    ReDim map(1 To nR)
+    For r = 1 To nR
+        fl = 0
+        For c = 1 To nC
+            If Not DzBlank(a(r, c)) Then fl = fl + 1
+        Next c
+        If fl > 0 Then
+            n = n + 1
+            map(n) = r
+            If n <= 50 And fl > widest Then widest = fl
+        End If
+    Next r
+    If n < 3 Then Exit Function
+    For i = 1 To IIf(n < 15, n, 15)
+        If DzHeadRow(a, map(i), nC, widest) Then
+            h = i
+            Exit For
+        End If
+    Next i
+    If h = 0 Then Exit Function
+    If h > 1 Then joined = DzJoin(a, map(h - 1), map(h), nC, hd)
+    first = h
+    If joined Then
+        first = h - 1
+    ElseIf h < n Then
+        joined = DzJoin(a, map(h), map(h + 1), nC, hd)
+        If joined Then h = h + 1
+    End If
+    For i = 1 To first - 1
+        For c = 1 To nC
+            above = above & " " & DzTxt(a(map(i), c))
+        Next c
+    Next i
+    above = above & " " & ws.Name & " " & ws.Parent.Name
+    If Not joined Then
+        ReDim hd(1 To nC)
+        For c = 1 To nC
+            hd(c) = DzTxt(a(map(h), c))
+        Next c
+    End If
+    If n - h < 1 Then Exit Function
+    ' Gövde
+    ReDim b(1 To n - h, 1 To nC)
+    For i = h + 1 To n
+        For c = 1 To nC
+            b(i - h, c) = a(map(i), c)
+        Next c
+    Next i
+    nR = n - h
+    k = DzOutline(b, nR, nC)
+    For c = 1 To nC
+        If Len(hd(c)) = 0 Then
+            For r = 1 To nR
+                If Not DzBlank(b(r, c)) Then
+                    hd(c) = "Sütun " & c
+                    Exit For
+                End If
+            Next r
+        End If
+    Next c
+    ' Dönem sütunları
+    ReDim kd(1 To nC)
+    ReDim py(1 To nC)
+    ReDim pm(1 To nC)
+    ReDim pd(1 To nC)
+    ReDim rs(1 To nC)
+    For c = 1 To nC
+        If Not joined And VarType(a(map(h), c)) = vbDate Then kd(c) = DzPeriod(a(map(h), c), y, m, d, s) Else kd(c) = DzPeriod(hd(c), y, m, d, s)
+        py(c) = y
+        pm(c) = m
+        pd(c) = d
+        rs(c) = s
+        If kd(c) > 0 Then cnt(kd(c)) = cnt(kd(c)) + 1
+    Next c
+    kn = 1
+    For i = 2 To 4
+        If cnt(i) > cnt(kn) Then kn = i
+    Next i
+    If cnt(kn) > 0 Then nOut = DzWide(b, nR, nC, hd, kd, py, pm, pd, rs, kn, above, outA, oC, why)
+    If nOut = 0 Then
+        If Not joined And nMrg = 0 And k = 0 Then Exit Function
+        nOut = DzPlain(b, nR, nC, hd, outA, oC)
+    End If
+    If joined Then why = T2("iki satırlı başlık birleştirilecek", "the two-row heading will be joined") & IIf(Len(why) > 0, "; ", "") & why
+    If nMrg + k > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2("birleştirilmiş ya da boş bırakılan " & (nMrg + k) & " hücre doldurulacak", (nMrg + k) & " merged or blank cells will be filled")
+    msg = T2("Bu sayfa rapor biçiminde: " & why & "." & vbCrLf & vbCrLf & "Özet doğru çıksın diye yeni bir sayfada düz tablo kurulsun mu? Senin sayfana dokunulmaz.", "This sheet is laid out as a report: " & why & "." & vbCrLf & vbCrLf & "Build a plain table on a new sheet so the summary is right? Your sheet is not touched.")
+    If Not AskYesUI(msg) Then Exit Function
+    nm = DzSheetName(ws.Parent, ws.Name, T2(" (düz)", " (tidy)"))
+    Set cel = ws.Parent.Worksheets.Add(After:=ws)
+    cel.Name = nm
+    cel.Range(cel.Cells(1, 1), cel.Cells(nOut, oC)).Value = outA
+    For c = 1 To oC
+        If nOut > 1 Then
+            If VarType(outA(2, c)) = vbDate Then cel.Range(cel.Cells(2, c), cel.Cells(nOut, c)).NumberFormat = OzDF()
+        End If
+    Next c
+    cel.Range(cel.Cells(1, 1), cel.Cells(1, oC)).Font.Bold = True
+    cel.Activate
+    cel.Range("A2").Select
+End Function
+
+Private Function DzSheetName(ByVal wb As Object, ByVal nm As String, ByVal suf As String) As String
+    Dim k As Long, t As String, ws As Object
+    k = 1
+    Do
+        t = Left$(nm, 27 - Len(suf)) & suf
+        If k > 1 Then t = t & " " & k
+        Set ws = Nothing
+        On Error Resume Next
+        Set ws = wb.Worksheets(t)
+        Err.Clear
+        On Error GoTo 0
+        If ws Is Nothing Then Exit Do
+        k = k + 1
+    Loop
+    DzSheetName = t
+End Function
+
+' İlk sütunlarda yalnız grubun ilk satırında yazan değer alta yayılır; doldurulan hücre sayısı döner
+Private Function DzOutline(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long) As Long
+    Dim c As Long, r As Long, bl As Long, rt As Long, ok As Boolean, seen As Object, par As String, f As String, last As Variant
+    If nR < 4 Then Exit Function
+    For c = 1 To IIf(nC - 1 < 3, nC - 1, 3)
+        If DzBlank(b(1, c)) Then Exit For
+        bl = 0
+        rt = 0
+        ok = True
+        par = ""
+        Set seen = NewSet()
+        For r = 1 To nR
+            If c > 1 Then
+                If Not DzBlank(b(r, c - 1)) Then
+                    If CStr(b(r, c - 1)) <> par Then
+                        par = CStr(b(r, c - 1))
+                        Set seen = NewSet()
+                    End If
+                End If
+            End If
+            If DzBlank(b(r, c)) Then
+                bl = bl + 1
+                If Not DzBlank(b(r, c + 1)) Then rt = rt + 1
+            ElseIf VarType(b(r, c)) <> vbString Then
+                ok = False
+            Else
+                f = Fold(CStr(b(r, c)))
+                If IndexGet(seen, f) > 0 Then ok = False Else IndexPut seen, f, 1
+            End If
+            If Not ok Then Exit For
+        Next r
+        If Not ok Or bl < nR * 0.45 Or rt < bl * 0.95 Or bl = 0 Then Exit For
+        last = Empty
+        For r = 1 To nR
+            If Not DzBlank(b(r, c)) Then
+                last = b(r, c)
+            ElseIf Not IsEmpty(last) Then
+                If Not DzTotal(last) Then
+                    b(r, c) = last
+                    DzOutline = DzOutline + 1
+                End If
+            End If
+        Next r
+    Next c
+End Function
+
+' Yalnız başlığı ve boşlukları düzelen tablo
+Private Function DzPlain(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant, ByRef outA As Variant, ByRef oC As Long) As Long
+    Dim r As Long, c As Long, n As Long, k As Long, kn As Object
+    Set kn = NewSet()
+    DzKnown b, nR, nC, kn
+    For c = 1 To nC
+        If Len(hd(c)) > 0 Then oC = oC + 1
+    Next c
+    ReDim outA(1 To nR + 1, 1 To oC)
+    n = 1
+    For r = 0 To nR
+        If r > 0 Then
+            If DzSub(b, r, nC, kn) Then GoTo Nx
+            n = n + 1
+        End If
+        k = 0
+        For c = 1 To nC
+            If Len(hd(c)) > 0 Then
+                k = k + 1
+                If r = 0 Then outA(1, k) = hd(c) Else outA(n, k) = b(r, c)
+            End If
+        Next c
+Nx:
+    Next r
+    DzPlain = n
+End Function
+
+' Alt toplam satırı: "Toplam", "Genel Toplam" ya da önündeki ad tabloda değer olarak geçen "Marmara Toplamı"
+Private Sub DzKnown(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByVal kn As Object)
+    Dim r As Long, c As Long, f As String
+    For r = 1 To nR
+        For c = 1 To IIf(nC < 4, nC, 4)
+            If VarType(b(r, c)) = vbString Then
+                f = Fold(CStr(b(r, c)))
+                If Len(f) > 0 Then
+                    If IndexGet(kn, f) = 0 Then IndexPut kn, f, 1
+                End If
+            End If
+        Next c
+    Next r
+End Sub
+Private Function DzSub(ByRef b As Variant, ByVal r As Long, ByVal nC As Long, ByVal kn As Object) As Boolean
+    Dim c As Long, f As String, g As String, k As Long
+    For c = 1 To nC
+        If VarType(b(r, c)) = vbString And k < 3 Then
+            If Len(Trim$(CStr(b(r, c)))) > 0 Then
+                k = k + 1
+                f = Fold(CStr(b(r, c)))
+                g = f
+                If OzIsTotal(b(r, c)) Then
+                    DzSub = True
+                    Exit Function
+                End If
+                If Right$(f, 7) = " toplam" Then g = Left$(f, Len(f) - 7)
+                If Right$(f, 8) = " toplami" Then g = Left$(f, Len(f) - 8)
+                If Right$(f, 6) = " total" Then g = Left$(f, Len(f) - 6)
+                If g <> f Then
+                    If IndexGet(kn, g) > 0 Then
+                        DzSub = True
+                        Exit Function
+                    End If
+                End If
+            End If
+        End If
+    Next c
+End Function
+
+' Yan yana dönemler: her dönem ayrı satır. Uygun değilse 0
+Private Function DzWide(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant, ByRef kd() As Long, ByRef py() As Long, ByRef pm() As Long, ByRef pd() As Long, ByRef rs() As String, ByVal kn As Long, ByVal above As String, ByRef outA As Variant, ByRef oC As Long, ByRef why As String) As Long
+    Dim c As Long, r As Long, i As Long, j As Long, nn As Long, nu As Long, use() As Boolean, yr As Long, guess As Boolean, w As Variant, need As Boolean
+    Dim per() As Double, nP As Long, x As Double, meas() As String, nM As Long, at() As Long, cntM As Long, keep() As Boolean, drop As String, a As Long, t As String, live As Boolean, cut As Long
+    Dim known As Object, n As Long, k As Long, hit As Boolean, nKeep As Long, dn As String, lastM As Long, add As Long, mw As Variant
+    ReDim use(1 To nC)
+    ReDim keep(1 To nC)
+    For c = 1 To nC
+        use(c) = (kd(c) = kn Or (kn = 1 And kd(c) = 2))
+        If use(c) Then
+            If py(c) = 0 Then need = True
+            For r = 1 To IIf(nR < 500, nR, 500)
+                If Not DzBlank(b(r, c)) Then
+                    nn = nn + 1
+                    If DzNum(b(r, c)) Then nu = nu + 1
+                End If
+            Next r
+        End If
+    Next c
+    If nn = 0 Then Exit Function
+    If nu / nn < 0.8 Then Exit Function
+    ' Yıl yazmıyorsa üst satırlardan, sayfa ya da dosya adından
+    If need Then
+        For Each w In Split(DzWords(above), " ")
+            If Len(w) = 4 And Left$(w, 2) = "20" And DzDigits(CStr(w)) Then
+                If CLng(w) > yr Then yr = CLng(w)
+            End If
+        Next w
+        If yr = 0 Then
+            yr = Year(Date)
+            guess = True
+        End If
+    End If
+    ' Ölçüler
+    ReDim meas(1 To 8)
+    ReDim at(1 To 8, 1 To nC)
+    For c = 1 To nC
+        If use(c) Then
+            k = 0
+            For i = 1 To nM
+                If Fold(meas(i)) = Fold(rs(c)) Then k = i
+            Next i
+            If k = 0 Then
+                nM = nM + 1
+                If nM > 8 Then Exit Function
+                meas(nM) = rs(c)
+            End If
+        End If
+    Next c
+    ' Kasım, Aralık, Ocak: yıl döner; her ölçünün kendi sırasına bakılır
+    If need Then
+        For i = 1 To nM
+            lastM = 0
+            add = 0
+            For c = 1 To nC
+                If use(c) And py(c) = 0 And Fold(rs(c)) = Fold(meas(i)) Then
+                    If pm(c) < lastM Then add = add + 1
+                    lastM = pm(c)
+                End If
+            Next c
+            lastM = 0
+            For c = 1 To nC
+                If use(c) And py(c) = 0 And Fold(rs(c)) = Fold(meas(i)) Then
+                    If pm(c) < lastM Then add = add - 1
+                    lastM = pm(c)
+                    py(c) = -(yr - add)
+                End If
+            Next c
+        Next i
+        For c = 1 To nC
+            py(c) = Abs(py(c))
+        Next c
+    End If
+    ReDim per(1 To nC)
+    For c = 1 To nC
+        If use(c) Then
+            x = CDbl(DateSerial(py(c), pm(c), pd(c)))
+            hit = False
+            For i = 1 To nP
+                If per(i) = x Then hit = True
+            Next i
+            If Not hit Then
+                nP = nP + 1
+                per(nP) = x
+            End If
+        End If
+    Next c
+    If nP < IIf(kn = 4, 2, 3) Then Exit Function
+    QuickSortD per, 1, nP
+    For i = 1 To nM
+        cntM = 0
+        For c = 1 To nC
+            If use(c) Then
+                If Fold(rs(c)) = Fold(meas(i)) Then
+                    x = CDbl(DateSerial(py(c), pm(c), pd(c)))
+                    For j = 1 To nP
+                        If per(j) = x Then
+                            If at(i, j) > 0 Then Exit Function
+                            at(i, j) = c
+                            cntM = cntM + 1
+                        End If
+                    Next j
+                End If
+            End If
+        Next c
+        If cntM < nP * 0.5 Then Exit Function
+    Next i
+    For i = 1 To nM
+        If Len(meas(i)) = 0 Then
+            meas(i) = T2("Değer", "Value")
+            If nM = 1 Then
+                For Each mw In Array("Satış", "Ciro", "Adet", "Miktar", "Gider", "Maliyet", "Stok", "Üretim", "Sevkiyat", "Tutar", "Bütçe", "Gelir", "Kâr", "Toplama", "Sipariş", "Sales", "Revenue", "Quantity", "Cost", "Stock", "Output", "Budget")
+                    If InStr(DzWords(above), DzWords(CStr(mw))) > 0 Then
+                        meas(i) = CStr(mw)
+                        Exit For
+                    End If
+                Next mw
+            End If
+        End If
+    Next i
+    ' Satır toplamı gibi sayılar her aya tekrar yazılırsa katlanır: alınmaz
+    For c = 1 To nC
+        If Not use(c) And Len(hd(c)) > 0 Then
+            a = 0
+            nu = 0
+            For r = 1 To IIf(nR < 500, nR, 500)
+                If Not DzBlank(b(r, c)) Then
+                    a = a + 1
+                    If DzNum(b(r, c)) Then nu = nu + 1
+                End If
+            Next r
+            t = DzWords(CStr(hd(c)))
+            hit = False
+            For Each mw In Array("id", "no", "kod", "kodu", "code", "numara", "numarasi", "sku", "barkod", "barcode", "yil", "ay", "hafta", "gun", "donem", "sinif")
+                If InStr(t, " " & mw & " ") > 0 Then hit = True
+            Next mw
+            If a > 0 Then
+                If nu / a >= 0.8 And Not hit Then
+                    drop = drop & IIf(Len(drop) > 0, ", ", "") & hd(c)
+                Else
+                    keep(c) = True
+                    nKeep = nKeep + 1
+                End If
+            End If
+        End If
+    Next c
+    ' Sondaki boş ya da hep sıfır dönemler henüz yaşanmamış aylardır
+    Do While nP > 2
+        live = False
+        For i = 1 To nM
+            c = at(i, nP)
+            If c > 0 Then
+                For r = 1 To nR
+                    If DzNum(b(r, c)) Then
+                        If b(r, c) <> 0 Then live = True
+                    End If
+                Next r
+            End If
+        Next i
+        If live Then Exit Do
+        nP = nP - 1
+        cut = cut + 1
+    Loop
+    If CDbl(nR) * nP > 900000# Then Exit Function
+    Set known = NewSet()
+    DzKnown b, nR, nC, known
+    oC = nKeep + 1 + nM
+    ReDim outA(1 To nR * nP + 1, 1 To oC)
+    k = 0
+    For c = 1 To nC
+        If keep(c) Then
+            k = k + 1
+            outA(1, k) = hd(c)
+        End If
+    Next c
+    dn = T2("Dönem", "Period")
+    outA(1, nKeep + 1) = dn
+    For i = 1 To nM
+        outA(1, nKeep + 1 + i) = meas(i)
+    Next i
+    n = 1
+    For r = 1 To nR
+        If Not DzSub(b, r, nC, known) Then
+            For j = 1 To nP
+                hit = False
+                For i = 1 To nM
+                    If at(i, j) > 0 Then
+                        If Not DzBlank(b(r, at(i, j))) Then hit = True
+                    End If
+                Next i
+                If hit Then
+                    n = n + 1
+                    k = 0
+                    For c = 1 To nC
+                        If keep(c) Then
+                            k = k + 1
+                            outA(n, k) = b(r, c)
+                        End If
+                    Next c
+                    outA(n, nKeep + 1) = CDate(per(j))
+                    For i = 1 To nM
+                        If at(i, j) > 0 Then outA(n, nKeep + 1 + i) = b(r, at(i, j))
+                    Next i
+                End If
+            Next j
+        End If
+    Next r
+    If n < 2 Then Exit Function
+    why = T2("yan yana duran " & (nP + cut) & " dönem satırlara çevrilecek", (nP + cut) & " side-by-side periods will become rows")
+    If guess Then why = why & T2(" (yıl yazmıyor, " & yr & " sayılacak)", " (no year given, " & yr & " assumed)")
+    If Len(drop) > 0 Then why = why & T2("; iki kez sayılmaması için alınmayacak sütun: " & drop, "; left out to avoid double counting: " & drop)
+    DzWide = n
+End Function

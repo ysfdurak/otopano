@@ -9,7 +9,7 @@ function buildWS(g){
   const saved={...STATE};
   const key=tablesKey(g);
   ingestRaw(m.names,m.data,m.notes,'');
-  STATE.sourceNames=m.sourceNames;
+  STATE.sourceNames=m.sourceNames;STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums||[]:[]);
   if(saved.opts) STATE.opts=saved.opts;
   buildDataset();
   const cols=STATE.columns.map(c=>({name:c.name,type:c.type,values:c.values.slice(),unit:c.unit,source:!!c.source}));

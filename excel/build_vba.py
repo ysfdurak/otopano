@@ -100,7 +100,7 @@ def merged():
     d5,p5=_load('Otokat','Otokat_gen')
     d6,p6=_load('Otokat2')
     d7,p7=_load('Otolam','Otolam_gen')
-    d8,p8=_load('Otooz','Otooz_tdef','Otooz_tpl','Otorol')
+    d8,p8=_load('Otooz','Otooz_tdef','Otooz_tpl','Otorol','Otoduz')
     d9,p9=_load('Otodil','Otodil_gen')
     d10,p10=_load('Otoarsiv')
     p2=p2+p4+p5+p6+p7+p8+p9+p10

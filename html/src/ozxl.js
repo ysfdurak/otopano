@@ -65,6 +65,8 @@ function ozxBuild(){
   const FP=(a,signed)=>LANG==='en'?(signed?`IF(${a}>=0,"+","−")&FIXED(ABS(${a})*100,1)&"%"`:`FIXED(${a}*100,1)&"%"`):(signed?`IF(${a}>=0,"+","−")&"%"&FIXED(ABS(${a})*100,1)`:`"%"&FIXED(${a}*100,1)`);
   const FSN=a=>`IF(${a}>0,"+",IF(${a}<0,"−",""))&`+FN(`ABS(${a})`);
   const FD=(a,g)=>{const m=`CHOOSE(MONTH(${a}),${OZX_MONTHS.map(x=>'"'+x+'"').join(',')})`;
+    if(g==='year') return `YEAR(${a})`;
+    if(g==='quarter') return LANG==='en'?`YEAR(${a})&" Q"&INT((MONTH(${a})+2)/3)`:`YEAR(${a})&" Ç"&INT((MONTH(${a})+2)/3)`;
     if(g==='month') return `${m}&" "&YEAR(${a})`;
     if(g==='week') return LANG==='en'?`"week of "&DAY(${a})&" "&${m}&" "&YEAR(${a})`:`DAY(${a})&" "&${m}&" "&YEAR(${a})&" haftası"`;
     return `DAY(${a})&" "&${m}&" "&YEAR(${a})`};
@@ -134,16 +136,18 @@ function ozxBuild(){
   const zaman=()=>{
     const ds=[];let mn=Infinity,mx=-Infinity,stamped=true;
     for(let i=0;i<N;i++){const v=oDate.values[i];if(v===null||v===undefined)continue;const s=Math.floor(ozxSer(v));ds[i]=s;if(s<mn)mn=s;if(s>mx)mx=s;if(new Date(v).getUTCDate()!==1)stamped=false}
-    const g=mx-mn<=45?'day':mx-mn<=120?'week':'month';
-    const pStart=x=>{const d=new Date(ozxMs(Math.floor(x)));if(g==='month')return ozxSer(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1));if(g==='week')return Math.floor(x)-((d.getUTCDay()+6)%7);return Math.floor(x)};
-    const pNext=x=>{const d=new Date(ozxMs(x));if(g==='month')return ozxSer(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));return g==='week'?x+7:x+1};
-    const nextF=a=>g==='month'?`=EDATE(${a},1)`:g==='week'?`=${a}+7`:`=${a}+1`;
-    const ps=[];for(let cur=pStart(mn);cur<=mx&&ps.length<1500;cur=pNext(cur))ps.push(cur);
+    const gf=grainFloor(oDate),g=gf&&!(gf==='month'&&mx-mn>3000)?gf:mx-mn<=45?'day':mx-mn<=120?'week':'month';const STEP={month:1,quarter:3,year:12};
+    const pStart=x=>{const d=new Date(ozxMs(Math.floor(x)));if(g==='quarter'||g==='year')return ozxSer(periodStart(ozxMs(Math.floor(x)),g));if(g==='month')return ozxSer(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1));if(g==='week')return Math.floor(x)-((d.getUTCDay()+6)%7);return Math.floor(x)};
+    const pNext=x=>{const d=new Date(ozxMs(x));if(STEP[g])return ozxSer(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+STEP[g],1));return g==='week'?x+7:x+1};
+    const nextF=a=>STEP[g]?`=EDATE(${a},${STEP[g]})`:g==='week'?`=${a}+7`:`=${a}+1`;
+    let ps=[];for(let cur=pStart(mn);cur<=mx&&ps.length<1500;cur=pNext(cur))ps.push(cur);
+    if(STATE.tidy){const has=new Set(ds.filter(x=>x!==undefined).map(pStart));ps=ps.filter(p=>has.has(p))}
     let e=ps.length-1,note='';const tol=g==='month'?3:1;
     if(g!=='day'&&!stamped&&e>0&&pNext(ps[e])-1-mx>tol){note=tt('Son dönem henüz tamamlanmadığı için özet bir önceki dönem üzerinden.','The last period is not complete yet, so the summary uses the one before.');e--}
     let pIdx=-1,cmpWord='';
-    if(g==='month'&&e-12>=0){pIdx=e-12;cmpWord=tt('Geçen yılın aynı ayına','the same month last year')}
-    else if(e>0){pIdx=e-1;cmpWord=LANG==='en'?(g==='month'?'the previous month':g==='week'?'the previous week':'the previous day'):(g==='month'?'Önceki aya':g==='week'?'Önceki haftaya':'Önceki güne')}
+    const e0=new Date(ozxMs(ps[e])),yi=g==='month'||g==='quarter'?ps.indexOf(ozxSer(Date.UTC(e0.getUTCFullYear()-1,e0.getUTCMonth(),1))):-1;
+    if(yi>=0){pIdx=yi;cmpWord=g==='quarter'?tt('Geçen yılın aynı çeyreğine','the same quarter last year'):tt('Geçen yılın aynı ayına','the same month last year')}
+    else if(e>0){pIdx=e-1;cmpWord=LANG==='en'?(g==='year'?'the previous year':g==='quarter'?'the previous quarter':g==='month'?'the previous month':g==='week'?'the previous week':'the previous day'):(g==='year'?'Önceki yıla':g==='quarter'?'Önceki çeyreğe':g==='month'?'Önceki aya':g==='week'?'Önceki haftaya':'Önceki güne')}
     const dRef=SrcRef(oDate),mRef=oMain?SrcRef(oMain):'',tRef=oTgt?SrcRef(oTgt):'',mname=oMain?nm(oMain):tt('Kayıt sayısı','Record count');
     const D={fmt:'dd.mm.yyyy'};
     T(5,2,tt('Dönem başı','Period start'));V(5,3,ps[e],{...D,...INPUT});T(5,4,tt('Dönem sonu (hariç)','Period end (excl.)'));F(5,5,nextF('$C$5'),D);
@@ -181,7 +185,7 @@ function ozxBuild(){
     if(oTgt&&cd<5){cd++;card(cd,mname+' / '+nm(oTgt),'='+FD('$C$5',g),'=IF(N($AB$7)=0,"",$AB$5/$AB$7)','0.0%',`=IF(N($AB$7)=0,"","${tt(ozxQ(nm(oTgt))+' ile fark ','Gap to '+ozxQ(nm(oTgt))+' ')}"&${FSN('$AB$5-$AB$7')})`,`="${HS}${ozxQ(mname)} ${tt('toplamı ÷','sum ÷')} ${ozxQ(nm(oTgt))} ${tt('toplamı','sum')}"`)}
     /* Geçen yılın yılbaşından önce başlamayan veride yılbaşı kıyası yanıltır */
     const fullPrev=mn<=ozxSer(Date.UTC(new Date(ozxMs(ps[e])).getUTCFullYear()-1,0,1));
-    if(oAgg==='sum'&&g!=='day'&&cd<5){cd++;card(cd,tt('Yılbaşından beri','Year to date'),'="'+OZX_MONTHS[0]+' – "&'+FD('$C$5','month'),'=$AB$8','#,##0',fullPrev?Delta('$AB$8','$AB$9',tt('geçen yılın aynı dönemine göre','vs the same period last year')):'',
+    if(oAgg==='sum'&&g!=='day'&&g!=='year'&&cd<5){cd++;card(cd,tt('Yılbaşından beri','Year to date'),'="'+OZX_MONTHS[STATE.tidy?new Date(ozxMs(ps.find(p=>new Date(ozxMs(p)).getUTCFullYear()===e0.getUTCFullYear()))).getUTCMonth():0]+' – "&'+FD('$C$5','month'),'=$AB$8','#,##0',fullPrev?Delta('$AB$8','$AB$9',tt('geçen yılın aynı dönemine göre','vs the same period last year')):'',
       `="${HS}"&${CNT(PerCrit(dRef,'DATE(YEAR($C$5),1,1)','$E$5')+FS(null))}&"${RW}${oMain?tt(', '+ozxQ(mname)+' toplamı',', sum of '+ozxQ(mname)):''}"`)}
     oExtra.forEach((c,k0)=>{const k=k0+1;if(cd>=5)return;cd++;
       T(9+k,27,nm(c));F(9+k,28,'='+ValF(SrcRef(c),aggOf(c),curC));
@@ -201,9 +205,9 @@ function ozxBuild(){
     /* Dönem adı rapor dilinde metin: Windows dilindeki ay kısaltması rapora karışmasın */
     TL(r0,16,'Etiket',{b:1});
     for(let i=1;i<=nT;i++){const d=new Date(ozxMs(ps[first+i-1])),mn=OZX_MONTHS[d.getUTCMonth()];
-      T(r0+i,16,g==='month'?`${mn} ${d.getUTCFullYear()}`:LANG==='en'?`${d.getUTCDate()} ${mn} ${d.getUTCFullYear()}`:`${d.getUTCDate()} ${mn} ${d.getUTCFullYear()}`)}
+      T(r0+i,16,g==='year'?String(d.getUTCFullYear()):g==='quarter'?periodLabel(ozxMs(ps[first+i-1]),g):g==='month'?`${mn} ${d.getUTCFullYear()}`:LANG==='en'?`${d.getUTCDate()} ${mn} ${d.getUTCFullYear()}`:`${d.getUTCDate()} ${mn} ${d.getUTCFullYear()}`)}
     const c0=nT>13?nT-12:1;
-    chart('line',20,2,36,9,(LANG==='en'?(g==='month'?'Monthly ':g==='week'?'Weekly ':'Daily '):(g==='month'?'Aylık ':g==='week'?'Haftalık ':'Günlük '))+mname,rng(r0+c0,16,r0+nT),rng(r0+c0,14,r0+nT),oTgt?rng(r0+c0,15,r0+nT):null,nm(oTgt));
+    chart('line',20,2,36,9,(LANG==='en'?(g==='year'?'Yearly ':g==='quarter'?'Quarterly ':g==='month'?'Monthly ':g==='week'?'Weekly ':'Daily '):(g==='year'?'Yıllık ':g==='quarter'?'Çeyreklik ':g==='month'?'Aylık ':g==='week'?'Haftalık ':'Günlük '))+mname,rng(r0+c0,16,r0+nT),rng(r0+c0,14,r0+nT),oTgt?rng(r0+c0,15,r0+nT):null,nm(oTgt));
     /* Cümle */
     let lead=LANG==='en'?`="${ozxQ(mname)} in "&${FD('$C$5',g)}&": "&${FN('$AB$5')}&". "`:`=${FD('$C$5',g)}&" için ${ozxQ(mname)}: "&${FN('$AB$5')}&". "`;
     if(pIdx>=0) lead+=`&IF(N($AB$6)=0,"","${tt(cmpWord+' göre değişim ','Change vs '+cmpWord+': ')}"&${FP('$AB$5/$AB$6-1',true)}&". ")`;
@@ -230,10 +234,8 @@ function ozxBuild(){
     let rows=[...g.values()];if(!rows.length)return 0;
     if(oAgg==='mean')rows.forEach(a=>{if(a.nn)a.now/=a.nn;if(a.pn)a.prev/=a.pn});
     rows.sort((a,b)=>Math.abs(b.now-b.prev)-Math.abs(a.now-a.prev));rows=rows.slice(0,40);
-    const total=rows.reduce((s,a)=>s+Math.abs(a.now),0),pctP=x=>LANG==='en'?F1(x*100)+'%':'%'+F1(x*100),F1=v=>new Intl.NumberFormat(I18N_LOC(),{minimumFractionDigits:1,maximumFractionDigits:1}).format(v),pct=x=>LANG==='en'?(x>=0?'+':'−')+F1(Math.abs(x*100))+'%':(x>=0?'+':'−')+'%'+F1(Math.abs(x*100));
-    rows.forEach(a=>{if(a.prev!==0&&Math.abs(a.now-a.prev)>=total*0.01){const x=a.now/a.prev-1;if(x<-0.15)alert(tt(`${a.k}: belirgin düşüş, kıyas dönemine göre ${pct(x)}`,`${a.k}: marked fall vs the comparison period ${pct(x)}`))}});
-    if(oTgt)rows.forEach(a=>{if(a.t3>0){const x=a.a3/a.t3;if(x<0.9||x>1.1)alert(tt(`${a.k}: son üç dönemde ${nm(oTgt)} ile arada fark, ${nm(oMain)} / ${nm(oTgt)} ${pctP(x)}`,`${a.k}: gap to ${nm(oTgt)} over the last three periods, ${nm(oMain)} / ${nm(oTgt)} ${pctP(x)}`))}});
-    rows.forEach(a=>{if(a.prev!==0){const x=a.now/a.prev-1;if(x>0.2)alert(tt(`${a.k}: belirgin artış, kıyas dönemine göre ${pct(x)}`,`${a.k}: marked rise vs the comparison period ${pct(x)}`))}});
+    /* Dikkat listesi ekrandakiyle aynı hesaptan gelir */
+    ozModelZaman(R,new Uint8Array(N).fill(1)).alerts.slice(0,5).forEach(a=>alert(`${a.k}: ${a.t}. ${a.m}${a.v}`));
     const r0=57;TL(r0-1,2,'Ne değişti? Bu dönem ile kıyas dönemi arasındaki fark',{b:1});
     T(r0,2,nm(d1),{b:1});if(d2)T(r0,3,nm(d2),{b:1});TL(r0,4,'Bu dönem',{b:1});TL(r0,5,'Kıyas',{b:1});TL(r0,6,'Fark',{b:1});TL(r0,7,'Değişim',{b:1});
     if(oTgt){T(r0,8,nm(oTgt),{b:1});TL(r0,9,'Oran',{b:1})}
@@ -250,6 +252,7 @@ function ozxBuild(){
   };
 
   /* ---------- Liste ---------- */
+  const MM=r=>`="${tt('En düşük – en yüksek ','Lowest – highest ')}"&${FN(`MIN(${r})`)}&" – "&${FN(`MAX(${r})`)}`;
   const liste=()=>{
     const mRef=oMain?SrcRef(oMain):'',mname=oMain?nm(oMain):'',firstRef=SrcRef(cols[0]);
     TL(5,27,'Kayıt');filters();
@@ -261,13 +264,13 @@ function ozxBuild(){
       if(!FS(null)){F(6,28,`=SUM(${mRef})`);F(10,28,`=IFERROR(AVERAGE(${mRef}),0)`)}
       else{F(6,28,`=SUMIFS(${mRef}${FS(null)})`);F(10,28,`=IFERROR(AVERAGEIFS(${mRef}${FS(null)}),0)`)}
       const lc=`="${HS}"&FIXED($AB$5,0)&"${tt(' satırın ',' rows, ')}${oAgg==='mean'?tt(ozxQ(mname)+' ortalaması','average of '+ozxQ(mname)):tt(ozxQ(mname)+' toplamı','sum of '+ozxQ(mname))}"`;
-      cd++;if(oAgg==='mean')card(cd,mname,'Ortalama','=$AB$10',NF(oMain,'mean'),'="Toplam "&'+FN('$AB$6'),lc);else card(cd,mname,'Toplam','=$AB$6',NF(oMain,'sum'),'="Ortalama "&'+FN('$AB$10'),lc);
-      lead+=`&"${ozxQ(mname)}${tt(' ortalaması ',' average ')}"&${FN('$AB$10')}&"${tt(', toplamı ',', total ')}"&${FN('$AB$6')}&". "`}
+      cd++;if(oAgg==='mean')card(cd,mname,'Ortalama','=$AB$10',NF(oMain,'mean'),nonAdd(oMain)?MM(mRef):'="Toplam "&'+FN('$AB$6'),lc);else card(cd,mname,'Toplam','=$AB$6',NF(oMain,'sum'),'="Ortalama "&'+FN('$AB$10'),lc);
+      lead+=`&"${ozxQ(mname)}${tt(' ortalaması ',' average ')}"&${FN('$AB$10')}${nonAdd(oMain)?'':`&"${tt(', toplamı ',', total ')}"&${FN('$AB$6')}`}&". "`}
     oExtra.forEach((c,k0)=>{const k=k0+1;if(cd>=5)return;cd++;const r=SrcRef(c);
       T(6+k,27,nm(c)+' toplam');T(10+k,27,nm(c)+' ortalama');
       if(!FS(null)){F(6+k,28,`=SUM(${r})`);F(10+k,28,`=IFERROR(AVERAGE(${r}),0)`)}
       else{F(6+k,28,`=SUMIFS(${r}${FS(null)})`);F(10+k,28,`=IFERROR(AVERAGEIFS(${r}${FS(null)}),0)`)}
-      if(aggOf(c)==='mean')card(cd,nm(c),'Ortalama','='+OA(10+k,28),NF(c,'mean'),'="Toplam "&'+FN(OA(6+k,28)));
+      if(aggOf(c)==='mean')card(cd,nm(c),'Ortalama','='+OA(10+k,28),NF(c,'mean'),nonAdd(c)?MM(r):'="Toplam "&'+FN(OA(6+k,28)));
       else card(cd,nm(c),'Toplam','='+OA(6+k,28),NF(c,'sum'),'="Ortalama "&'+FN(OA(10+k,28)))});
     oDims.slice(0,2).forEach((c,k)=>brk(c,mRef,oAgg,FS(c),'',20,2+k*8,36,9+k*8,2+k*6));
     if(oND>0){const dn=ozxQ(nm(oDims[0]));
@@ -296,7 +299,7 @@ function ozxBuild(){
     const M0=M;M=`(${M0}${FM(null)})`;
     TL(5,4,'Gün sayımı için tarih');F(5,5,oMove?`=MAX(${mvRef})`:oSeries?'=$C$5':'=TODAY()',{...D,...INPUT});
     T(6,2,tt('Sarı hücreleri değiştirirsen kartlar ve cümle yeniden hesaplanır. Dikkat listesi, ABC ve kalem listesi dosya indirildiği andaki veriye göredir.','Change the yellow cells and the cards and sentence recalculate. The watch list, ABC and item list reflect the data at download time.')+(!oVal&&oPrice?tt(` Değer = ${nm(oQty)} × ${nm(oPrice)}.`,` Value = ${nm(oQty)} × ${nm(oPrice)}.`):''),MUTED);
-    const qPos=qRef?`*(${qRef}>0)`:'';
+    const oCl=R.closed?col(R.closed.col):null,qPos=(qRef?`*(${qRef}>0)`:'')+(oCl?R.closed.vals.map(v=>`*(${SrcRef(oCl)}<>"${ozxQ(v)}")`).join(''):'');
     T(5,27,tt('Toplam ','Total ')+vn);F(5,28,`=SUMPRODUCT(${M}*${VE})`);
     TL(6,27,'Satır (kalem)');
     if(qRef){F(6,28,`=SUMPRODUCT(${M}*(${qRef}<>""))`);T(7,27,qn+tt(' sıfır veya altı',' at or below zero'));F(7,28,`=SUMPRODUCT(${M}*(${qRef}<>"")*(${qRef}<=0))`)}
@@ -347,8 +350,9 @@ function ozxBuild(){
       const it={i,v,risk:0,st:[]};tot+=v>0?v:0;
       if(oQty&&q<=0&&raw(oQty,i)!==null){it.risk+=4;it.st.push(nm(oQty)+tt(' sıfır',' at zero'))}
       if(oMin&&oQty){const mn=num(oMin,i);if(mn!==null&&q>0&&q<mn){it.risk+=3;it.st.push(tt(nm(oMin)+' altında','Below '+nm(oMin)))}}
-      if(oExp){const dt=num(oExp,i);if(dt!==null&&(q>0||!oQty)){if(dt<ref){it.risk+=3;it.st.push(nm(oExp)+tt(' geçti',' passed'))}else if(dt-ref<=30){it.risk+=2;it.st.push(nm(oExp)+tt(' 30 gün içinde',' within 30 days'))}}}
-      if(oMove){const dt=num(oMove,i);if(dt!==null&&(q>0||!oQty)&&ref-dt>180){it.risk+=1;it.st.push(nm(oMove)+tt(' 180 günden eski',' older than 180 days'))}}
+      const shut=R.closed&&R.closed.vals.includes(cols[cols.indexOf(R.closed.col)].values[i]);
+      if(oExp&&!shut){const dt=num(oExp,i);if(dt!==null&&(q>0||!oQty)){if(dt<ref){it.risk+=3;it.st.push(nm(oExp)+tt(' geçti',' passed'))}else if(dt-ref<=30){it.risk+=2;it.st.push(nm(oExp)+tt(' 30 gün içinde',' within 30 days'))}}}
+      if(oMove&&!shut){const dt=num(oMove,i);if(dt!==null&&(q>0||!oQty)&&ref-dt>180){it.risk+=1;it.st.push(nm(oMove)+tt(' 180 günden eski',' older than 180 days'))}}
       items.push(it)}
     if(!items.length)return;
     const byV=items.slice().sort((a,b)=>b.v-a.v);let cum=0;const cnt=[0,0,0],cv=[0,0,0];
@@ -374,11 +378,11 @@ function ozxBuild(){
   };
 
   /* Sayfa başı */
-  T(1,2,R.tpl?ozTplName(R.tpl):prof==='stok'?tt('Durum özeti','Status summary'):tt('Yönetici özeti','Executive summary'),{sz:18,b:1});
+  T(1,2,ozTitle(R),{sz:18,b:1});
   const notes=(R.notes||[]).join(' ');
   const tplTxt=R.tpl?`${tt('Şablon','Template')}: ${ozTplName(R.tpl)} · `+R.tpl.slots.filter(s=>OZ.map&&OZ.map[s.k]).map(s=>`${ozSlotName(s).toLocaleLowerCase(LANG==='en'?'en':'tr')}: ${OZ.map[s.k]}`).join(' · ')+'. ':'';
-  const SRC=`${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')}`;
-  T(2,2,R.tpl?`${tplTxt}${SRC}`:`${tt('Program bu veriyi şöyle okudu: ','How the program read this data: ')}${ozRolesSummary(R).replace(/\.$/,'')}. ${notes?tt('Program şunları fark etti: ','The program noticed: ')+notes+' ':''}${SRC}`,MUTED);
+  const SRC=`${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')}`,NOTE=ozNoteGet();
+  T(2,2,(NOTE?tt('Yorum: ','Note: ')+NOTE+'\n':'')+(R.tpl?`${tplTxt}${SRC}`:`${tt('Program bu veriyi şöyle okudu: ','How the program read this data: ')}${ozRolesSummary(R).replace(/\.$/,'')}. ${notes?tt('Program şunları fark etti: ','The program noticed: ')+notes+' ':''}${SRC}`),NOTE?{color:'0B0B0B'}:MUTED);
   TL(13,2,'Dikkat edilecekler',{b:1,sz:12});
   T(13,6,tt(`Kartın altındaki Hesap satırı sayının nasıl bulunduğunu söyler; satırları görmek için ${OZX_DATA} sayfasında aynı süzgeci uygula.`,`The Calc line under each card says how the number was found; to see the rows, apply the same filter on the ${OZX_DATA} sheet.`),MUTED);
   const b4=[];if(nSkip) b4.push(tt(`${nSkip} ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.`,`${nSkip} subtotal rows (Total, Grand total) were left out.`));
@@ -389,7 +393,7 @@ function ozxBuild(){
   else liste();
   if(alertRow===14) TL(14,3,'Eşiği aşan bir durum yok.');
   sty(3,2,{sz:13,wrap:1,v:'top'});merges.push('B3:P3');rowH[3]=54;
-  sty(2,2,{wrap:1,v:'top'});merges.push('B2:P2');rowH[2]=30;
+  sty(2,2,{wrap:1,v:'top'});merges.push('B2:P2');rowH[2]=NOTE?Math.min(120,45+15*Math.floor(NOTE.length/130)):30;
   for(const c of [2,4,6,8]) sty(5,c,{wrap:1,v:'center',sz:9});
   Object.assign(rowH,{5:30,8:30,9:28,11:30,12:26});
   /* Girdi adları (eklentideki OzInputNames ile aynı): formüllerde $C$5 yerine Donem_Basi okunur */

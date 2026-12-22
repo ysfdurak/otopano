@@ -27,6 +27,15 @@ jobs:
           cmp html/dist/Otopano.html dist/Otopano.html
           grep -q 'http-equiv="Content-Security-Policy"' dist/Otopano.html
           if grep -Eo '(src|href)="https?://' dist/Otopano.html; then echo "Dış kaynak bulundu"; exit 1; fi
+      - name: Ekran testleri (rapor biçimli dosyalar, hoyrat deneme, menüler)
+        working-directory: html
+        run: |
+          pip install --quiet openpyxl==3.1.5
+          npm install --no-save --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node test/rapor.js
+          node test/hoyrat.js
+          node test/sade.js
       - name: Excel eklentisini derle
         working-directory: excel
         run: |

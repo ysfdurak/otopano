@@ -15,7 +15,8 @@ function bookFrom(fileName,wb,prev){
     const copy={'!ref':XLSX.utils.encode_range(lim)};
     for(let R=lim.s.r;R<=lim.e.r;R++)for(let C=lim.s.c;C<=lim.e.c;C++){const a=XLSX.utils.encode_cell({r:R,c:C});if(ws[a])copy[a]=ws[a]}
     try{
-      const sh=shapeTable(sheetRows(copy));
+      copy['!merges']=(ws['!merges']||[]).filter(m=>m.s.r<=lim.e.r);
+      const sh=shapeTable(sheetRows(copy),{file:fileName,sheet:name});
       if(sh&&sh.data.length){out.usable=true;out.head=sh.names;out.sig=sh.names.map(fold).sort().join('|')}
     }catch(e){console.error(e)}
     return out;

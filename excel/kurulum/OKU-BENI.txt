@@ -36,6 +36,7 @@ If Excel says "An error occurred while loading 'Otopano'" at startup
  - Her kartın altındaki "Hesap" satırı sayının nasıl bulunduğunu söyler.
    Şeritte Otopano > Özet > "Satırları göster": verinin bulunduğu sayfayı
    özetin dönemine ve sarı süzgeçlere göre süzer; sayının dayandığı satırları görürsün.
+ - Başlık B1 hücresidir; üzerine kendi başlığını yazabilirsin.
  - Plan sütunu yoksa sarı "Hedef" hücresine bu dönemin hedefini yaz: kart ve cümle
    hedefe göre hesaplanır.
  - "PDF olarak kaydet": özet tek sayfalık (yatay A4) PDF olur.

@@ -1,0 +1,49 @@
+
+Public Sub RunOz(ByVal outPath As String)
+    Dim ws As Object, r As Long, c As Long, s As String
+    Open outPath For Output As #1
+    On Error GoTo Bad
+    ActiveWorkbook.Worksheets(1).Activate
+    ActiveWorkbook.Worksheets(1).Range("A3").Select
+    QSet IIf(ActiveWorkbook.Name Like "personel*", "1", "E~1")
+    X_YoneticiOzeti
+    For r = 1 To ActiveWorkbook.Worksheets.Count
+        Print #1, "SAYFA|" & ActiveWorkbook.Worksheets(r).Name
+        If ActiveWorkbook.Worksheets(r).Range("AN1").Value = "OTOPANO_OZ" Then Set ws = ActiveWorkbook.Worksheets(r)
+    Next r
+    ws.Calculate
+    Print #1, "ROL|" & ws.Range("B2").Value
+    Print #1, "CUMLE|" & ws.Range("B3").Value
+    For c = 2 To 14 Step 3
+        s = "" & ws.Cells(8, c).Value
+        If Len(s) > 0 Then Print #1, "KART|" & s & "|" & ws.Cells(9, c).Value & "|" & ws.Cells(10, c).Value & "|" & ws.Cells(11, c).Value
+    Next c
+    For r = 5 To 14
+        s = "" & ws.Cells(r, 27).Value
+        If Len(s) > 0 Then Print #1, "HESAP|" & s & "|" & ws.Cells(r, 28).Value
+    Next r
+    For r = 14 To 18
+        s = "" & ws.Cells(r, 3).Value
+        If Len(s) > 0 Then Print #1, "UYARI|" & s
+    Next r
+    For r = 56 To 61
+        s = ""
+        For c = 2 To 18
+            s = s & ws.Cells(r, c).Value & ";"
+        Next c
+        Print #1, "TAB|" & r & "|" & s
+    Next r
+    For r = 71 To 74
+        s = ""
+        For c = 2 To 9
+            s = s & ws.Cells(r, c).Value & ";"
+        Next c
+        Print #1, "KAL|" & r & "|" & s
+    Next r
+    Print #1, "BITTI"
+    Close #1
+    Exit Sub
+Bad:
+    Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
+    Close #1
+End Sub

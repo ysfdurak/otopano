@@ -26,7 +26,9 @@ function ozStats(c){
 /* Oran ya da yüzde gibi duran (toplanmaz, ortalaması alınır) */
 function ozRate(c){const s=ozStats(c);return s.n>0&&s.min>=0&&((s.max<=1&&s.int<0.9)||(s.max<=100&&s.int<0.7))}
 /* Ortalaması alınacak ölçü: oran gibi duruyor ya da kesirli, pozitif ve dar dağılımlı bir ölçüm (süre, sıcaklık gibi) */
-function ozMeanLike(c){const s=ozStats(c);return ozRate(c)||(s.n>1&&s.int<0.5&&s.min>0&&s.cv<0.5)}
+function ozMeanLike(c){const s=ozStats(c);if(STATE.aggOverride&&STATE.aggOverride[c.name])return STATE.aggOverride[c.name]==='mean';return nonAdd(c)||ozRate(c)||(s.n>1&&s.int<0.5&&s.min>0&&s.cv<0.5)}
+/* Ana ölçü olmaya en son aday: oran/puan gibi toplanmayanlar ve süreler (asıl iş miktar ya da tutardır) */
+const ozLate=c=>nonAdd(c)?2:tokens(c.name).some(t=>/^(sure|duration|dk|sn|dakika|saniye|min|sec)/.test(t)&&t!=='minimum')?1:0;
 const ozWrap=c=>c&&c.type!=='number'?{...c,values:ozNumVals(c),type:'number'}:c;
 /* Ana ölçüyü en iyi açıklayan kırılım: gruplar arası varyans payı */
 function ozEta(d,m){
@@ -37,6 +39,7 @@ function ozEta(d,m){
   let bet=0;for(const [c,sum] of g.values()) bet+=c*Math.pow(sum/c-mean,2);
   return bet/tot;
 }
+const OZ_CLOSED=new Set(['bitti','tamamlandi','tamam','kapandi','kapali','teslim edildi','iptal','iptal edildi','done','completed','complete','closed','cancelled','canceled','delivered','finished']);
 function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
@@ -70,6 +73,9 @@ function ozRoles(){
       const r=ozCorrN(a,b);if(r===null||r<0.9) continue;
       if(sb.round-sa.round>=0.3){plan=b;actual=a}else if(sa.round-sb.round>=0.3){plan=a;actual=b}
     }
+    /* Adı açıkça plan/hedef olan sütun, düz (her ay aynı) bir plan olsa da toplamı yakınsa plandır (eklentideki OzRoles ile aynı) */
+    if(!plan){const pn=meas.find(c=>tokens(c.name).some(t=>/^(plan|hedef|butce|target|budget)/.test(t)));
+      if(pn){const sp=ozStats(pn).sum,o=meas.filter(c=>c!==pn&&ozStats(c).sum>0&&sp/ozStats(c).sum>=0.6&&sp/ozStats(c).sum<=1.6).sort((a,b)=>Math.abs(ozStats(a).sum-sp)-Math.abs(ozStats(b).sum-sp))[0];if(o){plan=pn;actual=o}}}
   }else{plan=by(ov.target)}
   /* Çarpım: bir sütun diğer ikisinin çarpımı */
   let product=null;
@@ -122,7 +128,7 @@ function ozRoles(){
     else if(profile==='stok'&&thr) main=thr.q;
     else{
       const cand=profile==='stok'?pool.filter(c=>ozStats(c).int>=0.95):pool;
-      main=(cand.length?cand:pool).slice().sort((a,b)=>Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums[0]||null;
+      main=(cand.length?cand:pool).slice().sort((a,b)=>(ozLate(a)-ozLate(b))||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums[0]||null;
     }
   }
   if(profile==='stok'){
@@ -141,7 +147,7 @@ function ozRoles(){
   const ratios=[];
   if(main&&agg==='sum'&&ozStats(main).int>=0.95){
     for(const a of pool){ if(a===main||ratios.length) continue;
-      const s=ozStats(a);if(s.int<0.95||!ozStats(main).sum) continue;
+      const s=ozStats(a);if(s.int<0.95||nonAdd(a)||!ozStats(main).sum) continue;
       const f=s.sum/ozStats(main).sum,r=ozCorrN(a,main),mag=ozStats(main).mean/Math.max(1e-9,s.mean);
       if(f>0&&f<0.3&&mag<=1000&&r!==null&&r>=0.3) ratios.push({l:`${a.name} / ${main.name}`,num:a,den:main,pct:1});
     }
@@ -158,13 +164,17 @@ function ozRoles(){
   if('dims' in ov) dims=ov.dims.map(by).filter(Boolean);
   const used=new Set([main,target,qty,value,minL&&by(minL.name),...ratios.map(q=>q.num)].filter(Boolean));
   /* Birim fiyat (değer = miktar × birim) toplanmaz, ortalaması alınır */
-  const extra=nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)?1:0)-(ozRate(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
+  const extra=nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
   if(plan&&target) notes.push(tt(`${target.name}, ${main.name} ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.`,`${target.name} moves very closely with ${main.name} and uses rounder numbers; it was read as plan or target.`));
   if(product) notes.push(tt(`${product.value.name} = ${product.qty.name} × ${product.price.name} ilişkisi bulundu.`,`Found the relation ${product.value.name} = ${product.qty.name} × ${product.price.name}.`));
+  /* Kapanmış işler (Bitti, Teslim edildi, İptal) geciken ya da yaklaşan sayılmaz */
+  let closed=null;
+  if(expiry||move){const cc=cols.find(c=>c.type==='category'&&c.uniq>=2&&c.uniq<=12&&[...c.counts.keys()].some(v=>OZ_CLOSED.has(fold(v))));
+    if(cc){const vals=[...cc.counts.keys()].filter(v=>OZ_CLOSED.has(fold(v)));if(vals.length<cc.uniq){closed={col:cc,vals};notes.push(tt(`${cc.name} sütununda ${vals.join(', ')} yazan satırlar geciken ya da yaklaşan sayılmadı.`,`Rows with ${vals.join(', ')} in ${cc.name} were not counted as late or upcoming.`))}}}
   if(minL) notes.push(tt(`${(thr?thr.q:qty||main).name}, ${minL.name} ile karşılaştırıldı (eşik gibi duruyor).`,`${(thr?thr.q:qty||main).name} was compared with ${minL.name} (it looks like a threshold).`));
   if(expiry) notes.push(tt(`${expiry.name} ileriye uzanan bir tarih; yaklaşan ve geçen tarihler sayıldı.`,`${expiry.name} reaches into the future; upcoming and passed dates were counted.`));
   if(ratios[0]) notes.push(tt(`${ratios[0].num.name}, ${main.name} ile birlikte artıyor; oranı gösterildi.`,`${ratios[0].num.name} rises together with ${main.name}; their ratio is shown.`));
-  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity};
+  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity};
 }
 function ozCorrN(a,b){return pearson(ozNumVals(a),ozNumVals(b)).r}
 
@@ -220,21 +230,24 @@ function ozModelZaman(R,mask){
   const dc=R.date;
   const r=maskedRange(mask,dc);if(!r) return null;
   const span=(r.max-r.min)/DAY;
-  const g=span<=45?'day':span<=120?'week':span<=3000?'month':'quarter';
-  const ps=[];for(let t=periodStart(r.min,g);t<=r.max;t=periodNext(t,g)) ps.push(t);
+  const gf=grainFloor(dc),g=gf&&!(gf==='month'&&span>3000)?gf:span<=45?'day':span<=120?'week':span<=3000?'month':'quarter';
+  let ps=[];for(let t=periodStart(r.min,g);t<=r.max;t=periodNext(t,g)) ps.push(t);
   const keyOf=i=>{const v=dc.values[i];return v===null?null:periodStart(v,g)};
   const byP=ozGroup(mask,keyOf,fn,agg),byT=R.target?ozGroup(mask,keyOf,i=>R.target.values[i],'sum'):null;
+  /* Rapordan çevrilen tabloda hiç yazmayan dönem sıfır değil, yoktur */
+  if(STATE.tidy){const all=new Set(dc.values.map(v=>v===null?null:periodStart(v,g)));ps=ps.filter(p=>all.has(p))}
   const val=p=>{const a=byP.get(p);return a?finish(a,agg):(agg==='sum'||agg==='count'?0:null)};
   const tval=p=>{if(!byT)return null;const a=byT.get(p);return a?finish(a,'sum'):null};
   /* Son dönem eksikse kıyas bir önceki tam dönemden */
-  let end=ps.length-1;const tol={day:0,week:1,month:3,quarter:7}[g];
+  let end=ps.length-1;const tol={day:0,week:1,month:3,quarter:7,year:14}[g];
   /* Aylık veri ayın ilk gününe yazılmışsa son ay eksik sayılmaz */
   let stamped=false;
-  if(g==='month'||g==='quarter'){stamped=true;for(let i=0;i<STATE.N&&stamped;i++){const v=dc.values[i];if(mask[i]&&v!==null&&new Date(v).getUTCDate()!==1)stamped=false}}
+  if(g==='month'||g==='quarter'||g==='year'){stamped=true;for(let i=0;i<STATE.N&&stamped;i++){const v=dc.values[i];if(mask[i]&&v!==null&&new Date(v).getUTCDate()!==1)stamped=false}}
   if(g!=='day'&&!stamped&&end>0&&(periodNext(ps[end],g)-DAY-r.max)/DAY>tol){out.notes.push(tt(`${periodLabel(ps[end],g)} henüz tamamlanmadığı için özet ${periodLabel(ps[end-1],g)} üzerinden.`,`${periodLabel(ps[end],g)} is not complete yet, so the summary uses ${periodLabel(ps[end-1],g)}.`));end--}
   const cur=ps[end];
-  const lag={month:12,quarter:4,week:52,day:0}[g];
-  let cmpIdx=lag&&end-lag>=0?end-lag:end-1,cmpWord=lag&&end-lag>=0?tt('geçen yılın aynı dönemine','the same period last year'):(LANG==='en'?{day:'the previous day',week:'the previous week',month:'the previous month',quarter:'the previous quarter'}:{day:'önceki güne',week:'önceki haftaya',month:'önceki aya',quarter:'önceki çeyreğe'})[g];
+  /* Geçen yılın aynı dönemi tarihten bulunur: arada olmayan dönemler sırayı kaydırmaz */
+  const cd0=new Date(cur),lagI=g==='month'||g==='quarter'?ps.indexOf(Date.UTC(cd0.getUTCFullYear()-1,cd0.getUTCMonth(),1)):g==='week'&&end>=52?end-52:-1;
+  let cmpIdx=lagI>=0?lagI:end-1,cmpWord=lagI>=0?tt('geçen yılın aynı dönemine','the same period last year'):(LANG==='en'?{day:'the previous day',week:'the previous week',month:'the previous month',quarter:'the previous quarter',year:'the previous year'}:{day:'önceki güne',week:'önceki haftaya',month:'önceki aya',quarter:'önceki çeyreğe',year:'önceki yıla'})[g];
   const vs=w=>tt(cap(w)+' göre ','vs '+w+' ');
   if(cmpIdx<0){cmpIdx=null}
   const prev=cmpIdx===null?null:ps[cmpIdx];
@@ -244,7 +257,9 @@ function ozModelZaman(R,mask){
   const tName=R.target?R.target.name:tt('Hedef','Target');
   const mCur=ozAnd(mask,i=>keyOf(i)===cur),mPrv=prev===null?null:ozAnd(mask,i=>keyOf(i)===prev),nCur=ozCount(mCur),nPrv=mPrv?ozCount(mPrv):0;
   out.manOk=manOk;out.manT=manT;out.cur=cur;out.headV=vNow;out.headCol=mcol;
-  out.period=periodLabel(cur,g);out.grain=g;out.cmpWord=cmpWord;out.cmpLabel=prev===null?null:periodLabel(prev,g);
+  /* Hafta, başladığı günle değil hafta olarak okunur (Excel sayfasıyla aynı) */
+  const pl=p=>g==='week'?tt(periodLabel(p,g)+' haftası','week of '+periodLabel(p,g)):periodLabel(p,g);
+  out.period=pl(cur);out.grain=g;out.cmpWord=cmpWord;out.cmpLabel=prev===null?null:pl(prev);
   out.series=ps.slice(0,end+1).map(p=>({p,label:periodLabel(p,g),v:val(p),t:tval(p)}));
   const aggWord=agg==='mean'?tt('ortalaması','average'):'';
   out.lead=[[tt(`${out.period} için ${name}${aggWord?' '+aggWord:''}: `,`${name}${aggWord?' '+aggWord:''} in ${out.period}: `)],{v:ozFmt(vNow,mcol),strong:1},['. ']];
@@ -295,7 +310,7 @@ function ozModelZaman(R,mask){
       rows:mCur,cols:[S],sort:S,calc:[tt(`${rowsIn(nCur,out.period)} ${S.name} ${sw}: ${ozFmt(a,S)}.`,`${sw} of ${S.name} ${rowsIn(nCur,out.period)}: ${ozFmt(a,S)}.`)]});
   });
   out.cards.push(...manCards);
-  if(out.cards.length<4) out.cards.push({l:tt('Kayıt','Records'),w:out.period,v:fmtInt(nCur),d:null,rows:mCur,cols:[M],sort:M,calc:[tt(`${out.period} dönemindeki satır sayısı.`,`Number of rows in ${out.period}.`)]});
+  if(out.cards.length<4&&!STATE.tidy) out.cards.push({l:tt('Kayıt','Records'),w:out.period,v:fmtInt(nCur),d:null,rows:mCur,cols:[M],sort:M,calc:[tt(`${out.period} dönemindeki satır sayısı.`,`Number of rows in ${out.period}.`)]});
   /* Ne değişti */
   const K=ozKey(R);
   if(K&&prev!==null){
@@ -308,29 +323,58 @@ function ozModelZaman(R,mask){
     if(rest.length&&agg==='sum') top.push({k:tt(`Diğerleri (${rest.length})`,`Others (${rest.length})`),other:1,now:rest.reduce((s,x)=>s+x.now,0),prev:rest.reduce((s,x)=>s+x.prev,0),d:rest.reduce((s,x)=>s+x.d,0)});
     out.change={rows:top,cols:K.cols,additive:agg==='sum',title:tt(`${out.period} ile ${out.cmpLabel} arasındaki fark, ${K.cols.map(c=>c.name).join(' ve ')} kırılımında`,`difference between ${out.period} and ${out.cmpLabel}, by ${K.cols.map(c=>c.name).join(' and ')}`)};
     if(top.length&&!top[0].other) out.lead.push([agg==='sum'?tt('Değişimin en büyük kaynağı ','Biggest source of change: '):tt('En çok değişen ','Changed most: ')],{v:top[0].k,strong:1},[' ('],{v:ozSignVal(top[0].d,mcol),cls:ozGood(top[0].d,R.low)},[').']);
-    /* Dikkat */
-    rows.forEach(x=>{
-      const p=x.prev?x.now/x.prev-1:null;if(p===null||Math.abs(x.d)<Math.abs(vNow||0)*0.01) return;
-      if(p<-0.15) out.alerts.push({k:x.k,s:'uyari',t:tt('Belirgin düşüş','Marked fall'),m:vs(cmpWord),v:ozSignPct(p),w:Math.abs(p)+1});
-      else if(p>0.2) out.alerts.push({k:x.k,s:'uyari',t:tt('Belirgin artış','Marked rise'),m:vs(cmpWord),v:ozSignPct(p),w:Math.abs(p)+0.5});
+    /* Dikkat: "Ne değişti" grafiğinin söylemediğini söyler. Her grup kendi geçmişiyle karşılaştırılır (eklentideki OzWatch ile aynı kural). */
+    if(agg==='sum') out.alerts.push(...ozWatch(ps.slice(Math.max(0,end-11),end+1),keyOf,mask,K.fn,fn,g,mcol,pl));
+    const told=new Set(out.alerts.map(a=>a.k));
+    /* Etkisi büyük değişimler, yüzdeye göre değil tutara göre. Grafikte olmayan bir kırılım varsa (ör. ürün) oradan yazılır;
+       yoksa grafikteki gruplar tekrarlanır. */
+    const oth=R.dims.find(c=>!K.cols.includes(c)&&c.uniq<=200);let more=[];
+    if(oth){const kf=i=>oth.values[i],a2=ozGroup(mNow,kf,fn,agg),b2=ozGroup(mPrev,kf,fn,agg);
+      more=[...new Set([...a2.keys(),...b2.keys()])].map(k=>{const x=a2.get(k)?finish(a2.get(k),agg)||0:0,y=b2.get(k)?finish(b2.get(k),agg)||0:0;return {k:`${k} (${oth.name})`,now:x,prev:y,d:x-y}})
+        .filter(x=>x.prev&&Math.abs(x.d)>=Math.abs(vNow||0)*0.05).sort((p,q)=>Math.abs(q.d)-Math.abs(p.d)).slice(0,4)}
+    (more.length?more:rows).forEach(x=>{
+      const p=x.prev?x.now/x.prev-1:null;if(p===null||told.has(x.k)||Math.abs(x.d)<Math.abs(vNow||0)*0.03||(p>=-0.15&&p<=0.2)) return;
+      out.alerts.push({k:x.k,s:'uyari',t:p<0?tt('Belirgin düşüş','Marked fall'):tt('Belirgin artış','Marked rise'),m:vs(cmpWord),v:`${ozSignVal(x.d,mcol)} (${ozSignPct(p)})`,w:1+Math.min(.9,Math.abs(x.d)/Math.abs(vNow||1))});
     });
     (R.ratios||[]).slice(0,1).forEach(q=>{
       const n1=ozGroup(mNow,K.fn,i=>q.num.values[i],'sum'),d1=ozGroup(mNow,K.fn,i=>q.den.values[i],'sum'),n0=ozGroup(mPrev,K.fn,i=>q.num.values[i],'sum'),d0=ozGroup(mPrev,K.fn,i=>q.den.values[i],'sum');
       for(const [k,acc] of d1){const dn=finish(acc,'sum'),nn=n1.get(k)?finish(n1.get(k),'sum'):0,dp=d0.get(k)?finish(d0.get(k),'sum'):0,np=n0.get(k)?finish(n0.get(k),'sum'):0;
         if(!dn||!dp) continue;const a=nn/dn,b=np/dp;if(!b) continue;const r=a/b-1;
-        if(Math.abs(r)>0.25) out.alerts.push({k,s:'uyari',t:q.l+(r>0?tt(' belirgin arttı',' rose markedly'):tt(' belirgin düştü',' fell markedly')),m:tt('Şimdi ','Now '),v:q.fm(a)+tt(' (kıyas ',' (compared ')+q.fm(b)+')',w:Math.abs(r)+0.8});}
+        if(Math.abs(r)>0.25) out.alerts.push({k,s:'uyari',t:q.l+(r>0?tt(' belirgin arttı',' rose markedly'):tt(' belirgin düştü',' fell markedly')),m:tt('Şimdi ','Now '),v:q.fm(a)+tt(' (kıyas ',' (compared ')+q.fm(b)+')',w:1+Math.min(1,Math.abs(r))});}
     });
     if(R.target){
       const last3=ps.slice(Math.max(0,end-2),end+1),m3=ozAnd(mask,i=>last3.includes(keyOf(i)));
       const ga=ozGroup(m3,K.fn,fn,'sum'),gt=ozGroup(m3,K.fn,i=>R.target.values[i],'sum');
       for(const [k,acc] of ga){const t=gt.get(k);if(!t)continue;const x=finish(acc,'sum'),y=finish(t,'sum');if(!y)continue;const q=x/y;
-        if(q<0.9||q>1.1) out.alerts.push({k,s:'uyari',t:tt(`Son üç dönemde ${R.target.name} ile arada fark`,`Gap to ${R.target.name} over the last three periods`),m:`${R.main.name} / ${R.target.name}: `,v:ozPctTxt(q),w:Math.abs(1-q)+0.5});}
+        if(q<0.9||q>1.1) out.alerts.push({k,s:'uyari',t:tt(`Son üç dönemde ${R.target.name} ile arada fark`,`Gap to ${R.target.name} over the last three periods`),m:`${R.main.name} / ${R.target.name}: `,v:ozPctTxt(q),w:3+Math.min(.9,Math.abs(1-q))});}
     }
   }
   out.alerts.sort((a,b)=>b.w-a.w);out.alerts=out.alerts.slice(0,6);
   out.trend={title:`${GRAIN_LABEL[g]} ${name}${R.target?' ve '+R.target.name:''}`,rows:out.series};
   out.breaks=ozBreaks(R,ozAnd(mask,i=>keyOf(i)===cur),fn,agg,mcol,prev===null?null:ozAnd(mask,i=>keyOf(i)===prev));
   out.table=ozDetail(R,ozAnd(mask,i=>keyOf(i)===cur),fn,agg,mcol,prev===null?null:ozAnd(mask,i=>keyOf(i)===prev),K);
+  return out;
+}
+/* Grubun kendi geçmişine göre dikkat çeken durumu: kaydı kesilen, üst üste düşen/artan, son dönemlerin en düşüğü/yükseği.
+   Önemsiz gruplar (toplamın %3'ünden az) yazılmaz; her grup için yalnız en önemli durum. */
+function ozWatch(W,keyOf,mask,kfn,fn,g,mcol,pl){
+  const n=W.length,at=new Map(W.map((p,i)=>[p,i])),out=[];if(n<6) return out;
+  const G=new Map();
+  for(let i=0;i<STATE.N;i++){if(!mask[i])continue;const j=at.get(keyOf(i));if(j===undefined)continue;const k=kfn(i);if(k===null||k===undefined||k==='')continue;
+    let a=G.get(k);if(!a){a=new Array(n).fill(0);G.set(k,a)}a[j]+=fn(i)||0}
+  let tot=0,totP=0;for(const a of G.values()){tot+=a[n-1];for(let j=0;j<n-1;j++)totP+=a[j]}
+  const base=Math.max(tot,totP/(n-1));if(!(base>0)) return out;
+  const word=tt({day:'gün',week:'hafta',month:'ay',quarter:'çeyrek',year:'yıl'}[g],{day:'days',week:'weeks',month:'months',quarter:'quarters',year:'years'}[g]),pct=(a,b)=>ozSignPct(a/b-1);
+  for(const [k,a] of G){
+    const now=a[n-1],avg=a.slice(0,n-1).reduce((s,x)=>s+x,0)/(n-1),share=Math.max(now,avg)/base;if(share<.03) continue;
+    const L=n-1;let r=0;
+    if(now===0&&avg>0&&a[L-1]>0&&a[L-2]>0&&a[L-3]>0) r=[tt('Bu dönem hiç kayıt yok','No records this period'),tt('Önceki dönemlerin ortalaması ','Average of earlier periods '),ozFmt(avg,mcol),4];
+    else if(a[L]<a[L-1]&&a[L-1]<a[L-2]&&a[L-2]<a[L-3]&&a[L-3]>0&&now/a[L-3]<=.85) r=[tt(`3 ${word}dır düşüyor`.replace('gündır','gündür').replace('çeyrekdır','çeyrektir'),`Falling for 3 ${word}`),'',`${ozFmt(a[L-3],mcol)} → ${ozFmt(now,mcol)} (${pct(now,a[L-3])})`,3];
+    else if(now>0&&now<=.8*avg&&now<=Math.min(...a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en düşüğü`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Lowest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2.5];
+    else if(a[L]>a[L-1]&&a[L-1]>a[L-2]&&a[L-2]>a[L-3]&&a[L-3]>0&&now/a[L-3]>=1.2) r=[tt(`3 ${word}dır artıyor`.replace('gündır','gündür').replace('çeyrekdır','çeyrektir'),`Rising for 3 ${word}`),'',`${ozFmt(a[L-3],mcol)} → ${ozFmt(now,mcol)} (${pct(now,a[L-3])})`,2];
+    else if(avg>0&&now>=1.25*avg&&now>=Math.max(...a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en yükseği`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Highest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2];
+    if(r) out.push({k,s:'uyari',t:r[0],m:r[1],v:r[2],w:r[3]+Math.min(.45,share)});
+  }
   return out;
 }
 function ozBreaks(R,mNow,fn,agg,mcol,mPrev){
@@ -381,10 +425,11 @@ function ozModelStok(R,mask){
   const crit=q&&R.minL?ozAnd(mNow,i=>q(i)!==null&&R.minL.values[i]!==null&&q(i)>0&&q(i)<R.minL.values[i]):null;
   const nCrit=crit?ozGroup(crit,itemKey,()=>1,'count').size:null;
   const over=q&&R.maxL?ozAnd(mNow,i=>q(i)!==null&&R.maxL.values[i]!==null&&R.maxL.values[i]>0&&q(i)>R.maxL.values[i]):null;
-  const idle=R.move?ozAnd(mNow,i=>{const v=R.move.values[i];return v!==null&&(refDate-v)/DAY>180&&(q?q(i)>0:true)}):null;
+  const cls0=R.closed?new Set(R.closed.vals):null,open=i=>!cls0||!cls0.has(R.closed.col.values[i]);
+  const idle=R.move?ozAnd(mNow,i=>{if(!open(i))return false;const v=R.move.values[i];return v!==null&&(refDate-v)/DAY>180&&(q?q(i)>0:true)}):null;
   const idleVal=idle?ozAgg(idle,valFn,'sum'):null;
-  const exp=R.expiry?ozAnd(mNow,i=>{const v=R.expiry.values[i];return v!==null&&(v-refDate)/DAY<=30&&(q?q(i)>0:true)}):null;
-  const expPast=R.expiry?ozAnd(mNow,i=>{const v=R.expiry.values[i];return v!==null&&v<refDate&&(q?q(i)>0:true)}):null;
+  const exp=R.expiry?ozAnd(mNow,i=>{if(!open(i))return false;const v=R.expiry.values[i];return v!==null&&(v-refDate)/DAY<=30&&(q?q(i)>0:true)}):null;
+  const expPast=R.expiry?ozAnd(mNow,i=>{if(!open(i))return false;const v=R.expiry.values[i];return v!==null&&v<refDate&&(q?q(i)>0:true)}):null;
   const nExp=exp?ozGroup(exp,itemKey,()=>1,'count').size:null,nPast=expPast?ozGroup(expPast,itemKey,()=>1,'count').size:null;
   const qn=R.qty?R.qty.name:null,vn=R.value?R.value.name:(R.price&&R.qty?`${R.qty.name} × ${R.price.name}`:(R.qty||{name:tt('Değer','Value')}).name),mv=R.move?R.move.name:null,en=R.expiry?R.expiry.name:null,tn=R.minL?R.minL.name:null;
   out.lead=LANG==='en'?[[out.period?'As of '+out.period+', ':''],[`total ${vn} `],{v:ozFmt(total,vcol),strong:1},[', '],{v:fmtInt(nItems),strong:1},[' items. ']]:[[out.period?out.period+' itibarıyla ':''],[`toplam ${vn} `],{v:ozFmt(total,vcol),strong:1},[', '],{v:fmtInt(nItems),strong:1},[' kalem. ']];
@@ -459,17 +504,18 @@ function ozModelStok(R,mask){
 }
 
 /* ---------- Model: tarihsiz liste ---------- */
+const ozMinMax=(mask,S)=>`${ozFmt(ozAgg(mask,i=>S.values[i],'min'),S)} – ${ozFmt(ozAgg(mask,i=>S.values[i],'max'),S)}`;
 function ozModelListe(R,mask){
   const M=R.main,agg=M?R.agg:'count',fn=M?i=>M.values[i]:()=>1,name=M?M.name:tt('Kayıt','Records');
   const out={kind:'liste',cards:[],alerts:[],notes:[]};
   const n=ozAgg(mask,()=>1,'count'),v=M?ozAgg(mask,fn,agg):n;
   out.lead=[{v:fmtInt(n),strong:1},[tt(' kayıt. ',' records. ')]];
-  if(M){const mv=ozAgg(mask,fn,'mean'),sv=ozAgg(mask,fn,'sum');out.lead.push([cap(name)+tt(' ortalaması ',' average ')],{v:ozFmt(mv,M),strong:1},[tt(', toplamı ',', total ')],{v:ozFmt(sv,M),strong:1},['. '])}
+  if(M){const mv=ozAgg(mask,fn,'mean'),sv=ozAgg(mask,fn,'sum');out.lead.push([cap(name)+tt(' ortalaması ',' average ')],{v:ozFmt(mv,M),strong:1},...(nonAdd(M)?[]:[[tt(', toplamı ',', total ')],{v:ozFmt(sv,M),strong:1}]),['. '])}
   out.headV=n;out.headCol=null;
   out.cards.push({l:tt('Kayıt','Records'),w:tt('Süzgeçlerle','With filters'),v:fmtInt(n),d:null,rows:mask,cols:[M],sort:M,calc:[tt('Süzgeçlerden geçen satır sayısı.','Number of rows that pass the filters.')]});
   const both=S=>{const a=ozAgg(mask,i=>S.values[i],S.agg==='mean'?'mean':'sum'),b=ozAgg(mask,i=>S.values[i],S.agg==='mean'?'sum':'mean');
     const x={rows:mask,cols:[S],sort:S,calc:[S.agg==='mean'?tt(`${fmtInt(n)} satırın ${S.name} ortalaması: ${ozFmt(a,S)}.`,`Average of ${S.name} over ${fmtInt(n)} rows: ${ozFmt(a,S)}.`):tt(`${fmtInt(n)} satırın ${S.name} toplamı: ${ozFmt(a,S)}.`,`Sum of ${S.name} over ${fmtInt(n)} rows: ${ozFmt(a,S)}.`)]};
-    return S.agg==='mean'?{l:cap(S.name),w:'Ortalama',v:ozFmt(a,S),d:['Toplam ',ozFmt(b,S),'notr'],...x}:{l:cap(S.name),w:'Toplam',v:ozFmt(a,S),d:['Ortalama ',ozFmt(b,S),'notr'],...x};};
+    return S.agg==='mean'?{l:cap(S.name),w:'Ortalama',v:ozFmt(a,S),d:nonAdd(S)?[tt('En düşük – en yüksek ','Lowest – highest '),ozMinMax(mask,S),'notr']:['Toplam ',ozFmt(b,S),'notr'],...x}:{l:cap(S.name),w:'Toplam',v:ozFmt(a,S),d:['Ortalama ',ozFmt(b,S),'notr'],...x};};
   if(M) out.cards.push(both(M));
   (R.extra||[]).forEach(S=>out.cards.push(both(S)));
   out.breaks=ozBreaks(R,mask,fn,agg,M,null);
@@ -522,16 +568,23 @@ function ozSpark(vals){
   const last=v.length-1;
   return sv('svg',{viewBox:`0 0 ${w} ${h}`,class:'oz-spark',preserveAspectRatio:'none','aria-hidden':'true'},sv('path',{d,class:'oz-sl'}),v[last]!==null?sv('circle',{cx:sx(last),cy:sy(v[last]),r:2.6,class:'oz-sd'}):null);
 }
+/* Eksen: yuvarlak adımlar (0, 100 bin, 200 bin…) */
+function ozTicks(lo,hi){
+  const raw=(hi-lo)/5,p=Math.pow(10,Math.floor(Math.log10(raw||1))),f=raw/p,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+  const a=Math.floor(lo/st)*st;const b=Math.ceil(hi/st)*st;
+  return [a,b,st];
+}
 function ozLine(box,T,mcol){
   const rows=T.rows,w=Math.max(280,box.clientWidth||600),h=230,m={t:12,r:14,b:26,l:56};
   const hasT=rows.some(r=>r.t);
-  const mx=Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))*1.08||1,mn=Math.min(0,...rows.map(r=>r.v||0));
+  const [mn,mx,st]=ozTicks(Math.min(0,...rows.map(r=>r.v||0)),Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
   const sx=i=>m.l+(rows.length<2?0:i*(w-m.l-m.r)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':T.title,class:'oz-svg'});
-  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;svg.append(sv('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'oz-grid'}),sv('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end',class:'oz-ax'},fmtCompact(v,null)))}
-  const step=Math.ceil(rows.length/Math.max(2,Math.floor((w-m.l-m.r)/64)));
+  for(let v=mn;v<=mx+st/2;v+=st){svg.append(sv('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'oz-grid'}),sv('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end',class:'oz-ax'},fmtCompact(v,null)))}
+  const lw=Math.max(56,...rows.map(r=>String(r.label).length*6.6+14));
+  const step=Math.ceil(rows.length/Math.max(2,Math.floor((w-m.l-m.r)/lw)));
   const lastX=sx(rows.length-1);
-  rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>95))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
+  rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>lw))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
   const path=k=>{let d='';rows.forEach((r,i)=>{if(r[k]===null||r[k]===undefined)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(r[k]).toFixed(1)});return d};
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
@@ -649,7 +702,10 @@ function renderOzet(){
   const xlBtn=el('button',{class:'btn line oz-xl',type:'button',text:'Excel\'e aktar',title:'Bu özeti canlı formüllerle .xlsx olarak indirir; makro gerekmez.',onclick:ev=>{try{ozExportXlsx()}catch(e){console.error(e);ev.target.after(el('span',{class:'finding',text:`Excel'e aktarılamadı: ${e.message}`}))}}});
   const pdfBtn=el('button',{class:'btn line oz-pdf',type:'button',text:tt('Tek sayfa PDF','One-page PDF'),title:tt('Özeti tek A4 sayfaya sığdırıp yazdırma penceresini açar; oradan PDF olarak kaydet.','Fits the summary on one A4 page and opens the print dialog; save as PDF from there.'),onclick:()=>ozPrint()});
   const pngBtn=el('button',{class:'btn line oz-png',type:'button',text:tt('Görsel indir','Download image'),title:tt('Özeti PNG resmi olarak indirir (e-postaya ya da sunuma yapıştırmak için).','Downloads the summary as a PNG image (to paste into an e-mail or slide).'),onclick:ev=>ozPng(ev.currentTarget)});
-  kids.push(el('header',{class:'oz-head'},el('div',{class:'oz-titlebar'},el('h2',{class:'oz-title',text:R.tpl?ozTplName(R.tpl):R.profile==='stok'?tt('Durum özeti','Status summary'):tt('Yönetici özeti','Executive summary')}),el('div',{class:'oz-acts oz-np'},xlBtn,pdfBtn,pngBtn)),ozLead(m.lead||[])));
+  const cpBtn=el('button',{class:'btn line oz-copy',type:'button',text:tt('Metni kopyala','Copy text'),title:tt('Özeti e-postaya ya da Teams mesajına yapıştırılacak düz metin olarak kopyalar.','Copies the summary as plain text to paste into an e-mail or Teams message.'),onclick:ev=>ozCopy(m,R,ev.currentTarget)});
+  const edBtn=el('button',{class:'btn line oz-edit',type:'button','aria-expanded':OZ.meta?'true':'false',text:tt('Başlık ve yorum','Title and note'),title:tt('Başlığı değiştir, altına kendi yorumunu yaz; Excel, PDF, görsel ve metin çıktısına girer.','Change the title and add your own note; both go into the Excel, PDF, image and text output.'),onclick:()=>{OZ.meta=!OZ.meta;renderOzet();if(OZ.meta){const t=$('ozTitleInp');if(t)t.focus()}}});
+  OZ.cur=m.cur||0;const note=ozNoteGet();
+  kids.push(el('header',{class:'oz-head'},el('div',{class:'oz-titlebar'},el('h2',{class:'oz-title',translate:'no',text:ozTitle(R)}),el('div',{class:'oz-acts oz-np'},xlBtn,pdfBtn,pngBtn,cpBtn,edBtn)),OZ.meta?ozMetaForm(R):null,ozLead(m.lead||[]),note?el('p',{class:'oz-note',translate:'no',text:note}):null));
   const hist=ozHistNote(m);if(hist) kids.push(hist);
   if(m.manOk) kids.push(ozManRow(m));
   if(R.notes&&R.notes.length) kids.push(el('p',{class:'caption',text:tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')}));
@@ -672,7 +728,7 @@ function renderOzet(){
   if(m.trend&&m.trend.rows.length>1){const b=el('div',{class:'oz-chart'}),hasT=m.trend.rows.some(r=>r.t);kids.push(el('section',{class:'oz-sec'},el('h3',{text:m.trend.title}),hasT?el('p',{class:'caption oz-legend'},el('i',{class:'oz-lv'}),(R.main?R.main.name:'')+' ',el('i',{class:'oz-lt'}),R.target?R.target.name:'Plan'):null,b));later.push(()=>ozLine(b,m.trend,R.profile==='stok'?(R.value||R.price||R.qty):R.main))}
   const two=[];
   if(m.change&&m.change.rows.length){const b=el('div',{class:'oz-chart'});two.push(el('section',{class:'oz-sec'},el('h3',{text:'Ne değişti?'}),el('p',{class:'caption'},cap(m.change.title)+'.',el('span',{class:'oz-np',text:tt(' Çubuğa tıklayınca sayfa o seçime göre süzülür.',' Click a bar to filter the page to it.')})),b));later.push(()=>ozDiverge(b,m.change,R.main,R.low))}
-  if(m.abc){const t=el('table',{class:'t oz-t'},el('thead',null,el('tr',null,['Sınıf','Kalem','Değer','Pay'].map(h=>el('th',{text:h})))),el('tbody',null,m.abc.rows.map(r=>el('tr',null,el('td',{text:r.k}),el('td',{class:'n',text:fmtInt(r.n)}),el('td',{class:'n',text:ozFmt(r.v,m.abc.vcol)}),el('td',{class:'n',text:ozPctTxt(r.p)})))));
+  if(m.abc){const t=el('table',{class:'t oz-t'},el('thead',null,el('tr',null,['Sınıf','Kalem','Değer','Pay'].map((h,i)=>el('th',{class:i?'n':'',text:h})))),el('tbody',null,m.abc.rows.map(r=>el('tr',null,el('td',{text:r.k}),el('td',{class:'n',text:fmtInt(r.n)}),el('td',{class:'n',text:ozFmt(r.v,m.abc.vcol)}),el('td',{class:'n',text:ozPctTxt(r.p)})))));
     two.push(el('section',{class:'oz-sec'},el('h3',{text:'ABC sınıfları'}),el('p',{class:'caption',text:'Kalemler büyüklüğe göre sıralandı: toplamın ilk %80’i A, sonraki %15’i B, kalanı C.'}),t))}
   const alertBox=el('div',{class:'oz-alerts'});
   if(m.alerts.length) m.alerts.forEach(a=>alertBox.append(el('div',{class:'oz-alert'},el('span',{class:'oz-dot oz-'+a.s}),el('b',{text:String(a.k)}),el('p',null,a.t+(LANG==='en'&&/^vs /.test(a.m)?' ':'. ')+a.m,el('b',{text:a.v})))));
@@ -691,7 +747,7 @@ function renderOzet(){
       if(T.cmp) tds.push(el('td',{class:'n oz-'+ozGood(r.ch,T.low),text:ozSignPct(r.ch)}));
       return el('tr',{tabindex:0,onclick:()=>ozFilterKey(T.cols,r.k),onkeydown:e=>{if(e.key==='Enter')ozFilterKey(T.cols,r.k)}},tds);
     }));
-    kids.push(el('section',{class:'oz-sec oz-np'},el('h3',{text:'Detay'}),el('p',{class:'caption',text:'Satıra tıklayınca sayfa o seçime göre süzülür.'}),el('div',{class:'tw'},el('table',{class:'t oz-t'},el('thead',null,el('tr',null,T.head.map(h=>el('th',{text:h})))),tb))));
+    kids.push(el('section',{class:'oz-sec oz-np'},el('h3',{text:'Detay'}),el('p',{class:'caption',text:'Satıra tıklayınca sayfa o seçime göre süzülür.'}),el('div',{class:'tw'},el('table',{class:'t oz-t'},el('thead',null,el('tr',null,T.head.map((h,i)=>el('th',{class:i?'n':'',text:h})))),tb))));
   }
   if(m.stockTable){
     const T=m.stockTable;
