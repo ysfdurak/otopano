@@ -41,3 +41,16 @@ jobs:
         run: |
           python3 build_vba.py
           cmp dist/Otopano.bas ../dist/Otopano.bas
+  eklenti:
+    # Eklentinin makrosu LibreOffice'te çalıştırılır: rapor dosyaları açılır, sonuçlar bağımsız hesapla karşılaştırılır.
+    # Gerçek Excel denemesinin yerini tutmaz (şerit, grafik görünümü ve hız Windows'ta elle denenir).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: LibreOffice kur
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno python3-openpyxl
+      - name: Eklentiyi rapor dosyalarıyla çalıştır
+        run: /usr/bin/python3 excel/test/ar/runduz.py

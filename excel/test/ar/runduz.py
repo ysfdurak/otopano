@@ -1,6 +1,6 @@
-import uno,subprocess,time,os,pathlib,re,sys,datetime as dt,pandas as pd
+import uno,subprocess,time,os,pathlib,re,sys,datetime as dt,tempfile
 from com.sun.star.beans import PropertyValue
-root=pathlib.Path('/home/claude/xl');scr=os.environ['SCR']
+root=pathlib.Path(__file__).resolve().parents[2];repo=root.parent;scr=os.environ.get('SCR') or tempfile.mkdtemp()
 sys.path.insert(0,str(root/'test'))
 from shake import shake
 proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -39,7 +39,7 @@ ser=lambda v:(v.date()-dt.date(1899,12,30)).days
 """Rapor biçimindeki dosyalar gerçek hâliyle (birleşik hücreler dahil) açılır; eklenti düz sayfa kurup özet çıkarır.
 Beklenen sayılar html/test/rapor_beklenen.py'den, yani programdan bağımsız gelir."""
 import json
-B=json.loads(subprocess.check_output([sys.executable,'/home/claude/otopano/html/test/rapor_beklenen.py']))
+B=json.loads(subprocess.check_output([sys.executable,str(repo/'html/test/rapor_beklenen.py')]))
 bad=0
 def ok(c,t,x=None):
     global bad
@@ -48,7 +48,7 @@ def ok(c,t,x=None):
 T=[('genis_aylar.xlsx',B['genis']['ekim']),('iki_baslik.xlsx',B['iki']['son']),('plan_fiili.xlsx',None),('yillar.xlsx',B['yil']['son']),('proje.xlsx',None),('personel.xlsx',None)]
 for f,want in T:
     if len(sys.argv)>1 and f not in sys.argv[1:]: continue
-    doc=desk.loadComponentFromURL('file:///home/claude/otopano/html/test/rapor/'+f,'_blank',0,())
+    doc=desk.loadComponentFromURL((repo/'html/test/rapor'/f).as_uri(),'_blank',0,())
     ilk=doc.Sheets.getByIndex(0);once=[tuple(r) for r in ilk.getCellRangeByPosition(0,0,14,25).getFormulaArray()]
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
