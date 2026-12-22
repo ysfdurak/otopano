@@ -17,14 +17,5 @@ writeFileSync(new URL('yayin/index.html', kok), html.replace('</head>', () => ek
 if (existsSync(new URL('tanitim/paylasim.png', kok))) copyFileSync(new URL('tanitim/paylasim.png', kok), new URL('yayin/paylasim.png', kok));
 writeFileSync(new URL('yayin/robots.txt', kok), `User-agent: *\nAllow: /\nSitemap: ${A}sitemap.xml\n`);
 writeFileSync(new URL('yayin/sitemap.xml', kok), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${A}</loc></url></urlset>\n`);
-writeFileSync(new URL('yayin/_headers', kok), `/*
-  Content-Security-Policy: frame-ancestors 'none'
-  X-Content-Type-Options: nosniff
-  Strict-Transport-Security: max-age=31536000
-  Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
-  X-Frame-Options: DENY
-  Cross-Origin-Opener-Policy: same-origin
-  Cache-Control: public, max-age=300, must-revalidate
-`);
+copyFileSync(new URL('_headers', kok), new URL('yayin/_headers', kok));
 console.log('yayin/ hazır');

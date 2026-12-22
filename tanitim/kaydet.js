@@ -14,7 +14,7 @@ const T={tr:['Raporunu olduğu gibi ver.','Birleştirilmiş hücre, yan yana ayl
  await scroll(0,.8);await p.click('.oz-card');await p.waitForTimeout(300);await say(X[3]);const y=await p.evaluate(()=>{const c=document.querySelector('.oz-card');return c.getBoundingClientRect().top+scrollY-90});await scroll(y,.6);await hold(2.6);
  await p.reload();await p.click('#sampleBad');await p.waitForSelector('.oz-card');await say(X[4]);await hold(2.2);await p.evaluate(()=>{document.querySelector('.oz-audit').style.outline='4px solid #2a78d6'});await say(X[5]);await hold(3.4);
  await p.evaluate(()=>{document.getElementById('start').hidden=false;document.getElementById('app').hidden=true;scrollTo(0,0)});await say(X[6]);await hold(2.2);
- execFileSync('ffmpeg',['-y','-loglevel','error','-framerate',String(FPS),'-i',dir+'/%04d.png','-c:v','libx264','-pix_fmt','yuv420p','-crf','24','-preset','slow','-movflags','+faststart',path.join(__dirname,`otopano_${l}.mp4`)]);
+ execFileSync('ffmpeg',['-nostdin','-y','-loglevel','error','-framerate',String(FPS),'-i',dir+'/%04d.png','-c:v','libx264','-pix_fmt','yuv420p','-crf','24','-preset','slow','-movflags','+faststart',path.join(__dirname,`otopano_${l}.mp4`)]);
  if(l==='tr'){await p.evaluate(()=>document.getElementById('tanit').remove());await p.setViewportSize({width:1200,height:630});await p.screenshot({path:path.join(__dirname,'paylasim.png')})}
  await p.setViewportSize({width:1280,height:800});await p.reload();await p.click('#sampleBad');await p.waitForSelector('.oz-card');await p.screenshot({path:path.join(__dirname,`denetim_${l}.png`)});
  fs.rmSync(dir,{recursive:true});await c.close()}await b.close()})();
