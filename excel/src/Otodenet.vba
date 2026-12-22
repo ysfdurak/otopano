@@ -601,6 +601,7 @@ Private Function DnNum(ByVal v As Variant, ByRef x As Double, ByRef isT As Boole
         x = CDbl(v)
         DnNum = True
     ElseIf VarType(v) = vbString Then
+        If Not (v Like "*[0-9]*") Then Exit Function
         s = CleanSpaces(CStr(v))
         If Len(s) > 0 And Len(s) <= 30 Then
             p = ParseNum(s, ",")
