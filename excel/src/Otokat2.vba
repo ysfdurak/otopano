@@ -244,7 +244,7 @@ Public Sub X_TarihSec()
     Loop
     For Each c In sel.Cells
         c.Value = CDbl(d)
-        c.NumberFormat = "dd.mm.yyyy"
+        c.NumberFormat = OtoDF()
     Next c
     Exit Sub
 Fail:
@@ -274,7 +274,7 @@ Public Sub F_YilCeyrek()
     ColumnFormula "YEAR({x})&""-Ç""&ROUNDUP(MONTH({x})/3,0)", "{h} çeyrek etiketi", ""
 End Sub
 Public Sub F_AyBasi()
-    ColumnFormula "{x}-DAY({x})+1", "{h} ay başı", "dd.mm.yyyy"
+    ColumnFormula "{x}-DAY({x})+1", "{h} ay başı", OtoDF()
 End Sub
 
 Public Sub X_TarihHiyerarsi()
@@ -1189,7 +1189,7 @@ Private Sub K2BumpRows(ByVal wsH As Object, ByRef sp As GSpec)
     Next j
     For i = 1 To n
         wsH.Cells(3 + i, mKB).Value = p(st + i - 1)
-        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", "dd.mm.yyyy")
+        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", OtoDF())
         a = wsH.Cells(3 + i, mKB).Address
         For j = 1 To b
             wsH.Cells(3 + i, mKB + cOff + j - 1).Formula = "=" & ValF(yr, sp.Agg, CatCrit(x2r, wsH.Cells(3, mKB + j).Address) & "," & PerCrit(dr, a, NextEdge(a, g)))
@@ -1304,7 +1304,7 @@ Private Sub K2MilestoneRows(ByVal wsH As Object, ByRef sp As GSpec)
     For i = 1 To n
         wsH.Cells(3 + i, mKB).Value = "'" & nm(i)
         wsH.Cells(3 + i, mKB + 1).Value = s(i)
-        wsH.Cells(3 + i, mKB + 1).NumberFormat = "dd.mm.yyyy"
+        wsH.Cells(3 + i, mKB + 1).NumberFormat = OtoDF()
     Next i
     mKN = n
 End Sub
@@ -1500,7 +1500,7 @@ Public Sub K2Draw3(ByVal ws As Object, ByVal wsH As Object, ByRef sp As GSpec, B
             ch.ChartGroups(1).GapWidth = 30
             ch.Axes(1).ReversePlotOrder = True
             ch.Axes(1).TickLabelPosition = -4134
-            ch.Axes(2).TickLabels.NumberFormat = "#,##0;#,##0"
+            ch.Axes(2).TickLabels.NumberFormat = "#" & Application.International(4) & "##0;#" & Application.International(4) & "##0"
             On Error GoTo 0
         Case "targetActual"
             Set ch = NewCh(ws, x, y, w, h, 51, title, True)
@@ -1628,7 +1628,7 @@ Public Sub K2Draw3(ByVal ws As Object, ByVal wsH As Object, ByRef sp As GSpec, B
             ch.ChartGroups(1).GapWidth = 25
             ch.Axes(1).ReversePlotOrder = True
             ch.Axes(1).TickLabelPosition = -4134
-            ch.Axes(2).TickLabels.NumberFormat = "#,##0;#,##0"
+            ch.Axes(2).TickLabels.NumberFormat = "#" & Application.International(4) & "##0;#" & Application.International(4) & "##0"
             On Error GoTo 0
         Case "marimekko"
             ShapeMarimekko ws, wsH, x, y, w, h, title

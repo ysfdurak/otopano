@@ -41,6 +41,12 @@ Private Type ColInfo
 End Type
 
 Private mMissing As String
+Private mFoldM As Object
+Private mStripM As Object
+Private mMemoOff As Boolean
+' Sözlük kurulamadıysa (Mac, LibreOffice) True. Tür her aramada TypeName ile sorulmaz: Excel'de Dictionary için
+' tek TypeName 0,5 ms sürer, 5.000 satırlık listede özet 3 dakikayı buluyordu (Excel denemesi, 22 Aralık 2026)
+Private mColl As Boolean
 Private mWasCalc As Long
 Private mWasScreen As Boolean
 Private mWasEvents As Boolean
@@ -68,7 +74,42 @@ Public Function TX(ByVal s As String) As String
     TX = r & s
 End Function
 
+' Aynı metin tabloda binlerce kez geçer; Fold ve StripNum sonucu saklanır
+Private Function MemoReady(ByRef d As Object) As Boolean
+    If mMemoOff Then Exit Function
+    If d Is Nothing Then
+        Set d = NewMap()
+        If mColl Then
+            Set d = Nothing
+            mMemoOff = True
+            Exit Function
+        End If
+    End If
+    MemoReady = True
+End Function
+
+Private Sub MemoPut(ByVal d As Object, ByVal k As String, ByVal v As String)
+    If d.Count > 20000 Then d.RemoveAll
+    d.Item(k) = v
+End Sub
+
 Public Function Fold(ByVal s As String) As String
+    If Len(s) = 0 Then Exit Function
+    If Len(s) <= 60 Then
+        If MemoReady(mFoldM) Then
+            If mFoldM.Exists(s) Then
+                Fold = mFoldM.Item(s)
+            Else
+                Fold = FoldRaw(s)
+                MemoPut mFoldM, s, Fold
+            End If
+            Exit Function
+        End If
+    End If
+    Fold = FoldRaw(s)
+End Function
+
+Private Function FoldRaw(ByVal s As String) As String
     Dim r As String
     r = s
     r = Replace(r, ChrW$(304), "i")
@@ -84,7 +125,7 @@ Public Function Fold(ByVal s As String) As String
     r = Replace(r, ChrW$(199), "c")
     r = Replace(r, ChrW$(231), "c")
     r = Replace(r, ChrW$(775), "")
-    Fold = LCase$(CleanSpaces(r))
+    FoldRaw = LCase$(CleanSpaces(r))
 End Function
 
 Public Function CleanSpaces(ByVal s As String) As String
@@ -151,6 +192,7 @@ Private Function NewMap() As Object
     Set d = CreateObject("Scripting.Dictionary")
     On Error GoTo 0
     If d Is Nothing Then
+        mColl = True
         Set NewMap = New Collection
     Else
         Set NewMap = d
@@ -159,7 +201,7 @@ End Function
 
 Private Function MapGet(ByVal m As Object, ByVal k As String) As Long
     ' Bulunamazsa 0 döner. Değerler 1 ve üstü tamsayıdır.
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         If m.Exists(k) Then MapGet = m.Item(k)
     Else
         On Error Resume Next
@@ -173,7 +215,7 @@ Private Function MapGet(ByVal m As Object, ByVal k As String) As Long
 End Function
 
 Private Sub MapSet(ByVal m As Object, ByVal k As String, ByVal v As Long)
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         m.Item(k) = v
     Else
         On Error Resume Next
@@ -203,6 +245,22 @@ Private Function StripSuffix(ByVal s As String, ByVal token As String) As String
 End Function
 
 Private Function StripNum(ByVal v As String) As String
+    If Len(v) = 0 Then Exit Function
+    If Len(v) <= 40 Then
+        If MemoReady(mStripM) Then
+            If mStripM.Exists(v) Then
+                StripNum = mStripM.Item(v)
+            Else
+                StripNum = StripNumRaw(v)
+                MemoPut mStripM, v, StripNum
+            End If
+            Exit Function
+        End If
+    End If
+    StripNum = StripNumRaw(v)
+End Function
+
+Private Function StripNumRaw(ByVal v As String) As String
     Dim s As String, i As Long, toks As Variant
     s = v
     s = Replace(s, " ", "")
@@ -213,7 +271,7 @@ Private Function StripNum(ByVal v As String) As String
         s = StripPrefix(s, CStr(toks(i)))
         s = StripSuffix(s, CStr(toks(i)))
     Next i
-    StripNum = s
+    StripNumRaw = s
 End Function
 
 Private Function OnlyDigits(ByVal s As String) As Boolean
@@ -228,6 +286,7 @@ End Function
 
 Public Function LooksNumeric(ByVal v As String) As Boolean
     Dim s As String, i As Long, ch As String, p As Long, e As String
+    If Not (v Like "*[0-9]*") Then Exit Function
     s = StripNum(v)
     If Left$(s, 1) = "(" And Right$(s, 1) = ")" Then s = Mid$(s, 2, Len(s) - 2)
     If Right$(s, 1) = "-" Then s = Left$(s, Len(s) - 1)
@@ -395,6 +454,7 @@ Public Function ParseDateText(ByVal raw As String, ByVal order As String) As Var
     ParseDateText = Empty
     s = Trim$(raw)
     If Len(s) < 6 Or Len(s) > 30 Then Exit Function
+    If Not (s Like "*[0-9]*") Then Exit Function
     head = s
     p = InStr(head, "T")
     If p = 11 Then head = Left$(head, 10)
@@ -438,7 +498,7 @@ Public Function ParseDateText(ByVal raw As String, ByVal order As String) As Var
     End If
 End Function
 
-Private Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long) As String
+Public Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows As Long) As String
     Dim r As Long, dmy As Long, mdy As Long, a As String, b As String, x As String, s As String, lim As Long
     lim = nRows
     If lim > 5000 Then lim = 5000
@@ -457,7 +517,113 @@ Private Function DateOrderOf(ByRef data As Variant, ByVal c As Long, ByVal nRows
             End If
         End If
     Next r
-    If mdy > dmy Then DateOrderOf = "mdy" Else DateOrderOf = "dmy"
+    If mdy > dmy Then
+        DateOrderOf = "mdy"
+    ElseIf dmy > mdy Then
+        DateOrderOf = "dmy"
+    Else
+        DateOrderOf = GuessOrder(data, c, lim)
+    End If
+End Function
+
+' Günlerin hepsi 12 ve altındaysa sıra değerden anlaşılmaz (1/1/2024, 2/1/2024 ... 12/1/2024 ABD'de aylık listedir).
+' Tarayıcı sürümündeki guessOrder ile aynı: hep aynı kalan parça gündür; nokta varsa gün.ay; sonra bilgisayarın tarih ayarı.
+Private Function GuessOrder(ByRef data As Variant, ByVal c As Long, ByVal lim As Long) As String
+    Dim r As Long, s As String, a As String, b As String, x As String, i As Long
+    Dim sa(1 To 12) As Boolean, sb(1 To 12) As Boolean, na As Long, nb As Long, dot As Boolean, pm As Boolean
+    GuessOrder = "dmy"
+    For r = 1 To lim
+        If VarType(data(r, c)) = vbString Then
+            s = Trim$(CStr(data(r, c)))
+            If LCase$(Right$(s, 3)) = " am" Or LCase$(Right$(s, 3)) = " pm" Then pm = True
+            If InStr(s, " ") > 0 Then s = Left$(s, InStr(s, " ") - 1)
+            If DatePart3(s, a, b, x) Then
+                If Len(a) <= 2 Then
+                    If CLng(a) >= 1 And CLng(a) <= 12 And CLng(b) >= 1 And CLng(b) <= 12 Then
+                        sa(CLng(a)) = True
+                        sb(CLng(b)) = True
+                        If InStr(s, ".") > 0 Then dot = True
+                    End If
+                End If
+            End If
+        End If
+    Next r
+    For i = 1 To 12
+        If sa(i) Then na = na + 1
+        If sb(i) Then nb = nb + 1
+    Next i
+    If na = 0 Then Exit Function
+    If na >= 3 And nb = 1 Then
+        GuessOrder = "mdy"
+    ElseIf (nb >= 3 And na = 1) Or dot Then
+        GuessOrder = "dmy"
+    ElseIf pm Then
+        GuessOrder = "mdy"
+    ElseIf LocalMDY() Then
+        GuessOrder = "mdy"
+    End If
+End Function
+
+' Tek bir metindeki ondalık ayraç. "1,234" gibi iki türlü okunabilen yazımda arayüz dili belirler:
+' İngilizcede virgül binliktir (1234), Türkçede nokta binliktir ("1.234" = 1234).
+Public Function TextDec(ByVal s As String) As String
+    TextDec = DecimalVote(s)
+    If TextDec <> "," And TextDec <> "." Then TextDec = T2(",", ".")
+End Function
+
+' Seçili hücrelerdeki metin sayıların ortak ondalık ayracı: tek okunuşlu hücreler karar verir, kanıt yoksa arayüz dili.
+Public Function RangeDec(ByVal rng As Object) As String
+    Dim c As Object, vt As String, nC As Long, nD As Long, i As Long
+    For Each c In rng.Cells
+        i = i + 1
+        If i > 5000 Then Exit For
+        If VarType(c.Value) = vbString Then
+            If LooksNumeric(CStr(c.Value)) Then
+                vt = DecimalVote(CStr(c.Value))
+                If vt = "," Then nC = nC + 1
+                If vt = "." Then nD = nD + 1
+            End If
+        End If
+    Next c
+    If nC > nD Then
+        RangeDec = ","
+    ElseIf nD > nC Then
+        RangeDec = "."
+    Else
+        RangeDec = T2(",", ".")
+    End If
+End Function
+
+' Seçili hücrelerdeki metin tarihlerin gün/ay sırası (tablo okurken kullanılan kural: DateOrderOf)
+Public Function RangeOrder(ByVal rng As Object) As String
+    Dim c As Object, a() As Variant, i As Long, m As Long
+    m = rng.Cells.Count
+    If m > 5000 Then m = 5000
+    ReDim a(1 To m, 1 To 1)
+    For Each c In rng.Cells
+        i = i + 1
+        If i > m Then Exit For
+        If VarType(c.Value) = vbString Then a(i, 1) = c.Value
+    Next c
+    RangeOrder = DateOrderOf(a, 1, m)
+End Function
+
+' Kullanıcının elle yazdığı tek tarih: 12'den büyük parça belli eder, yoksa bilgisayarın tarih ayarı
+Public Function TypedOrder(ByVal s As String) As String
+    Dim a(1 To 1, 1 To 1) As Variant
+    a(1, 1) = s
+    TypedOrder = DateOrderOf(a, 1, 1)
+End Function
+
+Private Function LocalMDY() As Boolean
+    On Error Resume Next
+    ' xlDateOrder (32): 0 = ay-gün-yıl
+    Dim v As Variant
+    v = Application.International(32)
+    If Err.Number = 0 Then
+        If IsNumeric(v) And Not IsEmpty(v) Then LocalMDY = (CLng(v) = 0)
+    End If
+    Err.Clear
 End Function
 
 ' ---------- Sütun adı ipuçları ----------
@@ -798,7 +964,7 @@ Private Sub ConvertText(ByRef data As Variant, ByVal c As Long, ByVal nRows As L
                 MapSet keyMap, k, keyIdx
             End If
             rowKey(r) = keyIdx
-            If TypeName(varMap) = "Dictionary" Then vk = s Else vk = CaseCode(s)
+            If Not mColl Then vk = s Else vk = CaseCode(s)
             varIdx = MapGet(varMap, vk)
             If varIdx = 0 Then
                 nVar = nVar + 1
@@ -947,7 +1113,7 @@ Private Function HeaderName(ByRef arr As Variant, ByVal hdr As Long, ByVal c As 
     If hdr > 0 Then
         If Not IsError(arr(hdr, c)) Then s = CleanSpaces(CStr(arr(hdr, c)))
     End If
-    If Len(s) = 0 Then s = "Sütun " & c
+    If Len(s) = 0 Then s = T2("Sütun ", "Column ") & c
     HeaderName = s
 End Function
 
@@ -985,10 +1151,10 @@ Public Sub CombineSources(ByRef srcs As Variant, ByRef hdrs As Variant, ByRef fi
                     k = ""
                 End If
             Else
-                k = Fold("Sütun " & c)
+                k = Fold(T2("Sütun ", "Column ") & c)
             End If
             If Len(k) = 0 Then
-                If ColumnHasData(arr, hdr, c) Then k = Fold("Sütun " & c)
+                If ColumnHasData(arr, hdr, c) Then k = Fold(T2("Sütun ", "Column ") & c)
             End If
             If Len(k) > 0 Then
                 ' Aynı dosyada aynı adlı iki sütun varsa ikincisi ayrı tutulur
@@ -1134,15 +1300,9 @@ Public Function FilterNumber(ByVal v As Variant, ByVal kind As Long) As Variant
         FilterNumber = CDbl(CDate(v))
     ElseIf VarType(v) = vbString Then
         If kind = K_DATE Then
-            FilterNumber = ParseDateText(CStr(v), "dmy")
+            FilterNumber = ParseDateText(CStr(v), TypedOrder(CStr(v)))
         Else
-            Dim dv As String
-            dv = DecimalVote(CStr(v))
-            If dv = "." Then
-                FilterNumber = ParseNum(CStr(v), ".")
-            Else
-                FilterNumber = ParseNum(CStr(v), ",")
-            End If
+            FilterNumber = ParseNum(CStr(v), TextDec(CStr(v)))
         End If
     ElseIf IsNumeric(v) Then
         FilterNumber = CDbl(v)
@@ -1520,7 +1680,7 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
                         n = 0
                         For c = 1 To nC
                             If hdr = 0 Then
-                                nm = "Sütun " & c
+                                nm = T2("Sütun ", "Column ") & c
                             ElseIf CellFilled(arr(hdr, c)) Then
                                 nm = HeaderName(arr, hdr, c)
                             Else
@@ -2085,7 +2245,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
                 Case K_NUM
                     wsD.Columns(c).NumberFormat = NumFormatFor(infos(c))
                 Case K_DATE
-                    wsD.Columns(c).NumberFormat = "dd.mm.yyyy"
+                    wsD.Columns(c).NumberFormat = OtoDF()
                 Case K_CAT
                     If Not infos(c).Ordered Then wsD.Columns(c).NumberFormat = "@"
                 Case Else

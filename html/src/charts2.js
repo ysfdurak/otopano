@@ -749,8 +749,8 @@ function repDownload(rep){
   repSections(rep.id).forEach(sc=>{
     let t=sc.table;
     if(!t&&sc.sp){const valid=sc.sp.type==='k2'?k2Valid(sc.sp):specValid(sc.sp);if(valid){const b=buildChart(sc.sp,mask,'repx');t=b.table||null}}
-    if(t) sheets.push({name:sc.h,aoa:[t.head,...t.rows],widths:t.head.map(h=>Math.min(30,String(h).length+8))});
+    if(t) sheets.push({name:trS(sc.h),aoa:[t.head.map(trS),...t.rows.map(r=>[trS(r[0]),...r.slice(1)])],widths:t.head.map(h=>Math.min(30,String(h).length+8))});
   });
-  if(!sheets.length) sheets.push({name:'Rapor',aoa:[[rep.label],['Tablo içeren bölüm yok.']]});
-  downloadBook(rep.label,sheets);
+  if(!sheets.length) sheets.push({name:tt('Rapor','Report'),aoa:[[trS(rep.label)],[trS('Tablo içeren bölüm yok.')]]});
+  downloadBook(trS(rep.label),sheets);
 }

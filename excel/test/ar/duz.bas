@@ -53,3 +53,36 @@ Bad:
     Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
     Close #1
 End Sub
+' İngilizce kullanımda seçim araçları: gün/ay sırası ve ondalık ayraç sütunun bütününden (22 Aralık 2026)
+Public Sub RunEn(ByVal outPath As String)
+    Dim ws As Object, r As Long, d As Variant, n As Variant, e As Variant
+    Open outPath For Output As #1
+    On Error GoTo Bad
+    OtoSetLang "en"
+    Set ws = ActiveWorkbook.Worksheets(1)
+    d = Array("11/02/2026", "11/25/2026", "12/03/2026")
+    e = Array("02/11/2026", "25/11/2026", "03/12/2026")
+    n = Array("1,234", "12,500", "850")
+    For r = 0 To 2
+        ws.Cells(r + 1, 1).Value = "'" & d(r)
+        ws.Cells(r + 1, 2).Value = "'" & e(r)
+        ws.Cells(r + 1, 3).Value = "'" & n(r)
+    Next r
+    ws.Range("A1:B3").Select
+    InPlace "todate"
+    ws.Range("C1:C3").Select
+    InPlace "tonum"
+    For r = 1 To 3
+        Print #1, "EN|" & CDbl(ws.Cells(r, 1).Value) & "|" & CDbl(ws.Cells(r, 2).Value) & "|" & CDbl(ws.Cells(r, 3).Value)
+    Next r
+    Print #1, "BICIM|" & ws.Cells(1, 1).NumberFormat
+    Print #1, "METIN|" & ApplyValueFn("number", "Total: 1,234 units", "", "") & "|" & ApplyValueFn("number", "Total: 1,234.50", "", "") & "|" & MonthOfValue("March") & "|" & MonthOfValue("Mart") & "|" & TextDec("1.234")
+    OtoSetLang "tr"
+    Print #1, "TR|" & ApplyValueFn("number", "Tutar 1.250 TL", "", "") & "|" & ApplyValueFn("number", "Tutar 1.250,75", "", "") & "|" & OtoDF()
+    Print #1, "BITTI"
+    Close #1
+    Exit Sub
+Bad:
+    Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
+    Close #1
+End Sub

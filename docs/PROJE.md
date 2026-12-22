@@ -71,6 +71,20 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 
 **Ders:** Kendi ürettiğimiz testler kendi varsayımlarımızı taşır. 600 rastgele raporda sıfır yanlış alarm veren denetim, gerçek dosyalarda 60'tan çok dosyada yanıldı; çünkü üretici hiç yan not yazmıyordu.
 
+## 22 Aralık 2026, dördüncü tur: gerçek Excel (Microsoft 365, Windows 11)
+| Denenen | Sonuç |
+| --- | --- |
+| `Otopano.bas` içe aktarma, derleme, `Otopano_Kur`, eski sürümün üstüne kurma | Çalıştı, ~20 sn |
+| Şerit, Türkçe / English düğmesi | Etiketlerin hepsi hemen değişti |
+| Aylar yan yana rapor | Ekim 1.820.000, toplam 18.391.000: dosyayla aynı; kullanıcının sayfası değişmedi |
+| Bölge ve il satırları | 4 üst satır çıkarıldı; 139.231 ve 98.876 doğru |
+| Yanlış toplamlı rapor | İki hata da nedeniyle söylendi |
+| Süzgeç, dönem değiştirme, Satırları göster | Elle hesapla aynı |
+| 5.000 satır | **Önce 194 sn, sonra 4,6 sn** (+ özetin kurulması 6 sn) |
+| 50.000 satır | **Önce 20 dakikada bitmedi, Excel yanıt vermedi; sonra 85 sn**, sonuç doğru (7.109.335) |
+
+**Yavaşlığın nedeni ne çıktı?** Önce Dictionary'nin yavaş olduğu sanıldı; ölçülünce değildi (arama 2,3 µs). Her aramadan önce türü soran `TypeName(m)`, Dictionary için tek çağrıda 470 µs sürüyordu ve arama başına bir kez çağrılıyordu. Tür artık bir kez belirlenip `mColl` bayrağında tutulur. LibreOffice'te Dictionary olmadığı için hiçbir test bunu göremezdi. **Ders:** yavaş yeri tahminle değil adım adım süre yazdırarak bul.
+
 ## Kararlar ve nedenleri
 - **Rapor biçimi kuralları iki dilde ayrı yazılır (JS ve VBA).** Ortak çekirdek mümkün değil: eklenti internetsiz, kurulumsuz VBA. Bedeli: kural değişince iki dosya birlikte değişir. Korunması: aynı altı dosya iki tarafta da denenir (`html/test/rapor.js`, `excel/test/ar/runduz.py`); beklenen sayılar programdan bağımsız hesaplanır (`rapor_beklenen.py`).
 - **Birleşik hücrede sayı yayılmaz, yalnız metin yayılır.** Sayı yayılsaydı toplam katlanırdı.
@@ -79,7 +93,7 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 - **Satır toplamı sütunu alınmaz.** Her aya tekrar yazılır ve toplam katlanır.
 
 ## Bilinen sınırlar
-- Eklenti LibreOffice'te sınandı; bu sürüm gerçek Excel'de henüz denenmedi. "Tüm grafikler" düzeltmesi de öyle.
+- 50 bin satırlık listede özet gerçek Excel'de yaklaşık 1,5 dakika sürer (tarayıcı 300 bin satırı 4,5 saniyede açar).
 - Girintili adları (her düzey ayrı sütunda) tek sütunda toplama, öğretim yılı (2023/24) ve gösterge tablosu yalnız tarayıcıda vardır.
 - Satırları farklı ölçüler olan tabloda (ekili alan, hayvan sayısı) genel toplam anlam taşımaz; program bunu ancak adlardan sezebilir.
 - Aynı projenin seçenekleri ayrı sayfalardaysa birleştirilir; tek seçenek için öteki sayfaların işareti kaldırılmalıdır.
@@ -89,8 +103,15 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 - Eklentide bir sayfadaki tablolardan yalnız seçili hücrenin bulunduğu özetlenir.
 - Eklenti dosyası (.xlam) ilk kez Excel içinde üretilir; hazır .xlam gerçek Excel denemesinden sonra pakete girer.
 
+## İngilizce sürüm gerçek dosyalarla (22 Aralık 2026)
+120 gerçek dosya İngilizce (ABD) tarayıcıda açıldı; 35'inin panosu iki dilde indirilip sayı sayı karşılaştırıldı. Bulunan ve düzeltilenler:
+- **Tarih sırası:** "1/1/2024, 2/1/2024 … 12/1/2024" ABD'de aylık listedir; program 1–12 Ocak sanıyordu. Artık hep aynı kalan parça gün sayılır; sonra öbür tarih sütunlarına, en son bilgisayarın diline bakılır. Sıra sütun tipinden de değiştirilebilir. Aynı kural eklentide var.
+- **İnen dosyalar:** İngilizcede "temiz veri" CSV'si noktalı virgül ve ondalık virgülle, panonun Excel'i Türkçe başlıklarla iniyordu. Artık CSV virgül ayraçlı, Excel baştan sona İngilizce.
+- **Tarih yazımı:** İngilizcede 03/05/2001 yerine "3 May 2001" yazılır; ABD'li ile İngiliz farklı okuyordu.
+- Test: `html/test/ingilizce.js`; eklentide `OZEN=1 excel/test/ar/runduz.py`.
+
 ## Burada bir test daha yapalım
-Gerçek Excel'de beş dakika: ayları yan yana duran bir raporda **Otomatik tasarla**; "(düz)" sayfası, özet ve senin sayfanın değişmediği. Sonra aynı dosyada **Tüm grafikler** süresi.
+Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve aylık veride listenin "Günlük", "Haftalık" ile başlaması karar bekliyor.
 
 ## Mülakat soruları
 - **Bütün testler yeşilken program nasıl yanlış sayı verebiliyordu?** Testler programın beklediği düzgün listelerle yazılmıştı. Birleşik hücreli raporda iki vardiya sessizce gruptan düştü. Sonra beklenen sayıyı programdan bağımsız hesaplayan ve gerçek rapor biçimlerini deneyen testler eklendi.

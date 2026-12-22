@@ -45,7 +45,7 @@ function toNum(v){
   if(isErr(v)) return v;
   if(v===null||v==='') return v===null?0:ERR.VAL;
   if(typeof v==='number') return v;
-  const n=parseNum(String(v).trim(),String(v).includes(',')?',':'.');
+  const n=parseNum(String(v).trim(),textDec(String(v).trim()));
   return n===null?ERR.VAL:n;
 }
 const lowerTr=s=>String(s).toLocaleLowerCase('tr');
@@ -685,11 +685,11 @@ function fxDownloadControls(w){
 function cellFor(v,col){
   if(isErr(v)) return {t:'e',v:v.code,w:v.err};
   if(v===null||v===undefined) return null;
-  if(col.type==='date'&&typeof v==='number') return {t:'n',v:v/864e5+25569,z:'dd.mm.yyyy'};
+  if(col.type==='date'&&typeof v==='number') return {t:'n',v:v/864e5+25569,z:xlDate()};
   if(typeof v==='number'){
     const c={t:'n',v};
     const f=col.numFmt||(col.build&&col.build.numFmt);
-    if(f) c.z=f; else if(col.unit==='%') c.z='#,##0.##"%"'; else if(col.unit) c.z=`#,##0.00 "${col.unit}"`;
+    if(f) c.z=f==='dd.mm.yyyy'?xlDate():f; else if(col.unit==='%') c.z='#,##0.##"%"'; else if(col.unit) c.z=`#,##0.00 "${col.unit}"`;
     return c;
   }
   return {t:'s',v:String(v)};
@@ -765,7 +765,7 @@ function downloadXlsx(){
   const buf=XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url=URL.createObjectURL(blob);
-  const a=el('a',{download:'Otopano-formullu.xlsx',href:url});
+  const a=el('a',{download:tt('Otopano-formullu.xlsx','Otopano-formulas.xlsx'),href:url});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 

@@ -1040,7 +1040,7 @@ Private Function OzAll() As String
     OzAll = T2("(Tümü)", "(All)")
 End Function
 Private Function OzDF() As String
-    OzDF = T2("dd.mm.yyyy", "dd/mm/yyyy")
+    OzDF = T2("dd.mm.yyyy", "d mmm yyyy")
 End Function
 Private Function OzTxtPct(ByVal x As Double) As String
     If OtoEN() Then
@@ -1704,7 +1704,7 @@ End Function
 Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef notes As String) As Long
     Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, n As Long, k As String
     Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, best As Long, vv() As String, vc() As Long
-    Dim i As Long, nMul As Long, colEx As String, shown As Long
+    Dim i As Long, nMul As Long, colEx As String, shown As Long, exSp As String
     Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
     If rng.Cells.Count = 1 Then Exit Function
     v = rng.Value
@@ -1778,6 +1778,8 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                                 ix = IndexGet(m, k)
                                 If CStr(v(r, c)) <> gTo(ix) Then
                                     n = n + 1
+                                    ' Tek fark fazla boşluksa da örnek yazılır; boşluk görünsün diye tırnakla
+                                    If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & """ → """ & gTo(ix) & """"
                                     If fixIt Then rng.Cells(r, c).Value = gTo(ix)
                                 End If
                             End If
@@ -1791,6 +1793,7 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
             End If
         End If
     Next c
+    If Len(ex) = 0 Then ex = exSp
     OzVarScan = n
 End Function
 
@@ -1869,6 +1872,14 @@ End Function
 
 ' ---------- Giriş ----------
 Public Sub X_YoneticiOzeti()
+    OzBuild
+    On Error Resume Next
+    Application.StatusBar = False
+    Err.Clear
+End Sub
+
+' Büyük listede (50 bin satır ~1,5 dk) Excel donmuş görünmesin: her adım durum çubuğunda yazar
+Private Sub OzBuild()
     Dim s As String, ans As Long, mz As Long, mzEx As String, nv As Long, nvEx As String, nvNotes As String, manual As Boolean, ln As Variant, nt As Long, ntEx As String
     On Error GoTo Fail
     ' Özet sayfasının üstünde basılırsa: o sayfa korumalı ve veri değil. Excel'in İngilizce hatası yerine
@@ -1878,7 +1889,9 @@ Public Sub X_YoneticiOzeti()
     ' Her ay ya da şube ayrı sayfadaysa birlikte
     If Not DnSheets() Then Exit Sub
     ' Rapor biçimindeki sayfa (iki satır başlık, birleşik hücre, yan yana aylar) önce düz tabloya çevrilir
+    ListProgress T2("1/4: tablo okunuyor, toplamlar denetleniyor…", "1/4: reading the table, checking totals…")
     If Not OzDuz() Then Exit Sub
+    ListProgress T2("2/4: sütunlar tanınıyor…", "2/4: recognising the columns…")
     If Not ProfileActive() Then Exit Sub
     ' Metin olarak yazılmış sayılar (754.000,00 TL): ETOPLA bunları 0 sayar
     nt = OzTxtScan(False, ntEx)
@@ -1889,6 +1902,7 @@ Public Sub X_YoneticiOzeti()
             If Not ProfileActive() Then Exit Sub
         End If
     End If
+    ListProgress T2("3/4: ölçü ve kırılımlar seçiliyor…", "3/4: choosing measures and breakdowns…")
     OzRoles ""
     If oMain = 0 And oProf <> "liste" Then oProf = "liste"
     mz = OzMojScan(False, mzEx)
@@ -1906,6 +1920,7 @@ Public Sub X_YoneticiOzeti()
         If Not OzFix() Then Exit Sub
         manual = True
     Loop
+    ListProgress T2("4/4: özet kuruluyor…", "4/4: building the summary…")
     If mz + nv > 0 Then OzCopySheet
     If mz > 0 Then mz = OzMojScan(True, mzEx)
     If mz > 0 Or nv > 0 Then
@@ -2139,10 +2154,19 @@ Private Sub OzLockUp()
 End Sub
 
 Private Sub OzPageSetup()
+    Dim co As Object, son As Long
     On Error Resume Next
+    ' Tek grafikli özette 55 satırın yarısı boş kalıyor, sayfa küçülüyordu (Excel denemesi, 22 Aralık 2026)
+    son = 20
+    For Each co In mOS.ChartObjects
+        If co.BottomRightCell.Row > son Then son = co.BottomRightCell.Row
+    Next co
+    son = son + 1
+    If son > 55 Then son = 55
+    If mOS.ChartObjects.Count = 0 Then son = 55
     Application.PrintCommunication = False
     With mOS.PageSetup
-        .PrintArea = "$A$1:$R$55"
+        .PrintArea = "$A$1:$R$" & son
         .Orientation = 2
         .Zoom = False
         .FitToPagesWide = 1

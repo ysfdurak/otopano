@@ -54,4 +54,5 @@ x=await ac('yan_not.xlsx');ok(x.top.Tutar===B.not.toplam,'dosya: nottaki total',
 x=await ac('son_ay_bos.xlsx');ok(/Tem 2026 için Miktar/.test(x.metin),'dosya: değeri olmayan son ay atlanır',x.metin.slice(0,300));
 x=await ac('siralama.xlsx');ok(x.kind!=='stok'&&!/altında/.test(x.metin),'dosya: sıralama listesi stok değil',x.kind);
 x=await ac('olcut_satirlari.xlsx');ok(x.top.Amount===B.olcut.toplam,'dosya: ölçüt satırları',x.top);
+x=await ac('abd_aylik.xlsx');ok(/Eki 2026/.test(x.metin)&&x.top.Sales===B.abd.toplam,'dosya: ABD aylık listesi ay/gün okunuyor',x.metin.slice(0,200));
 await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();
