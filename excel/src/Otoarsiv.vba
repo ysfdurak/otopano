@@ -159,6 +159,7 @@ Private Function ArsMapNew() As Object
         Set ArsMapNew = d
     Else
         Err.Clear
+        mColl = True
         Set ArsMapNew = New Collection
     End If
     On Error GoTo 0
@@ -179,7 +180,7 @@ End Function
 
 Private Function ArsMapHas(ByVal m As Object, ByVal k As String) As Boolean
     Dim v As Variant
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         ArsMapHas = m.Exists(k)
     Else
         On Error Resume Next
@@ -191,7 +192,7 @@ Private Function ArsMapHas(ByVal m As Object, ByVal k As String) As Boolean
 End Function
 
 Private Function ArsMapGet(ByVal m As Object, ByVal k As String) As Variant
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         ArsMapGet = m(k)
     Else
         ArsMapGet = m(ArsMapKey(k))
@@ -199,7 +200,7 @@ Private Function ArsMapGet(ByVal m As Object, ByVal k As String) As Variant
 End Function
 
 Private Sub ArsMapSet(ByVal m As Object, ByVal k As String, ByVal v As Variant)
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         m(k) = v
     Else
         If ArsMapHas(m, k) Then m.Remove ArsMapKey(k)

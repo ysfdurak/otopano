@@ -41,6 +41,12 @@ Private Type ColInfo
 End Type
 
 Private mMissing As String
+Private mFoldM As Object
+Private mStripM As Object
+Private mMemoOff As Boolean
+' Sözlük kurulamadıysa (Mac, LibreOffice) True. Tür her aramada TypeName ile sorulmaz: Excel'de Dictionary için
+' tek TypeName 0,5 ms sürer, 5.000 satırlık listede özet 3 dakikayı buluyordu (Excel denemesi, 22 Aralık 2026)
+Private mColl As Boolean
 Private mWasCalc As Long
 Private mWasScreen As Boolean
 Private mWasEvents As Boolean
@@ -68,7 +74,42 @@ Public Function TX(ByVal s As String) As String
     TX = r & s
 End Function
 
+' Aynı metin tabloda binlerce kez geçer; Fold ve StripNum sonucu saklanır
+Private Function MemoReady(ByRef d As Object) As Boolean
+    If mMemoOff Then Exit Function
+    If d Is Nothing Then
+        Set d = NewMap()
+        If mColl Then
+            Set d = Nothing
+            mMemoOff = True
+            Exit Function
+        End If
+    End If
+    MemoReady = True
+End Function
+
+Private Sub MemoPut(ByVal d As Object, ByVal k As String, ByVal v As String)
+    If d.Count > 20000 Then d.RemoveAll
+    d.Item(k) = v
+End Sub
+
 Public Function Fold(ByVal s As String) As String
+    If Len(s) = 0 Then Exit Function
+    If Len(s) <= 60 Then
+        If MemoReady(mFoldM) Then
+            If mFoldM.Exists(s) Then
+                Fold = mFoldM.Item(s)
+            Else
+                Fold = FoldRaw(s)
+                MemoPut mFoldM, s, Fold
+            End If
+            Exit Function
+        End If
+    End If
+    Fold = FoldRaw(s)
+End Function
+
+Private Function FoldRaw(ByVal s As String) As String
     Dim r As String
     r = s
     r = Replace(r, ChrW$(304), "i")
@@ -84,7 +125,7 @@ Public Function Fold(ByVal s As String) As String
     r = Replace(r, ChrW$(199), "c")
     r = Replace(r, ChrW$(231), "c")
     r = Replace(r, ChrW$(775), "")
-    Fold = LCase$(CleanSpaces(r))
+    FoldRaw = LCase$(CleanSpaces(r))
 End Function
 
 Public Function CleanSpaces(ByVal s As String) As String
@@ -151,6 +192,7 @@ Private Function NewMap() As Object
     Set d = CreateObject("Scripting.Dictionary")
     On Error GoTo 0
     If d Is Nothing Then
+        mColl = True
         Set NewMap = New Collection
     Else
         Set NewMap = d
@@ -159,7 +201,7 @@ End Function
 
 Private Function MapGet(ByVal m As Object, ByVal k As String) As Long
     ' Bulunamazsa 0 döner. Değerler 1 ve üstü tamsayıdır.
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         If m.Exists(k) Then MapGet = m.Item(k)
     Else
         On Error Resume Next
@@ -173,7 +215,7 @@ Private Function MapGet(ByVal m As Object, ByVal k As String) As Long
 End Function
 
 Private Sub MapSet(ByVal m As Object, ByVal k As String, ByVal v As Long)
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         m.Item(k) = v
     Else
         On Error Resume Next
@@ -203,6 +245,22 @@ Private Function StripSuffix(ByVal s As String, ByVal token As String) As String
 End Function
 
 Private Function StripNum(ByVal v As String) As String
+    If Len(v) = 0 Then Exit Function
+    If Len(v) <= 40 Then
+        If MemoReady(mStripM) Then
+            If mStripM.Exists(v) Then
+                StripNum = mStripM.Item(v)
+            Else
+                StripNum = StripNumRaw(v)
+                MemoPut mStripM, v, StripNum
+            End If
+            Exit Function
+        End If
+    End If
+    StripNum = StripNumRaw(v)
+End Function
+
+Private Function StripNumRaw(ByVal v As String) As String
     Dim s As String, i As Long, toks As Variant
     s = v
     s = Replace(s, " ", "")
@@ -213,7 +271,7 @@ Private Function StripNum(ByVal v As String) As String
         s = StripPrefix(s, CStr(toks(i)))
         s = StripSuffix(s, CStr(toks(i)))
     Next i
-    StripNum = s
+    StripNumRaw = s
 End Function
 
 Private Function OnlyDigits(ByVal s As String) As Boolean
@@ -228,6 +286,7 @@ End Function
 
 Public Function LooksNumeric(ByVal v As String) As Boolean
     Dim s As String, i As Long, ch As String, p As Long, e As String
+    If Not (v Like "*[0-9]*") Then Exit Function
     s = StripNum(v)
     If Left$(s, 1) = "(" And Right$(s, 1) = ")" Then s = Mid$(s, 2, Len(s) - 2)
     If Right$(s, 1) = "-" Then s = Left$(s, Len(s) - 1)
@@ -395,6 +454,7 @@ Public Function ParseDateText(ByVal raw As String, ByVal order As String) As Var
     ParseDateText = Empty
     s = Trim$(raw)
     If Len(s) < 6 Or Len(s) > 30 Then Exit Function
+    If Not (s Like "*[0-9]*") Then Exit Function
     head = s
     p = InStr(head, "T")
     If p = 11 Then head = Left$(head, 10)
@@ -904,7 +964,7 @@ Private Sub ConvertText(ByRef data As Variant, ByVal c As Long, ByVal nRows As L
                 MapSet keyMap, k, keyIdx
             End If
             rowKey(r) = keyIdx
-            If TypeName(varMap) = "Dictionary" Then vk = s Else vk = CaseCode(s)
+            If Not mColl Then vk = s Else vk = CaseCode(s)
             varIdx = MapGet(varMap, vk)
             If varIdx = 0 Then
                 nVar = nVar + 1

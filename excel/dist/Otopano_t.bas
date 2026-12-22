@@ -40,6 +40,12 @@ Private Type ColInfo
 End Type
 
 Private mMissing As String
+Private mFoldM As Object
+Private mStripM As Object
+Private mMemoOff As Boolean
+' Sozluk kurulamadiysa (Mac, LibreOffice) True. Tur her aramada TypeName ile sorulmaz: Excel'de Dictionary icin
+' tek TypeName 0,5 ms surer, 5.000 satirlik listede ozet 3 dakikayi buluyordu (Excel denemesi, 22 Aralik 2026)
+Private mColl As Boolean
 Private mWasCalc As Long
 Private mWasScreen As Boolean
 Private mWasEvents As Boolean
@@ -416,7 +422,45 @@ Public Function TX(ByVal s As String) As String
 End Function
 
 
+' Ayni metin tabloda binlerce kez gecer; Fold ve StripNum sonucu saklanir
+Private Function MemoReady(ByRef d As Object) As Boolean
+    If mMemoOff Then Exit Function
+    If d Is Nothing Then
+        Set d = NewMap()
+        If mColl Then
+            Set d = Nothing
+            mMemoOff = True
+            Exit Function
+        End If
+    End If
+    MemoReady = True
+End Function
+
+
+Private Sub MemoPut(ByVal d As Object, ByVal k As String, ByVal v As String)
+    If d.Count > 20000 Then d.RemoveAll
+    d.Item(k) = v
+End Sub
+
+
 Public Function Fold(ByVal s As String) As String
+    If Len(s) = 0 Then Exit Function
+    If Len(s) <= 60 Then
+        If MemoReady(mFoldM) Then
+            If mFoldM.Exists(s) Then
+                Fold = mFoldM.Item(s)
+            Else
+                Fold = FoldRaw(s)
+                MemoPut mFoldM, s, Fold
+            End If
+            Exit Function
+        End If
+    End If
+    Fold = FoldRaw(s)
+End Function
+
+
+Private Function FoldRaw(ByVal s As String) As String
     Dim r As String
     r = s
     r = Replace(r, ChrW$(304), "i")
@@ -432,7 +476,7 @@ Public Function Fold(ByVal s As String) As String
     r = Replace(r, ChrW$(199), "c")
     r = Replace(r, ChrW$(231), "c")
     r = Replace(r, ChrW$(775), "")
-    Fold = LCase$(CleanSpaces(r))
+    FoldRaw = LCase$(CleanSpaces(r))
 End Function
 
 
@@ -503,6 +547,7 @@ Private Function NewMap() As Object
     Set d = CreateObject("Scripting.Dictionary")
     On Error GoTo 0
     If d Is Nothing Then
+        mColl = True
         Set NewMap = New Collection
     Else
         Set NewMap = d
@@ -512,7 +557,7 @@ End Function
 
 Private Function MapGet(ByVal m As Object, ByVal k As String) As Long
     ' Bulunamazsa 0 doner. Degerler 1 ve ustu tamsayidir.
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         If m.Exists(k) Then MapGet = m.Item(k)
     Else
         On Error Resume Next
@@ -527,7 +572,7 @@ End Function
 
 
 Private Sub MapSet(ByVal m As Object, ByVal k As String, ByVal v As Long)
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         m.Item(k) = v
     Else
         On Error Resume Next
@@ -560,6 +605,23 @@ End Function
 
 
 Private Function StripNum(ByVal v As String) As String
+    If Len(v) = 0 Then Exit Function
+    If Len(v) <= 40 Then
+        If MemoReady(mStripM) Then
+            If mStripM.Exists(v) Then
+                StripNum = mStripM.Item(v)
+            Else
+                StripNum = StripNumRaw(v)
+                MemoPut mStripM, v, StripNum
+            End If
+            Exit Function
+        End If
+    End If
+    StripNum = StripNumRaw(v)
+End Function
+
+
+Private Function StripNumRaw(ByVal v As String) As String
     Dim s As String, i As Long, toks As Variant
     s = v
     s = Replace(s, " ", "")
@@ -570,7 +632,7 @@ Private Function StripNum(ByVal v As String) As String
         s = StripPrefix(s, CStr(toks(i)))
         s = StripSuffix(s, CStr(toks(i)))
     Next i
-    StripNum = s
+    StripNumRaw = s
 End Function
 
 
@@ -587,6 +649,7 @@ End Function
 
 Public Function LooksNumeric(ByVal v As String) As Boolean
     Dim s As String, i As Long, ch As String, p As Long, e As String
+    If Not (v Like "*[0-9]*") Then Exit Function
     s = StripNum(v)
     If Left$(s, 1) = "(" And Right$(s, 1) = ")" Then s = Mid$(s, 2, Len(s) - 2)
     If Right$(s, 1) = "-" Then s = Left$(s, Len(s) - 1)
@@ -763,6 +826,7 @@ Public Function ParseDateText(ByVal raw As String, ByVal order As String) As Var
     ParseDateText = Empty
     s = Trim$(raw)
     If Len(s) < 6 Or Len(s) > 30 Then Exit Function
+    If Not (s Like "*[0-9]*") Then Exit Function
     head = s
     p = InStr(head, "T")
     If p = 11 Then head = Left$(head, 10)
@@ -1293,7 +1357,7 @@ Private Sub ConvertText(ByRef data As Variant, ByVal c As Long, ByVal nRows As L
                 MapSet keyMap, k, keyIdx
             End If
             rowKey(r) = keyIdx
-            If TypeName(varMap) = "Dictionary" Then vk = s Else vk = CaseCode(s)
+            If Not mColl Then vk = s Else vk = CaseCode(s)
             varIdx = MapGet(varMap, vk)
             If varIdx = 0 Then
                 nVar = nVar + 1
@@ -4522,7 +4586,7 @@ End Function
 
 
 Private Function IndexGet(ByVal m As Object, ByVal k As String) As Long
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         If m.Exists(k) Then IndexGet = m.Item(k)
     Else
         On Error Resume Next
@@ -4536,7 +4600,7 @@ End Function
 
 Private Sub IndexPut(ByVal m As Object, ByVal k As String, ByVal v As Long)
     If IndexGet(m, k) > 0 Then Exit Sub
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         m.Item(k) = v
     Else
         m.Add v, "k" & k
@@ -5105,6 +5169,7 @@ Private Function NewSet() As Object
     Set d = CreateObject("Scripting.Dictionary")
     On Error GoTo 0
     If d Is Nothing Then
+        mColl = True
         Set NewSet = New Collection
     Else
         Set NewSet = d
@@ -15167,7 +15232,7 @@ End Function
 Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef notes As String) As Long
     Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, n As Long, k As String
     Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, best As Long, vv() As String, vc() As Long
-    Dim i As Long, nMul As Long, colEx As String, shown As Long
+    Dim i As Long, nMul As Long, colEx As String, shown As Long, exSp As String
     Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
     If rng.Cells.Count = 1 Then Exit Function
     v = rng.Value
@@ -15241,6 +15306,8 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                                 ix = IndexGet(m, k)
                                 If CStr(v(r, c)) <> gTo(ix) Then
                                     n = n + 1
+                                    ' Tek fark fazla bosluksa da ornek yazilir; bosluk gorunsun diye tirnakla
+                                    If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & TX(""" \u2192 """) & gTo(ix) & """"
                                     If fixIt Then rng.Cells(r, c).Value = gTo(ix)
                                 End If
                             End If
@@ -15254,6 +15321,7 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
             End If
         End If
     Next c
+    If Len(ex) = 0 Then ex = exSp
     OzVarScan = n
 End Function
 
@@ -15341,6 +15409,15 @@ End Function
 
 ' ---------- Giris ----------
 Public Sub X_YoneticiOzeti()
+    OzBuild
+    On Error Resume Next
+    Application.StatusBar = False
+    Err.Clear
+End Sub
+
+
+' Buyuk listede (50 bin satir ~1,5 dk) Excel donmus gorunmesin: her adim durum cubugunda yazar
+Private Sub OzBuild()
     Dim s As String, ans As Long, mz As Long, mzEx As String, nv As Long, nvEx As String, nvNotes As String, manual As Boolean, ln As Variant, nt As Long, ntEx As String
     On Error GoTo Fail
     ' Ozet sayfasinin ustunde basilirsa: o sayfa korumali ve veri degil. Excel'in Ingilizce hatasi yerine
@@ -15350,7 +15427,9 @@ Public Sub X_YoneticiOzeti()
     ' Her ay ya da sube ayri sayfadaysa birlikte
     If Not DnSheets() Then Exit Sub
     ' Rapor bicimindeki sayfa (iki satir baslik, birlesik hucre, yan yana aylar) once duz tabloya cevrilir
+    ListProgress T2(TX("1/4: tablo okunuyor, toplamlar denetleniyor\u2026"), TX("1/4: reading the table, checking totals\u2026"))
     If Not OzDuz() Then Exit Sub
+    ListProgress T2(TX("2/4: s\u00FCtunlar tan\u0131n\u0131yor\u2026"), TX("2/4: recognising the columns\u2026"))
     If Not ProfileActive() Then Exit Sub
     ' Metin olarak yazilmis sayilar (754.000,00 TL): ETOPLA bunlari 0 sayar
     nt = OzTxtScan(False, ntEx)
@@ -15361,6 +15440,7 @@ Public Sub X_YoneticiOzeti()
             If Not ProfileActive() Then Exit Sub
         End If
     End If
+    ListProgress T2(TX("3/4: \u00F6l\u00E7\u00FC ve k\u0131r\u0131l\u0131mlar se\u00E7iliyor\u2026"), TX("3/4: choosing measures and breakdowns\u2026"))
     OzRoles ""
     If oMain = 0 And oProf <> "liste" Then oProf = "liste"
     mz = OzMojScan(False, mzEx)
@@ -15378,6 +15458,7 @@ Public Sub X_YoneticiOzeti()
         If Not OzFix() Then Exit Sub
         manual = True
     Loop
+    ListProgress T2(TX("4/4: \u00F6zet kuruluyor\u2026"), TX("4/4: building the summary\u2026"))
     If mz + nv > 0 Then OzCopySheet
     If mz > 0 Then mz = OzMojScan(True, mzEx)
     If mz > 0 Or nv > 0 Then
@@ -15619,10 +15700,19 @@ End Sub
 
 
 Private Sub OzPageSetup()
+    Dim co As Object, son As Long
     On Error Resume Next
+    ' Tek grafikli ozette 55 satirin yarisi bos kaliyor, sayfa kuculuyordu (Excel denemesi, 22 Aralik 2026)
+    son = 20
+    For Each co In mOS.ChartObjects
+        If co.BottomRightCell.Row > son Then son = co.BottomRightCell.Row
+    Next co
+    son = son + 1
+    If son > 55 Then son = 55
+    If mOS.ChartObjects.Count = 0 Then son = 55
     Application.PrintCommunication = False
     With mOS.PageSetup
-        .PrintArea = "$A$1:$R$55"
+        .PrintArea = "$A$1:$R$" & son
         .Orientation = 2
         .Zoom = False
         .FitToPagesWide = 1
@@ -20135,6 +20225,7 @@ Private Function DnNum(ByVal v As Variant, ByRef x As Double, ByRef isT As Boole
         x = CDbl(v)
         DnNum = True
     ElseIf VarType(v) = vbString Then
+        If Not (v Like "*[0-9]*") Then Exit Function
         s = CleanSpaces(CStr(v))
         If Len(s) > 0 And Len(s) <= 30 Then
             p = ParseNum(s, TextDec(s))
@@ -23013,6 +23104,7 @@ Private Function ArsMapNew() As Object
         Set ArsMapNew = d
     Else
         Err.Clear
+        mColl = True
         Set ArsMapNew = New Collection
     End If
     On Error GoTo 0
@@ -23035,7 +23127,7 @@ End Function
 
 Private Function ArsMapHas(ByVal m As Object, ByVal k As String) As Boolean
     Dim v As Variant
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         ArsMapHas = m.Exists(k)
     Else
         On Error Resume Next
@@ -23048,7 +23140,7 @@ End Function
 
 
 Private Function ArsMapGet(ByVal m As Object, ByVal k As String) As Variant
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         ArsMapGet = m(k)
     Else
         ArsMapGet = m(ArsMapKey(k))
@@ -23057,7 +23149,7 @@ End Function
 
 
 Private Sub ArsMapSet(ByVal m As Object, ByVal k As String, ByVal v As Variant)
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         m(k) = v
     Else
         If ArsMapHas(m, k) Then m.Remove ArsMapKey(k)

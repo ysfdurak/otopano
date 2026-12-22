@@ -1074,7 +1074,7 @@ Private Function CellPlain(ByVal v As Variant, ByRef isNum As Boolean) As String
 End Function
 
 Private Function IndexGet(ByVal m As Object, ByVal k As String) As Long
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         If m.Exists(k) Then IndexGet = m.Item(k)
     Else
         On Error Resume Next
@@ -1087,7 +1087,7 @@ End Function
 
 Private Sub IndexPut(ByVal m As Object, ByVal k As String, ByVal v As Long)
     If IndexGet(m, k) > 0 Then Exit Sub
-    If TypeName(m) = "Dictionary" Then
+    If Not mColl Then
         m.Item(k) = v
     Else
         m.Add v, "k" & k
@@ -1631,6 +1631,7 @@ Private Function NewSet() As Object
     Set d = CreateObject("Scripting.Dictionary")
     On Error GoTo 0
     If d Is Nothing Then
+        mColl = True
         Set NewSet = New Collection
     Else
         Set NewSet = d
