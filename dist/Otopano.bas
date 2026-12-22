@@ -20707,7 +20707,7 @@ Public Sub K2Draw3(ByVal ws As Object, ByVal wsH As Object, ByRef sp As GSpec, B
             ch.ChartGroups(1).GapWidth = 30
             ch.Axes(1).ReversePlotOrder = True
             ch.Axes(1).TickLabelPosition = -4134
-            ch.Axes(2).TickLabels.NumberFormat = "#,##0;#,##0"
+            ch.Axes(2).TickLabels.NumberFormat = "#" & Application.International(4) & "##0;#" & Application.International(4) & "##0"
             On Error GoTo 0
         Case "targetActual"
             Set ch = NewCh(ws, x, y, w, h, 51, title, True)
@@ -20835,7 +20835,7 @@ Public Sub K2Draw3(ByVal ws As Object, ByVal wsH As Object, ByRef sp As GSpec, B
             ch.ChartGroups(1).GapWidth = 25
             ch.Axes(1).ReversePlotOrder = True
             ch.Axes(1).TickLabelPosition = -4134
-            ch.Axes(2).TickLabels.NumberFormat = "#,##0;#,##0"
+            ch.Axes(2).TickLabels.NumberFormat = "#" & Application.International(4) & "##0;#" & Application.International(4) & "##0"
             On Error GoTo 0
         Case "marimekko"
             ShapeMarimekko ws, wsH, x, y, w, h, title
