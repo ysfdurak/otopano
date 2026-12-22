@@ -40,6 +40,7 @@ Private mLastPtName As String
 
 ' Aktif tabloyu okur, her sütunun türünü, toplama biçimini ve değerlerini çıkarır
 Private Function ProfileActive() As Boolean
+    Dim dzAt As Long
     Dim t As TableCtx, keep As String, region As Object, arr As Variant, nC As Long, nR As Long, c As Long, r As Long, data As Variant, voteC As Long, voteD As Long
     If Not GoToSource() Then Exit Function
     keep = mOutMode
@@ -88,16 +89,18 @@ Private Function ProfileActive() As Boolean
     ReDim mPMax(1 To nC)
     GroupVotes data, nR, nC, voteC, voteD
     For c = 1 To nC
-        ProfileOne t, data, c, nR, voteC, voteD
+        ' Düz tablodaki değer sütunları az çeşitli olsa da (her ay aynı plan) ölçüdür
+        ProfileOne t, data, c, nR, voteC, voteD, IIf(dzAt > 0, K_NUM, 0)
+        If InStr(t.ws.Name, T2(" (düz)", " (tidy)")) > 0 And mPNames(c) = T2("Dönem", "Period") Then dzAt = c
     Next c
     ProfileActive = True
 End Function
 
-Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long)
+Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
     Dim info As ColInfo
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = "Sütun " & c
-    ConvertColumn data, c, nR, info, voteC, voteD, False, 0
+    ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
     mPSum(c) = info.AggSum

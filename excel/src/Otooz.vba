@@ -51,6 +51,8 @@ Private oNF As Long
 Private oTotCol As Long
 Private oSkip() As Boolean
 Private oNSkip As Long
+Private oClosed As Long
+Private oClosedV As String
 ' Aykırı satırlar (tarayıcıdaki dropOutliers ile aynı kural): sütun ve değer çiftleri, $B$4 Hariç/Dahil seçimine bağlı
 Private oNOut As Long
 Private oOutC() As Long
@@ -187,9 +189,40 @@ Private Function OzRate(ByVal c As Long) As Boolean
     OzRate = ((oSt(c, 5) <= 1 And oSt(c, 6) < 0.9) Or (oSt(c, 5) <= 100 And oSt(c, 6) < 0.7))
 End Function
 
+' Toplanınca anlamı kalmayan ölçüler (tarayıcıdaki NONADD_PREFIX ile aynı liste): başlık söylüyorsa ortalama alınır
+Private Function OzNonAdd(ByVal c As Long) As Boolean
+    Dim t As String, w As Variant
+    If InStr(CStr(mPWs.Cells(mPFirst, mPCol1 + c - 1).NumberFormat), "%") > 0 Then
+        OzNonAdd = True
+        Exit Function
+    End If
+    t = DzWords(mPNames(c))
+    For Each w In Array("oran", "rate", "ratio", "yuzde", "percent", "puan", "skor", "score", "marj", "margin", "ortalama", "avg", "average", "mean", "sicaklik", "temp", "derece", "nps", "kidem", "tenure", "doluluk", "verim", "yas ", "age ")
+        If InStr(t, " " & w) > 0 Then
+            OzNonAdd = True
+            Exit Function
+        End If
+    Next w
+End Function
+
+' Ana ölçü olmaya en son aday: oran/puan gibi toplanmayanlar ve süreler
+Private Function OzLate(ByVal c As Long) As Long
+    Dim t As String, w As Variant
+    If OzNonAdd(c) Then
+        OzLate = 2
+        Exit Function
+    End If
+    t = DzWords(mPNames(c))
+    For Each w In Array("sure", "duration", "dk", "sn", "dakika", "saniye")
+        If InStr(t, " " & w) > 0 Then OzLate = 1
+    Next w
+End Function
+
 ' Ortalaması alınacak ölçü: oran gibi ya da kesirli, pozitif ve dar dağılımlı bir ölçüm (süre, sıcaklık gibi)
 Private Function OzMeanLike(ByVal c As Long) As Boolean
-    If OzRate(c) Then
+    If OzNonAdd(c) Then
+        OzMeanLike = True
+    ElseIf OzRate(c) Then
         OzMeanLike = True
     ElseIf OzOk(c) Then
         OzMeanLike = (oSt(c, 1) > 1 And oSt(c, 6) < 0.5 And oSt(c, 4) > 0 And oSt(c, 9) < 0.5)
@@ -287,6 +320,39 @@ End Function
 Private Sub OzNoteAdd(ByVal s As String)
     If Len(oNotes) > 0 Then oNotes = oNotes & " "
     oNotes = oNotes & s
+End Sub
+
+' Kapanmış işler (Bitti, Teslim edildi, İptal) geciken ya da yaklaşan sayılmaz (tarayıcıdaki OZ_CLOSED ile aynı)
+Private Function OzIsClosed(ByVal v As Variant) As Boolean
+    If VarType(v) <> vbString Then Exit Function
+    If Len(CStr(v)) = 0 Then Exit Function
+    OzIsClosed = InStr("|bitti|tamamlandi|tamam|kapandi|kapali|teslim edildi|iptal|iptal edildi|done|completed|complete|closed|cancelled|canceled|delivered|finished|", "|" & Fold(CStr(v)) & "|") > 0
+End Function
+Private Sub OzFindClosed()
+    Dim c As Long, i As Long, v As Variant, opn As Boolean, k As String, lst As String
+    oClosed = 0
+    oClosedV = ""
+    If oExp = 0 And oMove = 0 Then Exit Sub
+    For c = 1 To mPN
+        If oClosed = 0 And mPKind(c) = K_CAT And mPUniq(c) >= 2 And mPUniq(c) <= 12 Then
+            v = OzCol(c)
+            lst = ""
+            opn = False
+            For i = 1 To oRows
+                k = OzKey(v(i))
+                If OzIsClosed(k) Then
+                    If InStr("|" & lst & "|", "|" & k & "|") = 0 Then lst = lst & IIf(Len(lst) > 0, "|", "") & k
+                ElseIf Len(k) > 0 Then
+                    opn = True
+                End If
+            Next i
+            If Len(lst) > 0 And opn Then
+                oClosed = c
+                oClosedV = lst
+            End If
+        End If
+    Next c
+    If oClosed > 0 Then OzNoteAdd T2(mPNames(oClosed) & " sütununda " & Replace(oClosedV, "|", ", ") & " yazan satırlar geciken ya da yaklaşan sayılmadı.", "Rows with " & Replace(oClosedV, "|", ", ") & " in " & mPNames(oClosed) & " were not counted as late or upcoming.")
 End Sub
 
 ' Tarih sütununun kapsaması: farklı gün sayısı / ilk ile son gün arası gün sayısı
@@ -438,6 +504,28 @@ Private Sub OzRoles(ByVal keepProf As String)
             End If
         Next j
     Next i
+    ' Adı açıkça plan/hedef olan sütun, düz (her ay aynı) bir plan olsa da toplamı yakınsa plandır (tarayıcıyla aynı)
+    If plan = 0 Then
+        For i = 1 To nM
+            If plan = 0 And (InStr(DzWords(mPNames(meas(i))), " plan") > 0 Or InStr(DzWords(mPNames(meas(i))), " hedef") > 0 Or InStr(DzWords(mPNames(meas(i))), " butce") > 0 Or InStr(DzWords(mPNames(meas(i))), " target") > 0 Or InStr(DzWords(mPNames(meas(i))), " budget") > 0) Then
+                act = 0
+                For j = 1 To nM
+                    If j <> i And oSt(meas(j), 2) > 0 Then
+                        f = oSt(meas(i), 2) / oSt(meas(j), 2)
+                        If f >= 0.6 And f <= 1.6 Then
+                            If act = 0 Then
+                                act = meas(j)
+                            ElseIf Abs(oSt(meas(j), 2) - oSt(meas(i), 2)) < Abs(oSt(act, 2) - oSt(meas(i), 2)) Then
+                                act = meas(j)
+                            End If
+                        End If
+                    End If
+                Next j
+                If act > 0 Then plan = meas(i)
+            End If
+            If plan > 0 Then Exit For
+        Next i
+    End If
     ' Çarpım: bir sütun diğer ikisinin çarpımı
     ReDim pm(1 To mPN)
     For i = 1 To nM
@@ -574,7 +662,7 @@ Private Sub OzRoles(ByVal keepProf As String)
                         If k = 2 Or oProf <> "stok" Or oSt(c, 6) >= 0.95 Then
                             If oMain = 0 Then
                                 oMain = c
-                            ElseIf Abs(oSt(c, 2)) > Abs(oSt(oMain, 2)) Then
+                            ElseIf OzLate(c) < OzLate(oMain) Or (OzLate(c) = OzLate(oMain) And Abs(oSt(c, 2)) > Abs(oSt(oMain, 2))) Then
                                 oMain = c
                             End If
                         End If
@@ -628,7 +716,7 @@ Private Sub OzRoles(ByVal keepProf As String)
             For i = 1 To nM
                 a = meas(i)
                 If oNR = 0 And a <> oMain And a <> plan And a <> thT Then
-                    If oSt(a, 6) >= 0.95 Then
+                    If oSt(a, 6) >= 0.95 And Not OzNonAdd(a) Then
                         f = oSt(a, 2) / oSt(oMain, 2)
                         If oSt(a, 3) > 0.000000001 Then mr = oSt(oMain, 3) / oSt(a, 3) Else mr = oSt(oMain, 3) / 0.000000001
                         If f > 0 And f < 0.3 And mr <= 1000 Then
@@ -708,8 +796,8 @@ Private Sub OzRoles(ByVal keepProf As String)
             If mPKind(c) = K_NUM And mPUniq(c) > 1 And OzOk(c) And InStr(used, "," & c & ",") = 0 Then
                 If bestC = 0 Then
                     bestC = c
-                ElseIf (OzRate(c) And Not OzRate(bestC)) Then
-                ElseIf (OzRate(bestC) And Not OzRate(c)) Or Abs(oSt(c, 2)) > Abs(oSt(bestC, 2)) Then
+                ElseIf ((OzRate(c) Or OzNonAdd(c)) And Not (OzRate(bestC) Or OzNonAdd(bestC))) Then
+                ElseIf ((OzRate(bestC) Or OzNonAdd(bestC)) And Not (OzRate(c) Or OzNonAdd(c))) Or Abs(oSt(c, 2)) > Abs(oSt(bestC, 2)) Then
                     bestC = c
                 End If
             End If
@@ -723,6 +811,7 @@ Private Sub OzRoles(ByVal keepProf As String)
         used = used & bestC & ","
     Next k
     ' Programın fark ettikleri
+    OzFindClosed
     If oTgt > 0 Then OzNoteAdd T2(mPNames(oTgt) & ", " & mPNames(oMain) & " ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.", mPNames(oTgt) & " moves very closely with " & mPNames(oMain) & " and has rounder numbers; read as a plan or target.")
     If prV > 0 Then OzNoteAdd T2(mPNames(prV) & " = " & mPNames(prQ) & " × " & mPNames(prP) & " ilişkisi bulundu.", "Found the relationship " & mPNames(prV) & " = " & mPNames(prQ) & " × " & mPNames(prP) & ".")
     If thT > 0 Then OzNoteAdd T2(mPNames(thQ) & ", " & mPNames(thT) & " ile karşılaştırıldı (eşik gibi duruyor).", mPNames(thQ) & " was compared with " & mPNames(thT) & " (it looks like a threshold).")
@@ -871,6 +960,10 @@ Private Function OzFD(ByVal a As String, ByVal g As String) As String
     End If
     If g = "month" Then
         OzFD = m & "&"" ""&YEAR(" & a & ")"
+    ElseIf g = "year" Then
+        OzFD = "YEAR(" & a & ")"
+    ElseIf g = "quarter" Then
+        OzFD = "YEAR(" & a & ")&"" " & T2("Ç", "Q") & """&INT((MONTH(" & a & ")+2)/3)"
     ElseIf g = "week" Then
         If OtoEN() Then
             OzFD = """week of ""&DAY(" & a & ")&"" ""&" & m & "&"" ""&YEAR(" & a & ")"
@@ -1238,6 +1331,10 @@ Private Function OzPStart(ByVal x As Double, ByVal g As String) As Double
     d = CDate(Int(x))
     If g = "month" Then
         OzPStart = CDbl(DateSerial(Year(d), Month(d), 1))
+    ElseIf g = "quarter" Then
+        OzPStart = CDbl(DateSerial(Year(d), ((Month(d) - 1) \ 3) * 3 + 1, 1))
+    ElseIf g = "year" Then
+        OzPStart = CDbl(DateSerial(Year(d), 1, 1))
     ElseIf g = "week" Then
         OzPStart = Int(x) - (Weekday(d, vbMonday) - 1)
     Else
@@ -1249,6 +1346,10 @@ Private Function OzPNext(ByVal x As Double, ByVal g As String) As Double
     d = CDate(x)
     If g = "month" Then
         OzPNext = CDbl(DateSerial(Year(d), Month(d) + 1, 1))
+    ElseIf g = "quarter" Then
+        OzPNext = CDbl(DateSerial(Year(d), Month(d) + 3, 1))
+    ElseIf g = "year" Then
+        OzPNext = CDbl(DateSerial(Year(d) + 1, 1, 1))
     ElseIf g = "week" Then
         OzPNext = x + 7
     Else
@@ -1258,6 +1359,10 @@ End Function
 Private Function OzNextF(ByVal a As String, ByVal g As String) As String
     If g = "month" Then
         OzNextF = "=EDATE(" & a & ",1)"
+    ElseIf g = "quarter" Then
+        OzNextF = "=EDATE(" & a & ",3)"
+    ElseIf g = "year" Then
+        OzNextF = "=EDATE(" & a & ",12)"
     ElseIf g = "week" Then
         OzNextF = "=" & a & "+7"
     Else
@@ -1688,12 +1793,23 @@ End Function
 
 ' ---------- Giriş ----------
 Public Sub X_YoneticiOzeti()
-    Dim s As String, ans As Long, mz As Long, mzEx As String, nv As Long, nvEx As String, nvNotes As String, manual As Boolean, ln As Variant
+    Dim s As String, ans As Long, mz As Long, mzEx As String, nv As Long, nvEx As String, nvNotes As String, manual As Boolean, ln As Variant, nt As Long, ntEx As String
     On Error GoTo Fail
     ' Özet sayfasının üstünde basılırsa: o sayfa korumalı ve veri değil. Excel'in İngilizce hatası yerine
     ' kaynak veri sayfasına geçmeyi öner (Excel denemesi, 7 Aralık).
     If Not OzFromSummary() Then Exit Sub
+    ' Rapor biçimindeki sayfa (iki satır başlık, birleşik hücre, yan yana aylar) önce düz tabloya çevrilir
+    If Not OzDuz() Then Exit Sub
     If Not ProfileActive() Then Exit Sub
+    ' Metin olarak yazılmış sayılar (754.000,00 TL): ETOPLA bunları 0 sayar
+    nt = OzTxtScan(False, ntEx)
+    If nt > 0 Then
+        If AskYesUI(T2(nt & " hücrede sayı ya da tarih metin olarak yazılmış (ör. " & ntEx & "). Excel bunları toplayamaz, özet eksik çıkar." & vbCrLf & vbCrLf & "Sayfanın kopyasında gerçek sayıya çevireyim mi? Senin sayfana dokunulmaz.", nt & " cells hold numbers or dates as text (e.g. " & ntEx & "). Excel cannot add them up, so the summary would be short." & vbCrLf & vbCrLf & "Convert them in a copy of the sheet? Your sheet is not touched.")) Then
+            OzCopySheet
+            nt = OzTxtScan(True, ntEx)
+            If Not ProfileActive() Then Exit Sub
+        End If
+    End If
     OzRoles ""
     If oMain = 0 And oProf <> "liste" Then oProf = "liste"
     mz = OzMojScan(False, mzEx)
@@ -1703,6 +1819,7 @@ Public Sub X_YoneticiOzeti()
         If mz > 0 Then s = s & mz & T2(" hücrede bozuk Türkçe karakter var; özet kurulurken onarılır. Örnek: ", " cells have broken Turkish characters; they are repaired when the summary is built. Example: ") & mzEx & vbCrLf & vbCrLf
         ' Excel denemesi (7 Aralık): "Ic Anadolu", "iç anadolu", sonda boşluklu yazım ayrı bölge sayılıyordu
         If nv > 0 Then s = s & nv & T2(" hücrede aynı değer farklı yazılmış; özet kurulurken birleştirilir. Örnek: ", " cells spell the same value differently; they are merged when the summary is built. Example: ") & nvEx & vbCrLf & vbCrLf
+        If mz + nv > 0 And InStr(mPWs.Name, T2(" (temiz)", " (clean)")) = 0 And InStr(mPWs.Name, T2(" (düz)", " (tidy)")) = 0 Then s = s & T2("Senin sayfana dokunulmaz; düzeltmeler sayfanın ""(temiz)"" adlı kopyasına yazılır.", "Your sheet is not touched; the fixes go into a copy of it named ""(clean)"".") & vbCrLf & vbCrLf
         s = s & "Evet: özeti kur" & vbCrLf & "Hayır: düzelteyim"
         ans = AskThree(s)
         If ans = 1 Then Exit Do
@@ -1710,6 +1827,7 @@ Public Sub X_YoneticiOzeti()
         If Not OzFix() Then Exit Sub
         manual = True
     Loop
+    If mz + nv > 0 Then OzCopySheet
     If mz > 0 Then mz = OzMojScan(True, mzEx)
     If mz > 0 Or nv > 0 Then
         nv = OzVarScan(True, nvEx, nvNotes)
@@ -1727,6 +1845,71 @@ Public Sub X_YoneticiOzeti()
 Fail:
     Application.ScreenUpdating = True
     Oops
+End Sub
+
+' Sayı/tarih sütunlarında metin olarak duran değerler. fixIt ise gerçek sayıya ya da tarihe çevrilir.
+Private Function OzTxtScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
+    Dim c As Long, i As Long, v As Variant, s As String, dec As String, vC As Long, vD As Long, aD As Long, vt As String, cel As Object, p As Variant, dOrd As String, one() As Variant, pct As Boolean
+    ex = ""
+    For c = 1 To mPN
+        If mPKind(c) = K_NUM Or mPKind(c) = K_DATE Then
+            v = OzCol(c)
+            vC = 0
+            vD = 0
+            aD = 0
+            ReDim one(1 To UBound(v), 1 To 1)
+            For i = 1 To UBound(v)
+                If Not IsError(v(i)) Then one(i, 1) = v(i)
+                If VarType(v(i)) = vbString Then
+                    vt = DecimalVote(CStr(v(i)))
+                    If vt = "," Then vC = vC + 1
+                    If vt = "." Then vD = vD + 1
+                    If vt = "?." Then aD = aD + 1
+                End If
+            Next i
+            If vC > vD Or (vC = vD And aD > 0) Then dec = "," Else dec = "."
+            If mPKind(c) = K_DATE Then dOrd = DateOrderOf(one, 1, UBound(v))
+            For i = 1 To UBound(v)
+                If VarType(v(i)) = vbString Then
+                    s = CleanSpaces(CStr(v(i)))
+                    If Len(s) > 0 And Not IsMissingToken(s) Then
+                        If mPKind(c) = K_DATE Then p = ParseDateText(s, dOrd) Else p = ParseNum(s, dec)
+                        If Not IsEmpty(p) Then
+                            Set cel = mPWs.Cells(mPFirst + i - 1, mPCol1 + c - 1)
+                            If Left$(CStr(cel.Formula), 1) <> "=" Then
+                                OzTxtScan = OzTxtScan + 1
+                                If Len(ex) = 0 Then ex = mPNames(c) & ": " & s
+                                If fixIt Then
+                                    pct = (Left$(s, 1) = "%" Or Right$(s, 1) = "%")
+                                    If mPKind(c) = K_DATE Then
+                                        cel.NumberFormat = OzDF()
+                                        cel.Value = CDate(p)
+                                    Else
+                                        cel.NumberFormat = IIf(pct, "0""%""", "#,##0.00")
+                                        cel.Value = CDbl(p)
+                                    End If
+                                End If
+                            End If
+                        End If
+                    End If
+                End If
+            Next i
+        End If
+    Next c
+End Function
+
+' Düzeltmeler kullanıcının sayfasına değil, yanındaki kopyaya yazılır. Zaten bizim kurduğumuz sayfaysa kopya gerekmez.
+Private Sub OzCopySheet()
+    Dim ws As Object, nm As String, ad As String
+    If InStr(mPWs.Name, T2(" (temiz)", " (clean)")) > 0 Or InStr(mPWs.Name, T2(" (düz)", " (tidy)")) > 0 Then Exit Sub
+    Set ws = mPWs
+    nm = DzSheetName(ws.Parent, ws.Name, T2(" (temiz)", " (clean)"))
+    ad = ActiveCell.Address
+    ws.Copy After:=ws
+    ws.Parent.Worksheets(ws.Index + 1).Name = nm
+    ws.Parent.Worksheets(nm).Activate
+    ws.Parent.Worksheets(nm).Range(ad).Select
+    Set mPWs = ws.Parent.Worksheets(nm)
 End Sub
 
 ' Satırları göster ve PDF komutları için sayfaya gizli bilgi (AN:AQ): veri sayfası, satırlar, tarih ve süzgeç hücreleri
@@ -1868,6 +2051,8 @@ Private Sub OzLockUp()
     For Each c In mOS.Range("A1:S60").Cells
         If c.Interior.Color = RGB(255, 247, 214) Then c.Locked = False
     Next c
+    ' Başlık kullanıcınındır: B1'e kendi başlığını yazabilir
+    mOS.Range("B1").Locked = False
     mOS.Protect DrawingObjects:=False, Contents:=True, Scenarios:=True, AllowFormattingColumns:=True, AllowFormattingRows:=True
     Err.Clear
 End Sub
@@ -2184,11 +2369,44 @@ Fail:
 End Sub
 
 ' ---------- Hareket verisi ----------
+' Dönem başına yazılmış tarihlerin tanesi: yıl, çeyrek ya da ay
+Private Function OzFloor(ByRef dv As Variant, ByVal span As Double) As String
+    Dim i As Long, x As Double, m(1 To 12) As Boolean, nM As Long, q As Boolean, y As Boolean, all As Object, nA As Long
+    Set all = NewSet()
+    q = True
+    y = True
+    For i = 1 To oRows
+        If OzNum(dv(i), x) Then
+            If IndexGet(all, CStr(Int(x))) = 0 Then
+                IndexPut all, CStr(Int(x)), 1
+                nA = nA + 1
+            End If
+            If Not m(Month(CDate(Int(x)))) Then
+                m(Month(CDate(Int(x)))) = True
+                nM = nM + 1
+                If Month(CDate(Int(x))) <> 1 Then y = False
+                If Month(CDate(Int(x))) Mod 3 <> 1 Then q = False
+            End If
+        End If
+    Next i
+    If y Then
+        OzFloor = "year"
+    ElseIf q And nA >= 3 And (nM > 2 Or InStr(mPWs.Name, T2(" (düz)", " (tidy)")) > 0) Then
+        OzFloor = "quarter"
+    ElseIf span > 3000 Then
+        OzFloor = "quarter"
+    Else
+        OzFloor = "month"
+    End If
+End Function
+Private Function OzMonthName(ByVal m As Long) As String
+    OzMonthName = Split(T2("Ocak,Şubat,Mart,Nisan,Mayıs,Haziran,Temmuz,Ağustos,Eylül,Ekim,Kasım,Aralık", "January,February,March,April,May,June,July,August,September,October,November,December"), ",")(m - 1)
+End Function
 Private Sub OzZaman()
     Dim dv As Variant, mv As Variant, tv As Variant, i As Long, x As Double, y As Double, mn As Double, mx As Double, nNum As Long, stamped As Boolean, g As String
     Dim ps() As Double, nP As Long, cur As Double, e As Long, pIdx As Long, cmpWord As String, tol As Double, k As Long, j As Long
     Dim dRef As String, mRef As String, tRef As String, curC As String, prevC As String, nm As String, f As String, card As Long, note As String, curB As String, prevB As String
-    Dim manX As Boolean, hs As String, rw As String, sfx As String
+    Dim manX As Boolean, hs As String, rw As String, sfx As String, tidy As Boolean, hasP As Boolean, ytd0 As Long
     dv = OzCol(oDate)
     mn = 1E+300
     mx = -1E+300
@@ -2213,11 +2431,29 @@ Private Sub OzZaman()
     Else
         g = "month"
     End If
+    ' Tarihler hep dönem başıysa veri o tanede toplanmıştır: aylık tablo haftaya bölünmez
+    If stamped And mx > mn Then g = OzFloor(dv, mx - mn)
+    tidy = (InStr(mPWs.Name, T2(" (düz)", " (tidy)")) > 0)
     cur = OzPStart(mn, g)
     Do While cur <= mx And nP < 1500
-        nP = nP + 1
-        ReDim Preserve ps(1 To nP)
-        ps(nP) = cur
+        ' Rapordan çevrilen tabloda hiç yazmayan dönem sıfır değil, yoktur
+        hasP = True
+        If tidy Then
+            hasP = False
+            For i = 1 To oRows
+                If OzNum(dv(i), x) Then
+                    If OzPStart(x, g) = cur Then
+                        hasP = True
+                        Exit For
+                    End If
+                End If
+            Next i
+        End If
+        If hasP Then
+            nP = nP + 1
+            ReDim Preserve ps(1 To nP)
+            ps(nP) = cur
+        End If
         cur = OzPNext(cur, g)
     Loop
     e = nP
@@ -2228,12 +2464,21 @@ Private Sub OzZaman()
             e = e - 1
         End If
     End If
-    If g = "month" And e - 12 >= 1 Then
-        pIdx = e - 12
-        cmpWord = T2("Geçen yılın aynı ayına", "the same month last year")
+    ' Geçen yılın aynı dönemi tarihten bulunur: arada olmayan dönemler sırayı kaydırmaz
+    If g = "month" Or g = "quarter" Then
+        For i = 1 To e
+            If ps(i) = CDbl(DateSerial(Year(CDate(ps(e))) - 1, Month(CDate(ps(e))), 1)) Then pIdx = i
+        Next i
+    End If
+    If pIdx > 0 Then
+        cmpWord = IIf(g = "quarter", T2("Geçen yılın aynı çeyreğine", "the same quarter last year"), T2("Geçen yılın aynı ayına", "the same month last year"))
     ElseIf e > 1 Then
         pIdx = e - 1
-        If g = "month" Then
+        If g = "year" Then
+            cmpWord = T2("Önceki yıla", "the previous year")
+        ElseIf g = "quarter" Then
+            cmpWord = T2("Önceki çeyreğe", "the previous quarter")
+        ElseIf g = "month" Then
             cmpWord = T2("Önceki aya", "the previous month")
         ElseIf g = "week" Then
             cmpWord = T2("Önceki haftaya", "the previous week")
@@ -2340,10 +2585,16 @@ Private Sub OzZaman()
         OzCalc card, hs & OzQ(nm) & T2(" toplamı ÷ ", " sum ÷ ") & OzQ(mPNames(oTgt)) & T2(" toplamı", " sum")
         OzCard card, nm & " / " & mPNames(oTgt), "=" & OzFD("$C$5", g), "=IF(N($AB$7)=0,"""",$AB$5/$AB$7)", "0.0%", "=IF(N($AB$7)=0,"""",""" & T2(Replace(mPNames(oTgt), """", "") & " ile fark ", "Gap to " & Replace(mPNames(oTgt), """", "") & " ") & """&" & OzFSN("$AB$5-$AB$7") & ")"
     End If
-    If oAgg = "sum" And g <> "day" And card < 5 Then
+    ytd0 = 1
+    If tidy Then
+        For i = e To 1 Step -1
+            If Year(CDate(ps(i))) = Year(CDate(ps(e))) Then ytd0 = Month(CDate(ps(i)))
+        Next i
+    End If
+    If oAgg = "sum" And g <> "day" And g <> "year" And card < 5 Then
         card = card + 1
         OzCalc card, "=""" & hs & """&COUNTIFS(" & PerCrit(dRef, "DATE(YEAR($C$5),1,1)", "$E$5") & OzFS(0) & ")&""" & rw & IIf(oMain > 0, T2(", " & OzQ(nm) & " toplamı", ", sum of " & OzQ(nm)), "") & """"
-        OzCard card, "Yılbaşından beri", "=""" & T2("Ocak", "January") & " – ""&" & OzFD("$C$5", "month"), "=$AB$8", "#,##0", IIf(mn <= CDbl(DateSerial(Year(CDate(ps(e))) - 1, 1, 1)), OzDelta("$AB$8", "$AB$9", T2("geçen yılın aynı dönemine göre", "vs the same period last year")), "")
+        OzCard card, "Yılbaşından beri", "=""" & OzMonthName(ytd0) & " – ""&" & OzFD("$C$5", "month"), "=$AB$8", "#,##0", IIf(mn <= CDbl(DateSerial(Year(CDate(ps(e))) - 1, 1, 1)), OzDelta("$AB$8", "$AB$9", T2("geçen yılın aynı dönemine göre", "vs the same period last year")), "")
     End If
     For k = 1 To oNX
         If card < 5 Then
@@ -2401,7 +2652,7 @@ Private Sub OzZaman()
     If nT > 13 Then c0 = nT - 12
     Set y2 = Nothing
     If oTgt > 0 Then Set y2 = mOS.Range(mOS.Cells(r0 + c0, 15), mOS.Cells(r0 + nT, 15))
-    OzChart 4, 20, 2, 36, 9, IIf(g = "month", "Aylık ", IIf(g = "week", "Haftalık ", "Günlük ")) & nm, mOS.Range(mOS.Cells(r0 + c0, 16), mOS.Cells(r0 + nT, 16)), mOS.Range(mOS.Cells(r0 + c0, 14), mOS.Cells(r0 + nT, 14)), y2, OzNm(oTgt)
+    OzChart 4, 20, 2, 36, 9, IIf(g = "year", "Yıllık ", IIf(g = "quarter", "Çeyreklik ", IIf(g = "month", "Aylık ", IIf(g = "week", "Haftalık ", "Günlük ")))) & nm, mOS.Range(mOS.Cells(r0 + c0, 16), mOS.Cells(r0 + nT, 16)), mOS.Range(mOS.Cells(r0 + c0, 14), mOS.Cells(r0 + nT, 14)), y2, OzNm(oTgt)
     ' Ne değişti
     Dim lead As String, nK As Long
     If OtoEN() Then
@@ -2438,10 +2689,234 @@ Private Sub OzZaman()
     mBrkHi = 0
 End Sub
 
+' Üçüncü kırılımda etkisi büyük (toplamın %5'i) en çok dört değişim
+Private Sub OzMore(ByRef dv As Variant, ByRef mv As Variant, ByVal d3 As Long, ByVal pCur As Double, ByVal pPrev As Double, ByVal g As String, ByVal tot As Double, ByVal cw As String, ByRef aT() As String, ByRef aW() As Double, ByRef nA As Long)
+    Dim v As Variant, keys As Object, nm() As String, a() As Double, nK As Long, i As Long, k As Long, j As Long, x As Double, y As Double, p As Double, t As Long, b As Long, q As Double
+    v = OzCol(d3)
+    Set keys = NewSet()
+    ReDim a(1 To 4, 1 To 1)
+    For i = 1 To oRows
+        If oSkip(i) Then
+        ElseIf OzNum(dv(i), x) Then
+            p = OzPStart(x, g)
+            If (p = pCur Or p = pPrev) And Len(OzKey(v(i))) > 0 Then
+                k = IndexGet(keys, OzKey(v(i)))
+                If k = 0 Then
+                    nK = nK + 1
+                    k = nK
+                    IndexPut keys, OzKey(v(i)), k
+                    ReDim Preserve nm(1 To nK)
+                    ReDim Preserve a(1 To 4, 1 To nK)
+                    nm(k) = OzKey(v(i))
+                End If
+                y = 1
+                If oMain > 0 Then
+                    If Not OzNum(mv(i), y) Then y = 0
+                End If
+                j = IIf(p = pCur, 1, 2)
+                a(j, k) = a(j, k) + y
+                a(j + 2, k) = a(j + 2, k) + 1
+            End If
+        End If
+    Next i
+    If oAgg = "mean" Then
+        For k = 1 To nK
+            If a(3, k) > 0 Then a(1, k) = a(1, k) / a(3, k)
+            If a(4, k) > 0 Then a(2, k) = a(2, k) / a(4, k)
+        Next k
+    End If
+    For t = 1 To 4
+        b = 0
+        For k = 1 To nK
+            If a(2, k) <> 0 And a(3, k) >= 0 Then
+                If b = 0 Then
+                    b = k
+                ElseIf Abs(a(1, k) - a(2, k)) > Abs(a(1, b) - a(2, b)) Then
+                    b = k
+                End If
+            End If
+        Next k
+        If b = 0 Then Exit For
+        q = a(1, b) - a(2, b)
+        x = a(1, b) / a(2, b) - 1
+        If Abs(q) < Abs(tot) * 0.05 Then Exit For
+        If (x < -0.15 Or x > 0.2) And nA < 390 Then
+            nA = nA + 1
+            aT(nA) = nm(b) & " (" & mPNames(d3) & "): " & IIf(x < 0, T2("Belirgin düşüş", "Marked fall"), T2("Belirgin artış", "Marked rise")) & ". " & cw & IIf(q >= 0, "+", "−") & OzTxtC(Abs(q)) & " (" & OzTxtPct1(x) & ")"
+            aW(nA) = 1 + IIf(Abs(q) / Abs(tot) > 0.9, 0.9, Abs(q) / Abs(tot))
+        End If
+        a(3, b) = -1
+    Next t
+End Sub
+
+' Kıyas sözü (uyarı metninde)
+Private Function OzCmpWord(ByVal g As String, ByVal pCur As Double, ByVal pPrev As Double) As String
+    If (g = "month" Or g = "quarter") And pPrev = CDbl(DateSerial(Year(CDate(pCur)) - 1, Month(CDate(pCur)), 1)) Then
+        OzCmpWord = T2("Geçen yılın aynı dönemine göre ", "vs the same period last year ")
+    ElseIf g = "year" Then
+        OzCmpWord = T2("Önceki yıla göre ", "vs the previous year ")
+    ElseIf g = "quarter" Then
+        OzCmpWord = T2("Önceki çeyreğe göre ", "vs the previous quarter ")
+    ElseIf g = "month" Then
+        OzCmpWord = T2("Önceki aya göre ", "vs the previous month ")
+    ElseIf g = "week" Then
+        OzCmpWord = T2("Önceki haftaya göre ", "vs the previous week ")
+    Else
+        OzCmpWord = T2("Önceki güne göre ", "vs the previous day ")
+    End If
+End Function
+' Kısa sayı: 141,3 bin / 27 bin / 9.371 (tarayıcıyla aynı yazım)
+Private Function OzTxtC(ByVal x As Double) As String
+    Dim s As String, u As String
+    If Abs(x) >= 1000000# Then
+        s = Format$(x / 1000000#, "#,##0.0")
+        u = T2(" Mn", "M")
+    ElseIf Abs(x) >= 10000# Then
+        s = Format$(x / 1000#, "0.0")
+        u = T2(" bin", "K")
+    ElseIf Abs(x) >= 100 Then
+        OzTxtC = Format$(x, "#,##0")
+        Exit Function
+    Else
+        s = Format$(x, "0.00")
+        If Right$(s, 1) = "0" Then s = Left$(s, Len(s) - 1)
+    End If
+    If Right$(s, 1) = "0" Then s = Left$(s, Len(s) - 2)
+    OzTxtC = s & u
+End Function
+Private Function OzTxtPct1(ByVal x As Double) As String
+    Dim s As String
+    s = Format$(Abs(x) * 100, "#,##0.0")
+    If Right$(s, 1) = "0" Then s = Left$(s, Len(s) - 2)
+    OzTxtPct1 = IIf(x >= 0, "+", "−") & T2("%" & s, s & "%")
+End Function
+
+' Grubun kendi geçmişine göre dikkat çeken durumu: kaydı kesilen, üst üste düşen/artan, son dönemlerin en düşüğü/yükseği.
+' Önemsiz gruplar (toplamın %3'ünden az) yazılmaz; her grup için yalnız en önemli durum.
+Private Sub OzWatch(ByRef dv As Variant, ByRef v1 As Variant, ByRef v2 As Variant, ByRef mv As Variant, ByVal d1 As Long, ByVal d2 As Long, ByVal g As String, ByVal e As Long, ByRef ps() As Double, ByRef aT() As String, ByRef aW() As Double, ByRef nA As Long, ByRef told As String)
+    Dim n As Long, f As Long, i As Long, j As Long, k As Long, x As Double, y As Double, p As Double, key As String, keys As Object, nK As Long, nm() As String, a() As Double
+    Dim tot As Double, totP As Double, bs As Double, avg As Double, cur As Double, share As Double, lo As Double, hi As Double, w As Double, t As String, u As String, uG As String
+    n = IIf(e < 12, e, 12)
+    If n < 6 Then Exit Sub
+    f = e - n
+    Set keys = NewSet()
+    ReDim a(1 To 12, 1 To 1)
+    ReDim nm(1 To 1)
+    For i = 1 To oRows
+        If oSkip(i) Then
+        ElseIf OzNum(dv(i), x) Then
+            p = OzPStart(x, g)
+            j = 0
+            For k = 1 To n
+                If ps(f + k) = p Then j = k
+            Next k
+            If j > 0 And Len(OzKey(v1(i))) > 0 Then
+                key = OzKey(v1(i))
+                If d2 > 0 Then
+                    If Len(OzKey(v2(i))) = 0 Then key = "" Else key = key & " · " & OzKey(v2(i))
+                End If
+                If Len(key) > 0 Then
+                    k = IndexGet(keys, key)
+                    If k = 0 Then
+                        nK = nK + 1
+                        IndexPut keys, key, nK
+                        k = nK
+                        ReDim Preserve a(1 To 12, 1 To nK)
+                        ReDim Preserve nm(1 To nK)
+                        nm(nK) = key
+                    End If
+                    y = 1
+                    If oMain > 0 Then
+                        If Not OzNum(mv(i), y) Then y = 0
+                    End If
+                    a(j, k) = a(j, k) + y
+                End If
+            End If
+        End If
+    Next i
+    For k = 1 To nK
+        tot = tot + a(n, k)
+        For j = 1 To n - 1
+            totP = totP + a(j, k)
+        Next j
+    Next k
+    bs = IIf(tot > totP / (n - 1), tot, totP / (n - 1))
+    If bs <= 0 Then Exit Sub
+    Select Case g
+        Case "week"
+            u = T2("haftadır", "weeks")
+            uG = T2("haftanın", "weeks")
+        Case "month"
+            u = T2("aydır", "months")
+            uG = T2("ayın", "months")
+        Case "quarter"
+            u = T2("çeyrektir", "quarters")
+            uG = T2("çeyreğin", "quarters")
+        Case "year"
+            u = T2("yıldır", "years")
+            uG = T2("yılın", "years")
+        Case Else
+            u = T2("gündür", "days")
+            uG = T2("günün", "days")
+    End Select
+    For k = 1 To nK
+        cur = a(n, k)
+        avg = 0
+        lo = 1E+300
+        hi = -1E+300
+        For j = 1 To n - 1
+            avg = avg + a(j, k)
+            If a(j, k) < lo Then lo = a(j, k)
+            If a(j, k) > hi Then hi = a(j, k)
+        Next j
+        avg = avg / (n - 1)
+        share = IIf(cur > avg, cur, avg) / bs
+        t = ""
+        If share >= 0.03 Then
+            If cur = 0 And avg > 0 And a(n - 1, k) > 0 And a(n - 2, k) > 0 And a(n - 3, k) > 0 Then
+                t = T2("Bu dönem hiç kayıt yok. Önceki dönemlerin ortalaması ", "No records this period. Average of earlier periods ") & OzTxtC(avg)
+                w = 4
+            ElseIf OzRun(a, k, n, -1) Then
+                If cur / a(n - 3, k) <= 0.85 Then
+                    t = T2("3 " & u & " düşüyor. ", "Falling for 3 " & u & ". ") & OzTxtC(a(n - 3, k)) & " " & ChrW$(8594) & " " & OzTxtC(cur) & " (" & OzTxtPct1(cur / a(n - 3, k) - 1) & ")"
+                    w = 3
+                End If
+            End If
+            If Len(t) = 0 And cur > 0 And cur <= 0.8 * avg And cur <= lo Then
+                t = T2("Son " & n & " " & uG & " en düşüğü. Ortalama ", "Lowest in " & n & " " & uG & ". Average ") & OzTxtC(avg) & T2(", şimdi ", ", now ") & OzTxtC(cur)
+                w = 2.5
+            End If
+            If Len(t) = 0 Then
+                If OzRun(a, k, n, 1) Then
+                    If cur / a(n - 3, k) >= 1.2 Then
+                        t = T2("3 " & u & " artıyor. ", "Rising for 3 " & u & ". ") & OzTxtC(a(n - 3, k)) & " " & ChrW$(8594) & " " & OzTxtC(cur) & " (" & OzTxtPct1(cur / a(n - 3, k) - 1) & ")"
+                        w = 2
+                    End If
+                End If
+            End If
+            If Len(t) = 0 And avg > 0 And cur >= 1.25 * avg And cur >= hi Then
+                t = T2("Son " & n & " " & uG & " en yükseği. Ortalama ", "Highest in " & n & " " & uG & ". Average ") & OzTxtC(avg) & T2(", şimdi ", ", now ") & OzTxtC(cur)
+                w = 2
+            End If
+        End If
+        If Len(t) > 0 And nA < 200 Then
+            nA = nA + 1
+            aT(nA) = nm(k) & ": " & t
+            aW(nA) = w + IIf(share > 0.45, 0.45, share)
+            told = told & vbLf & nm(k) & vbLf
+        End If
+    Next k
+End Sub
+' Son üç adım aynı yönde mi (dr = 1 artış, -1 düşüş)
+Private Function OzRun(ByRef a() As Double, ByVal k As Long, ByVal n As Long, ByVal dr As Long) As Boolean
+    If a(n - 3, k) <= 0 Then Exit Function
+    OzRun = ((a(n, k) - a(n - 1, k)) * dr > 0 And (a(n - 1, k) - a(n - 2, k)) * dr > 0 And (a(n - 2, k) - a(n - 3, k)) * dr > 0)
+End Function
+
 ' Kırılım çiftlerinde bu dönem ve kıyas; |fark|a göre sıralı yazılır, en büyük 7'si grafiğe
 Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal pPrev As Double, ByVal g As String, ByVal curC As String, ByVal prevC As String, ByVal mRef As String, ByVal tRef As String, ByVal e As Long, ByRef ps() As Double) As Long
     Dim d1 As Long, d2 As Long, v1 As Variant, v2 As Variant, mv As Variant, tv As Variant, keys As Object, kName() As String, k1() As String, k2() As String, nowV() As Double, prevV() As Double, nowN() As Long, prevN() As Long, t3() As Double, a3() As Double
-    Dim i As Long, n As Long, key As String, idx As Long, x As Double, p As Double, y As Double, ord() As Long, j As Long, tmp As Long, r As Long, r0 As Long, last3 As Double, rr As Long, nShow As Long, crit As String, c As Long, q As Double
+    Dim i As Long, n As Long, key As String, idx As Long, x As Double, p As Double, y As Double, ord() As Long, j As Long, tmp As Long, r As Long, r0 As Long, last3 As Double, rr As Long, nShow As Long, crit As String, c As Long, q As Double, k As Long
     ' HTML'deki gibi: 30'dan az farklı değerli kırılımlar; ikisinin çarpımı 60'ı geçmezse birlikte
     For i = 1 To oND
         If mPUniq(oDims(i)) <= 30 Then
@@ -2529,17 +3004,31 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
         Next j
     Next i
     If n > 40 Then n = 40
-    ' Uyarılar (sıralı listeden)
-    Dim total As Double
-    For i = 1 To n
-        total = total + Abs(nowV(ord(i)))
+    ' Uyarılar: "Ne değişti" grafiğinin söylemediğini söyler (tarayıcıdaki ozWatch ile aynı kural ve metin)
+    Dim aT() As String, aW() As Double, nA As Long, tot As Double, told As String, cw As String, d3 As Long, nB As Long
+    ReDim aT(1 To 400)
+    ReDim aW(1 To 400)
+    If oAgg = "sum" Then OzWatch dv, v1, v2, mv, d1, d2, g, e, ps, aT, aW, nA, told
+    For i = 1 To UBound(nowV)
+        tot = tot + nowV(i)
     Next i
-    For i = 1 To n
+    If tot = 0 Then tot = 1
+    cw = OzCmpWord(g, pCur, pPrev)
+    ' Grafikte olmayan bir kırılım varsa (ör. ürün) büyük değişimler oradan yazılır; yoksa grafikteki gruplar tekrarlanır
+    For i = 1 To oND
+        If d3 = 0 And oDims(i) <> d1 And oDims(i) <> d2 Then d3 = oDims(i)
+    Next i
+    nB = nA
+    If d3 > 0 Then OzMore dv, mv, d3, pCur, pPrev, g, tot, cw, aT, aW, nA
+    For i = 1 To IIf(nA > nB, 0, n)
         j = ord(i)
-        If prevV(j) <> 0 And Abs(nowV(j) - prevV(j)) >= total * 0.01 Then
+        If prevV(j) <> 0 And InStr(told, vbLf & kName(j) & vbLf) = 0 And nA < 390 Then
             x = nowV(j) / prevV(j) - 1
-            If x < -0.15 Then
-                OzAlert kName(j) & ": belirgin düşüş, kıyas dönemine göre " & OzTxtPct(x), "uyari"
+            q = nowV(j) - prevV(j)
+            If Abs(q) >= Abs(tot) * 0.03 And (x < -0.15 Or x > 0.2) Then
+                nA = nA + 1
+                aT(nA) = kName(j) & ": " & IIf(x < 0, T2("Belirgin düşüş", "Marked fall"), T2("Belirgin artış", "Marked rise")) & ". " & cw & IIf(q >= 0, "+", "−") & OzTxtC(Abs(q)) & " (" & OzTxtPct1(x) & ")"
+                aW(nA) = 1 + IIf(Abs(q) / Abs(tot) > 0.9, 0.9, Abs(q) / Abs(tot))
             End If
         End If
     Next i
@@ -2548,17 +3037,30 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
             j = ord(i)
             If t3(j) > 0 Then
                 x = a3(j) / t3(j)
-                If x < 0.9 Or x > 1.1 Then OzAlert kName(j) & T2(": son üç dönemde " & mPNames(oTgt) & " ile arada fark, " & mPNames(oMain) & " / " & mPNames(oTgt) & " %" & Format$(x * 100, "0.0"), ": gap to " & mPNames(oTgt) & " in the last three periods, " & mPNames(oMain) & " / " & mPNames(oTgt) & " " & Format$(x * 100, "0.0") & "%"), "uyari"
+                If (x < 0.9 Or x > 1.1) And nA < 390 Then
+                    nA = nA + 1
+                    aT(nA) = kName(j) & ": " & T2("Son üç dönemde " & mPNames(oTgt) & " ile arada fark. ", "Gap to " & mPNames(oTgt) & " over the last three periods. ") & mPNames(oMain) & " / " & mPNames(oTgt) & ": " & Mid$(OzTxtPct1(x), 2)
+                    aW(nA) = 3 + IIf(Abs(1 - x) > 0.9, 0.9, Abs(1 - x))
+                End If
             End If
         Next i
     End If
-    For i = 1 To n
-        j = ord(i)
-        If prevV(j) <> 0 Then
-            x = nowV(j) / prevV(j) - 1
-            If x > 0.2 Then OzAlert kName(j) & ": belirgin artış, kıyas dönemine göre " & OzTxtPct(x), "uyari"
+    For k = 1 To 5
+        j = 0
+        For i = 1 To nA
+            If aW(i) > 0 Then
+                If j = 0 Then
+                    j = i
+                ElseIf aW(i) > aW(j) + 0.000000001 Then
+                    j = i
+                End If
+            End If
+        Next i
+        If j > 0 Then
+            OzAlert aT(j), "uyari"
+            aW(j) = 0
         End If
-    Next i
+    Next k
     ' Tablo: B..L, satır 58'den
     r0 = 57
     mOS.Cells(r0 - 1, 2).Value = "'Ne değişti? Bu dönem ile kıyas dönemi arasındaki fark"
@@ -2711,6 +3213,9 @@ Private Function OzBreakVal(ByVal mRef As String, ByVal agg As String, ByVal bas
 End Function
 
 ' ---------- Liste (tarihsiz) ----------
+Private Function OzMinMaxF(ByVal r As String) As String
+    OzMinMaxF = "=""" & T2("En düşük – en yüksek ", "Lowest – highest ") & """&" & OzFN("MIN(" & r & ")") & "&"" – ""&" & OzFN("MAX(" & r & ")")
+End Function
 Private Sub OzListe()
     Dim mRef As String, nm As String, card As Long, k As Long, firstRef As String, lead As String, mv As Variant, xs() As Double, n As Long, i As Long, x As Double, q1 As Double, q3 As Double, kk As Double, lab As Variant, c As Long
     If oMain > 0 Then
@@ -2741,7 +3246,7 @@ Private Sub OzListe()
         End If
         card = card + 1
         If oAgg = "mean" Then
-            OzCard card, nm, T2("Ortalama", "Average"), "=$AB$10", OzNF(oMain, "mean"), "=""" & T2("Toplam ", "Total ") & """&" & OzFN("$AB$6")
+            OzCard card, nm, T2("Ortalama", "Average"), "=$AB$10", OzNF(oMain, "mean"), IIf(OzNonAdd(oMain), OzMinMaxF(mRef), "=""" & T2("Toplam ", "Total ") & """&" & OzFN("$AB$6"))
         Else
             OzCard card, nm, T2("Toplam", "Total"), "=$AB$6", OzNF(oMain, "sum"), "=""" & T2("Ortalama ", "Average ") & """&" & OzFN("$AB$10")
         End If
@@ -2750,7 +3255,7 @@ Private Sub OzListe()
         Else
             OzCalc card, "=""" & T2("Hesap: ", "Calc: ") & """&FIXED($AB$5,0)&""" & T2(" satırın " & OzQ(nm) & " toplamı", " rows, sum of " & OzQ(nm)) & """"
         End If
-        lead = lead & "&""" & Replace(nm, """", "") & T2(" ortalaması ", " average ") & """&" & OzFN("$AB$10") & "&""" & T2(", toplamı ", ", total ") & """&" & OzFN("$AB$6") & "&"". """
+        lead = lead & "&""" & Replace(nm, """", "") & T2(" ortalaması ", " average ") & """&" & OzFN("$AB$10") & IIf(OzNonAdd(oMain), "", "&""" & T2(", toplamı ", ", total ") & """&" & OzFN("$AB$6")) & "&"". """
     End If
     For k = 1 To oNX
         If card < 5 Then
@@ -2765,7 +3270,7 @@ Private Sub OzListe()
                 mOS.Cells(10 + k, 28).Formula = "=IFERROR(AVERAGEIFS(" & OzSrc(oExtra(k)) & OzFS(0) & "),0)"
             End If
             If oXAgg(k) = "mean" Then
-                OzCard card, mPNames(oExtra(k)), T2("Ortalama", "Average"), "=" & OA(10 + k, 28), OzNF(oExtra(k), "mean"), "=""" & T2("Toplam ", "Total ") & """&" & OzFN(OA(6 + k, 28))
+                OzCard card, mPNames(oExtra(k)), T2("Ortalama", "Average"), "=" & OA(10 + k, 28), OzNF(oExtra(k), "mean"), IIf(OzNonAdd(oExtra(k)), OzMinMaxF(OzSrc(oExtra(k))), "=""" & T2("Toplam ", "Total ") & """&" & OzFN(OA(6 + k, 28)))
             Else
                 OzCard card, mPNames(oExtra(k)), T2("Toplam", "Total"), "=" & OA(6 + k, 28), OzNF(oExtra(k), "sum"), "=""" & T2("Ortalama ", "Average ") & """&" & OzFN(OA(10 + k, 28))
             End If
@@ -2904,6 +3409,12 @@ Private Sub OzStok()
     mOS.Range("B6").Font.Color = RGB(110, 108, 104)
     Dim qPos As String
     If Len(qRef) > 0 Then qPos = "*(" & qRef & ">0)" Else qPos = ""
+    If oClosed > 0 Then
+        Dim cv As Variant
+        For Each cv In Split(oClosedV, "|")
+            qPos = qPos & "*(" & OzSrc(oClosed) & "<>""" & Replace(CStr(cv), """", """""") & """)"
+        Next cv
+    End If
     mOS.Range("AA5").Value = "'Toplam " & vn
     mOS.Range("AB5").Formula = "=SUMPRODUCT(" & M & "*" & VE & ")"
     mOS.Range("AA6").Value = "'Satır (kalem)"
@@ -3074,6 +3585,8 @@ Private Sub OzStokItems()
     ref = CDbl(mOS.Range("E5").Value)
     On Error GoTo 0
     If ref = 0 Then ref = CDbl(Date)
+    Dim shut As Boolean, clv As Variant
+    If oClosed > 0 Then clv = OzCol(oClosed)
     ReDim vls(1 To oRows)
     ReDim risk(1 To oRows)
     ReDim st(1 To oRows)
@@ -3115,7 +3628,9 @@ Private Sub OzStokItems()
                     End If
                 End If
             End If
-            If oExp > 0 Then
+            shut = False
+            If oClosed > 0 Then shut = OzIsClosed(OzKey(clv(i)))
+            If oExp > 0 And Not shut Then
                 If OzNum(xv(i), dt) And (q > 0 Or oQty = 0) Then
                     If dt < ref Then
                         risk(i) = risk(i) + 3
@@ -3126,7 +3641,7 @@ Private Sub OzStokItems()
                     End If
                 End If
             End If
-            If oMove > 0 Then
+            If oMove > 0 And Not shut Then
                 If OzNum(mvv(i), dt) And (q > 0 Or oQty = 0) Then
                     If ref - dt > 180 Then
                         risk(i) = risk(i) + 1

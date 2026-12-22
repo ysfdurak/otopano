@@ -61,6 +61,7 @@ Private Sub LxLoad1()
     LxAdd "(pay, kıyas)", "(numerator, comparison)"
     LxAdd "(payda, bu dönem)", "(denominator, this period)"
     LxAdd "(payda, kıyas)", "(denominator, comparison)"
+    LxAdd "(temiz)", "(clean)"
     LxAdd "(tutuldu, istersen Otopano sayfasından çıkar).", "(kept; remove it on the Otopano sheet if you like)."
     LxAdd "(uyum %", "(fit"
     LxAdd "(yok)", "(none)"
@@ -137,9 +138,6 @@ Private Sub LxLoad1()
     LxAdd "8 = Boş", "8 = Empty"
     LxAdd "9 = Dolu", "9 = Not empty"
     LxAdd ": ay sütunundan bir hücre seç.", ": select a cell in the month column."
-    LxAdd ": belirgin artış, kıyas dönemine göre", ": clear increase vs the comparison period"
-    LxAdd ": belirgin düşüş, kıyas dönemine göre", ": clear drop vs the comparison period"
-    LxAdd ": son üç dönemde", ": in the last three periods"
     LxAdd ": süzülecek sütundan bir hücre seç.", ": select a cell in the column to filter."
     LxAdd ": tarih sütunundan bir hücre seç.", ": select a cell in the date column."
     LxAdd ": tarih tek sütunda mı?", ": is the date in one column?"
@@ -180,10 +178,10 @@ Private Sub LxLoad1()
     LxAdd "Artış", "Increase"
     LxAdd "Arşiv analizi", "Archive analyses"
     LxAdd "Arşiv demosu", "Archive demo"
-End Sub
-Private Sub LxLoad2()
     LxAdd "Arşiv klasörü", "Archive folder"
     LxAdd "Arşiv raporu", "Archive report"
+End Sub
+Private Sub LxLoad2()
     LxAdd "Atlanan:", "Skipped:"
     LxAdd "Avrupa haritası", "Europe map"
     LxAdd "Avustralya haritası", "Australia map"
@@ -241,6 +239,8 @@ Private Sub LxLoad2()
     LxAdd "Başlığın altında veri yok.", "There is no data under the header."
     LxAdd "Baştaki sıfırı tamamla", "Pad leading zeros"
     LxAdd "Başvuru", "Reference"
+    LxAdd "Belirgin artış", "Marked rise"
+    LxAdd "Belirgin düşüş", "Marked fall"
     LxAdd "Benzersiz", "Unique"
     LxAdd "Benzersiz liste çıkar", "Extract unique list"
     LxAdd "Benzersizleri vurgula", "Highlight unique values"
@@ -540,12 +540,13 @@ Private Sub LxLoad3()
     LxAdd "Geçen yıl Gider/Ciro", "Last year Cost/Revenue"
     LxAdd "Geçen yıl ciro", "Last year revenue"
     LxAdd "Geçen yılın aynı ayına", "the same month last year"
+    LxAdd "Geçen yılın aynı dönemine göre", "vs the same period last year"
     LxAdd "Geçmiş", "Passed"
     LxAdd "Gider/Ciro oranı", "Cost/Revenue ratio"
     LxAdd "Gizlemek veya geri açmak istediklerinin numarasını yaz (örnek: 2,4). Kalıcı silmek için grafiği seçip Delete'e bas.", "Type the numbers to hide or show (e.g. 2,4). To delete for good, select the chart and press Delete."
-    LxAdd "Gizli", "Hidden"
 End Sub
 Private Sub LxLoad4()
+    LxAdd "Gizli", "Hidden"
     LxAdd "Gizli satır sütun", "Hidden rows and columns"
     LxAdd "Gizli satır ve sütunları listele", "List hidden rows and columns"
     LxAdd "Gizli sayfa", "Hidden sheet"
@@ -725,9 +726,9 @@ Private Sub LxLoad4()
     LxAdd "Koşul yanlışsa ne yazsın?", "What to write if the condition is false?"
     LxAdd "Koşullar nasıl bağlansın?", "How should the conditions combine?"
     LxAdd "Koşullu biçimli hücreleri vurgula", "Highlight cells with conditional formats"
-    LxAdd "Koşulun bakılacağı sütundan bir hücre seç.", "Select a cell in the column the condition checks."
 End Sub
 Private Sub LxLoad5()
+    LxAdd "Koşulun bakılacağı sütundan bir hücre seç.", "Select a cell in the column the condition checks."
     LxAdd "Kullanamadığım kelimeler:", "Words I could not use:"
     LxAdd "Kullanılacak numara:", "Number to use:"
     LxAdd "Kullanım", "Usage"
@@ -819,7 +820,6 @@ Private Sub LxLoad5()
     LxAdd "ORTANCA", "MEDIAN"
     LxAdd "OTO. paketi,", "OTO. pack,"
     LxAdd "Oca", "Jan"
-    LxAdd "Ocak", "January"
     LxAdd "Olası yazım hatası", "Possible typo"
     LxAdd "Onay kutusu ekle", "Add checkbox"
     LxAdd "Operasyon panosu", "Operations dashboard"
@@ -1252,7 +1252,6 @@ Private Sub LxLoad7()
     LxAdd "iki kategori sütunu", "two category columns"
     LxAdd "iki sayı sütunu", "two number columns"
     LxAdd "il adlarından oluşan sütun", "a column of Turkish province names"
-    LxAdd "ile arada fark,", "gap with"
     LxAdd "ile birlikte artıyor; oranı gösterildi.", "rises together with it; the ratio is shown."
     LxAdd "ile karşılaştırıldı (eşik gibi duruyor).", "compared with it (looks like a threshold)."
     LxAdd "ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.", "moves very closely with it and has rounder numbers; read as a plan or target."
@@ -1272,9 +1271,9 @@ Private Sub LxLoad7()
     LxAdd "kategori ve tarih sütunu", "a category and a date column"
     LxAdd "kaydedildi.", "saved."
     LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
+    LxAdd "kayıt).", "records)."
 End Sub
 Private Sub LxLoad8()
-    LxAdd "kayıt).", "records)."
     LxAdd "kayıt.", "records."
     LxAdd "kayıtların tarihi", "date of the records"
     LxAdd "kesirli birim değer (değer = miktar × birim)", "decimal unit value (value = quantity × unit)"
@@ -1454,9 +1453,9 @@ Private Sub LxLoad8()
     LxAdd "ÇAPRAZARA", "XLOOKUP"
     LxAdd "ÇOKETOPLA: koşullu toplam", "SUMIFS: conditional sum"
     LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
+    LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
 End Sub
 Private Sub LxLoad9()
-    LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
     LxAdd "Çapraz özet tablo", "Cross summary table"
     LxAdd "Çar", "Wed"
     LxAdd "Çeyrek", "Quarter"
@@ -1490,6 +1489,7 @@ Private Sub LxLoad9()
     LxAdd "Önce veri tablosunda bir hücreye tıkla.", "First click a cell in the data table."
     LxAdd "Önceki", "Previous"
     LxAdd "Önceki aya", "the previous month"
+    LxAdd "Önceki aya göre", "vs the previous month"
     LxAdd "Önceki döneme göre", "vs previous period"
     LxAdd "Önceki güne", "the previous day"
     LxAdd "Önceki haftaya", "the previous week"

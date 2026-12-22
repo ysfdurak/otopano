@@ -1,0 +1,70 @@
+import uno,subprocess,time,os,pathlib,re,sys,datetime as dt,tempfile
+from com.sun.star.beans import PropertyValue
+root=pathlib.Path(__file__).resolve().parents[2];repo=root.parent;scr=os.environ.get('SCR') or tempfile.mkdtemp()
+sys.path.insert(0,str(root/'test'))
+from shake import shake
+proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+for i in range(60):
+    try:
+        local=uno.getComponentContext();res=local.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver',local)
+        ctx=res.resolve('uno:socket,host=localhost,port=2002;urp;StarOffice.ComponentContext');break
+    except Exception: time.sleep(1)
+desk=ctx.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop',ctx)
+code=(root/'dist/Otopano.bas').read_text().replace('\r\n','\n').replace('Attribute VB_Name = "Otopano"\n','')
+for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFolder']:
+    code=re.sub(r'Private Function %s\('%n,'Private Function %s_P('%n,code)
+code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
+code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
+code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
+t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar'/'duz.bas').read_text()
+if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error GoTo Bad\n    OtoSetLang "en"\n    Print #1, "LXT|" & LX(TX("Y\\u0131lba\\u015F\\u0131ndan beri")) & "|" & LX("Kaynak: ") & "|" & LX("Ocak")\n',1)
+if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Worksheets(LX("Yönetici özeti"))')
+if os.environ.get('OZEN'): t=t.replace('Public Sub RunOz(ByVal outPath As String)\n','Public Sub RunOz(ByVal outPath As String)\n    OtoSetLang "en"\n',1)
+mod='Option VBASupport 1\n'+shake(code,t)+t
+for _n in [x for x in os.environ.get('DROP','').split(',') if x]:
+    mod=re.sub(r'(?ms)^(?:Public |Private )(?:Sub|Function) %s\b.*?^End (?:Sub|Function)\n'%_n,'',mod)
+for _d in [x for x in os.environ.get('DROPDECL','').split(',') if x]:
+    mod='\n'.join(l for l in mod.split('\n') if not l.startswith('Private '+_d+' ') and not l.startswith('Private '+_d+'('))
+if os.environ.get('NODECL'):
+    mod='\n'.join(l for l in mod.split('\n') if not re.match(r'Private (Const OZW_|o[A-Z]\w* |oDims|oExtra|mOS |mOzAlertRow)',l))
+if os.environ.get('MINI'): mod=mod.split('Public Sub RunOz(')[0]+'Public Sub RunOz(ByVal outPath As String)\n Open outPath For Output As #1\n Print #1, "MINI"\n Close #1\nEnd Sub\n'
+if os.environ.get('OZEN'):
+    body=re.sub(r'(?ms)^Private Sub LxLoad\d+\(\)\n.*?^End Sub\n','',mod)
+    keep=lambda l:(lambda m:bool(m) and (m.group(1).strip() in body))(re.match(r'\s*LxAdd (?:TX\()?"([^"]*)"',l))
+    mod='\n'.join(l for l in mod.split('\n') if not l.lstrip().startswith('LxAdd ') or keep(l))
+else: mod=re.sub(r'(?ms)^(Private Sub LxLoad\d+\(\)\n).*?^(End Sub)',r'\1\2',mod)
+open(scr+'/ozmod.txt','w').write(mod)
+print('metin',sum(len(x) for x in re.findall(r'"[^"\n]*"',mod)))
+ser=lambda v:(v.date()-dt.date(1899,12,30)).days
+"""Rapor biçimindeki dosyalar gerçek hâliyle (birleşik hücreler dahil) açılır; eklenti düz sayfa kurup özet çıkarır.
+Beklenen sayılar html/test/rapor_beklenen.py'den, yani programdan bağımsız gelir."""
+import json
+B=json.loads(subprocess.check_output([sys.executable,str(repo/'html/test/rapor_beklenen.py')]))
+bad=0
+def ok(c,t,x=None):
+    global bad
+    if not c: bad+=1
+    print(('ok   ' if c else 'HATA ')+t+('' if c else ' -> '+repr(x)))
+T=[('genis_aylar.xlsx',B['genis']['ekim']),('iki_baslik.xlsx',B['iki']['son']),('plan_fiili.xlsx',None),('yillar.xlsx',B['yil']['son']),('proje.xlsx',None),('personel.xlsx',None)]
+for f,want in T:
+    if len(sys.argv)>1 and f not in sys.argv[1:]: continue
+    doc=desk.loadComponentFromURL((repo/'html/test/rapor'/f).as_uri(),'_blank',0,())
+    ilk=doc.Sheets.getByIndex(0);once=[tuple(r) for r in ilk.getCellRangeByPosition(0,0,14,25).getFormulaArray()]
+    libs=doc.BasicLibraries
+    if not libs.hasByName('Standard'): libs.createLibrary('Standard')
+    libs.getByName('Standard').insertByName('Of',mod)
+    out=os.path.join(scr,'duz.txt')
+    if os.path.exists(out): os.remove(out)
+    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunOz?language=Basic&location=document').invoke((out,),(),())
+    t=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
+    print('=====',f);print('\n'.join(l[:300] for l in t.split('\n') if l.strip()))
+    ok('HATA' not in t and 'OOPS' not in t and 'BITTI' in t,f+' hatasız kuruldu')
+    k=[l.split('|') for l in t.split('\n') if l.startswith('KART|')]
+    if want is not None: ok(bool(k) and abs(float(k[0][3].replace(',','.'))-want)<1e-6*abs(want)+1e-6,f+' ana sayı dosyayla aynı',(k[:1],want))
+    if f=='proje.xlsx': ok(any('30 gün' in x[1] and float(x[3].replace(',','.'))==B['proje']['yakin'] for x in k),'biten projeler gecikmiş sayılmıyor',k)
+    if f=='personel.xlsx': ok(any(x[1].startswith('Yaş') and abs(float(x[3].replace(',','.'))-float(B['per']['yas'].replace(',','.')))<.01 for x in k),'yaş ortalaması',k)
+    if f=='plan_fiili.xlsx': ok('Fiili / Plan' in t,'Plan hedef olarak okunuyor')
+    ok(once==[tuple(r) for r in doc.Sheets.getByIndex(0).getCellRangeByPosition(0,0,14,25).getFormulaArray()],f+': kullanıcının sayfası değişmedi')
+    doc.close(True)
+proc.terminate()
+print('TAMAM' if not bad else f'{bad} HATA');sys.exit(1 if bad else 0)

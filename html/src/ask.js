@@ -303,7 +303,7 @@ const autoGrainOf=s=>{
   if(s.type!=='line') return null;
   if(s.grain&&s.grain!=='auto') return s.grain;
   const c=STATE.byName.get(s.x);
-  return c&&c.min!==undefined?autoGrain(c.min,c.max):'month';
+  return c&&c.min!==undefined?autoGrain(c.min,c.max,c):'month';
 };
 const sameSpec=(a,b)=>['type','k','y2','x','x2','x3','y','agg','split','top'].every(k=>(a[k]||null)===(b[k]||null))&&!!a.asColumn===!!b.asColumn&&autoGrainOf(a)===autoGrainOf(b)&&JSON.stringify(a.where||null)===JSON.stringify(b.where||null);
 const onBoard=s=>STATE.specs.some(x=>!x.hidden&&sameSpec(x,s));

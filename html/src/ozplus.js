@@ -38,6 +38,36 @@ function ozManRow(m){
     msg);
 }
 
+/* ---------- Başlık ve yorum: çıktı yöneticiye hazır gitsin ----------
+   Başlık sütun yapısına göre (gelecek ay da gelir), yorum yalnız o dönem için saklanır. */
+const ozMetaKey=()=>'otopano.ozmeta.'+ozSigHash();
+const ozTitleAuto=R=>R.tpl?ozTplName(R.tpl):R.profile==='stok'?tt('Durum özeti','Status summary'):tt('Yönetici özeti','Executive summary');
+const ozTitle=R=>{const o=ozLsGet(ozMetaKey());return o&&typeof o.t==='string'&&o.t.trim()?o.t.slice(0,120):ozTitleAuto(R)};
+const ozNoteGet=()=>{const o=ozLsGet(ozMetaKey());return o&&o.n&&typeof o.n[OZ.cur||0]==='string'?o.n[OZ.cur||0].slice(0,1000):''};
+function ozMetaForm(R){
+  const o=ozLsGet(ozMetaKey())||{},t=el('input',{type:'text',id:'ozTitleInp',maxlength:120,value:o.t||'',placeholder:ozTitleAuto(R)}),n=el('textarea',{id:'ozNoteInp',rows:3,maxlength:1000,placeholder:tt('ör. Marmara\'daki artış yeni mağazadan geliyor; Akdeniz için ay sonunda tekrar bakacağız.','e.g. The rise in Marmara comes from the new store; we will look at Akdeniz again at month end.')});
+  n.value=ozNoteGet();
+  const save=()=>{const x=ozLsGet(ozMetaKey())||{};x.t=t.value.trim();x.n=x.n||{};if(n.value.trim())x.n[OZ.cur||0]=n.value.trim();else delete x.n[OZ.cur||0];
+    const ks=Object.keys(x.n).sort((a,b)=>Number(a)-Number(b));while(ks.length>24)delete x.n[ks.shift()];ozLsSet(ozMetaKey(),x);OZ.meta=false;renderOzet()};
+  return el('div',{class:'oz-meta oz-np'},el('label',{for:'ozTitleInp',text:tt('Başlık','Title')}),t,el('label',{for:'ozNoteInp',text:tt('Yorumun','Your note')}),n,
+    el('div',{class:'oz-acts'},el('button',{class:'btn main',type:'button',text:tt('Kaydet','Save'),onclick:save}),el('button',{class:'btn',type:'button',text:tt('Vazgeç','Cancel'),onclick:()=>{OZ.meta=false;renderOzet()}})));
+}
+/* ---------- Metin olarak kopyala ---------- */
+function ozText(m,R){
+  const L=[ozTitle(R),''],flat=(m.lead||[]).map(x=>Array.isArray(x)?x[0]:x.v).join('').trim();
+  L.push(cap(flat),'');const note=ozNoteGet();if(note) L.push(note,'');
+  m.cards.forEach(c=>L.push(`• ${c.l} (${trS(c.w)}): ${c.v}${c.d&&c.d[1]?` · ${String(trS(c.d[0])).trim()} ${c.d[1]}`:''}`));
+  if(m.alerts.length){L.push('',tt('Dikkat edilecekler','Points to watch'));m.alerts.forEach(a=>L.push(`• ${a.k}: ${a.t}. ${a.m}${a.v}`))}
+  L.push('',`${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')} · ${fmtInt(STATE.N)} ${tt('satır','rows')}${typeof filterText==='function'?' · '+trS(filterText()):''}`);
+  return L.join('\n');
+}
+async function ozCopy(m,R,btn){
+  const s=ozText(m,R);let ok=false;
+  try{await navigator.clipboard.writeText(s);ok=true}catch(e){
+    const a=el('textarea',{style:'position:fixed;left:-9999px'});a.value=s;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e2){}a.remove()}
+  const t=btn.textContent;btn.textContent=ok?tt('Kopyalandı','Copied'):tt('Kopyalanamadı','Could not copy');setTimeout(()=>{btn.textContent=t},1800);
+}
+
 /* ---------- Önceki rapor: aynı sütun yapısı yeniden açılınca ---------- */
 const ozHistKey=()=>'otopano.ozhist.'+ozSigHash();
 const ozToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -115,6 +145,8 @@ function ozPrintClone(){
   const src=document.querySelector('#ozetPanel .oz');if(!src) return null;
   const k=src.cloneNode(true);
   k.querySelectorAll('.oz-np,.oz-mode,.oz-roles,.oz-tplban,button,select,input,details,.oz-tip').forEach(x=>x.remove());
+  /* "Katmak için: Veriyi düzelt" yöneticiye değil, programı kullanana söylenir */
+  k.querySelectorAll('.oz-out').forEach(x=>{x.textContent=x.textContent.split(tt(' Katmak',' To include'))[0]});
   k.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
   k.querySelectorAll('[tabindex]').forEach(x=>x.removeAttribute('tabindex'));
   k.querySelectorAll('.oz-card').forEach(x=>{x.removeAttribute('role');x.removeAttribute('aria-expanded')});
@@ -139,7 +171,9 @@ function ozPrintPrep(){
 }
 function ozPrint(){
   const end=ozPrintPrep();if(!end) return;
-  const after=()=>{window.removeEventListener('afterprint',after);end()};
+  /* PDF dosya adı: başlık ve kaynak */
+  const dt=document.title;document.title=safeName(`${ozTitle(OZ.lastR||{})} - ${(STATE.fileName||'').replace(/\.[^.]+$/,'')}`);
+  const after=()=>{window.removeEventListener('afterprint',after);document.title=dt;end()};
   window.addEventListener('afterprint',after);
   try{window.print()}finally{setTimeout(after,1500)}
 }

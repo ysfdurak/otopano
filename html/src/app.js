@@ -48,10 +48,16 @@ function showError(msg){const e=$('error');e.textContent=msg;e.hidden=!msg}
 const MODEL={tables:[],errors:[],active:null};
 let tableSeq=0;
 function makeTable(file,sheet,rows){
-  const shaped=shapeTable(rows);
+  const shaped=shapeTable(rows,{file,sheet});
   if(!shaped||!shaped.data.length) return null;
-  return {id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
+  return {alt:shaped.alt||null,nums:shaped.nums||[],tidy:!!shaped.alt,id:++tableSeq,file,sheet:sheet||null,names:shaped.names,data:shaped.data,notes:shaped.notes,trims:shaped.trims||{},
     sig:shaped.names.map(fold).sort().join('|'),group:null,on:true};
+}
+/* Yan yana dönemleri satıra çevirmeyi aç/kapat: tablonun iki hâli de elde tutulur */
+function tidySwitch(on){
+  MODEL.tables.forEach(t=>{if(!t.alt||t.tidy===on)return;const a=t.alt;t.alt={names:t.names,data:t.data,notes:t.notes};t.names=a.names;t.data=a.data;t.notes=a.notes;t.tidy=on;t.id=++tableSeq;
+    t.sig=t.names.map(fold).sort().join('|');t.group=null});
+  MODEL.active=null;assignGroups();activate();
 }
 const tableLabel=t=>t.sheet?`${t.file} / ${t.sheet}`:t.file;
 /* Zip bombası koruması: Excel dosyası açılmadan önce her parça akışla açılıp gerçekten çıkan bayt sayılır
@@ -185,7 +191,7 @@ function activate(){
   const label=tabs.length===1?tableLabel(tabs[0]).replace(/ \/ .*$/,MODEL.tables.filter(t=>t.file===tabs[0].file).length>1?' / '+tabs[0].sheet:''):`${tabs.length} tablo birleşik`;
   const prevOpts=STATE.opts;
   ingestRaw(m.names,m.data,m.notes,label);
-  STATE.sourceNames=m.sourceNames;
+  STATE.sourceNames=m.sourceNames;STATE.tidy=tabs.some(t=>t.tidy);STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums:[]);
   if(prevOpts) STATE.opts=prevOpts;
   layoutKey();
   seedEmbedded();
@@ -200,7 +206,9 @@ function activate(){
   /* Yönetici önce özeti görsün: yeni dosyada Özet açılır (kullanıcı başka sekmedeyse orada kalır) */
   if(MODE==='pano'&&!EMBED&&!STATE.firstOpened&&!window.OTO_TEST_PANO){STATE.firstOpened=true;setMode('ozet')}
   else if(MODE!=='pano') setMode(MODE);
+  if(START_GOAL){const g=START_GOAL;START_GOAL=null;setMode(g)}
 }
+let START_GOAL=null;
 function layoutKey(){STATE.key=(EMBED?`otopano.dosya${EMBED.id}:`:'otopano.layout:')+STATE.names.join('|')}
 function saveLayout(){
   if(STATE.customized||Object.keys(STATE.overrides).length||Object.keys(STATE.aggOverride).length)
@@ -276,6 +284,8 @@ function renderCheck(){
     const i=el('input',{type:'checkbox',onchange:e=>{STATE.opts[k]=e.target.checked;rebuild()}});i.checked=STATE.opts[k];
     chk.append(el('label',{class:'toggle'},i,el('span',{text:lab})));
   });
+  if(MODEL.tables.some(t=>t.alt)){const i=el('input',{type:'checkbox',onchange:e=>{tidySwitch(e.target.checked);setMode('check')}});i.checked=MODEL.tables.some(t=>t.alt&&t.tidy);
+    chk.append(el('label',{class:'toggle'},i,el('span',{text:tt('Yan yana duran dönemleri satıra çevir','Turn side-by-side periods into rows')})))}
   if(!STATE.notes.length) chk.append(el('div',{class:'note',text:'Sorun bulunmadı.'}));
   STATE.notes.forEach(n=>chk.append(el('div',{class:'note'},el('b',{text:n.k+' '}),n.t,n.ex&&n.ex.length?` Örnek: ${n.ex.join(', ')}`:'')));
   box.append(chk);
@@ -431,6 +441,9 @@ function renderKpis(mask){
           const up=cmp.pct>=0;
           /* Özet kartı ve Excel kartıyla aynı yazım: ok, işaretli tek ondalık, kıyas */
           t.d=tt(`${up?'▲':'▼'} ${ozSignPct(cmp.pct/100)} ${GRAIN_PREV[cmp.grain]} göre`,`${up?'▲':'▼'} ${ozSignPct(cmp.pct/100)} vs ${GRAIN_PREV[cmp.grain]}`);
+          /* Özet geçen yılla, pano önceki ayla kıyaslar; aynı sayı iki yerde farklı görünmesin diye ikisi birden yazılır */
+          const i1=ts.periods.length-1-(cmp.partial?1:0),py=ts.grain==='month'||ts.grain==='quarter'?(d=>Date.UTC(d.getUTCFullYear()-1,d.getUTCMonth(),1))(new Date(ts.periods[i1])):null,i0=py===null?-1:ts.periods.indexOf(py);
+          if(i0>=0&&vals[i0]) t.yoy=tt(`${cmp.cur>=vals[i0]?'▲':'▼'} ${ozSignPct(cmp.cur/vals[i0]-1)} geçen yılın aynı dönemine göre`,`${cmp.cur>=vals[i0]?'▲':'▼'} ${ozSignPct(cmp.cur/vals[i0]-1)} vs the same period last year`);
           if(cmp.partial&&!tiles.length) t.d+=tt(` (${cmp.partialLabel} eksik, kıyasa girmedi)`,` (${cmp.partialLabel} incomplete, left out of the comparison)`);
         }
       }
@@ -440,7 +453,7 @@ function renderKpis(mask){
   if(!STATE.ix||!STATE.ix.kpis||STATE.ix.kpis.includes('Kayıt sayısı')) tiles.push({l:'Kayıt sayısı',v:fmtInt(cnt),d:cnt<STATE.N?tt(`${fmtInt(STATE.N)} satırın ${pctS(nf2.format(cnt/STATE.N*100))} kadarı`,`${nf2.format(cnt/STATE.N*100)}% of ${fmtInt(STATE.N)} rows`):null});
   tiles.forEach((t,i)=>box.append(el('div',{class:'kpi'+(i===0?' hero':'')},
     el('div',{class:'l',text:t.l}),el('div',{class:'v',text:t.v}),
-    t.d?el('div',{class:'d',text:t.d}):null,t.all?el('div',{class:'d all',text:t.all}):null,t.sp)));
+    t.d?el('div',{class:'d',text:t.d}):null,t.yoy?el('div',{class:'d',text:t.yoy}):null,t.all?el('div',{class:'d all',text:t.all}):null,t.sp)));
 }
 
 /* ---------- Grafik altyapısı ---------- */
@@ -1242,18 +1255,67 @@ function sampleCsv(){
   return rows.join('\n');
 }
 
+/* Stok örneği: kalem kalem durum listesi */
+function sampleStock(){
+  let s=7;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296},pick=a=>a[Math.floor(rnd()*a.length)];
+  const rows=[['Ürün Kodu','Kategori','Depo','Stok','En Az Stok','Birim Maliyet','Son Hareket']];
+  const P={Mobilya:[900,5200],Tekstil:[60,480],Mutfak:[40,700],'Aydınlatma':[90,900]};
+  for(let i=0;i<160;i++){const k=pick(Object.keys(P)),[a,b]=P[k],mn=pick([10,20,30,50]),q=rnd()<.06?0:Math.floor(mn*(.3+rnd()*rnd()*7));
+    const d=new Date(Date.UTC(2026,11,15)-Math.floor(rnd()*rnd()*400)*DAY).toISOString().slice(0,10);
+    rows.push([`YE-${1001+i}`,k,pick(['Gebze','Ankara','İzmir']),q,mn,Math.round((a+rnd()*(b-a))*100)/100+(rnd()<.5?.25:.5),d])}
+  return rows;
+}
+/* Rapor örneği: üst başlık, birleştirilmiş gibi boş bırakılan bölgeler, yan yana aylar, toplam satır ve sütunu */
+function sampleWide(){
+  let s=11;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  const ay=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim'];
+  const rows=[['Yıldız Ev & Yaşam · 2026 Satış Raporu'],[],['Bölge','Kategori',...ay,'Toplam']],tot=new Array(10).fill(0);
+  [['Marmara',9],['Ege',5],['İç Anadolu',6],['Akdeniz',4]].forEach(([b,k])=>['Mobilya','Tekstil','Mutfak'].forEach((g,j)=>{
+    const v=ay.map((_,i)=>Math.round(k*[62,21,14][j]*(1+i*.02*(b==='Akdeniz'?-2.2:1))*(.85+rnd()*.3))*100);v.forEach((x,i)=>{tot[i]+=x});
+    rows.push([j?'':b,g,...v,v.reduce((a,c)=>a+c,0)])}));
+  rows.push(['Genel Toplam','',...tot,tot.reduce((a,c)=>a+c,0)]);
+  return rows;
+}
+
 /* ---------- Bağlantılar ---------- */
 const fileInput=$('file');
 const drop=$('drop');
-drop.addEventListener('click',e=>{if(!e.target.closest('#sample')&&!e.target.closest('#error'))fileInput.click()});
+drop.addEventListener('click',e=>{if(!e.target.closest('#error,button:not(#pick)'))fileInput.click()});
 drop.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===drop){e.preventDefault();fileInput.click()}});
 let appendNext=false;
 fileInput.addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';const a=appendNext;appendNext=false;if(f.length)handleFiles(f,a)});
 ['dragenter','dragover'].forEach(t=>window.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(t=>window.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
 window.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)handleFiles(f,!$('app').hidden)});
-$('sample').addEventListener('click',e=>{e.stopPropagation();MODEL.tables=[makeTable('Örnek mağaza satışları (kurgusal)',null,parseDelimited(sampleCsv()).rows)];MODEL.errors=[];assignGroups();MODEL.active=MODEL.tables[0].group;STATE.opts=null;activate()});
-$('arsDemo').addEventListener('click',e=>{e.stopPropagation();$('sample').click();setMode('arsiv')});
+/* Hazır tablodan başla: örnekler ve yapıştırılan tablo */
+function openRows(name,rows,append){
+  const t=makeTable(name,null,rows);
+  if(!t){showError(tt('Bu metinde tablo bulunamadı. Excel\'de başlık satırıyla birlikte seçip kopyala.','No table was found in this text. In Excel, select it together with the heading row and copy.'));return false}
+  showError('');if(!append){MODEL.tables=[];MODEL.errors=[];MODEL.books={};STATE.opts=null;MODEL.mergeSame=true;Object.keys(WS).forEach(k=>delete WS[k])}
+  MODEL.tables.push(t);assignGroups();MODEL.active=t.group;activate();return true;
+}
+$('sample').addEventListener('click',e=>{e.stopPropagation();openRows('Örnek mağaza satışları (kurgusal)',parseDelimited(sampleCsv()).rows)});
+$('sampleStock').addEventListener('click',()=>openRows(tt('Örnek stok listesi (kurgusal)','Sample stock list (fictional)'),sampleStock()));
+$('sampleWide').addEventListener('click',()=>openRows(tt('Örnek aylık rapor 2026 (kurgusal)','Sample monthly report 2026 (fictional)'),sampleWide()));
+/* Excel'den kopyala, buraya yapıştır */
+function pasteText(text,append){
+  if(!text||!/[\t\n]/.test(text.trim())) return false;
+  const rows=parseDelimited(text.includes('\t')?'sep=\t\n'+text:text).rows;
+  if(rows.filter(r=>r.some(v=>!isBlank(v))).length<2) return false;
+  const n=MODEL.tables.filter(t=>/^(Yapıştırılan tablo|Pasted table)/.test(t.file)).length+1;
+  return openRows(tt('Yapıştırılan tablo ','Pasted table ')+(append?n:1),rows,append);
+}
+window.addEventListener('paste',e=>{
+  const a=e.target;if(a&&a.closest&&a.closest('input,textarea:not(#pasteArea),[contenteditable]')) return;
+  const t=e.clipboardData&&e.clipboardData.getData('text/plain');
+  if(pasteText(t,!$('app').hidden)){e.preventDefault();$('pasteBox').hidden=true}
+  else if(a&&a.id==='pasteArea') showError(tt('Tablo gibi durmuyor. Excel\'de hücreleri seçip Ctrl+C ile kopyala, sonra burada Ctrl+V yap.','This does not look like a table. In Excel select the cells, press Ctrl+C, then press Ctrl+V here.'));
+});
+$('pasteBtn').addEventListener('click',()=>{const b=$('pasteBox');b.hidden=!b.hidden;if(!b.hidden)$('pasteArea').focus()});
+$('pasteGo').addEventListener('click',()=>{const v=$('pasteArea').value;if(pasteText(v,false)){$('pasteArea').value='';$('pasteBox').hidden=true}else if(v.trim())showError(tt('Bu metinde tablo bulunamadı.','No table was found in this text.'))});
+document.querySelectorAll('[data-goal]').forEach(b=>b.addEventListener('click',()=>{START_GOAL=b.dataset.goal;fileInput.click()}));
+fileInput.addEventListener('cancel',()=>{START_GOAL=null});
+$('arsDemo').addEventListener('click',()=>{START_GOAL='arsiv';$('sample').click()});
 $('newFile').addEventListener('click',()=>{destroyCharts();Object.keys(WS).forEach(k=>delete WS[k]);MODEL.tables=[];MODEL.books={};MODEL.errors=[];MODEL.active=null;STATE.opts=null;showStart()});
 document.addEventListener('click',e=>{document.querySelectorAll('details.dd[open]').forEach(d=>{if(location.hash==='#tumformuller')return;if(!d.contains(e.target)||e.target.closest('.ddm'))d.open=false})});
 if(location.hash==='#tumformuller'){document.documentElement.classList.add('alltest');document.querySelectorAll('details.dd').forEach(d=>d.open=true)}

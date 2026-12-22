@@ -13,7 +13,22 @@ Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliği
 
 **Nerede ne var:** Tarayıcıda ve Excel şeridinde aynı beş başlık: **Pano**, **Özet**, **Veriyi düzelt** (veri kontrolü, eşleşme kontrolü, tekrarlar ve farklar), **Formül ve araçlar** (formüller, araçlar, senaryolar, enflasyon ve bütçe) ve **Küp arşivi**. Aradığını bulamazsan **"Ne yapmak istiyorsun?"** kutusuna yaz (ör. düşeyara, yinelenen). Ayrıntı: [docs/KULLANICI_GOZUYLE.md](docs/KULLANICI_GOZUYLE.md).
 
+**Rapor biçimindeki tabloyu da okur.** İnsanların elindeki Excel çoğu zaman veri listesi değil rapordur. Şunlar kendiliğinden düzeltilir ve ne yapıldığı söylenir (tarayıcıda *Veriyi düzelt > Veri kontrolü*, eklentide onay penceresi):
+
+- ayları, çeyrekleri ya da yılları **yan yana** duran tablo (altında Plan/Fiili gibi ikinci başlık olsa da) satırlara çevrilir,
+- **iki satırlı başlık** birleştirilir, **birleştirilmiş** ya da yalnız ilk satırda yazan değerler alttaki satırlara da sayılır,
+- "Toplam" sütunu, "Genel Toplam" ve "Marmara Toplamı" satırları iki kez sayılmaz,
+- metin olarak yazılmış sayılar (754.000,00 TL) ve 7:30 gibi süreler sayıya çevrilir (süre dönüşümü yalnız tarayıcıda),
+- yaş, puan, oran gibi toplanınca anlamı kalmayan ölçülerin **ortalaması** alınır.
+
+Excel eklentisi bunların hiçbirini senin sayfana yazmaz; sonuç "(düz)" ya da "(temiz)" adlı yeni sayfada durur.
+
+Tarayıcıda dosya açmadan da başlanır: Excel'de tabloyu kopyala, Otopano'da Ctrl+V.
+
 Özet sayfasında:
+
+- **Dikkat edilecekler:** her grup kendi geçmişiyle karşılaştırılır ("3 aydır düşüyor", "son 12 ayın en düşüğü", "bu dönem hiç kayıt yok"); değişimler yüzdeye göre değil tutara göre sıralanır. Bitti ya da İptal yazan işler gecikmiş sayılmaz.
+- **Başlık ve yorum:** kendi başlığını ve yorumunu yaz; Excel, PDF, görsel ve kopyalanan metne girer. **Metni kopyala** özeti e-postaya ya da Teams'e yapıştırılacak düz metin yapar. (Eklentide başlık B1 hücresine yazılır.)
 
 - **Tek sayfa çıktı:** tarayıcıda "Tek sayfa PDF" (A4'e sığar) ve "Görsel indir" (PNG); Excel'de özet sayfası tek sayfaya ayarlıdır, şeritte "PDF olarak kaydet".
 - **Bu sayı nereden geldi?** Karta tıklayınca hesap (hangi dönem, kaç satır, hangi sütunun toplamı) ve satırların kendisi görünür. Excel'de her kartın altında "Hesap" satırı, şeritte "Satırları göster" (veri sayfasını özetin dönemine göre süzer).
@@ -31,14 +46,14 @@ Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliği
 - **Tarayıcı sürümü dışarıya hiçbir istek göndermez.** Dosya bilgisayarında okunur ve işlenir. Sayfanın içerik güvenlik politikası (CSP) dışarıya bağlantıyı tarayıcı düzeyinde yasaklar (`connect-src 'none'`, `default-src 'none'`); yalnız dosyanın kendi betikleri (SHA-256 özetleriyle) çalışır. Yazı tipi ve kitaplıklar dosyanın içindedir.
 - Kullanım ölçümü, analitik ya da telemetri **yoktur**.
 - **Küp arşivi:** Tarayıcıda arşiv bu tarayıcıda (IndexedDB) ya da senin bağladığın klasörde `otopano_arsiv.sqlite` olarak durur; yedekler `Yedek/` altına yazılır. Eklentide arşiv `Belgeler\Otopano Arşiv` klasöründedir (SQLite, sürücü yoksa Access), yedekler `Yedek\` altına yazılır (son 20). Arşivde küpten çekilen alanlar ve değerler bulunur; bu klasörü şirket verisi gibi koru.
-- Tarayıcıda yalnız ayarlar saklanır (`localStorage`, aynı bilgisayarda): pano düzeni, yer imleri, senaryolar, dil ve tema; özet için elle girdiğin hedefler ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, dosya adı). Veri satırları saklanmaz; ayarlarda sütun adları ve seçtiğin süzgeç değerleri (ör. bir şehir adı) bulunabilir.
+- Tarayıcıda yalnız ayarlar saklanır (`localStorage`, aynı bilgisayarda): pano düzeni, yer imleri, senaryolar, dil ve tema; özet için elle girdiğin hedefler, yazdığın başlık ve yorumlar, önceki özetin ana sayısı (tarih, dönem, tek bir toplam, dosya adı). Veri satırları saklanmaz; ayarlarda sütun adları ve seçtiğin süzgeç değerleri (ör. bir şehir adı) bulunabilir.
 - Excel eklentisi internete bağlanmaz. Windows kayıt defterinde (`HKCU\Software\VB and VBA Program Settings\Otopano`) yalnız dil, eski Excel modu, şablon eşleştirmesi ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, kitap adı) tutulur; kaydettiğin senaryolar eklentinin yanındaki `%APPDATA%\Microsoft\AddIns\Otopano_Senaryolar` klasörüne dosya olarak yazılır.
 
 | Konu | Tarayıcı | Excel eklentisi |
 | --- | --- | --- |
 | Veri nerede işlenir | Bu bilgisayardaki tarayıcı | Bu bilgisayardaki Excel |
 | Dışarıya giden | Hiçbir şey | Hiçbir şey |
-| Saklanan | Ayarlar: düzen, yer imleri, senaryolar, elle hedefler, önceki özetin ana sayısı; içinde sütun adları ve süzgeç değerleri olabilir (tarayıcı kaydı). Küp arşivi kullanılırsa arşiv ve yedekleri (IndexedDB ya da seçilen klasör) | Dil, eski Excel modu, şablon eşleştirmesi, önceki özetin ana sayısı (kayıt defteri); senaryo dosyaları (eklenti klasörü); küp arşivi kullanılırsa `Belgeler\Otopano Arşiv` |
+| Saklanan | Ayarlar: düzen, yer imleri, senaryolar, elle hedefler, özet başlığı ve yorumları, önceki özetin ana sayısı; içinde sütun adları ve süzgeç değerleri olabilir (tarayıcı kaydı). Küp arşivi kullanılırsa arşiv ve yedekleri (IndexedDB ya da seçilen klasör) | Dil, eski Excel modu, şablon eşleştirmesi, önceki özetin ana sayısı (kayıt defteri); senaryo dosyaları (eklenti klasörü); küp arşivi kullanılırsa `Belgeler\Otopano Arşiv` |
 | Yönetici yetkisi | Gerekmez | Gerekmez (kullanıcı klasörüne kurulur) |
 
 ## Güvenlik önlemleri
@@ -62,7 +77,7 @@ cd html && npm ci --ignore-scripts && python3 build.py      # → html/dist/Otop
 cd excel && python3 build_vba.py                            # → excel/dist/Otopano.bas
 ```
 
-Testler `html/test` (Playwright) ve `excel/test` (LibreOffice ile VBA) altındadır. Sınama betikleri geliştirme ortamındaki klasör yollarını kullanır; başka makinede çalıştırmadan önce `root` yollarını değiştir. Otomatik derleme (GitHub Actions) yalnız iki ürünü derler, CSP'yi ve dış adresleri denetler.
+Testler `html/test` (Playwright) ve `excel/test` (LibreOffice ile VBA) altındadır. Sınama betikleri geliştirme ortamındaki klasör yollarını kullanır; başka makinede çalıştırmadan önce `root` yollarını değiştir. Otomatik derleme (GitHub Actions) iki ürünü derler, CSP'yi ve dış adresleri denetler, `rapor.js`, `hoyrat.js` ve `sade.js` ekran testlerini çalıştırır. Eklenti testleri LibreOffice ister ve elle çalıştırılır (`excel/test/ar/runduz.py`, `runoz.py`).
 
 ## Lisans
 
@@ -86,6 +101,8 @@ Sunucu gerekmez. Tarayıcı sürümü tek dosyadır: ortak klasöre ya da intran
 Otopano turns a table (Excel or CSV) into a ready dashboard and a one-page executive summary. It reads the values first; column names are only hints that break ties between columns whose values fit the same role. Two forms with the same features: a single HTML file (`dist/Otopano.html`, no install, no internet) and an Excel add-in (`dist/Otopano.bas`, setup in `excel/kurulum/OKU-BENI.txt`). Turkish and English.
 
 **Cube archive:** every pull from an OLAP cube is written to a local SQLite file (Access as a fallback in the add-in). New rows are added, changed values are logged with old and new values, rows that leave the cube are flagged, never deleted. A backup is taken before every write. The report merges the cube's years with older years kept only in the archive and labels each row's source. See [docs/ARSIV.md](docs/ARSIV.md) (Turkish).
+
+**Reads report layouts too:** months, quarters or years placed side by side become rows (also with a second heading such as Plan/Actual), two-row headings are joined, merged cells are filled, subtotal rows and total columns are not counted twice, numbers stored as text are converted, and ages, scores and rates are averaged instead of summed. The add-in never writes to your sheet; results go to a new “(tidy)” or “(clean)” sheet. In the browser you can also paste a table copied from Excel, set your own title and note, and copy the summary as text.
 
 The summary page gives a one-page PDF and a PNG image, shows where each number comes from (the calculation and the rows behind it; in Excel a "Calc" line under each card and a "Show rows" command), takes a manual target when the data has no plan column, and, when a file with the same columns is opened again, shows last time's main number next to today's and reapplies your corrections.
 

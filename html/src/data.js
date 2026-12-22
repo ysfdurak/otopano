@@ -68,8 +68,10 @@ function sheetRows(ws){
       if(c&&c.t!=='e'&&c.t!=='z'){
         v=c.v;
         if(c.t==='n'&&c.z&&XLSX.SSF.is_date(c.z)){
-          const p=XLSX.SSF.parse_date_code(c.v);
-          if(p) v=`${p.y}-${pad(p.m)}-${pad(p.d)}`;
+          const p=XLSX.SSF.parse_date_code(c.v),z=String(c.z).replace(/"[^"]*"|\\./g,'').toLowerCase();
+          /* Yalnız saat gösteren hücre (süre): tarih değil, sa:dk:sn */
+          if(/h|s/.test(z.replace(/\[(?!h|m|s)[^\]]*\]/g,''))&&!/[dy]/.test(z.replace(/\[[^\]]*\]/g,''))){const sec=Math.round(c.v*86400);v=`${pad(Math.floor(sec/3600))}:${pad(Math.floor(sec/60)%60)}:${pad(sec%60)}`}
+          else if(p) v=`${p.y}-${pad(p.m)}-${pad(p.d)}`;
         }else if(c.t==='d'&&c.v instanceof Date){
           v=`${c.v.getFullYear()}-${pad(c.v.getMonth()+1)}-${pad(c.v.getDate())}`;
         }else if(c.t==='b') v=c.v?'Evet':'Hayır';
@@ -78,11 +80,13 @@ function sheetRows(ws){
     }
     out.push(row);
   }
+  out.merges=(ws['!merges']||[]).map(m=>({s:{r:m.s.r-r.s.r,c:m.s.c-r.s.c},e:{r:m.e.r-r.s.r,c:m.e.c-r.s.c}})).filter(m=>m.s.r>=0&&m.s.c>=0);
   return out;
 }
 
 /* Boş satır/sütunları at, başlık satırını bul */
-function shapeTable(rows){
+function shapeTable(rows,ctx){
+  const nMerge=fillMerged(rows,rows.merges);
   rows=rows.filter(r=>r.some(v=>!isBlank(v)));
   if(!rows.length) return null;
   const width=Math.max(...rows.slice(0,200).map(r=>r.length));
@@ -93,11 +97,20 @@ function shapeTable(rows){
   let h=-1;
   for(let i=0;i<Math.min(rows.length,15);i++){
     const r=rows[i];
-    if(filled(r)>=Math.max(1,widest*.6)&&r.filter(isTextCell).length>=filled(r)*.7){h=i;break}
+    if(filled(r)>=Math.max(1,widest*.6)&&(r.filter(isTextCell).length>=filled(r)*.7||(r.some(isTextCell)&&periodRun(r)))){h=i;break}
   }
   const notes=[];
-  let header;
-  if(h<0){ header=Array.from({length:width},(_,i)=>`Sütun ${i+1}`); notes.push({k:'Başlık satırı bulunamadı.',t:'Sütunlar numaralandırıldı.'}); h=-1; }
+  let header,joined=null,above=[];
+  /* İki satırlı başlık: seçilen satırın üstü ya da altı grup başlığı olabilir */
+  if(h>0) joined=joinHeads(rows[h-1],rows[h]);
+  if(joined) above=rows.slice(0,h-1);
+  else if(h>=0){above=rows.slice(0,h);if(h+1<rows.length&&(joined=joinHeads(rows[h],rows[h+1]))) h++}
+  if(joined){
+    header=joined;
+    if(above.length) notes.push({k:`Üstteki ${above.length} satır atlandı.`,t:tt('Başlık olarak iki satır birlikte okundu.','Two rows were read together as the heading.')});
+    else notes.push({k:tt('İki satırlı başlık:','Two-row heading:'),t:tt('Üst ve alt başlık birleştirildi.','The upper and lower headings were joined.')});
+  }
+  else if(h<0){ header=Array.from({length:width},(_,i)=>`Sütun ${i+1}`); notes.push({k:'Başlık satırı bulunamadı.',t:'Sütunlar numaralandırıldı.'}); h=-1; }
   else{
     header=rows[h].slice();
     if(h>0) notes.push({k:`Üstteki ${h} satır atlandı.`,t:'Başlık satırı olarak '+(h+1)+'. dolu satır seçildi.'});
@@ -120,6 +133,10 @@ function shapeTable(rows){
   const trims={};
   const data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
     const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
+  if(nMerge) notes.push({k:tt('Birleştirilmiş hücreler:','Merged cells:'),t:tt(`Metin, altındaki ${fmtInt(nMerge)} hücreye de yazıldı; yoksa o satırlar gruplara girmezdi.`,`The text was also written to the ${fmtInt(nMerge)} cells below, so those rows are counted in their group.`)});
+  notes.push(...fillOutline(names,data),...durationCols(names,data));
+  const wide=unpivotPeriods(names,data,{...(ctx||{}),above:above.flat().filter(v=>!isBlank(v)).map(String)});
+  if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,alt:{names,data,notes}};
   return {names,data,notes,trims};
 }
 const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
@@ -196,6 +213,9 @@ const ID_TOKENS=new Set(['id','no','kod','kodu','code','numara','numarasi','numb
 const DIM_TOKENS=new Set(['yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
 const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
 const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','nps','yas','age'];
+/* Toplanınca anlamı kalmayan ölçüler: başlık bunu söylüyorsa ortalama alınır (eklentideki OzNonAdd ile aynı liste) */
+const NONADD_PREFIX=['oran','rate','ratio','yuzde','percent','puan','skor','score','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','nps','kidem','tenure','doluluk','verim'];
+const nonAdd=c=>c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age');
 const SUM_RANK=['ciro','gelir','revenue','satis','sales','tutar','amount','kar','profit','toplam','total','adet','miktar','quantity','qty'];
 const EXACT=new Set(['kar','yas','age','boy']);
 const hasPrefix=(toks,list)=>toks.some(t=>list.some(p=>EXACT.has(p)?t===p:t.startsWith(p)));
@@ -218,14 +238,18 @@ function buildDataset(){
   if(opts.fixText===undefined) opts.fixText=true;
   const notes=[...STATE.baseNotes];
   /* Toplam satırları */
-  const totalRe=/^(genel toplam|ara toplam|toplam|total|grand total|sub ?total|sum)$/;
+  const totalRe=TOTAL_RE;
+  /* "Marmara Toplamı": önündeki ad aynı sütunda (ya da herhangi bir sütunda) değer olarak geçiyorsa alt toplamdır */
+  const known=new Set();
+  for(const r of rawData) for(const v of r.slice(0,4)) if(typeof v==='string'&&v&&known.size<20000) known.add(fold(v));
+  const subTotal=v=>{const f=fold(v);if(!TOTAL_END.test(f)&&!/^toplam /.test(f))return false;const a=f.replace(TOTAL_END,'').replace(/^toplam /,'');return a!==f&&known.has(a)};
   let totals=0,working=[];
   const nCore=names.length-(STATE.sourceNames||[]).length;
   for(const r of rawData){
     const core=r.slice(0,nCore);
     if(!core.some(v=>!isMissing(v))) continue;
     const firstTexts=core.filter(v=>typeof v==='string'&&v.trim()).slice(0,3);
-    const isTotal=firstTexts.some(v=>totalRe.test(fold(v)));
+    const isTotal=firstTexts.some(v=>totalRe.test(fold(v))||subTotal(v));
     if(isTotal){totals++; if(opts.dropTotals) continue}
     working.push(r);
   }
@@ -276,7 +300,7 @@ function buildDataset(){
     if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
   });
   const monthish=columns.filter(c=>c.type==='number'&&MONTH_LOOKUP.has(fold(c.name))).length;
-  if(monthish>=4) notes.push({k:'Geniş format:',t:'Aylar ayrı sütunlarda duruyor. Trend için her satırda bir tarih ve bir değer olan tablo gerekir.'});
+  if(monthish>=4&&!(typeof MODEL!=='undefined'&&MODEL.tables.some(t=>t.alt&&!t.tidy))) notes.push({k:'Geniş format:',t:'Aylar ayrı sütunlarda duruyor. Trend için her satırda bir tarih ve bir değer olan tablo gerekir.'});
   const missingCols=columns.filter(c=>c.missing/Math.max(N,1)>.2);
   if(missingCols.length) notes.push({k:'Çok boşluk:',t:missingCols.map(c=>`${c.name} (${pctS(Math.round(c.missing/N*100))})`).join(', ')});
   Object.assign(STATE,{columns,N,totals,dupes,notes,outliers:outSet.size,outDropped,outList,mojibake:columns.reduce((a,c)=>a+(c.mojibake||0),0)});
@@ -361,6 +385,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(auto==='category') col.ordered=true;
   }
   if((STATE.sourceNames||[]).includes(name)){auto='category';col.source=true;col.ordered=false}
+  if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
   col.autoType=auto;
   col.type=override||auto;
   /* dönüştürme */
@@ -564,7 +589,18 @@ function periodLabel(t,g){
 }
 const GRAIN_LABEL={day:'Günlük',week:'Haftalık',month:'Aylık',quarter:'Çeyreklik',year:'Yıllık'};
 const GRAIN_PREV={day:'önceki güne',week:'önceki haftaya',month:'önceki aya',quarter:'önceki çeyreğe',year:'önceki yıla'};
-function autoGrain(min,max){
+/* Tarihler hep dönem başıysa veri zaten o tanede toplanmıştır: aylık tablo haftaya bölünüp araya sıfır girmesin */
+function grainFloor(col){
+  if(!col||col.type!=='date') return null;
+  if(col._gf!==undefined) return col._gf;
+  const ms=new Set(),all=new Set();
+  for(const v of col.values){if(v===null)continue;const d=new Date(v);if(d.getUTCDate()!==1)return col._gf=null;ms.add(d.getUTCMonth());all.add(v)}
+  if(all.size<2) return col._gf=null;
+  const m=[...ms];
+  return col._gf=m.every(x=>x===0)?'year':all.size>=3&&m.every(x=>x%3===0)&&(STATE.tidy||m.length>2)?'quarter':'month';
+}
+function autoGrain(min,max,col){
+  const gf=grainFloor(col);if(gf) return gf==='month'&&(max-min)/DAY>3000?'quarter':gf;
   const span=(max-min)/DAY;
   if(span<=62) return 'day';
   if(span<=200) return 'week';
@@ -580,7 +616,7 @@ function maskedRange(mask,dc){
 function timeSeries(mask,dc,measure,agg,grain){
   const r=maskedRange(mask,dc);
   if(!r) return null;
-  let g=grain&&grain!=='auto'?grain:autoGrain(r.min,r.max);
+  let g=grain&&grain!=='auto'?grain:autoGrain(r.min,r.max,dc);
   /* çok fazla nokta olursa kaba taneye geç */
   const order=['day','week','month','quarter','year'];
   const estimate={day:1,week:7,month:30,quarter:91,year:365};
@@ -593,6 +629,8 @@ function timeSeries(mask,dc,measure,agg,grain){
   const groups=groupBy(mask,keys,measure,agg);
   const periods=[];
   for(let t=periodStart(r.min,g);t<=r.max;t=periodNext(t,g)) periods.push(t);
+  /* Rapordan çevrilen tabloda hiç yazmayan dönem sıfır değil, yoktur */
+  if(STATE.tidy){const has=new Set(keys);periods.splice(0,periods.length,...periods.filter(p=>has.has(p)))}
   return {grain:g,periods,keys,groups,range:r};
 }
 function seriesValues(ts,groups,agg){

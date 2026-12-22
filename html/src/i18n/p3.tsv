@@ -136,7 +136,6 @@ Etiket ve renk	Label and colour
 Etiketleri oluştur	Create labels
 Etkileşimler	Interactions
 Excel 2019 ve öncesinde #AD? hatası verir. Eski sürüm için DÜŞEYARA kullan.	Gives a #NAME? error in Excel 2019 and earlier. Use VLOOKUP for older versions.
-Excel olarak indir	Download as Excel
 Excel sayfalarını seç	Choose Excel sheets
 Excel'e aktar	Export to Excel
 Excel'e aktarılamadı: ${e.message}	Could not export to Excel: ${e.message}
