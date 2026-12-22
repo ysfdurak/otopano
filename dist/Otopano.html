@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-MetSu3kAXhx/zShrHtkUNvIg47wGHNJ5bK5LZpDlwqA=' 'sha256-3b4pRZYlTYnLL+4RQ0riohzoJ6XqpB5MjDYSj9NIYoo=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-xbPXFFHlYck1D+/RpjvcdfzeFTr0QyQGcwZN+mqTims=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-1HTTRGXmYuNcCg8e87+Z6AKcRULnRCeZ11TtT/ArtBs=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-uABTHbs71Q7LWel6RoKcK0z4ymtDmdqoVyKQnda7d9g='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-M4OZ+1uv5ZjSHPxHGwWQthzrMhqYX63k9oSZsVH2f78=' 'sha256-Zxu5DjnfKQh3SkyYWB3kbP3fgUzxIw9Uj5QoFV4HSmc=' 'sha256-3b4pRZYlTYnLL+4RQ0riohzoJ6XqpB5MjDYSj9NIYoo=' 'sha256-A46oYLPLyj6F6Ph4Qqg8a0bLxa6sbWE5lVJCSHRAchc=' 'sha256-//v4VF0ay+hwbe+0Mv+ZBrokk/eqf5GN1D6cYstE+UI=' 'sha256-Ma8VjFICKqElFaQViU3S3X0Lzg1wbCf9bKBX/xLMJoQ=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-xbPXFFHlYck1D+/RpjvcdfzeFTr0QyQGcwZN+mqTims=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-1HTTRGXmYuNcCg8e87+Z6AKcRULnRCeZ11TtT/ArtBs=' 'sha256-KRgz9EsDi7VLu61jNs0yABtRpTeiJF0vDQr+nQAz6II=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-uABTHbs71Q7LWel6RoKcK0z4ymtDmdqoVyKQnda7d9g='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1052,10 +1052,19 @@ function ayracBul(metin) {
 /**
  * Metin → {satirlar, ayrac}: başlık seçmeden bütün satırlar, hücreler olduğu gibi (kendi başlık kuralı olan projeler için).
  * "sep=;" bildirim satırı boş satır [''] olur; Excel satır numarası kaymaz.
+ * Bazı veritabanı dökümleri ayracı ters bölüyle kaçırır ("Tanzania\\, United Republic of"); yalnız satır genişliklerini
+ * düzeltiyorsa öyle okunur ("C:\\Rapor\\" ile biten hücre bozulmasın).
  */
+const KACIS = '\uE000';   // özel kullanım alanı: metinde geçmez, geçiyorsa kaçış denenmez
 function satirlaraAyir(metin, ayrac = null) {
   metin = metin.replace(/^\uFEFF/, '');
-  const a = ayrac || ayracBul(metin), satirlar = csvAyristir(metin, a);
+  const a = ayrac || ayracBul(metin);
+  let satirlar = csvAyristir(metin, a);
+  if (metin.includes('\\' + a) && !metin.includes(KACIS)) {
+    const cesit = R => new Set(R.filter(r => r.length > 1).map(r => r.length)).size;
+    const diger = csvAyristir(metin.split('\\' + a).join(KACIS), a);
+    if (cesit(diger) < cesit(satirlar)) satirlar = diger.map(r => r.map(h => h.split(KACIS).join(a)));
+  }
   if (SEP.test(metin)) satirlar[0] = [''];
   return { satirlar, ayrac: a };
 }
