@@ -36,4 +36,18 @@ for m in range(1,11):
     for h in ('East','West','North'):
         v=1000+m*37+len(h)*11;R.append([f'{m}/1/2026',h,v]);last+=v if m==10 else 0
 yaz('abd_aylik.xlsx',R);B['abd']={'deger':last,'toplam':sum(r[2] for r in R[1:])}
+# 8. Satış satırları: fatura sayısı, gün başına satıra yakın; "StockCode" başlığı var. Durum listesi değildir (84.711 satırlık gerçek satışta görüldü, 23 Aralık 2026)
+R=[['InvoiceNo','StockCode','Quantity','InvoiceDate','UnitPrice','Country','Amount']]
+for g in range(20):
+    for f in range(3):
+        z=dt.datetime(2026,11,1+g,9+f*3,random.randint(0,59))
+        for i in range(20):
+            q=random.randint(1,24);u=random.randint(40,900)/100;R.append([f'F{57000+g*3+f}',f'{21000+random.randint(0,59)}{random.choice(["","A"])}',q,z,u,random.choice(['Türkiye','Almanya','Fransa']),round(q*u,2)])
+yaz('satis_fatura.xlsx',R);B['fatura']={'toplam':round(sum(r[6] for r in R[1:]),2)}
+# 9. Haftalık stok sayımı, her satırda sayım saati: rapor günü karşılaştırılır, saati değil
+R=[['Sayım Tarihi','Malzeme','Depo','Stok']];son=0
+for h in range(6):
+    for m in range(40):
+        v=random.randint(5,400);R.append([dt.datetime(2026,10,5,8,m%60)+dt.timedelta(days=7*h),f'Malzeme {m+1}','Ana' if m%2 else 'Yan',v]);son+=v if h==5 else 0
+yaz('stok_saatli.xlsx',R);B['saatli']={'deger':son}
 json.dump(B,open(D/'beklenen.json','w'),ensure_ascii=False,indent=1);print(B)

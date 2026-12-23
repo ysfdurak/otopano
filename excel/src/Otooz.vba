@@ -28,6 +28,7 @@ Private oRPct(1 To 2) As Boolean
 Private oNX As Long
 Private oLow As Boolean
 Private oSeries As Boolean
+Private oTimed As Boolean
 Private oRows As Long
 Private oAgg As String
 Private mOS As Object
@@ -387,6 +388,29 @@ Private Function OzCover(ByVal d As Long) As Double
     If b > a Then OzCover = mPUniq(d) / (Int(b) - Int(a) + 1)
 End Function
 
+' Durum görüntüsü: her kalem bir günde en çok bir kez yazılır, yani farklı (gün, kalem) çifti satır sayısına yakındır.
+' Satış satırlarında kalem gün içinde tekrar eder; 84.711 satırlık satış fatura ve gün sayısı tuttuğu için durum listesi sanılıyordu (23 Aralık 2026)
+Private Function OzSnap(ByVal d As Long, ByVal c As Long) As Boolean
+    Dim vd As Variant, vc As Variant, i As Long, x As Double, k As String, m As Object, n As Long, u As Long
+    vd = OzCol(d)
+    vc = OzCol(c)
+    Set m = NewSet()
+    For i = 1 To oRows
+        k = OzKey(vc(i))
+        If Len(k) > 0 Then
+            If OzNum(vd(i), x) Then
+                n = n + 1
+                k = CStr(Int(x)) & "|" & k
+                If IndexGet(m, k) = 0 Then
+                    u = u + 1
+                    IndexPut m, k, u
+                End If
+            End If
+        End If
+    Next i
+    If n > 0 Then OzSnap = (u >= n * 0.9)
+End Function
+
 '  c sütununun her değeri p sütununda tek bir değere mi denk geliyor (harf ve boşluk farkı sayılmaz)?
 Private Function OzDet(ByVal c As Long, ByVal p As Long) As Boolean
     Dim vc As Variant, vp As Variant, i As Long, a As String, b As String, m As Object, n As Long, ix As Long, vals() As String
@@ -508,8 +532,10 @@ Private Sub OzRoles(ByVal keepProf As String)
             For c = 1 To mPN
                 If ser = 0 And OzIsDim(c) Then
                     If mPUniq(c) >= 10 And mPUniq(c) >= per * 0.8 And mPUniq(c) <= per * 1.25 Then
-                        ser = d
-                        oItem = c
+                        If OzSnap(d, c) Then
+                            ser = d
+                            oItem = c
+                        End If
                     End If
                 End If
             Next c
@@ -3595,8 +3621,13 @@ Private Sub OzStok()
         dv = OzCol(oDate)
         mx = -1E+300
         prv = -1E+300
+        oTimed = False
         For i = 1 To oRows
             If OzNum(dv(i), x) Then
+                If x <> Int(x) Then
+                    oTimed = True
+                    x = Int(x)
+                End If
                 found = False
                 For j = 1 To nD
                     If ds(j) = x Then found = True
@@ -3614,6 +3645,8 @@ Private Sub OzStok()
     End If
     If oSeries Then
         QuickSortD ds, 1, nD
+        ' Tarihte saat varsa rapor günü karşılaştırılır; yoksa yalnız son dakikanın satırları toplanırdı
+        If oTimed Then dRef = "INT(" & dRef & ")"
         mOzDrill = "eq"
         mOS.Range("B5").Value = "'Rapor tarihi"
         mOS.Range("C5").Value = CDate(ds(nD))
@@ -3809,7 +3842,7 @@ Private Sub OzStokItems()
         last = -1E+300
         For i = 1 To oRows
             If OzNum(dv(i), x) Then
-                If x > last Then last = x
+                If Int(x) > last Then last = Int(x)
             End If
         Next i
     End If
@@ -3830,7 +3863,7 @@ Private Sub OzStokItems()
         ok = Not oSkip(i)
         If oSeries And ok Then
             ok = OzNum(dv(i), x)
-            If ok Then ok = (x = last)
+            If ok Then ok = (Int(x) = last)
         End If
         If ok Then
             n = n + 1
