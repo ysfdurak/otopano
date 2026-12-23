@@ -97,7 +97,17 @@ End Function
 ' İki dilli kısa metin: kaynakta yerinde yazılır
 ' Tarih hücrelerinin biçimi: İngilizcede ay adıyla, "02.03.2026" 2 Mart mı 3 Şubat mı diye okunmasın
 Public Function OtoDF() As String
-    OtoDF = T2("dd.mm.yyyy", "d mmm yyyy")
+    OtoDF = T2("dd.mm.yyyy", "[$-409]d mmm yyyy")
+End Function
+
+' Ay basliklari (mmm yy). Ingilizcede ay adi Windows dilinden bagimsiz Ingilizce: [$-409]
+Public Function OtoAyF(ByVal f As String) As String
+    OtoAyF = T2(f, "[$-409]" & f)
+End Function
+
+' Bugunun tarihi, metin olarak (Format$ ay adini Windows dilinde yazar)
+Public Function OtoBugun() As String
+    OtoBugun = T2(Format$(Date, "dd.mm.yyyy"), Day(Date) & " " & Split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", " ")(Month(Date) - 1) & " " & Year(Date))
 End Function
 
 

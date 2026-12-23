@@ -516,7 +516,7 @@ const MONTH_SHORT_TR=MONTH_SHORT.slice(),MONTH_SHORT_EN=['Jan','Feb','Mar','Apr'
 const pad2=n=>String(n).padStart(2,'0');
 const fmtDate=t=>{const d=new Date(t);return LANG==='en'?`${d.getUTCDate()} ${MONTH_SHORT_EN[d.getUTCMonth()]} ${d.getUTCFullYear()}`:`${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth()+1)}.${d.getUTCFullYear()}`};
 /* Excel'e yazılan tarih biçimi. İngilizcede ay adla yazılır: 03/05/2001 ABD'de 5 Mart, İngiltere'de 3 Mayıs okunur */
-const xlDate=()=>LANG==='en'?'d mmm yyyy':'dd.mm.yyyy';
+const xlDate=()=>LANG==='en'?'[$-409]d mmm yyyy':'dd.mm.yyyy';
 const isoDate=t=>new Date(t).toISOString().slice(0,10);
 
 /* ---------- Toplama ---------- */
