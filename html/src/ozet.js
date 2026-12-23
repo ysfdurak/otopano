@@ -48,7 +48,7 @@ function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
   const numCats=cols.filter(c=>c.type==='category'&&c.uniq>1&&c.uniq<=12&&ozNumVals(c));
-  const dates=cols.filter(c=>c.type==='date'&&c.uniq>0);
+  const dates=cols.filter(c=>c.type==='date'&&c.uniq>0&&!hasPrefix(tokens(c.name),['dogum','birth','dob'])); /* doğum tarihi kişinin özelliğidir, olay ya da son hareket değil */
   const dimsAll=cols.filter(c=>ozIsDim(c)&&!c.source);
   /* Gerçek dosyalarda yalnız değerlere bakmak saçma eşleşmeler üretiyordu ("Old Rank, SF altında"). Başlıklar anlamlıysa adın da uyması istenir;
      başlıklar Sütun 1, Sütun 2 gibiyse eskisi gibi yalnız değerlere bakılır */
@@ -60,7 +60,9 @@ function ozRoles(){
   /* İleri tarih: değerlerin dörtte biri diğer tarihlerin (yoksa bugünün) ötesinde */
   const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?enBuyuk(o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
   const expiry=('expiry' in ov)?by(ov.expiry):((STATE.tidy?[]:dates).filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
-  const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
+  /* Satırlar bu sütuna göre mi sıralı? Kayıt tablosu olay tarihiyle dizilir: başlangıç ve bitiş varsa sıralı olan seçilir (eklentideki OzSorted ile aynı) */
+  const sorted=c=>{if('_so' in c)return c._so;let p=null,n=0,up=0,dn=0;for(const x of c.values){const v=c.type==='id'?Number(x):x;if(x===null||Number.isNaN(v))continue;if(p!==null){n++;if(v>=p)up++;if(v<=p)dn++}p=v}const r=n>=9?Math.max(up,dn)/n:0;return c._so=r>=0.98?r:0};
+  const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>(sorted(b)-sorted(a))||(b.uniq-a.uniq));
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
   let item=('item' in ov)?by(ov.item):null,series=null;
   /* Görüntüde her kalem bir günde en çok bir kez yazılır: farklı (gün, kalem) çifti satır sayısına yakındır. Satışta kalem gün içinde
@@ -118,7 +120,7 @@ function ozRoles(){
   /* Olay günlüğü: her satır tekil kimlikli olsa da tarih, aralığındaki günlerin çoğunu kapsıyorsa
      (satış, işlem, gönderi kaydı) tarih olay tarihidir; kalem listesindeki son hareket tarihi seyrek dağılır */
   const cover=d=>{let a=Infinity,b=-Infinity;for(const v of d.values)if(v!==null){if(v<a)a=v;if(v>b)b=v}return b>a?d.uniq/((b-a)/DAY+1):0};
-  const evLog=!series&&entity&&!expiry&&!!past[0]&&!('move' in ov)&&cover(past[0])>=0.6;
+  const evLog=!series&&entity&&!expiry&&!!past[0]&&!('move' in ov)&&(cover(past[0])>=0.6||(sorted(past[0])&&item.type==='id'&&sorted(item))); /* sıra numarası ve tarihi birlikte artan tablo da olay günlüğüdür */
   /* Olay tarihi: kayıt tablosunda tarih bir özelliktir */
   let date=null,move=null;
   if('date' in ov) date=by(ov.date);
@@ -538,7 +540,7 @@ function ozModelListe(R,mask){
   (R.extra||[]).forEach(S=>out.cards.push(both(S)));
   out.breaks=ozBreaks(R,mask,fn,agg,M,null);
   /* Her satırı ayrı bir kalem olan listede de sıralama grafiği çizilir */
-  if(out.breaks.length<2&&R.item&&M&&!R.dims.includes(R.item)) out.breaks.push(...ozBreaks({...R,dims:[R.item]},mask,fn,agg,M,null));
+  if(out.breaks.length<2&&R.item&&M&&!R.dims.includes(R.item)&&(R.item.type!=='id'||STATE.N<=60)) out.breaks.push(...ozBreaks({...R,dims:[R.item]},mask,fn,agg,M,null));
   const b0=out.breaks[0];
   if(b0&&b0.rows.length){const top=b0.rows[0],tot=b0.rows.reduce((s,x)=>s+(x.v||0),0);
     out.lead.push([agg==='mean'?tt(`En yüksek ortalama (${b0.col.name}): `,`Highest average (${b0.col.name}): `):tt(`En büyük ${b0.col.name}: `,`Largest ${b0.col.name}: `)],{v:String(top.k),strong:1},[(agg==='sum'||agg==='count')&&tot&&top.v/tot>0&&top.v/tot<=1?tt(` (toplamın ${ozPctTxt(tot?top.v/tot:null)} kadarı).`,` (${ozPctTxt(tot?top.v/tot:null)} of the total).`):` (${ozFmt(top.v,M)}).`]);}

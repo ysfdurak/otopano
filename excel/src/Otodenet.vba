@@ -645,7 +645,7 @@ End Function
 ' Adı tutar, ciro, satış, adet olan sütun toplanır (birim fiyat değilse)
 Private Function DnSumName(ByVal c As Long) As Boolean
     Dim s As String, w As Variant
-    s = DzWords(mPNames(c))
+    s = DzWords(SplitCamel(mPNames(c)))
     For Each w In Array("fiyat", "price", "birim", "unit")
         If InStr(s, " " & w) > 0 Then Exit Function
     Next w

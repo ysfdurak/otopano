@@ -212,13 +212,53 @@ Private Function OzNonAdd(ByVal c As Long) As Boolean
         OzNonAdd = True
         Exit Function
     End If
-    t = DzWords(mPNames(c))
+    t = DzWords(SplitCamel(mPNames(c)))
     For Each w In Array("oran", "rate", "ratio", "yuzde", "percent", "puan", "skor", "score", "marj", "margin", "ortalama", "avg", "average", "mean", "sicaklik", "temp", "derece", "nps", "kidem", "tenure", "doluluk", "verim", "yas ", "age ")
         If InStr(t, " " & w) > 0 Then
             OzNonAdd = True
             Exit Function
         End If
     Next w
+    ' Birim fiyat ve birim maliyet toplanmaz
+    If InStr(t, " birim") > 0 Or InStr(t, " unit") > 0 Then
+        For Each w In Array("fiyat", "price", "maliyet", "cost")
+            If InStr(t, " " & w) > 0 Then OzNonAdd = True
+        Next w
+    End If
+End Function
+
+' Doğum tarihi kişinin özelliğidir, olay ya da son hareket değil
+Private Function OzBirth(ByVal c As Long) As Boolean
+    Dim t As String
+    t = DzWords(SplitCamel(mPNames(c)))
+    OzBirth = (InStr(t, " dogum") > 0 Or InStr(t, " birth") > 0 Or InStr(t, " dob") > 0)
+End Function
+
+' Satırlar bu sütuna göre mi sıralı? Kayıt tablosu olay tarihiyle dizilir (tarayıcıdaki sorted ile aynı)
+Private Function OzSorted(ByVal c As Long) As Double
+    Dim v As Variant, i As Long, x As Double, p As Double, has As Boolean, n As Long, up As Long, dn As Long, ok As Boolean
+    v = OzCol(c)
+    For i = 1 To oRows
+        ok = OzNum(v(i), x)
+        If Not ok And mPKind(c) = K_ID And Not IsError(v(i)) Then
+            If Len(CStr(v(i))) > 0 And DzDigits(CStr(v(i))) Then
+                x = Val(CStr(v(i)))
+                ok = True
+            End If
+        End If
+        If ok Then
+            If has Then
+                n = n + 1
+                If x >= p Then up = up + 1
+                If x <= p Then dn = dn + 1
+            End If
+            p = x
+            has = True
+        End If
+    Next i
+    If up < dn Then up = dn
+    If n < 9 Then Exit Function
+    If up >= n * 0.98 Then OzSorted = up / n
 End Function
 
 ' Ana ölçü olmaya en son aday: oran/puan gibi toplanmayanlar ve süreler
@@ -228,7 +268,7 @@ Private Function OzLate(ByVal c As Long) As Long
         OzLate = 2
         Exit Function
     End If
-    t = DzWords(mPNames(c))
+    t = DzWords(SplitCamel(mPNames(c)))
     For Each w In Array("sure", "duration", "dk", "sn", "dakika", "saniye")
         If InStr(t, " " & w) > 0 Then OzLate = 1
     Next w
@@ -318,7 +358,7 @@ End Function
 Private Function OzFut(ByVal c As Long) As Double
     Dim d As Long, ref As Double, has As Boolean, v As Variant, i As Long, n As Long, k As Long
     For d = 1 To mPN
-        If d <> c And mPKind(d) = K_DATE And OzOk(d) Then
+        If d <> c And mPKind(d) = K_DATE And OzOk(d) And Not OzBirth(d) Then
             If Not has Or oSt(d, 5) > ref Then ref = oSt(d, 5)
             has = True
         End If
@@ -438,7 +478,7 @@ End Function
 ' Başlıklar anlamlıysa rolün adı da uymalı ("Old Rank, SF altında" gibi saçma eşik çıkmasın). k: 1 eşik, 2 miktar, 3 birim değer
 Private Function OzSaid(ByVal c As Long, ByVal k As Long) As Boolean
     Dim s As String, w As Variant, a As Variant
-    s = DzWords(mPNames(c))
+    s = DzWords(SplitCamel(mPNames(c)))
     If k = 1 Then
         a = Array("min", "asgari", "kritik", "emniyet", "esik", "limit", "guvenlik", "alt", "reorder", "safety", "threshold", "siparis", "sinir", "hedef", "maks", "max")
     ElseIf k = 2 Then
@@ -455,7 +495,7 @@ End Function
 Private Function OzStocky(ByRef plainH As Boolean) As Boolean
     Dim c As Long, n As Long, s As String, w As Variant
     For c = 1 To mPN
-        s = Trim$(DzWords(mPNames(c)))
+        s = Trim$(DzWords(SplitCamel(mPNames(c))))
         For Each w In Array("sutun ", "column ", "col ", "alan ", "field ", "kolon ")
             If Left$(s, Len(w)) = w And DzDigits(Mid$(s, Len(w) + 1)) Then n = n + 1
         Next w
@@ -479,7 +519,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     Dim past() As Long, nPast As Long, plan As Long, act As Long, prQ As Long, prP As Long, prV As Long, thT As Long, thQ As Long
     Dim meas() As Long, nM As Long, pm() As Long, nPm As Long, va As Variant, vb As Variant, vc As Variant, tc() As Long, nT As Long
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
-    Dim kid() As Boolean, tdy As Boolean, stky As Boolean, plainH As Boolean
+    Dim srt() As Double, kid() As Boolean, tdy As Boolean, stky As Boolean, plainH As Boolean
     OzPrep
     DnFindCur
     oNotes = ""
@@ -497,7 +537,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     If Not mPWs Is Nothing Then tdy = (InStr(mPWs.Name, T2(" (düz)", " (tidy)")) > 0)
     stky = OzStocky(plainH)
     For c = 1 To mPN
-        If mPKind(c) = K_DATE And OzOk(c) Then
+        If mPKind(c) = K_DATE And OzOk(c) And Not OzBirth(c) Then
             If tdy Then sc = 0 Else sc = OzFut(c)
             If sc >= 0.25 And sc > best Then
                 best = sc
@@ -507,15 +547,17 @@ Private Sub OzRoles(ByVal keepProf As String)
     Next c
     ' Geçmiş tarihler: farklı değeri çok olan önce
     ReDim past(1 To mPN)
+    ReDim srt(1 To mPN)
     For c = 1 To mPN
-        If mPKind(c) = K_DATE And c <> oExp And mPUniq(c) > 1 Then
+        If mPKind(c) = K_DATE And c <> oExp And mPUniq(c) > 1 And Not OzBirth(c) Then
+            srt(c) = OzSorted(c)
             nPast = nPast + 1
             past(nPast) = c
         End If
     Next c
     For i = 1 To nPast - 1
         For j = i + 1 To nPast
-            If mPUniq(past(j)) > mPUniq(past(i)) Then
+            If srt(past(j)) > srt(past(i)) Or (srt(past(j)) = srt(past(i)) And mPUniq(past(j)) > mPUniq(past(i))) Then
                 t = past(i)
                 past(i) = past(j)
                 past(j) = t
@@ -710,7 +752,11 @@ Private Sub OzRoles(ByVal keepProf As String)
     ElseIf nPast > 0 Then
         d = past(1)
         ' Olay günlüğü: tarih aralığındaki günlerin çoğunda kayıt varsa (satış, işlem, gönderi) olay tarihidir
-        If ent And oExp = 0 Then evLog = (OzCover(d) >= 0.6)
+        If ent And oExp = 0 Then
+            evLog = (OzCover(d) >= 0.6)
+            ' Sıra numarası ve tarihi birlikte artan tablo da olay günlüğüdür
+            If Not evLog And srt(d) > 0 And mPKind(oItem) = K_ID Then evLog = (OzSorted(oItem) > 0)
+        End If
         If ent And Not evLog And (mPUniq(d) / oRows > 0.8 Or oExp > 0 Or thT > 0 Or prV > 0 Or nPast >= 2) Then
             oMove = d
         Else

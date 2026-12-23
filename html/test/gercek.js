@@ -57,4 +57,8 @@ x=await ac('olcut_satirlari.xlsx');ok(x.top.Amount===B.olcut.toplam,'dosya: öl�
 x=await ac('abd_aylik.xlsx');ok(/Eki 2026/.test(x.metin)&&x.top.Sales===B.abd.toplam,'dosya: ABD aylık listesi ay/gün okunuyor',x.metin.slice(0,200));
 x=await ac('satis_fatura.xlsx');ok(x.kind!=='stok'&&Math.abs(x.top.Amount-B.fatura.toplam)<.01,'dosya: fatura satırları durum listesi sanılmıyor',[x.kind,x.top]);
 x=await ac('stok_saatli.xlsx');ok(x.kind==='stok'&&x.metin.replace(/[.\s]/g,'').includes(String(B.saatli.deger)),'dosya: saatli sayımda son günün bütün satırları',[x.kind,B.saatli,x.metin.slice(0,300)]);
+const rol=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await q.waitForFunction(()=>document.querySelector('#ozetPanel .oz-card'));
+ const x=await q.evaluate(()=>{const R=ozRoles();return {tur:R.profile,tarih:R.date&&R.date.name,ana:R.main&&R.main.name,agg:R.agg,ek:R.extra.map(e=>e.name+':'+e.agg),tip:Object.fromEntries(STATE.columns.map(c=>[c.name,c.type]))}});await q.close();return x};
+x=await rol('yolculuk.xlsx');ok(x.tarih==='started_at'&&x.ana==='fare'&&!x.ek.length&&x.tip.start_station==='id'&&x.tip.end_station==='id'&&x.tip.Saat==='category','istasyon numarası ve günün saati toplanmıyor, tarih başlangıç',x);
+x=await rol('musteri.xlsx');ok(x.tur==='liste'&&x.ana==='risk_score'&&x.agg==='mean'&&x.ek.join()==='BirimFiyat:mean'||x.tur==='liste'&&x.ana==='BirimFiyat'&&x.agg==='mean'&&x.ek.join()==='risk_score:mean','müşteri listesi stok sanılmıyor, puan ve birim fiyat ortalanıyor',x);
 await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

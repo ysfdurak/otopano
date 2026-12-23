@@ -684,8 +684,40 @@ Private Function IsIdName(ByVal toks As Variant) As Boolean
     IsIdName = TokenHit(toks, "id no kod kodu code numara numarasi number nr tc tckn telefon tel phone sku uuid guid sira rank barkod barcode posta zip plaka eposta email mail iban key anahtar", "")
 End Function
 
+' Başka bir kaydı gösteren numara: from_station, "Varış İstasyonu", referred_by. Numarası toplanmaz (tarayıcıdaki refName ile aynı)
+Private Function IsRefName(ByVal toks As Variant) As Boolean
+    Dim t As String
+    If UBound(toks) < 0 Then Exit Function
+    t = CStr(toks(UBound(toks)))
+    IsRefName = (t = "station" Or t = "istasyon" Or t = "istasyonu" Or (t = "by" And UBound(toks) > 0))
+End Function
+
+' Başlık dönem diyorsa değerler de o döneme uymalı: "Kıdem (Yıl)" 0-30 dönem değil ölçüdür (tarayıcıdaki dimFits ile aynı)
+Private Function DimFits(ByVal toks As Variant, ByVal mn As Double, ByVal mx As Double, ByVal u As Long) As Boolean
+    Dim i As Long
+    If TokenHit(toks, "saat hour", "") Then
+        ' "Saat" günün saati de olabilir, çalışılan saat de: yalnız başlık başka şey demiyorsa ve gün boyuna yayılıyorsa dönemdir
+        For i = LBound(toks) To UBound(toks)
+            If Len(CStr(toks(i))) > 0 And InStr(" saat hour of day dilimi gun ", " " & CStr(toks(i)) & " ") = 0 Then Exit Function
+        Next i
+        DimFits = (mn >= 0 And mx <= 24 And u >= 12)
+    ElseIf TokenHit(toks, "yil year", "") Then
+        DimFits = (mn >= 1900 And mx <= 2100)
+    ElseIf TokenHit(toks, "ay month", "") Then
+        DimFits = (mn >= 1 And mx <= 12)
+    ElseIf TokenHit(toks, "ceyrek quarter", "") Then
+        DimFits = (mn >= 1 And mx <= 4)
+    ElseIf TokenHit(toks, "hafta week", "") Then
+        DimFits = (mn >= 1 And mx <= 53)
+    ElseIf TokenHit(toks, "gun day", "") Then
+        DimFits = (mn >= 1 And mx <= 31)
+    Else
+        DimFits = (u <= 20)
+    End If
+End Function
+
 Private Function IsDimName(ByVal toks As Variant) As Boolean
-    IsDimName = TokenHit(toks, "yil year ay month ceyrek quarter hafta week gun day donem period sinif grade kat", "")
+    IsDimName = TokenHit(toks, "saat hour yil year ay month ceyrek quarter hafta week gun day donem period sinif grade kat", "")
 End Function
 
 Private Function IsMeasureName(ByVal toks As Variant) As Boolean
@@ -807,7 +839,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                 End If
             End If
         Next r
-        If IsIdName(toks) And allInt Then
+        If (IsIdName(toks) Or IsRefName(toks)) And allInt Then
             auto = K_ID
         ElseIf allInt And nNum >= 5 And lenOk And lenA >= 8 And Not IsMeasureName(toks) Then
             ' Barkod, sicil gibi hep aynı uzunlukta uzun numara: tekrar etse de kimlik
@@ -815,7 +847,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
         ElseIf allInt And u = nNum And nNum > 20 And Not IsMeasureName(toks) And (nMax - nMin + 1 <= 3 * u Or (lenOk And lenA >= 7)) Then
             ' Değerden: sıralı/yoğun numara ya da hep aynı uzunlukta uzun numara ise kimlik
             auto = K_ID
-        ElseIf allInt And IsDimName(toks) And Not IsMeasureName(toks) Then
+        ElseIf allInt And IsDimName(toks) And Not IsMeasureName(toks) And DimFits(toks, nMin, nMax, u) Then
             auto = K_CAT
             info.Ordered = True
         ElseIf allInt And u <= 6 And nNum >= u * 3 And Not IsMeasureName(toks) And MonthIndex(info.Nm) = 0 Then
