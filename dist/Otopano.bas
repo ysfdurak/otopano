@@ -25093,6 +25093,8 @@ Private Sub OzBuildSheet()
         .VerticalAlignment = -4160
     End With
     mOS.Rows(2).RowHeight = 30
+    ' Sutunlar tarayici ciktisiyla ayni ende: tarih yazilinca Excel sutunu kendiliginden genisletip kartlari farkli boya getiriyordu
+    mOS.Range("B:R").ColumnWidth = 12
     OzTableLook
     OzInputNames
     OzLeadSplit
@@ -25101,6 +25103,10 @@ Private Sub OzBuildSheet()
     OzMemLine
     OzLockUp
     mOS.Activate
+    On Error Resume Next
+    Application.ActiveWindow.DisplayGridlines = False
+    Err.Clear
+    On Error GoTo Fail
     mOS.Range("A1").Select
     Application.ScreenUpdating = True
     Exit Sub
