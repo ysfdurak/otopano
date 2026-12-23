@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-FropzRMZFihUvceaFl3FZKnhfIdqDJGXcxxjprlXkTg=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-8mbyuPZ27gW2vkQsjsT1pglQfhIVjStY87UqMfQ5lMg=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-MUECPy8VdVatFJFiRM1QTEDVD7T2qsNFAc9fKG3pn8M='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-FropzRMZFihUvceaFl3FZKnhfIdqDJGXcxxjprlXkTg=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-o6MQc6y4CPVbSs/gV6/TPUqxs72cl+REl96/yoKfqIE=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-MUECPy8VdVatFJFiRM1QTEDVD7T2qsNFAc9fKG3pn8M='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -9839,11 +9839,14 @@ function ozRoles(){
   const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
   let item=('item' in ov)?by(ov.item):null,series=null;
+  /* Görüntüde her kalem bir günde en çok bir kez yazılır: farklı (gün, kalem) çifti satır sayısına yakındır. Satışta kalem gün içinde
+     tekrar eder; fatura ve gün sayısı tuttuğu için satış dosyası durum listesi sanılıyordu (23 Aralık 2026, eklentideki OzSnap ile aynı) */
+  const snap=(d,c)=>{const k=new Set();let n=0;for(let i=0;i<N;i++){const a=d.values[i],b=c.values[i];if(a===null||b===null)continue;n++;k.add(a+'|'+b)}return n>0&&k.size>=n*0.9};
   if(!('date' in ov)||ov.date){
     for(const d of (('date' in ov)?[by(ov.date)]:past)){
       if(!d||d.uniq<2||d.uniq>60||STATE.tidy||(!stocky&&!('date' in ov)&&ov.profile!=='stok')) continue;
-      const per=N/d.uniq,c=item||dimsAll.find(x=>x.uniq>=10&&x.uniq>=per*0.8&&x.uniq<=per*1.25);
-      if(c&&c.uniq>=per*0.8&&c.uniq<=per*1.25){series=d;item=c;break}
+      const per=N/d.uniq,c=item||dimsAll.find(x=>x.uniq>=10&&x.uniq>=per*0.8&&x.uniq<=per*1.25&&snap(d,x));
+      if(c&&c.uniq>=per*0.8&&c.uniq<=per*1.25&&snap(d,c)){series=d;item=c;break}
     }
   }
   if(!item&&!('item' in ov)) item=dimsAll.filter(c=>c.uniq>=N*0.9&&N>=10).sort((a,b)=>b.uniq-a.uniq)[0]||null;

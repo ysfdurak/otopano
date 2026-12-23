@@ -63,11 +63,14 @@ function ozRoles(){
   const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
   let item=('item' in ov)?by(ov.item):null,series=null;
+  /* Görüntüde her kalem bir günde en çok bir kez yazılır: farklı (gün, kalem) çifti satır sayısına yakındır. Satışta kalem gün içinde
+     tekrar eder; fatura ve gün sayısı tuttuğu için satış dosyası durum listesi sanılıyordu (23 Aralık 2026, eklentideki OzSnap ile aynı) */
+  const snap=(d,c)=>{const k=new Set();let n=0;for(let i=0;i<N;i++){const a=d.values[i],b=c.values[i];if(a===null||b===null)continue;n++;k.add(a+'|'+b)}return n>0&&k.size>=n*0.9};
   if(!('date' in ov)||ov.date){
     for(const d of (('date' in ov)?[by(ov.date)]:past)){
       if(!d||d.uniq<2||d.uniq>60||STATE.tidy||(!stocky&&!('date' in ov)&&ov.profile!=='stok')) continue;
-      const per=N/d.uniq,c=item||dimsAll.find(x=>x.uniq>=10&&x.uniq>=per*0.8&&x.uniq<=per*1.25);
-      if(c&&c.uniq>=per*0.8&&c.uniq<=per*1.25){series=d;item=c;break}
+      const per=N/d.uniq,c=item||dimsAll.find(x=>x.uniq>=10&&x.uniq>=per*0.8&&x.uniq<=per*1.25&&snap(d,x));
+      if(c&&c.uniq>=per*0.8&&c.uniq<=per*1.25&&snap(d,c)){series=d;item=c;break}
     }
   }
   if(!item&&!('item' in ov)) item=dimsAll.filter(c=>c.uniq>=N*0.9&&N>=10).sort((a,b)=>b.uniq-a.uniq)[0]||null;

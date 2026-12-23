@@ -19,5 +19,11 @@
  "abd": {
   "deger": 4253,
   "toplam": 37535
+ },
+ "fatura": {
+  "toplam": 68868.63
+ },
+ "saatli": {
+  "deger": 6735
  }
 }

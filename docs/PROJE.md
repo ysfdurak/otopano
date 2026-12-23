@@ -117,6 +117,12 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 - **Numara sütunları:** InvoiceNo, CustomerID gibi bitişik başlıklar sözcüklerine ayrılmadığı için ölçü sayılıp toplanıyordu. Kural iki sürümde de düzeltildi.
 - Test: `html/test/buyuk_veri.js` (150 bin satır, bütün grafik önerileri, 114 araç, toplam ve medyan bağımsız hesapla).
 
+## Satış dosyası durum listesi sanılıyordu (23 Aralık 2026)
+Eklenti gerçek Excel'de 84.711 satırlık İngiltere satışıyla (Kasım 2011) denendi. Özet "toplam Amount −20,5, 3 kalem" yazdı; dosyanın toplamı 1.461.756,25.
+- **Kök neden:** "Durum listesi" (stok sayımı gibi) yalnız iki sayıya bakılarak tanınıyordu: gün başına satır ile kalem sayısı birbirine yakın mı? Bu dosyada 26 günde günlük ortalama 3.258 satır, 3.462 fatura var; rastlantıyla tuttu. "StockCode" başlığı da stok sayıldı. Durum listesinde yalnız son rapor tarihi toplanır, tarih saatli olduğu için son dakikanın 3 satırı kaldı. Tür kararı tarayıcı sürümünde de yanlıştı.
+- **Çözüm:** Durum listesinde her kalem bir günde en çok bir kez yazılır. Farklı (gün, kalem) çifti satırların en az %90'ı değilse dosya durum listesi değildir (`OzSnap`, `snap`). Eklentide saatli sayımda gün karşılaştırılır, saat değil.
+- **Test:** `satis_fatura.xlsx` ve `stok_saatli.xlsx`, iki sürümde; eski kodda kırmızıydı.
+
 ## Burada bir test daha yapalım
 Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve aylık veride listenin "Günlük", "Haftalık" ile başlaması karar bekliyor.
 
