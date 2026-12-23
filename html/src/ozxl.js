@@ -33,7 +33,8 @@ function ozxBuild(){
     if(!NAMES.length) NAMES.push({n:LASTN,ref:`1+MAX(${cols.map((x,k)=>`COUNTA(${DQ}$${colLetter(k)}$2:$${colLetter(k)}$1048576)`).join(',')})`});
     const L=colLetter(idx(c)-1),used=new Set(NAMES.map(x=>x.n.toLowerCase()));let n=nameSafe(c.name),k=1;
     while(used.has((k>1?n+'_'+k:n).toLowerCase()))k++;if(k>1)n=n+'_'+k;
-    NAMES.push({n,ref:`${DQ}$${L}$2:INDEX(${DQ}$${L}:$${L},${LASTN})`});srcNm.set(c,n);return n};
+    /* Addan ada başvuru sayfa adıyla: yazılmayınca gerçek Excel kitap düzeyinde arayıp #NAME? veriyor (LibreOffice buluyor) */
+    NAMES.push({n,ref:`${DQ}$${L}$2:INDEX(${DQ}$${L}:$${L},'${OZX_SHEET}'!${LASTN})`});srcNm.set(c,n);return n};
   const nm=c=>c?c.name:'';
   const MUTED={color:'66757F',sz:10},INPUT={fill:'FFF7D6',unlock:1};
   /* Ham değer: tarih Excel seri gününe çevrilir */
