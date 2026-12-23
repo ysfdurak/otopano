@@ -3053,7 +3053,7 @@ End Function
 ' Kırılım çiftlerinde bu dönem ve kıyas; |fark|a göre sıralı yazılır, en büyük 7'si grafiğe
 Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal pPrev As Double, ByVal g As String, ByVal curC As String, ByVal prevC As String, ByVal mRef As String, ByVal tRef As String, ByVal e As Long, ByRef ps() As Double) As Long
     Dim d1 As Long, d2 As Long, v1 As Variant, v2 As Variant, mv As Variant, tv As Variant, keys As Object, kName() As String, k1() As String, k2() As String, nowV() As Double, prevV() As Double, nowN() As Long, prevN() As Long, t3() As Double, a3() As Double
-    Dim i As Long, n As Long, key As String, idx As Long, x As Double, p As Double, y As Double, ord() As Long, j As Long, tmp As Long, r As Long, r0 As Long, last3 As Double, rr As Long, nShow As Long, crit As String, c As Long, q As Double, k As Long
+    Dim i As Long, n As Long, key As String, idx As Long, x As Double, p As Double, y As Double, ord() As Long, j As Long, tmp As Long, r As Long, r0 As Long, last3 As Double, rr As Long, nShow As Long, crit As String, c As Long, q As Double, k As Long, has2 As Boolean
     ' HTML'deki gibi: 30'dan az farklı değerli kırılımlar; ikisinin çarpımı 60'ı geçmezse birlikte
     For i = 1 To oND
         If mPUniq(oDims(i)) <= 30 Then
@@ -3081,7 +3081,10 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
                 key = OzKey(v1(i))
                 If d2 > 0 Then key = key & " · " & OzKey(v2(i))
                 ' Eksik ikinci kırılım değeri birleşime girmez (tarayıcıdaki gibi)
-                If Len(OzKey(v1(i))) > 0 And (d2 = 0 Or Len(OzKey(v2(i))) > 0) Then
+                ' VBA And/Or iki yanı da hesaplar: ikinci kırılım yokken v2(i) gerçek Excel'de 13 (Type mismatch) verir
+                has2 = True
+                If d2 > 0 Then has2 = (Len(OzKey(v2(i))) > 0)
+                If Len(OzKey(v1(i))) > 0 And has2 Then
                     idx = IndexGet(keys, key)
                     If idx = 0 Then
                         n = n + 1
