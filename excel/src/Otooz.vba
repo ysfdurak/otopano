@@ -2537,6 +2537,8 @@ Private Sub OzBuildSheet()
         .VerticalAlignment = -4160
     End With
     mOS.Rows(2).RowHeight = 30
+    ' Sütunlar tarayıcı çıktısıyla aynı ende: tarih yazılınca Excel sütunu kendiliğinden genişletip kartları farklı boya getiriyordu
+    mOS.Range("B:R").ColumnWidth = 12
     OzTableLook
     OzInputNames
     OzLeadSplit
@@ -2545,6 +2547,10 @@ Private Sub OzBuildSheet()
     OzMemLine
     OzLockUp
     mOS.Activate
+    On Error Resume Next
+    Application.ActiveWindow.DisplayGridlines = False
+    Err.Clear
+    On Error GoTo Fail
     mOS.Range("A1").Select
     Application.ScreenUpdating = True
     Exit Sub
