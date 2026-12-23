@@ -12328,7 +12328,7 @@ Private Sub K2TimeRows(ByVal wsH As Object, ByRef sp As GSpec)
     yr = YRefOf(sp.Y)
     For i = 1 To UBound(p)
         wsH.Cells(3 + i, mKB).Value = p(i)
-        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", OtoDF())
+        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", OtoAyF("mmm yy"), OtoDF())
         a = wsH.Cells(3 + i, mKB).Address
         wsH.Cells(3 + i, mKB + 1).Formula = "=" & ValF(yr, sp.Agg, PerCrit(dr, a, NextEdge(a, g)))
     Next i
@@ -14534,7 +14534,7 @@ Private Function OzAll() As String
 End Function
 
 Private Function OzDF() As String
-    OzDF = T2("dd.mm.yyyy", "d mmm yyyy")
+    OzDF = T2("dd.mm.yyyy", "[$-409]d mmm yyyy")
 End Function
 
 Private Function OzTxtPct(ByVal x As Double) As String
@@ -21526,7 +21526,19 @@ End Function
 ' Iki dilli kisa metin: kaynakta yerinde yazilir
 ' Tarih hucrelerinin bicimi: Ingilizcede ay adiyla, "02.03.2026" 2 Mart mi 3 Subat mi diye okunmasin
 Public Function OtoDF() As String
-    OtoDF = T2("dd.mm.yyyy", "d mmm yyyy")
+    OtoDF = T2("dd.mm.yyyy", "[$-409]d mmm yyyy")
+End Function
+
+
+' Ay basliklari (mmm yy). Ingilizcede ay adi Windows dilinden bagimsiz Ingilizce: [$-409]
+Public Function OtoAyF(ByVal f As String) As String
+    OtoAyF = T2(f, "[$-409]" & f)
+End Function
+
+
+' Bugunun tarihi, metin olarak (Format$ ay adini Windows dilinde yazar)
+Public Function OtoBugun() As String
+    OtoBugun = T2(Format$(Date, "dd.mm.yyyy"), Day(Date) & " " & Split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", " ")(Month(Date) - 1) & " " & Year(Date))
 End Function
 
 

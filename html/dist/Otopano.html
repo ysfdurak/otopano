@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-CNYqnazsQEO+F3RVcUnpZKUsqvj1yDWvA4HNjPX/3QU=' 'sha256-ZApuQGeJLMRbmDYQqNGRZGWL40jVBEWeOk8lzpmkmqM=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-J5v/Tn3LYD/0cj9bVdL6BrsgedcUC+F/GeGx1wIX1Fo=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-G2oqV4e5Xy6BxOACpKX8QDoAoIf8i/yiTlSaP+9+ymM=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-Cy4dowE+YO87mnvD0a2vKNPPgrLIzB/3alC8kZGGpWY=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-EtqOOCwOCsjI/W3TTQt7fyZcsrLd/odpt3cclHY9XZ8='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-A0E05NTt4JbxfnC97pD5rAYkMfjIx46zhPbgjAu7nzU=' 'sha256-ZApuQGeJLMRbmDYQqNGRZGWL40jVBEWeOk8lzpmkmqM=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-J5v/Tn3LYD/0cj9bVdL6BrsgedcUC+F/GeGx1wIX1Fo=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-G2oqV4e5Xy6BxOACpKX8QDoAoIf8i/yiTlSaP+9+ymM=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-Cy4dowE+YO87mnvD0a2vKNPPgrLIzB/3alC8kZGGpWY=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-EtqOOCwOCsjI/W3TTQt7fyZcsrLd/odpt3cclHY9XZ8='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1933,7 +1933,7 @@ const MONTH_SHORT_TR=MONTH_SHORT.slice(),MONTH_SHORT_EN=['Jan','Feb','Mar','Apr'
 const pad2=n=>String(n).padStart(2,'0');
 const fmtDate=t=>{const d=new Date(t);return LANG==='en'?`${d.getUTCDate()} ${MONTH_SHORT_EN[d.getUTCMonth()]} ${d.getUTCFullYear()}`:`${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth()+1)}.${d.getUTCFullYear()}`};
 /* Excel'e yazılan tarih biçimi. İngilizcede ay adla yazılır: 03/05/2001 ABD'de 5 Mart, İngiltere'de 3 Mayıs okunur */
-const xlDate=()=>LANG==='en'?'d mmm yyyy':'dd.mm.yyyy';
+const xlDate=()=>LANG==='en'?'[$-409]d mmm yyyy':'dd.mm.yyyy';
 const isoDate=t=>new Date(t).toISOString().slice(0,10);
 
 /* ---------- Toplama ---------- */

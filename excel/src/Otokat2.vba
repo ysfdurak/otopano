@@ -1189,7 +1189,7 @@ Private Sub K2BumpRows(ByVal wsH As Object, ByRef sp As GSpec)
     Next j
     For i = 1 To n
         wsH.Cells(3 + i, mKB).Value = p(st + i - 1)
-        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", "mmm yy", OtoDF())
+        wsH.Cells(3 + i, mKB).NumberFormat = IIf(g = "month", OtoAyF("mmm yy"), OtoDF())
         a = wsH.Cells(3 + i, mKB).Address
         For j = 1 To b
             wsH.Cells(3 + i, mKB + cOff + j - 1).Formula = "=" & ValF(yr, sp.Agg, CatCrit(x2r, wsH.Cells(3, mKB + j).Address) & "," & PerCrit(dr, a, NextEdge(a, g)))
