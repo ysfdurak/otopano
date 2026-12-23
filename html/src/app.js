@@ -441,7 +441,7 @@ function dimFilter(col){
 function spark(values){
   const pts=values.filter(v=>v!==null);
   if(pts.length<2) return null;
-  const mn=Math.min(...pts),mx=Math.max(...pts),W=200,H=26,rng=mx-mn||1;
+  const mn=enKucuk(pts),mx=enBuyuk(pts),W=200,H=26,rng=mx-mn||1;
   const xy=values.map((v,i)=>v===null?null:[i/(values.length-1)*(W-6)+1,H-3-(v-mn)/rng*(H-6)]).filter(Boolean);
   const NS='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
@@ -564,7 +564,7 @@ function fillTip(box,m){
     (m.rows||[]).forEach(([k,v,key])=>box.append(el('div',{class:'tr'},key?el('i',{style:`background:${key}`}):null,el('span',{text:k}),el('b',{text:v}))));
     if(m.section&&m.section.items.length){
       box.append(el('div',{class:'ts',text:m.section.title}));
-      const mx=Math.max(...m.section.items.map(x=>Math.abs(x.v||0)),1);
+      const mx=Math.max(enBuyuk(m.section.items.map(x=>Math.abs(x.v||0))),1);
       m.section.items.forEach(x=>box.append(el('div',{class:'tb'},el('span',{text:x.k}),el('i',{style:`width:${Math.max(2,Math.abs(x.v||0)/mx*100)}%`}),el('b',{text:x.t}))));
     }
     if(m.hint) box.append(el('div',{class:'th',text:m.hint}));
@@ -748,7 +748,7 @@ function foldTop(entries,top,measure,agg,orderedCol){
   if(scored.length<=top) return {head:scored,rest:null,all:scored};
   const head=scored.slice(0,top),tail=scored.slice(top);
   const acc=newAcc();
-  tail.forEach(({a})=>{acc.n+=a.n;acc.rows+=a.rows;acc.sum+=a.sum;acc.min=Math.min(acc.min,a.min);acc.max=Math.max(acc.max,a.max);if(a.list)(acc.list||(acc.list=[])).push(...a.list)});
+  tail.forEach(({a})=>{acc.n+=a.n;acc.rows+=a.rows;acc.sum+=a.sum;acc.min=Math.min(acc.min,a.min);acc.max=Math.max(acc.max,a.max);if(a.list)hepsiniEkle(acc.list||(acc.list=[]),a.list)});
   return {head,rest:{k:'Diğer',v:finish(acc,agg),count:tail.length},all:scored};
 }
 function legendRow(items,dot){

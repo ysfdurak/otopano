@@ -646,7 +646,7 @@ function summaryValue(w,c,fn){
   if(fn==='STDEV'){if(nums.length<2)return ERR.DIV;const m=nums.reduce((a,b)=>a+b,0)/nums.length;return Math.sqrt(nums.reduce((a,b)=>a+(b-m)*(b-m),0)/(nums.length-1))}
   if(!nums.length) return fn==='AVERAGE'?ERR.DIV:0;
   if(fn==='AVERAGE') return nums.reduce((a,b)=>a+b,0)/nums.length;
-  return fn==='MAX'?Math.max(...nums):Math.min(...nums);
+  return fn==='MAX'?enBuyuk(nums):enKucuk(nums);
 }
 function addedList(w){
   const calc=w.cols.filter(c=>c.spec);

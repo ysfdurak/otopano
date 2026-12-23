@@ -124,7 +124,7 @@ function parseRequest(text){
   /* Aynı kelime iki yere gitmesin: ölçü adı önceliklidir */
   const usedByNum=new Set();numHits.forEach(x=>x.used.forEach(u=>usedByNum.add(u)));
   dimHits=dimHits.filter(x=>[...x.used].some(u=>!usedByNum.has(u)));
-  const bestPos=x=>Math.min(...x.used);
+  const bestPos=x=>enKucuk(x.used);
   const numBest=numHits.length?numHits[0].score:0;
   const numTop=numHits.filter(x=>x.score===numBest);
   const dimBest=dimHits.length?dimHits[0].score:0;

@@ -1008,6 +1008,23 @@ End Function
 
 ' ---------- Sutun adi ipuclari ----------
 
+' InvoiceNo, CustomerID, UnitPrice: bosluksuz yazilmis baslik sozcuklerine ayrilir (tarayici surumuyle ayni kural)
+Private Function SplitCamel(ByVal s As String) As String
+    Dim i As Long, ch As String, pr As String, o As String
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If i > 1 Then
+            If (ch <> LCase$(ch) Or ch = ChrW$(304)) And pr <> " " Then
+                If (pr >= "0" And pr <= "9") Or pr <> UCase$(pr) Then o = o & " "
+            End If
+        End If
+        o = o & ch
+        pr = ch
+    Next i
+    SplitCamel = o
+End Function
+
+
 Private Function NameTokens(ByVal s As String) As Variant
     Dim f As String, i As Long, ch As String, r As String
     f = Fold(s)
@@ -1068,7 +1085,7 @@ End Function
 
 Private Function SumRank(ByVal nm As String) As Long
     Dim toks As Variant, list As Variant, i As Long
-    toks = NameTokens(nm)
+    toks = NameTokens(SplitCamel(nm))
     list = Array("ciro", "gelir", "revenue", "satis", "sales", "tutar", "amount", "kar", "profit", "toplam", "total", "adet", "miktar", "quantity", "qty")
     For i = 0 To UBound(list)
         If list(i) = "kar" Then
@@ -1092,7 +1109,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     Dim decSep As String, toks As Variant, auto As Long, allInt As Boolean, seen As Object, u As Long, nNum As Long
     Dim parsed As Variant, nMin As Double, nMax As Double, lenA As Long, lenOk As Boolean
 
-    toks = NameTokens(info.Nm)
+    toks = NameTokens(SplitCamel(info.Nm))
     order = DateOrderOf(data, c, nRows)
     For r = 1 To nRows
         v = data(r, c)

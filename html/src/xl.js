@@ -141,7 +141,7 @@ async function exportDashboardXlsx(){
         c0+=3;
       });
       charts.push({kind:'scatter',title:it.title,series,fmt:x.yFmt,xFmt:x.xFmt,xName:x.xName,yName:x.yName});
-      drow=first+Math.max(...x.series.map(s=>s.points.length),1)+1;
+      drow=first+Math.max(enBuyuk(x.series.map(s=>s.points.length)),1)+1;
     }else{
       set(d,hdr,0,{t:'s',v:x.catName||''});
       x.series.forEach((s,k)=>set(d,hdr,k+1,{t:'s',v:s.name}));

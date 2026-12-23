@@ -43,6 +43,7 @@ jobs:
           node test/rapor2.js
           node test/denetim.js
           node test/gercek.js
+          node test/buyuk_veri.js
           node test/ingilizce.js
           node test/hoyrat.js
           node test/sade.js

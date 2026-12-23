@@ -54,7 +54,7 @@ function newKind(rows,h,i){
 }
 /* Yan yana iki tablo: arada boş sütun var; adlar tekrar ediyor ya da biri belirgin daha kısa */
 function splitSide(rows){
-  const w=Math.max(0,...rows.slice(0,300).map(r=>r.length));if(w<5||rows.length>20000) return [rows];
+  const w=Math.max(0,enBuyuk(rows.slice(0,300).map(r=>r.length)));if(w<5||rows.length>20000) return [rows];
   const used=new Array(w).fill(0);rows.forEach(r=>{for(let c=0;c<w;c++)if(!isBlank(r[c]))used[c]++});
   const seg=[];let s=-1;
   for(let c=0;c<=w;c++){if(c<w&&used[c]){if(s<0)s=c}else if(s>=0){seg.push([s,c]);s=-1}}
@@ -64,7 +64,7 @@ function splitSide(rows){
   if(hi.some(h=>h<0||h!==hi[0])) return [rows];
   const heads=parts.map((p,k)=>p[hi[k]].filter(v=>!isBlank(v)).map(fold)),len=parts.map(p=>p.filter(r=>rowFill(r)).length);
   const twin=heads.some((h,i)=>heads.some((g,j)=>j>i&&g.some(x=>h.includes(x))));
-  return twin||Math.max(...len)-Math.min(...len)>=2?parts:[rows];
+  return twin||enBuyuk(len)-enKucuk(len)>=2?parts:[rows];
 }
 /* Sayfayı tablolara ayırır. Başlığı aynı olan parçalar tek tabloda toplanır; üstlerindeki ad "Bölüm" sütunu olur */
 function splitTables(rows){
@@ -124,7 +124,7 @@ function unpivotSurvey(names,data){
   const st=new Map();cand.forEach(q=>{if(q.stem!==null&&/^(soru|s|q|question|madde|item|ifade)?$/.test(q.stem))st.set(q.stem,(st.get(q.stem)||0)+1)});
   let use=cand.filter(q=>q.asks||(q.stem!==null&&(st.get(q.stem)||0)>=2));
   if(use.length<2) return null;
-  const top=Math.max(...use.map(q=>q.mx));if(top<3) return null;
+  const top=enBuyuk(use.map(q=>q.mx));if(top<3) return null;
   const set=new Set(use.map(q=>q.c)),keep=names.map((_,c)=>c).filter(c=>!set.has(c)),has=new Set(keep.map(c=>fold(names[c])));
   let qn=tt('Soru','Question'),pn=tt('Puan','Score');while(has.has(fold(qn)))qn+=' 2';while(has.has(fold(pn)))pn+=' 2';
   if(data.length*use.length>1.5e6) return null;
@@ -256,7 +256,7 @@ function auditTotals(names,data,nos){
       if(!byName&&l.k==='t'&&from){const s0=sumR(0);if(Math.abs(v-s0)<Math.abs(v-s)){s=s0;R=leaf.slice()}}
       const xs=R.map(j=>N(data[j][nc.c])).filter(x=>x!==null);if(!xs.length) return;
       if(!byName&&starts.some(x=>cntR(x)&&eq(v,sumR(x)/cntR(x)))) return;
-      if(eq(v,s/xs.length)||eq(v,Math.max(...xs.slice(0,50000)))||eq(v,xs.length)) return;
+      if(eq(v,s/xs.length)||eq(v,enBuyuk(xs))||eq(v,xs.length)) return;
       if(!s||Math.abs(v-s)/Math.abs(s)>=.499) return;   /* tam yarısı: aradaki alt toplamlar başka adla yazılmış */
       const y=why(R,nc,v-s);
       const same=!y.w&&res.bad.find(x=>x.c===names[nc.c]&&eq(x.said-x.calc,v-s)&&R.length&&nos[R[0]]<x.no);

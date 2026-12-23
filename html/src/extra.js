@@ -271,7 +271,7 @@ function buildMap(s,mask){
     else{const r=GEO.reg.get(e.f);if(r) TR_REGIONS[r].forEach(pl=>byPlate.set(pl,e));else miss.push(e.k)}
   });
   const vals=ents.filter(e=>typeof e.v==='number'&&!miss.includes(e.k)).map(e=>e.v);
-  const mn=Math.min(...vals),mx=Math.max(...vals);
+  const mn=enKucuk(vals),mx=enBuyuk(vals);
   const P=pal(),ramp=P.ramp,steps=ramp.length,sel=STATE.filters[s.x];
   const fillOf=v=>{const t=mx>mn?(v-mn)/(mx-mn):.5;return ramp[Math.min(steps-1,Math.floor(t*steps))]};
   const svgNS='http://www.w3.org/2000/svg';
@@ -331,7 +331,7 @@ Object.assign(FX,{
   rowcalc:{group:'Sayı',label:'Satır hesabı: birden çok sütunu topla, ortala, en büyük, en küçük',fields:[{k:'fn',t:'select',label:'Hesap',options:[['SUM','Topla'],['AVERAGE','Ortalama'],['MAX','En büyük'],['MIN','En küçük']]},{k:'x',t:'col',label:'Birinci sütun'},{k:'y',t:'col',label:'İkinci sütun'},{k:'z',t:'colopt',label:'Üçüncü sütun'}],
     build(p,w){const fn=p.fn||'SUM',list=[p.x,p.y,p.z].filter(Boolean).map(n=>wsOf(w,n));return {header:tt(`Satır ${({SUM:'toplamı',AVERAGE:'ortalaması',MAX:'en büyüğü',MIN:'en küçüğü'})[fn]}`,`Row ${({SUM:'total',AVERAGE:'average',MAX:'max',MIN:'min'})[fn]}`),
       value:i=>{const vs=list.map(c=>cellVal(c,i)),e=vs.find(isErr);if(e)return e;const n=vs.filter(v=>typeof v==='number');
-        if(fn==='SUM')return n.reduce((a,b)=>a+b,0);if(fn==='AVERAGE')return n.length?n.reduce((a,b)=>a+b,0)/n.length:ERR.DIV;if(!n.length)return 0;return fn==='MAX'?Math.max(...n):Math.min(...n)},
+        if(fn==='SUM')return n.reduce((a,b)=>a+b,0);if(fn==='AVERAGE')return n.length?n.reduce((a,b)=>a+b,0)/n.length:ERR.DIV;if(!n.length)return 0;return fn==='MAX'?enBuyuk(n):enKucuk(n)},
       formula:r=>`${fn}(${list.map(c=>rowRef(w,c,r)).join(',')})`}}},
   sqrt:numOp('Sayı','KAREKÖK','karekök',x=>x<0?ERR.NUM:Math.sqrt(x),r=>`SQRT(${r})`),
   power:numOpN('Sayı','KUVVET','Üs',2,n=>`üssü ${n}`,(x,n)=>Math.pow(x,n),(r,n)=>`POWER(${r},${n})`),
