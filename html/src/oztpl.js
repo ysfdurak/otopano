@@ -72,8 +72,8 @@ function ozTplAuto(t){
       let free=tier.filter(x=>x.c&&!used.has(x.c));ti++;
       if(!free.length) continue;
       /* Kırılımda sıra değerden gelir (açıklama payı); yalnız birbirine çok yakın olanlar eşit sayılır */
-      if(free[0].eta!==undefined){const top=Math.max(...free.map(x=>x.eta));free=free.filter(x=>x.eta>=top-0.02).concat(free.filter(x=>x.eta<top-0.02))}
-      const tie=free[0].eta!==undefined?free.filter(x=>x.eta>=Math.max(...free.map(y=>y.eta))-0.02):free;
+      if(free[0].eta!==undefined){const top=enBuyuk(free.map(x=>x.eta));free=free.filter(x=>x.eta>=top-0.02).concat(free.filter(x=>x.eta<top-0.02))}
+      const tie=free[0].eta!==undefined?free.filter(x=>x.eta>=enBuyuk(free.map(y=>y.eta))-0.02):free;
       /* Aynı değer sınıfında başlık eşitliği bozar */
       const hit=tie.find(x=>ozHint(x.c,s.hint));const pick=hit||free[0];
       score+=w*(ti===1?1:0.5);

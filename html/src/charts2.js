@@ -118,7 +118,7 @@ function squarify(items,x,y,w,h){
     const horizontal=w>=h,side=horizontal?h:w;
     let row=[],sum=0,best=Infinity;
     for(const it of rest){
-      const s2=sum+it.a,mx=Math.max(it.a,...row.map(r=>r.a)),mn=Math.min(it.a,...row.map(r=>r.a));
+      const s2=sum+it.a,mx=Math.max(it.a,enBuyuk(row.map(r=>r.a))),mn=Math.min(it.a,enKucuk(row.map(r=>r.a)));
       const worst=Math.max(side*side*mx/(s2*s2),s2*s2/(side*side*mn));
       if(row.length&&worst>best) break;
       row.push(it);sum=s2;best=worst;
@@ -190,7 +190,7 @@ function k2Sunburst(s,mask){
 function k2Funnel(s,mask){
   const c=catRows(s,mask,8),title=k2Title(s);
   if(!c.rows.length) return {title,empty:true};
-  const mx=Math.max(...c.rows.map(r=>Math.abs(r.v||0)),1),P=pal();
+  const mx=Math.max(enBuyuk(c.rows.map(r=>Math.abs(r.v||0))),1),P=pal();
   const node=el('div',{class:'funnel'},c.rows.map((r,i)=>{
     const prev=i?c.rows[i-1].v:null;
     const row=el('div',{class:'fr'},el('span',{class:'fl',text:r.k}),el('div',{class:'ft'},el('i',{style:`width:${Math.max(2,Math.abs(r.v||0)/mx*100)}%;background:${P.cat[0]}`})),el('b',{text:fmtVal(r.v,c.m)}),el('span',{class:'finding fp',text:prev?`${pctS(nf2.format(r.v/prev*100))}`:''}));
@@ -215,7 +215,7 @@ function k2Bullet(s,mask){
   const ga=groupBy(mask,a.values,y,s.agg),gt=groupBy(mask,a.values,t,t.agg);
   const rows=[...ga.entries()].map(([k,e])=>({k,v:finish(e,s.agg),g:gt.get(k)?finish(gt.get(k),t.agg):null})).sort((p,q)=>(q.v||0)-(p.v||0)).slice(0,12);
   if(!rows.length) return {title,empty:true};
-  const mx=Math.max(...rows.flatMap(r=>[Math.abs(r.v||0),Math.abs(r.g||0)]),1),P=pal();
+  const mx=Math.max(enBuyuk(rows.flatMap(r=>[Math.abs(r.v||0),Math.abs(r.g||0)])),1),P=pal();
   const node=el('div',{class:'bullet'},rows.map(r=>{
     const pct=r.g?r.v/r.g:null,row=el('div',{class:'fr'},el('span',{class:'fl',text:r.k}),el('div',{class:'ft'},el('i',{style:`width:${Math.max(1,Math.abs(r.v||0)/mx*100)}%;background:${P.cat[0]}`}),r.g!==null?el('u',{style:`left:${Math.abs(r.g)/mx*100}%`}):null),el('b',{text:fmtVal(r.v,y)}),el('span',{class:'finding fp',text:pct===null?'':`${pctS(nf2.format(pct*100))}`}));
     if(s.id!==undefined){htmlTip(s,row,()=>({title:r.k,main:fmtVal(r.v,y),rows:[['Hedef',fmtVal(r.g,t)],['Gerçekleşme',pct===null?'—':`${pctS(nf2.format(pct*100))}`]]}));k2Click(s,row,r.k,a,r.k,mask)}
@@ -245,7 +245,7 @@ function k2Calendar(s,mask){
   if(!g.size) return {title,empty:true};
   const keys=[...g.keys()].sort((a,b)=>a-b),last=keys[keys.length-1],first=Math.max(keys[0],last-370*DAY);
   const vals=[...g.entries()].filter(([k])=>k>=first).map(([,a])=>finish(a,agg)).filter(v=>v!==null);
-  const mn=Math.min(...vals),mx=Math.max(...vals),P=pal(),ramp=P.ramp,cell=13,start=first-((new Date(first).getUTCDay()+6)%7)*DAY;
+  const mn=enKucuk(vals),mx=enBuyuk(vals),P=pal(),ramp=P.ramp,cell=13,start=first-((new Date(first).getUTCDay()+6)%7)*DAY;
   const weeks=Math.ceil((last-start)/DAY/7)+1,svg=svgEl('svg',{viewBox:`0 0 ${weeks*cell+34} ${7*cell+22}`,class:'k2svg',role:'img','aria-label':title});
   ['Pzt','Çar','Cum'].forEach((d,i)=>{const t=svgEl('text',{x:0,y:20+i*2*cell+9,'font-size':9,fill:P.muted});t.textContent=d;svg.append(t)});
   let lastM=-1;
@@ -312,7 +312,7 @@ function k2MapBubble(s,mask){
   if(!ents.length) return {title,empty:true};
   const P=pal(),svg=svgEl('svg',{viewBox:TR_VIEWBOX,class:'trmap',role:'img','aria-label':title});
   TR_MAP.forEach(p=>svg.append(svgEl('path',{d:p.path,fill:P.grid,stroke:P.surface,'stroke-width':.7})));
-  const mx=Math.max(...ents.map(e=>e.v));
+  const mx=enBuyuk(ents.map(e=>e.v));
   ents.sort((a,b)=>b.v-a.v).forEach(e=>{
     const c=svgEl('circle',{r:Math.max(3,Math.sqrt(e.v/mx)*34),fill:P.cat[0],'fill-opacity':.62,stroke:P.cat[0],'data-il':e.p.name});
     if(s.id!==undefined){htmlTip(s,c,()=>({title:e.k,main:fmtVal(e.v,m)}));k2Click(s,c,e.k,col,e.k,mask)}
@@ -351,7 +351,7 @@ function k2World(s,mask){
   const ents=[...groupBy(mask,col.values,m,agg).entries()].map(([k,a])=>({k,v:finish(a,agg),id:W.names.get(geoFold(k))}));
   const by=new Map(ents.filter(e=>e.id).map(e=>[e.id,e])),miss=ents.filter(e=>!e.id).map(e=>e.k);
   if(!by.size) return {title,empty:true};
-  const vals=[...by.values()].map(e=>e.v).filter(v=>typeof v==='number'),mn=Math.min(...vals),mx=Math.max(...vals),P=pal(),ramp=P.ramp;
+  const vals=[...by.values()].map(e=>e.v).filter(v=>typeof v==='number'),mn=enKucuk(vals),mx=enBuyuk(vals),P=pal(),ramp=P.ramp;
   const svg=svgEl('svg',{viewBox:'0 0 936 435',class:'k2svg',role:'img','aria-label':title});
   W.paths.forEach(p=>{
     const e=by.get(p.id),pa=svgEl('path',{d:p.d,fill:e&&typeof e.v==='number'?ramp[Math.min(ramp.length-1,Math.floor((mx>mn?(e.v-mn)/(mx-mn):.5)*ramp.length))]:P.grid,stroke:P.surface,'stroke-width':.4});
@@ -441,7 +441,7 @@ const K2={
     const keys=[...gn.entries()].sort((p,q)=>q[1].rows-p[1].rows).slice(0,25).map(e=>e[0]);
     const rows=keys.map(k=>({k,x:finish(ga.get(k),a.agg),y:finish(gb.get(k),b.agg),n:gn.get(k).rows})).filter(r=>r.x!==null&&r.y!==null);
     if(!rows.length)return {title,empty:true};
-    const mx=Math.max(...rows.map(r=>r.n)),P=pal();
+    const mx=enBuyuk(rows.map(r=>r.n)),P=pal();
     return k2Canvas(s,id,title,'Kabarcık büyüklüğü kayıt sayısıdır.','bubble',null,[{label:s.x,data:rows.map(r=>({x:r.x,y:r.y,r:4+Math.sqrt(r.n/mx)*20})),backgroundColor:P.cat[0]+'80',borderColor:P.cat[0]}],{interaction:{mode:'nearest',intersect:true},
       scales:{x:axis({title:{display:true,text:s.y,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,a)}}),y:axis({title:{display:true,text:s.y2,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,b)}})},
       tip:ctx=>{const r=rows[ctx.dataPoints[0].dataIndex];return {title:r.k,rows:[[s.y,fmtVal(r.x,a)],[s.y2,fmtVal(r.y,b)],['Kayıt',fmtInt(r.n)]]}},table:tblOf([s.x,s.y,s.y2,'Kayıt'],rows.map(r=>[r.k,fmtVal(r.x,a),fmtVal(r.y,b),fmtInt(r.n)])),xl:{kind:'scatter',series:[{name:s.x,points:rows.map(r=>({x:r.x,y:r.y}))}],xName:s.y,yName:s.y2,xFmt:excelFmtFor(a),yFmt:excelFmtFor(b)}});

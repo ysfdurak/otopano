@@ -1,4 +1,9 @@
 'use strict';
+/* Math.max(...dizi) her elemanı ayrı bağımsız değişken yapar: 125-130 bin satırdan sonra "Maximum call stack size exceeded".
+   254.133 satırlık gerçek satışta medyan, eğilim çizgisi ve yoğunluk eğrisi bu yüzden çizilmiyordu (23 Aralık 2026). */
+const enBuyuk=a=>{let m=-Infinity;for(const x of a){const v=+x;if(v!==v)return NaN;if(v>m)m=v}return m};
+const enKucuk=a=>{let m=Infinity;for(const x of a){const v=+x;if(v!==v)return NaN;if(v<m)m=v}return m};
+const hepsiniEkle=(hedef,kaynak)=>{for(const x of kaynak)hedef.push(x);return hedef};
 /* ---------- Metin yardımcıları ---------- */
 /* Aynı değerler tablo boyunca binlerce kez geçer: sade hâlleri bellekte tutulur (300 bin satırda süre yarıya iner) */
 const FOLD_MEM=new Map();
@@ -65,7 +70,7 @@ function shapeTable(rows,ctx){
   rows.forEach((r,i)=>{if(!r.no)r.no=i+1});
   rows=rows.filter(r=>r.some(v=>!isBlank(v)));
   if(!rows.length) return null;
-  const width=Math.max(...rows.slice(0,200).map(r=>r.length));
+  const width=enBuyuk(rows.slice(0,200).map(r=>r.length));
   const filled=r=>r.filter(v=>!isBlank(v)).length;
   const isTextCell=v=>typeof v==='string'&&!/^[\s\d.,%₺$€£()-]+$/.test(v)&&!parseDateLoose(v);
   let widest=0;
@@ -333,7 +338,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(isMissing(v)){raw[i]=null;missing++}else{raw[i]=v;present.push(v)}
   }
   const col={name,index:c,missing,invalid:0,uniq:0,type:'text',values:raw,unit:'',agg:'sum',ordered:false,merged:[],present:present.length};
-  const toks=tokens(name);
+  const toks=tokens(String(name).replace(/([a-zçğıöşü0-9])([A-ZÇĞİÖŞÜ])/g,'$1 $2')); /* InvoiceNo, CustomerID, UnitPrice: boşluksuz başlık sözcüklerine ayrılır, fatura no toplanmaz */
   const nP=present.length;
   /* Öğretim yılı, mali yıl: 2012/13, 2012-2013 → başladığı yıl */
   if(nP>=3){const sy=present.map(v=>{const m=typeof v==='string'&&v.trim().match(/^((?:19|20)\d\d)\s?[\/\-–]\s?(\d{4}|\d{2})\d?$/);return m&&(+m[1]+1)%100===(+m[2])%100?+m[1]:null});

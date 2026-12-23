@@ -110,6 +110,13 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 - **Tarih yazımı:** İngilizcede 03/05/2001 yerine "3 May 2001" yazılır; ABD'li ile İngiliz farklı okuyordu.
 - Test: `html/test/ingilizce.js`; eklentide `OZEN=1 excel/test/ar/runduz.py`.
 
+## Büyük dosya (23 Aralık 2026)
+254.133 satırlık gerçek satış dosyasında "Medyan … bazında" çubukları, eğilim çizgili dağılım, yoğunluk eğrisi ve iki dönüştürme aracı hiç çalışmıyordu.
+- **Kök neden:** `Math.max(...dizi)` ve `push(...dizi)` her satırı ayrı bağımsız değişken yapar; 125-130 bin elemandan sonra tarayıcının çağrı yığını taşar. Küçük örneklerle görünmez.
+- **Çözüm:** `enBuyuk`, `enKucuk`, `hepsiniEkle` (`html/src/data.js`) dizi üzerinde döngüyle çalışır. Yeni kodda satır sayısı kadar büyüyen dizi yayılmaz.
+- **Numara sütunları:** InvoiceNo, CustomerID gibi bitişik başlıklar sözcüklerine ayrılmadığı için ölçü sayılıp toplanıyordu. Kural iki sürümde de düzeltildi.
+- Test: `html/test/buyuk_veri.js` (150 bin satır, bütün grafik önerileri, 114 araç, toplam ve medyan bağımsız hesapla).
+
 ## Burada bir test daha yapalım
 Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve aylık veride listenin "Günlük", "Haftalık" ile başlaması karar bekliyor.
 

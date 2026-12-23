@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-A0E05NTt4JbxfnC97pD5rAYkMfjIx46zhPbgjAu7nzU=' 'sha256-ZApuQGeJLMRbmDYQqNGRZGWL40jVBEWeOk8lzpmkmqM=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-J5v/Tn3LYD/0cj9bVdL6BrsgedcUC+F/GeGx1wIX1Fo=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-G2oqV4e5Xy6BxOACpKX8QDoAoIf8i/yiTlSaP+9+ymM=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-Cy4dowE+YO87mnvD0a2vKNPPgrLIzB/3alC8kZGGpWY=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-xNvWEFWDPnjj2Pxo0cFiLoXDYG6KB0kRq/vqhRHXlAA=' 'sha256-EtqOOCwOCsjI/W3TTQt7fyZcsrLd/odpt3cclHY9XZ8='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-FropzRMZFihUvceaFl3FZKnhfIdqDJGXcxxjprlXkTg=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-8mbyuPZ27gW2vkQsjsT1pglQfhIVjStY87UqMfQ5lMg=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-MUECPy8VdVatFJFiRM1QTEDVD7T2qsNFAc9fKG3pn8M='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1416,6 +1416,11 @@ if (typeof module === 'object' && module.exports) module.exports = api;
 })(globalThis);
 
 'use strict';
+/* Math.max(...dizi) her elemanı ayrı bağımsız değişken yapar: 125-130 bin satırdan sonra "Maximum call stack size exceeded".
+   254.133 satırlık gerçek satışta medyan, eğilim çizgisi ve yoğunluk eğrisi bu yüzden çizilmiyordu (23 Aralık 2026). */
+const enBuyuk=a=>{let m=-Infinity;for(const x of a){const v=+x;if(v!==v)return NaN;if(v>m)m=v}return m};
+const enKucuk=a=>{let m=Infinity;for(const x of a){const v=+x;if(v!==v)return NaN;if(v<m)m=v}return m};
+const hepsiniEkle=(hedef,kaynak)=>{for(const x of kaynak)hedef.push(x);return hedef};
 /* ---------- Metin yardımcıları ---------- */
 /* Aynı değerler tablo boyunca binlerce kez geçer: sade hâlleri bellekte tutulur (300 bin satırda süre yarıya iner) */
 const FOLD_MEM=new Map();
@@ -1482,7 +1487,7 @@ function shapeTable(rows,ctx){
   rows.forEach((r,i)=>{if(!r.no)r.no=i+1});
   rows=rows.filter(r=>r.some(v=>!isBlank(v)));
   if(!rows.length) return null;
-  const width=Math.max(...rows.slice(0,200).map(r=>r.length));
+  const width=enBuyuk(rows.slice(0,200).map(r=>r.length));
   const filled=r=>r.filter(v=>!isBlank(v)).length;
   const isTextCell=v=>typeof v==='string'&&!/^[\s\d.,%₺$€£()-]+$/.test(v)&&!parseDateLoose(v);
   let widest=0;
@@ -1750,7 +1755,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(isMissing(v)){raw[i]=null;missing++}else{raw[i]=v;present.push(v)}
   }
   const col={name,index:c,missing,invalid:0,uniq:0,type:'text',values:raw,unit:'',agg:'sum',ordered:false,merged:[],present:present.length};
-  const toks=tokens(name);
+  const toks=tokens(String(name).replace(/([a-zçğıöşü0-9])([A-ZÇĞİÖŞÜ])/g,'$1 $2')); /* InvoiceNo, CustomerID, UnitPrice: boşluksuz başlık sözcüklerine ayrılır, fatura no toplanmaz */
   const nP=present.length;
   /* Öğretim yılı, mali yıl: 2012/13, 2012-2013 → başladığı yıl */
   if(nP>=3){const sy=present.map(v=>{const m=typeof v==='string'&&v.trim().match(/^((?:19|20)\d\d)\s?[\/\-–]\s?(\d{4}|\d{2})\d?$/);return m&&(+m[1]+1)%100===(+m[2])%100?+m[1]:null});
@@ -2343,7 +2348,7 @@ function unpivotPeriods(names,data,ctx){
   let year=null,guess=false;
   if(cols.some(c=>P[c].y===null)){
     const ys=[...txt.matchAll(/(?<!\d)(20\d{2})(?!\d)/g)].map(m=>+m[1]);
-    if(ys.length) year=Math.max(...ys);else{year=new Date().getFullYear();guess=true}
+    if(ys.length) year=enBuyuk(ys);else{year=new Date().getFullYear();guess=true}
     /* Kasım, Aralık, Ocak: yıl döner. Aynı ölçünün kendi sırasına bakılır */
     const byRest=new Map();
     cols.forEach(c=>{const p=P[c];if(p.y!==null)return;const k=fold(p.rest),o=byRest.get(k)||{y:0,m:-1,a:[]};if(p.m<o.m)o.y++;o.m=p.m;o.a.push([p,o.y]);byRest.set(k,o)});
@@ -2460,7 +2465,7 @@ function newKind(rows,h,i){
 }
 /* Yan yana iki tablo: arada boş sütun var; adlar tekrar ediyor ya da biri belirgin daha kısa */
 function splitSide(rows){
-  const w=Math.max(0,...rows.slice(0,300).map(r=>r.length));if(w<5||rows.length>20000) return [rows];
+  const w=Math.max(0,enBuyuk(rows.slice(0,300).map(r=>r.length)));if(w<5||rows.length>20000) return [rows];
   const used=new Array(w).fill(0);rows.forEach(r=>{for(let c=0;c<w;c++)if(!isBlank(r[c]))used[c]++});
   const seg=[];let s=-1;
   for(let c=0;c<=w;c++){if(c<w&&used[c]){if(s<0)s=c}else if(s>=0){seg.push([s,c]);s=-1}}
@@ -2470,7 +2475,7 @@ function splitSide(rows){
   if(hi.some(h=>h<0||h!==hi[0])) return [rows];
   const heads=parts.map((p,k)=>p[hi[k]].filter(v=>!isBlank(v)).map(fold)),len=parts.map(p=>p.filter(r=>rowFill(r)).length);
   const twin=heads.some((h,i)=>heads.some((g,j)=>j>i&&g.some(x=>h.includes(x))));
-  return twin||Math.max(...len)-Math.min(...len)>=2?parts:[rows];
+  return twin||enBuyuk(len)-enKucuk(len)>=2?parts:[rows];
 }
 /* Sayfayı tablolara ayırır. Başlığı aynı olan parçalar tek tabloda toplanır; üstlerindeki ad "Bölüm" sütunu olur */
 function splitTables(rows){
@@ -2530,7 +2535,7 @@ function unpivotSurvey(names,data){
   const st=new Map();cand.forEach(q=>{if(q.stem!==null&&/^(soru|s|q|question|madde|item|ifade)?$/.test(q.stem))st.set(q.stem,(st.get(q.stem)||0)+1)});
   let use=cand.filter(q=>q.asks||(q.stem!==null&&(st.get(q.stem)||0)>=2));
   if(use.length<2) return null;
-  const top=Math.max(...use.map(q=>q.mx));if(top<3) return null;
+  const top=enBuyuk(use.map(q=>q.mx));if(top<3) return null;
   const set=new Set(use.map(q=>q.c)),keep=names.map((_,c)=>c).filter(c=>!set.has(c)),has=new Set(keep.map(c=>fold(names[c])));
   let qn=tt('Soru','Question'),pn=tt('Puan','Score');while(has.has(fold(qn)))qn+=' 2';while(has.has(fold(pn)))pn+=' 2';
   if(data.length*use.length>1.5e6) return null;
@@ -2662,7 +2667,7 @@ function auditTotals(names,data,nos){
       if(!byName&&l.k==='t'&&from){const s0=sumR(0);if(Math.abs(v-s0)<Math.abs(v-s)){s=s0;R=leaf.slice()}}
       const xs=R.map(j=>N(data[j][nc.c])).filter(x=>x!==null);if(!xs.length) return;
       if(!byName&&starts.some(x=>cntR(x)&&eq(v,sumR(x)/cntR(x)))) return;
-      if(eq(v,s/xs.length)||eq(v,Math.max(...xs.slice(0,50000)))||eq(v,xs.length)) return;
+      if(eq(v,s/xs.length)||eq(v,enBuyuk(xs))||eq(v,xs.length)) return;
       if(!s||Math.abs(v-s)/Math.abs(s)>=.499) return;   /* tam yarısı: aradaki alt toplamlar başka adla yazılmış */
       const y=why(R,nc,v-s);
       const same=!y.w&&res.bad.find(x=>x.c===names[nc.c]&&eq(x.said-x.calc,v-s)&&R.length&&nos[R[0]]<x.no);
@@ -3422,7 +3427,7 @@ function summaryValue(w,c,fn){
   if(fn==='STDEV'){if(nums.length<2)return ERR.DIV;const m=nums.reduce((a,b)=>a+b,0)/nums.length;return Math.sqrt(nums.reduce((a,b)=>a+(b-m)*(b-m),0)/(nums.length-1))}
   if(!nums.length) return fn==='AVERAGE'?ERR.DIV:0;
   if(fn==='AVERAGE') return nums.reduce((a,b)=>a+b,0)/nums.length;
-  return fn==='MAX'?Math.max(...nums):Math.min(...nums);
+  return fn==='MAX'?enBuyuk(nums):enKucuk(nums);
 }
 function addedList(w){
   const calc=w.cols.filter(c=>c.spec);
@@ -4746,7 +4751,7 @@ async function exportDashboardXlsx(){
         c0+=3;
       });
       charts.push({kind:'scatter',title:it.title,series,fmt:x.yFmt,xFmt:x.xFmt,xName:x.xName,yName:x.yName});
-      drow=first+Math.max(...x.series.map(s=>s.points.length),1)+1;
+      drow=first+Math.max(enBuyuk(x.series.map(s=>s.points.length)),1)+1;
     }else{
       set(d,hdr,0,{t:'s',v:x.catName||''});
       x.series.forEach((s,k)=>set(d,hdr,k+1,{t:'s',v:s.name}));
@@ -7756,7 +7761,7 @@ function buildMap(s,mask){
     else{const r=GEO.reg.get(e.f);if(r) TR_REGIONS[r].forEach(pl=>byPlate.set(pl,e));else miss.push(e.k)}
   });
   const vals=ents.filter(e=>typeof e.v==='number'&&!miss.includes(e.k)).map(e=>e.v);
-  const mn=Math.min(...vals),mx=Math.max(...vals);
+  const mn=enKucuk(vals),mx=enBuyuk(vals);
   const P=pal(),ramp=P.ramp,steps=ramp.length,sel=STATE.filters[s.x];
   const fillOf=v=>{const t=mx>mn?(v-mn)/(mx-mn):.5;return ramp[Math.min(steps-1,Math.floor(t*steps))]};
   const svgNS='http://www.w3.org/2000/svg';
@@ -7816,7 +7821,7 @@ Object.assign(FX,{
   rowcalc:{group:'Sayı',label:'Satır hesabı: birden çok sütunu topla, ortala, en büyük, en küçük',fields:[{k:'fn',t:'select',label:'Hesap',options:[['SUM','Topla'],['AVERAGE','Ortalama'],['MAX','En büyük'],['MIN','En küçük']]},{k:'x',t:'col',label:'Birinci sütun'},{k:'y',t:'col',label:'İkinci sütun'},{k:'z',t:'colopt',label:'Üçüncü sütun'}],
     build(p,w){const fn=p.fn||'SUM',list=[p.x,p.y,p.z].filter(Boolean).map(n=>wsOf(w,n));return {header:tt(`Satır ${({SUM:'toplamı',AVERAGE:'ortalaması',MAX:'en büyüğü',MIN:'en küçüğü'})[fn]}`,`Row ${({SUM:'total',AVERAGE:'average',MAX:'max',MIN:'min'})[fn]}`),
       value:i=>{const vs=list.map(c=>cellVal(c,i)),e=vs.find(isErr);if(e)return e;const n=vs.filter(v=>typeof v==='number');
-        if(fn==='SUM')return n.reduce((a,b)=>a+b,0);if(fn==='AVERAGE')return n.length?n.reduce((a,b)=>a+b,0)/n.length:ERR.DIV;if(!n.length)return 0;return fn==='MAX'?Math.max(...n):Math.min(...n)},
+        if(fn==='SUM')return n.reduce((a,b)=>a+b,0);if(fn==='AVERAGE')return n.length?n.reduce((a,b)=>a+b,0)/n.length:ERR.DIV;if(!n.length)return 0;return fn==='MAX'?enBuyuk(n):enKucuk(n)},
       formula:r=>`${fn}(${list.map(c=>rowRef(w,c,r)).join(',')})`}}},
   sqrt:numOp('Sayı','KAREKÖK','karekök',x=>x<0?ERR.NUM:Math.sqrt(x),r=>`SQRT(${r})`),
   power:numOpN('Sayı','KUVVET','Üs',2,n=>`üssü ${n}`,(x,n)=>Math.pow(x,n),(r,n)=>`POWER(${r},${n})`),
@@ -8531,7 +8536,7 @@ function squarify(items,x,y,w,h){
     const horizontal=w>=h,side=horizontal?h:w;
     let row=[],sum=0,best=Infinity;
     for(const it of rest){
-      const s2=sum+it.a,mx=Math.max(it.a,...row.map(r=>r.a)),mn=Math.min(it.a,...row.map(r=>r.a));
+      const s2=sum+it.a,mx=Math.max(it.a,enBuyuk(row.map(r=>r.a))),mn=Math.min(it.a,enKucuk(row.map(r=>r.a)));
       const worst=Math.max(side*side*mx/(s2*s2),s2*s2/(side*side*mn));
       if(row.length&&worst>best) break;
       row.push(it);sum=s2;best=worst;
@@ -8603,7 +8608,7 @@ function k2Sunburst(s,mask){
 function k2Funnel(s,mask){
   const c=catRows(s,mask,8),title=k2Title(s);
   if(!c.rows.length) return {title,empty:true};
-  const mx=Math.max(...c.rows.map(r=>Math.abs(r.v||0)),1),P=pal();
+  const mx=Math.max(enBuyuk(c.rows.map(r=>Math.abs(r.v||0))),1),P=pal();
   const node=el('div',{class:'funnel'},c.rows.map((r,i)=>{
     const prev=i?c.rows[i-1].v:null;
     const row=el('div',{class:'fr'},el('span',{class:'fl',text:r.k}),el('div',{class:'ft'},el('i',{style:`width:${Math.max(2,Math.abs(r.v||0)/mx*100)}%;background:${P.cat[0]}`})),el('b',{text:fmtVal(r.v,c.m)}),el('span',{class:'finding fp',text:prev?`${pctS(nf2.format(r.v/prev*100))}`:''}));
@@ -8628,7 +8633,7 @@ function k2Bullet(s,mask){
   const ga=groupBy(mask,a.values,y,s.agg),gt=groupBy(mask,a.values,t,t.agg);
   const rows=[...ga.entries()].map(([k,e])=>({k,v:finish(e,s.agg),g:gt.get(k)?finish(gt.get(k),t.agg):null})).sort((p,q)=>(q.v||0)-(p.v||0)).slice(0,12);
   if(!rows.length) return {title,empty:true};
-  const mx=Math.max(...rows.flatMap(r=>[Math.abs(r.v||0),Math.abs(r.g||0)]),1),P=pal();
+  const mx=Math.max(enBuyuk(rows.flatMap(r=>[Math.abs(r.v||0),Math.abs(r.g||0)])),1),P=pal();
   const node=el('div',{class:'bullet'},rows.map(r=>{
     const pct=r.g?r.v/r.g:null,row=el('div',{class:'fr'},el('span',{class:'fl',text:r.k}),el('div',{class:'ft'},el('i',{style:`width:${Math.max(1,Math.abs(r.v||0)/mx*100)}%;background:${P.cat[0]}`}),r.g!==null?el('u',{style:`left:${Math.abs(r.g)/mx*100}%`}):null),el('b',{text:fmtVal(r.v,y)}),el('span',{class:'finding fp',text:pct===null?'':`${pctS(nf2.format(pct*100))}`}));
     if(s.id!==undefined){htmlTip(s,row,()=>({title:r.k,main:fmtVal(r.v,y),rows:[['Hedef',fmtVal(r.g,t)],['Gerçekleşme',pct===null?'—':`${pctS(nf2.format(pct*100))}`]]}));k2Click(s,row,r.k,a,r.k,mask)}
@@ -8658,7 +8663,7 @@ function k2Calendar(s,mask){
   if(!g.size) return {title,empty:true};
   const keys=[...g.keys()].sort((a,b)=>a-b),last=keys[keys.length-1],first=Math.max(keys[0],last-370*DAY);
   const vals=[...g.entries()].filter(([k])=>k>=first).map(([,a])=>finish(a,agg)).filter(v=>v!==null);
-  const mn=Math.min(...vals),mx=Math.max(...vals),P=pal(),ramp=P.ramp,cell=13,start=first-((new Date(first).getUTCDay()+6)%7)*DAY;
+  const mn=enKucuk(vals),mx=enBuyuk(vals),P=pal(),ramp=P.ramp,cell=13,start=first-((new Date(first).getUTCDay()+6)%7)*DAY;
   const weeks=Math.ceil((last-start)/DAY/7)+1,svg=svgEl('svg',{viewBox:`0 0 ${weeks*cell+34} ${7*cell+22}`,class:'k2svg',role:'img','aria-label':title});
   ['Pzt','Çar','Cum'].forEach((d,i)=>{const t=svgEl('text',{x:0,y:20+i*2*cell+9,'font-size':9,fill:P.muted});t.textContent=d;svg.append(t)});
   let lastM=-1;
@@ -8725,7 +8730,7 @@ function k2MapBubble(s,mask){
   if(!ents.length) return {title,empty:true};
   const P=pal(),svg=svgEl('svg',{viewBox:TR_VIEWBOX,class:'trmap',role:'img','aria-label':title});
   TR_MAP.forEach(p=>svg.append(svgEl('path',{d:p.path,fill:P.grid,stroke:P.surface,'stroke-width':.7})));
-  const mx=Math.max(...ents.map(e=>e.v));
+  const mx=enBuyuk(ents.map(e=>e.v));
   ents.sort((a,b)=>b.v-a.v).forEach(e=>{
     const c=svgEl('circle',{r:Math.max(3,Math.sqrt(e.v/mx)*34),fill:P.cat[0],'fill-opacity':.62,stroke:P.cat[0],'data-il':e.p.name});
     if(s.id!==undefined){htmlTip(s,c,()=>({title:e.k,main:fmtVal(e.v,m)}));k2Click(s,c,e.k,col,e.k,mask)}
@@ -8764,7 +8769,7 @@ function k2World(s,mask){
   const ents=[...groupBy(mask,col.values,m,agg).entries()].map(([k,a])=>({k,v:finish(a,agg),id:W.names.get(geoFold(k))}));
   const by=new Map(ents.filter(e=>e.id).map(e=>[e.id,e])),miss=ents.filter(e=>!e.id).map(e=>e.k);
   if(!by.size) return {title,empty:true};
-  const vals=[...by.values()].map(e=>e.v).filter(v=>typeof v==='number'),mn=Math.min(...vals),mx=Math.max(...vals),P=pal(),ramp=P.ramp;
+  const vals=[...by.values()].map(e=>e.v).filter(v=>typeof v==='number'),mn=enKucuk(vals),mx=enBuyuk(vals),P=pal(),ramp=P.ramp;
   const svg=svgEl('svg',{viewBox:'0 0 936 435',class:'k2svg',role:'img','aria-label':title});
   W.paths.forEach(p=>{
     const e=by.get(p.id),pa=svgEl('path',{d:p.d,fill:e&&typeof e.v==='number'?ramp[Math.min(ramp.length-1,Math.floor((mx>mn?(e.v-mn)/(mx-mn):.5)*ramp.length))]:P.grid,stroke:P.surface,'stroke-width':.4});
@@ -8854,7 +8859,7 @@ const K2={
     const keys=[...gn.entries()].sort((p,q)=>q[1].rows-p[1].rows).slice(0,25).map(e=>e[0]);
     const rows=keys.map(k=>({k,x:finish(ga.get(k),a.agg),y:finish(gb.get(k),b.agg),n:gn.get(k).rows})).filter(r=>r.x!==null&&r.y!==null);
     if(!rows.length)return {title,empty:true};
-    const mx=Math.max(...rows.map(r=>r.n)),P=pal();
+    const mx=enBuyuk(rows.map(r=>r.n)),P=pal();
     return k2Canvas(s,id,title,'Kabarcık büyüklüğü kayıt sayısıdır.','bubble',null,[{label:s.x,data:rows.map(r=>({x:r.x,y:r.y,r:4+Math.sqrt(r.n/mx)*20})),backgroundColor:P.cat[0]+'80',borderColor:P.cat[0]}],{interaction:{mode:'nearest',intersect:true},
       scales:{x:axis({title:{display:true,text:s.y,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,a)}}),y:axis({title:{display:true,text:s.y2,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,b)}})},
       tip:ctx=>{const r=rows[ctx.dataPoints[0].dataIndex];return {title:r.k,rows:[[s.y,fmtVal(r.x,a)],[s.y2,fmtVal(r.y,b)],['Kayıt',fmtInt(r.n)]]}},table:tblOf([s.x,s.y,s.y2,'Kayıt'],rows.map(r=>[r.k,fmtVal(r.x,a),fmtVal(r.y,b),fmtInt(r.n)])),xl:{kind:'scatter',series:[{name:s.x,points:rows.map(r=>({x:r.x,y:r.y}))}],xName:s.y,yName:s.y2,xFmt:excelFmtFor(a),yFmt:excelFmtFor(b)}});
@@ -9199,7 +9204,7 @@ function k2GeoMap(s,mask){
   const ents=[...groupBy(mask,col.values,m,agg).entries()].map(([k,a])=>({k,v:finish(a,agg),i:G.idx.get(geoFold(k))}));
   const by=new Map(ents.filter(e=>e.i!==undefined).map(e=>[e.i,e])),miss=ents.filter(e=>e.i===undefined).map(e=>e.k);
   if(!by.size) return {title,empty:true};
-  const vals=[...by.values()].map(e=>e.v).filter(v=>typeof v==='number'),mn=Math.min(...vals),mx=Math.max(...vals),P=pal(),ramp=P.ramp;
+  const vals=[...by.values()].map(e=>e.v).filter(v=>typeof v==='number'),mn=enKucuk(vals),mx=enBuyuk(vals),P=pal(),ramp=P.ramp;
   const svg=svgEl('svg',{viewBox:`0 0 ${G.w} ${G.h}`,class:'k2svg k2geo',role:'img','aria-label':title});
   G.regions.forEach((r,i)=>{
     const e=by.get(i),fill=e&&typeof e.v==='number'?ramp[Math.min(ramp.length-1,Math.floor((mx>mn?(e.v-mn)/(mx-mn):.5)*ramp.length))]:P.grid;
@@ -9274,9 +9279,9 @@ function k2Dot(s,mask,id){
 function k2Density(s,mask,id){
   const c=k2col(s.y),title=k2Title(s),v=numsOf(mask,c);
   if(v.length<5) return {title,finding:'En az 5 değer gerekir.',empty:true};
-  const sd=stdOf(v),mn=Math.min(...v),mx=Math.max(...v),h=1.06*(sd||1)*Math.pow(v.length,-.2),N=60,xs=[],ys=[],sm=v.length>4000?v.filter((_,i)=>i%Math.ceil(v.length/4000)===0):v;
+  const sd=stdOf(v),mn=enKucuk(v),mx=enBuyuk(v),h=1.06*(sd||1)*Math.pow(v.length,-.2),N=60,xs=[],ys=[],sm=v.length>4000?v.filter((_,i)=>i%Math.ceil(v.length/4000)===0):v;
   for(let i=0;i<N;i++){const x=mn+(mx-mn)*i/(N-1);xs.push(x);let d=0;sm.forEach(t=>{const u=(x-t)/h;d+=Math.exp(-.5*u*u)});ys.push(d/(sm.length*h*Math.sqrt(2*Math.PI)))}
-  const k=ys.indexOf(Math.max(...ys)),P=pal(),labels=xs.map(x=>fmtCompact(x,c));
+  const k=ys.indexOf(enBuyuk(ys)),P=pal(),labels=xs.map(x=>fmtCompact(x,c));
   return k2Canvas(s,id,title,`En yoğun bölge yaklaşık ${fmtVal(xs[k],c)}.`,'line',labels,[lineDs('Yoğunluk',P.cat[0],ys,{fill:'origin',backgroundColor:P.cat[0]+'40'})],{fmt:v=>'',tip:ctx=>{const i=ctx.dataPoints[0].dataIndex;return {title:fmtVal(xs[i],c),rows:[['Yoğunluk',ys[i].toExponential(2)]]}},caption:'Eğri, histogramın düzleştirilmiş halidir.'});
 }
 function k2Gantt(s,mask,id){
@@ -9288,8 +9293,8 @@ function k2Gantt(s,mask,id){
   const rows=[...m.entries()].map(([k,e])=>({k,...e})).sort((p,q)=>p.s-q.s).slice(0,30);
   if(!rows.length) return {title,empty:true};
   const P=pal(),labels=rows.map(r=>r.k),fm=v=>fmtDate(v);
-  return k2Canvas(s,id,title,`${fmtInt(rows.length)} iş, ${fmtDate(Math.min(...rows.map(r=>r.s)))} ile ${fmtDate(Math.max(...rows.map(r=>r.e)))} arasında.`,'bar',labels,[{label:'Süre',data:rows.map(r=>[r.s,r.e]),backgroundColor:P.cat[0],hoverBackgroundColor:P.cat[0],maxBarThickness:18}],{h:Math.max(220,rows.length*26+50),
-    scales:{x:axis({type:'linear',min:Math.min(...rows.map(r=>r.s)),max:Math.max(...rows.map(r=>r.e)),ticks:{color:P.muted,font:{size:12},maxTicksLimit:6,callback:fm}}),y:noGrid(axis({ticks:{color:P.ink2,font:{size:12.5},autoSkip:false}}))},
+  return k2Canvas(s,id,title,`${fmtInt(rows.length)} iş, ${fmtDate(enKucuk(rows.map(r=>r.s)))} ile ${fmtDate(enBuyuk(rows.map(r=>r.e)))} arasında.`,'bar',labels,[{label:'Süre',data:rows.map(r=>[r.s,r.e]),backgroundColor:P.cat[0],hoverBackgroundColor:P.cat[0],maxBarThickness:18}],{h:Math.max(220,rows.length*26+50),
+    scales:{x:axis({type:'linear',min:enKucuk(rows.map(r=>r.s)),max:enBuyuk(rows.map(r=>r.e)),ticks:{color:P.muted,font:{size:12},maxTicksLimit:6,callback:fm}}),y:noGrid(axis({ticks:{color:P.ink2,font:{size:12.5},autoSkip:false}}))},
     opt:o=>{o.indexAxis='y'},tip:ctx=>{const r=rows[ctx.dataPoints[0].dataIndex];return {title:r.k,rows:[['Başlangıç',fmtDate(r.s)],['Bitiş',fmtDate(r.e)],['Süre',`${fmtInt(Math.round((r.e-r.s)/DAY))} gün`]]}},
     table:tblOf([s.x,'Başlangıç','Bitiş','Gün'],rows.map(r=>[r.k,fmtDate(r.s),fmtDate(r.e),fmtInt(Math.round((r.e-r.s)/DAY))]))});
 }
@@ -9353,7 +9358,7 @@ function k2DeltaWf(s,mask,id){
 function k2Arrow(s,mask){
   const {a,b,rows}=pairs(s,mask,12),title=k2Title(s);
   if(!rows.length) return {title,empty:true};
-  const P=pal(),hi0=Math.max(...rows.flatMap(r=>[r.x,r.y])),lo0=Math.min(...rows.flatMap(r=>[r.x,r.y])),pad=(hi0-lo0)*.05||1,mx=hi0+pad,mn=lo0-pad,X=v=>170+(v-mn)/((mx-mn)||1)*600,H=rows.length*30+20,svg=svgEl('svg',{viewBox:`0 0 860 ${H}`,class:'k2svg',role:'img','aria-label':title});
+  const P=pal(),hi0=enBuyuk(rows.flatMap(r=>[r.x,r.y])),lo0=enKucuk(rows.flatMap(r=>[r.x,r.y])),pad=(hi0-lo0)*.05||1,mx=hi0+pad,mn=lo0-pad,X=v=>170+(v-mn)/((mx-mn)||1)*600,H=rows.length*30+20,svg=svgEl('svg',{viewBox:`0 0 860 ${H}`,class:'k2svg',role:'img','aria-label':title});
   rows.forEach((r,i)=>{
     const y=20+i*30,up=r.x>=r.y,col=up?P.cat[0]:P.cat[1],x1=X(r.y),x2=X(r.x),dir=x2>=x1?1:-1;
     const t=svgEl('text',{x:160,y:y+4,'text-anchor':'end','font-size':13,fill:'currentColor'});t.textContent=r.k.length>22?r.k.slice(0,21)+'…':r.k;
@@ -9392,7 +9397,7 @@ function k2Marimekko(s,mask){
 function k2VarWidth(s,mask){
   const {a,b,rows}=pairs(s,mask,12),title=k2Title(s),rs=rows.filter(r=>r.x>0&&r.y>0);
   if(!rs.length) return {title,finding:'Pozitif değer yok.',empty:true};
-  const P=pal(),W=900,H=320,T=rs.reduce((t,r)=>t+r.y,0),mx=Math.max(...rs.map(r=>r.x)),svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'k2svg',role:'img','aria-label':title});let x=0;
+  const P=pal(),W=900,H=320,T=rs.reduce((t,r)=>t+r.y,0),mx=enBuyuk(rs.map(r=>r.x)),svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'k2svg',role:'img','aria-label':title});let x=0;
   rs.forEach((r,i)=>{
     const w=r.y/T*W,h=r.x/mx*(H-30),o=svgEl('rect',{x:x+1,y:H-22-h,width:Math.max(0,w-2),height:h,fill:P.cat[i%P.cat.length]});
     if(s.id!==undefined) htmlTip(s,o,()=>({title:r.k,rows:[[s.y,fmtVal(r.x,a)],[s.y2,fmtVal(r.y,b)]]}));
@@ -9459,7 +9464,7 @@ function k2Forecast(s,mask,id){
 }
 function k2Bottleneck(s,mask,id){
   const r=k2CatChart(s,mask,id,'bar',{limit:12});if(r.empty||!r.c)return r;
-  const P=r.P,mx=Math.max(...r.data),colors=r.data.map(v=>v===mx?P.cat[1]:P.cat[0]);
+  const P=r.P,mx=enBuyuk(r.data),colors=r.data.map(v=>v===mx?P.cat[1]:P.cat[0]);
   return k2Canvas(s,id,r.title,`Darboğaz: ${r.labels[r.data.indexOf(mx)]} (${fmtVal(mx,r.c.m)}).`,'bar',r.labels,[{label:cap(measureName(s)),data:r.data,backgroundColor:colors,hoverBackgroundColor:colors,maxBarThickness:26}],{m:r.c.m,horizontal:true,h:Math.max(220,r.labels.length*30+50),table:r.table,xl:r.xl,onClick:catClick(s,r.labels,r.c.col,mask)});
 }
 /* Ek türler */
@@ -9490,7 +9495,7 @@ function k2RegScatter(s,mask,id){
   for(let i=0;i<STATE.N;i++)if(mask[i]&&typeof a.values[i]==='number'&&typeof b.values[i]==='number')pts.push({x:a.values[i],y:b.values[i]});
   if(pts.length<3) return {title,empty:true};
   const mx=meanOf(pts.map(p=>p.x)),my=meanOf(pts.map(p=>p.y));let sxx=0,sxy=0,syy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);syy+=(p.y-my)**2});
-  const k=sxx?sxy/sxx:0,c=my-k*mx,r2=sxx&&syy?sxy*sxy/(sxx*syy):0,x0=Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x)),P=pal(),sm=pts.length>1500?pts.filter((_,i)=>i%Math.ceil(pts.length/1500)===0):pts;
+  const k=sxx?sxy/sxx:0,c=my-k*mx,r2=sxx&&syy?sxy*sxy/(sxx*syy):0,x0=enKucuk(pts.map(p=>p.x)),x1=enBuyuk(pts.map(p=>p.x)),P=pal(),sm=pts.length>1500?pts.filter((_,i)=>i%Math.ceil(pts.length/1500)===0):pts;
   return k2Canvas(s,id,title,`Eğilim: ${s.y} ≈ ${fmtCompact(k,b)} × ${s.x} + ${fmtCompact(c,b)}. R² = ${r2.toLocaleString('tr-TR',{maximumFractionDigits:2})}. İlişki neden sonuç göstermez.`,'scatter',null,[{label:s.y,data:sm,pointRadius:2.5,backgroundColor:P.cat[0]+'99',borderColor:P.cat[0]},{label:'Eğilim',data:[{x:x0,y:c+k*x0},{x:x1,y:c+k*x1}],showLine:true,pointRadius:0,borderColor:P.cat[1],borderWidth:2}],{interaction:{mode:'nearest',intersect:false},legend:true,
     scales:{x:axis({type:'linear',title:{display:true,text:s.x,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,a)}}),y:axis({title:{display:true,text:s.y,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,b)}})},tip:ctx=>{const p=ctx.dataPoints[0];return {title,rows:[[s.x,fmtVal(p.parsed.x,a)],[s.y,fmtVal(p.parsed.y,b)]]}},xl:{kind:'scatter',series:[{name:s.y,points:sm}],xName:s.x,yName:s.y,xFmt:excelFmtFor(a),yFmt:excelFmtFor(b)}});
 }
@@ -9504,9 +9509,9 @@ function k2Season(s,mask){
   const dc=k2col(s.x),m=measureOf(s),agg=m?s.agg:'count',title=k2Title(s),by=new Map();
   for(let i=0;i<STATE.N;i++){if(!mask[i]||dc.values[i]===null)continue;const d=new Date(dc.values[i]),y=d.getUTCFullYear();if(!by.has(y))by.set(y,Array.from({length:12},()=>newAcc()));addAcc(by.get(y)[d.getUTCMonth()],m?m.values[i]:null,agg)}
   if(!by.size) return {title,empty:true};
-  const years=[...by.keys()].sort(),grid=years.map(y=>by.get(y).map(a=>a.rows?finish(a,agg):null)),all=grid.flat().filter(v=>v!==null),mn=Math.min(...all),mx=Math.max(...all),ramp=pal().ramp,col=v=>{if(v===null)return '';const k=Math.min(ramp.length-1,Math.floor((mx>mn?(v-mn)/(mx-mn):.5)*ramp.length));return `background:${ramp[k]};color:${k>ramp.length/2?'#fff':'inherit'}`};
+  const years=[...by.keys()].sort(),grid=years.map(y=>by.get(y).map(a=>a.rows?finish(a,agg):null)),all=grid.flat().filter(v=>v!==null),mn=enKucuk(all),mx=enBuyuk(all),ramp=pal().ramp,col=v=>{if(v===null)return '';const k=Math.min(ramp.length-1,Math.floor((mx>mn?(v-mn)/(mx-mn):.5)*ramp.length));return `background:${ramp[k]};color:${k>ramp.length/2?'#fff':'inherit'}`};
   const tb=el('table',{class:'t corr'},el('thead',null,el('tr',null,el('th',{text:'Yıl'}),TR_MONTH_NAMES.map(n=>el('th',{class:'n',text:n.slice(0,3)})))),el('tbody',null,years.map((y,i)=>el('tr',null,el('th',{text:String(y)}),grid[i].map(v=>el('td',{class:'n',style:col(v),text:v===null?'':fmtCompact(v,m)}))))));
-  const monthAvg=TR_MONTH_NAMES.map((_,j)=>{const v=grid.map(r=>r[j]).filter(x=>x!==null);return v.length?meanOf(v):null}),bm=monthAvg.indexOf(Math.max(...monthAvg.filter(x=>x!==null)));
+  const monthAvg=TR_MONTH_NAMES.map((_,j)=>{const v=grid.map(r=>r[j]).filter(x=>x!==null);return v.length?meanOf(v):null}),bm=monthAvg.indexOf(enBuyuk(monthAvg.filter(x=>x!==null)));
   return htmlPanel(s,title,`Ortalamada en yüksek ay: ${TR_MONTH_NAMES[bm]}.`,el('div',{class:'tw'},tb));
 }
 function k2Roll12(s,mask,id){
@@ -9518,7 +9523,7 @@ function k2Roll12(s,mask,id){
 }
 /* KPI eklemeleri */
 function miniBars(vals){
-  const v=vals.map(x=>x||0),mx=Math.max(...v.map(Math.abs),1),P=pal(),svg=svgEl('svg',{viewBox:`0 0 ${v.length*10} 40`,preserveAspectRatio:'none',class:'kmini','aria-hidden':'true'});
+  const v=vals.map(x=>x||0),mx=Math.max(enBuyuk(v.map(Math.abs)),1),P=pal(),svg=svgEl('svg',{viewBox:`0 0 ${v.length*10} 40`,preserveAspectRatio:'none',class:'kmini','aria-hidden':'true'});
   v.forEach((x,i)=>{const h=Math.max(1,Math.abs(x)/mx*38);svg.append(svgEl('rect',{x:i*10+1,y:40-h,width:8,height:h,fill:i===v.length-1?P.cat[0]:P.cat[0]+'88'}))});
   return svg;
 }
@@ -9548,7 +9553,7 @@ function k2KpiMore(s,mask,mode){
   const last=tr.slice(-24);
   if(mode==='bars') return htmlPanel(s,title,null,el('div',{class:'krow'},kpiCard(lbl,fmtCompact(v,y)),miniBars(last)));
   if(mode==='below') return htmlPanel(s,title,null,kpiCard(lbl,fmtCompact(v,y),null,miniBars(last)));
-  const W=200,mx=Math.max(...last.map(x=>x||0),1),pts=last.map((x,i)=>`${i*W/Math.max(1,last.length-1)} ${40-(x||0)/mx*38}`).join('L'),svg=svgEl('svg',{viewBox:`0 0 ${W} 40`,preserveAspectRatio:'none',class:'kmini','aria-hidden':'true'});
+  const W=200,mx=Math.max(enBuyuk(last.map(x=>x||0)),1),pts=last.map((x,i)=>`${i*W/Math.max(1,last.length-1)} ${40-(x||0)/mx*38}`).join('L'),svg=svgEl('svg',{viewBox:`0 0 ${W} 40`,preserveAspectRatio:'none',class:'kmini','aria-hidden':'true'});
   svg.append(svgEl('path',{d:`M0 40L${pts}L${W} 40Z`,fill:P.cat[0]+'40'}),svgEl('path',{d:`M${pts}`,fill:'none',stroke:P.cat[0],'stroke-width':1.5,'vector-effect':'non-scaling-stroke'}));
   return htmlPanel(s,title,null,kpiCard(lbl,fmtCompact(v,y),null,svg));
 }
@@ -9704,7 +9709,7 @@ Object.assign(FX,{
   prevDiff:{group:'Sayı',label:'Önceki satırdan fark',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),L=colLetter(idxOf(w,c));return {header:`${p.x} fark`,value:i=>{if(i===0)return '';const a=cellVal(c,i),b=cellVal(c,i-1);return typeof a==='number'&&typeof b==='number'?a-b:''},formula:r=>r===2?'""':`${prefixFor(colSheet(w,c))}$${L}${r}-${prefixFor(colSheet(w,c))}$${L}${r-1}`}}},
   zscore:{group:'İstatistik',label:'Z puanı',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),a=numsIn(w,c),m=avgOf(a),s=stdevS(a);return {header:`${p.x} z puanı`,numFmt:'0.00',value:i=>{const v=cellVal(c,i);return typeof v==='number'?(v-m)/s:''},formula:r=>{const x=rowRef(w,c,r),R=absRange(w,c);return `IF(ISNUMBER(${x}),(${x}-AVERAGE(${R}))/STDEV(${R}),"")`}}}},
   outlier:{group:'İstatistik',label:'Aykırı değer (3 standart sapma)',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),a=numsIn(w,c),m=avgOf(a),s=stdevS(a);return {header:`${p.x} aykırı mı`,value:i=>{const v=cellVal(c,i);return typeof v==='number'?(Math.abs(v-m)>3*s?'Aykırı':'Normal'):''},formula:r=>{const x=rowRef(w,c,r),R=absRange(w,c);return `IF(ISNUMBER(${x}),IF(ABS(${x}-AVERAGE(${R}))>3*STDEV(${R}),"Aykırı","Normal"),"")`}}}},
-  normalize:{group:'İstatistik',label:'0 ile 1 arasına ölçekle',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),a=numsIn(w,c),mn=Math.min(...a),mx=Math.max(...a);return {header:`${p.x} ölçekli`,numFmt:'0.00',value:i=>{const v=cellVal(c,i);return typeof v==='number'?(mx>mn?(v-mn)/(mx-mn):0):''},formula:r=>{const x=rowRef(w,c,r),R=absRange(w,c);return `IF(ISNUMBER(${x}),(${x}-MIN(${R}))/(MAX(${R})-MIN(${R})),"")`}}}},
+  normalize:{group:'İstatistik',label:'0 ile 1 arasına ölçekle',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),a=numsIn(w,c),mn=enKucuk(a),mx=enBuyuk(a);return {header:`${p.x} ölçekli`,numFmt:'0.00',value:i=>{const v=cellVal(c,i);return typeof v==='number'?(mx>mn?(v-mn)/(mx-mn):0):''},formula:r=>{const x=rowRef(w,c,r),R=absRange(w,c);return `IF(ISNUMBER(${x}),(${x}-MIN(${R}))/(MAX(${R})-MIN(${R})),"")`}}}},
   percentRank:{group:'İstatistik',label:'Yüzdelik sıra',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),a=numsIn(w,c).sort((x,y)=>x-y),n=a.length;return {header:`${p.x} yüzdelik`,numFmt:'0.0%',value:i=>{const v=cellVal(c,i);if(typeof v!=='number'||n<2)return '';let k=a.indexOf(v);return Math.floor(k/(n-1)*1000)/1000},formula:r=>{const x=rowRef(w,c,r);return `IF(ISNUMBER(${x}),PERCENTRANK(${absRange(w,c)},${x}),"")`}}}},
   groupShare:{group:'Grup hesabı',label:'Grup içindeki pay',fields:[{k:'x',t:'col',label:'Sayı sütunu'},{k:'g',t:'col',label:'Grup sütunu'}],build(p,w){const c=wsOf(w,p.x),g=wsOf(w,p.g),t=new Map();for(let i=0;i<w.N;i++){const v=cellVal(c,i),k=cellVal(g,i);if(typeof v==='number')t.set(k,(t.get(k)||0)+v)}return {header:`${p.x} ${p.g} içi pay`,numFmt:'0.0%',value:i=>{const v=cellVal(c,i),s=t.get(cellVal(g,i));return typeof v==='number'&&s?v/s:''},formula:r=>{const x=rowRef(w,c,r);return `IFERROR(${x}/SUMIF(${absRange(w,g)},${rowRef(w,g,r)},${absRange(w,c)}),"")`}}}},
   groupRank:{group:'Grup hesabı',label:'Grup içindeki sıra',fields:[{k:'x',t:'col',label:'Sayı sütunu'},{k:'g',t:'col',label:'Grup sütunu'}],build(p,w){const c=wsOf(w,p.x),g=wsOf(w,p.g),t=new Map();for(let i=0;i<w.N;i++){const v=cellVal(c,i),k=cellVal(g,i);if(typeof v==='number'){if(!t.has(k))t.set(k,[]);t.get(k).push(v)}}return {header:`${p.x} ${p.g} içi sıra`,numFmt:'0',value:i=>{const v=cellVal(c,i);return typeof v==='number'?1+t.get(cellVal(g,i)).filter(x=>x>v).length:''},formula:r=>{const x=rowRef(w,c,r);return `IF(ISNUMBER(${x}),COUNTIFS(${absRange(w,g)},${rowRef(w,g,r)},${absRange(w,c)},">"&${x})+1,"")`}}}},
@@ -9713,7 +9718,7 @@ Object.assign(FX,{
   margin:{group:'Sayı',label:'Oran veya marj (A / B)',fields:[{k:'x',t:'col',label:'Pay (A)'},{k:'y',t:'col',label:'Payda (B)'}],build(p,w){const a=wsOf(w,p.x),b=wsOf(w,p.y);return {header:`${p.x} / ${p.y}`,numFmt:'0.0%',value:i=>{const x=cellVal(a,i),y=cellVal(b,i);return typeof x==='number'&&typeof y==='number'&&y!==0?x/y:''},formula:r=>`IFERROR(${rowRef(w,a,r)}/${rowRef(w,b,r)},"")`}}},
   contains:{group:'Mantık',label:'Metin içeriyor mu',fields:[{k:'x',t:'col',label:'Sütun'},{k:'a',t:'text',label:'Aranan',def:''}],build(p,w){const c=wsOf(w,p.x),a=p.a||'';return {header:`${p.x} içeriyor mu`,value:i=>excelStr(cellVal(c,i)).toLocaleLowerCase('tr-TR').includes(a.toLocaleLowerCase('tr-TR'))?'Evet':'Hayır',formula:r=>`IF(ISNUMBER(SEARCH(${quoteText(a)},${rowRef(w,c,r)})),"Evet","Hayır")`}}},
   bucket:{group:'Mantık',label:'Aralık grubu (0-10, 10-20)',fields:[{k:'x',t:'col',label:'Sayı sütunu'},{k:'n',t:'int',label:'Aralık genişliği',def:'10'}],build(p,w){const c=wsOf(w,p.x),n=Math.max(1,parseInt(p.n,10)||10);return {header:`${p.x} aralığı`,value:i=>{const v=cellVal(c,i);if(typeof v!=='number')return '';const b=Math.floor(v/n)*n;return `${b}-${b+n}`},formula:r=>{const x=rowRef(w,c,r);return `IF(ISNUMBER(${x}),FLOOR(${x},${n})&"-"&(FLOOR(${x},${n})+${n}),"")`}}}},
-  pctOfMax:{group:'Sayı',label:'En büyüğe oran',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),mx=Math.max(...numsIn(w,c));return {header:`${p.x} en büyüğe oran`,numFmt:'0.0%',value:i=>{const v=cellVal(c,i);return typeof v==='number'&&mx?v/mx:''},formula:r=>`IFERROR(${rowRef(w,c,r)}/MAX(${absRange(w,c)}),"")`}}}
+  pctOfMax:{group:'Sayı',label:'En büyüğe oran',fields:[{k:'x',t:'col',label:'Sayı sütunu'}],build(p,w){const c=wsOf(w,p.x),mx=enBuyuk(numsIn(w,c));return {header:`${p.x} en büyüğe oran`,numFmt:'0.0%',value:i=>{const v=cellVal(c,i);return typeof v==='number'&&mx?v/mx:''},formula:r=>`IFERROR(${rowRef(w,c,r)}/MAX(${absRange(w,c)}),"")`}}}
 });
 /* Tablolar: özetle ve çoklu arama */
 function groupSummary(w,keys,cols,agg){
@@ -9829,7 +9834,7 @@ function ozRoles(){
   const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   const maxOf=c=>{let m=-Infinity;for(const v of c.values)if(v!==null&&v>m)m=v;return m};
   /* İleri tarih: değerlerin dörtte biri diğer tarihlerin (yoksa bugünün) ötesinde */
-  const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?Math.max(...o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
+  const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?enBuyuk(o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
   const expiry=('expiry' in ov)?by(ov.expiry):((STATE.tidy?[]:dates).filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
   const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
@@ -10156,9 +10161,9 @@ function ozWatch(W,keyOf,mask,kfn,fn,g,mcol,pl){
     const L=n-1;let r=0;
     if(now===0&&avg>0&&a[L-1]>0&&a[L-2]>0&&a[L-3]>0) r=[tt('Bu dönem hiç kayıt yok','No records this period'),tt('Önceki dönemlerin ortalaması ','Average of earlier periods '),ozFmt(avg,mcol),4];
     else if(a[L]<a[L-1]&&a[L-1]<a[L-2]&&a[L-2]<a[L-3]&&a[L-3]>0&&now/a[L-3]<=.85) r=[tt(`3 ${word}dır düşüyor`.replace('gündır','gündür').replace('çeyrekdır','çeyrektir'),`Falling for 3 ${word}`),'',`${ozFmt(a[L-3],mcol)} → ${ozFmt(now,mcol)} (${pct(now,a[L-3])})`,3];
-    else if(now>0&&now<=.8*avg&&now<=Math.min(...a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en düşüğü`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Lowest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2.5];
+    else if(now>0&&now<=.8*avg&&now<=enKucuk(a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en düşüğü`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Lowest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2.5];
     else if(a[L]>a[L-1]&&a[L-1]>a[L-2]&&a[L-2]>a[L-3]&&a[L-3]>0&&now/a[L-3]>=1.2) r=[tt(`3 ${word}dır artıyor`.replace('gündır','gündür').replace('çeyrekdır','çeyrektir'),`Rising for 3 ${word}`),'',`${ozFmt(a[L-3],mcol)} → ${ozFmt(now,mcol)} (${pct(now,a[L-3])})`,2];
-    else if(avg>0&&now>=1.25*avg&&now>=Math.max(...a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en yükseği`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Highest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2];
+    else if(avg>0&&now>=1.25*avg&&now>=enBuyuk(a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en yükseği`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Highest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2];
     if(r) out.push({k,s:'uyari',t:r[0],m:r[1],v:r[2],w:r[3]+Math.min(.45,share)});
   }
   return out;
@@ -10353,7 +10358,7 @@ function ozTip(box){
 function ozSpark(vals){
   const v=(vals||[]).map(x=>x===null||x===undefined||!isFinite(x)?null:x);
   if(v.filter(x=>x!==null).length<2) return null;
-  const w=200,h=34,ok=v.filter(x=>x!==null),mn=Math.min(...ok),mx=Math.max(...ok),sx=i=>2+i*(w-6)/(v.length-1),sy=x=>h-4-(mx===mn?.5:(x-mn)/(mx-mn))*(h-8);
+  const w=200,h=34,ok=v.filter(x=>x!==null),mn=enKucuk(ok),mx=enBuyuk(ok),sx=i=>2+i*(w-6)/(v.length-1),sy=x=>h-4-(mx===mn?.5:(x-mn)/(mx-mn))*(h-8);
   let d='';v.forEach((x,i)=>{if(x===null)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(x).toFixed(1)});
   const last=v.length-1;
   return sv('svg',{viewBox:`0 0 ${w} ${h}`,class:'oz-spark',preserveAspectRatio:'none','aria-hidden':'true'},sv('path',{d,class:'oz-sl'}),v[last]!==null?sv('path',{d:`M${sx(last).toFixed(1)},${sy(v[last]).toFixed(1)}h0`,class:'oz-sdot'}):null);
@@ -10367,13 +10372,13 @@ function ozTicks(lo,hi){
 function ozLine(box,T,mcol){
   const rows=T.rows,w=Math.max(280,box.clientWidth||600),h=230,m={t:16,r:14,b:26,l:56};
   const hasT=rows.some(r=>r.t);
-  const [mn,mx,st]=ozTicks(Math.min(0,...rows.map(r=>r.v||0)),Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
+  const [mn,mx,st]=ozTicks(Math.min(0,enKucuk(rows.map(r=>r.v||0))),enBuyuk(rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
   for(let v=mn;v<=mx+st/2;v+=st) m.l=Math.max(m.l,fmtCompact(v,null).length*6.8+14);
   const pad=rows.length<=13?26:0;if(pad) m.r=34;   /* ilk değerin etiketi eksen yazısına binmesin */
   const sx=i=>m.l+pad+(rows.length<2?0:i*(w-m.l-m.r-pad)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':T.title,class:'oz-svg'});
   for(let v=mn;v<=mx+st/2;v+=st){svg.append(sv('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'oz-grid'}),sv('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end',class:'oz-ax'},fmtCompact(v,null)))}
-  const lw=Math.max(56,...rows.map(r=>String(r.label).length*6.6+14));
+  const lw=Math.max(56,enBuyuk(rows.map(r=>String(r.label).length*6.6+14)));
   const step=Math.ceil(rows.length/Math.max(2,Math.floor((w-m.l-m.r)/lw)));
   const lastX=sx(rows.length-1);
   rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>lw))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':pad?'middle':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
@@ -10381,7 +10386,7 @@ function ozLine(box,T,mcol){
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
   /* Veri etiketleri: 13 noktaya kadar her noktada (son nokta ayrıca kalın) */
-  const every=rows.length<=13?Math.max(1,Math.ceil((Math.max(...rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
+  const every=rows.length<=13?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
   if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
   const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':pad?'middle':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
   const tip=ozTip(box);
@@ -10401,9 +10406,9 @@ function ozFilterKey(cols,k){
 }
 function ozBars(box,B){
   const rows=B.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4;
-  const need=Math.max(...rows.map(r=>String(r.k).length))*7+10,lw=Math.max(60,Math.min(need,w*(w>520?.42:.36))),nch=Math.floor((lw-8)/7),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:Math.max(66,Math.max(...rows.map(r=>ozFmt(r.v,B.mcol).length))*6.6+16);
+  const need=enBuyuk(rows.map(r=>String(r.k).length))*7+10,lw=Math.max(60,Math.min(need,w*(w>520?.42:.36))),nch=Math.floor((lw-8)/7),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:Math.max(66,enBuyuk(rows.map(r=>ozFmt(r.v,B.mcol).length))*6.6+16);
   /* "Diğer (150)" ölçeği belirlemez; sığmıyorsa kesik çizilir */
-  const mx=Math.max(...rows.filter(r=>!r.other).map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.min(1,Math.max(0,v||0)/mx)*(w-lw-rw);
+  const mx=enBuyuk(rows.filter(r=>!r.other).map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.min(1,Math.max(0,v||0)/mx)*(w-lw-rw);
   const sel=STATE.filters[B.col.name],tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':`${B.col.name} kırılımı`,class:'oz-svg'});
   rows.forEach((r,i)=>{
@@ -10424,8 +10429,8 @@ function ozBars(box,B){
   box.replaceChildren(svg,box.querySelector('.oz-tip')||'');
 }
 function ozDiverge(box,C,mcol,low){
-  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.max(60,Math.min(Math.max(...rows.map(r=>String(r.k).length))*7+10,w*(w>520?.4:.36))),nch=Math.floor((lw-8)/7),vw=70;
-  const mx=Math.max(...rows.map(r=>Math.abs(r.d)))||1,sx=v=>lw+vw+(v+mx)/(2*mx)*(w-lw-2*vw),tip=ozTip(box);
+  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.max(60,Math.min(enBuyuk(rows.map(r=>String(r.k).length))*7+10,w*(w>520?.4:.36))),nch=Math.floor((lw-8)/7),vw=70;
+  const mx=enBuyuk(rows.map(r=>Math.abs(r.d)))||1,sx=v=>lw+vw+(v+mx)/(2*mx)*(w-lw-2*vw),tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':C.title,class:'oz-svg'});
   svg.append(sv('line',{x1:sx(0),x2:sx(0),y1:0,y2:h,class:'oz-zero'}));
   rows.forEach((r,i)=>{
@@ -10720,8 +10725,8 @@ function ozTplAuto(t){
       let free=tier.filter(x=>x.c&&!used.has(x.c));ti++;
       if(!free.length) continue;
       /* Kırılımda sıra değerden gelir (açıklama payı); yalnız birbirine çok yakın olanlar eşit sayılır */
-      if(free[0].eta!==undefined){const top=Math.max(...free.map(x=>x.eta));free=free.filter(x=>x.eta>=top-0.02).concat(free.filter(x=>x.eta<top-0.02))}
-      const tie=free[0].eta!==undefined?free.filter(x=>x.eta>=Math.max(...free.map(y=>y.eta))-0.02):free;
+      if(free[0].eta!==undefined){const top=enBuyuk(free.map(x=>x.eta));free=free.filter(x=>x.eta>=top-0.02).concat(free.filter(x=>x.eta<top-0.02))}
+      const tie=free[0].eta!==undefined?free.filter(x=>x.eta>=enBuyuk(free.map(y=>y.eta))-0.02):free;
       /* Aynı değer sınıfında başlık eşitliği bozar */
       const hit=tie.find(x=>ozHint(x.c,s.hint));const pick=hit||free[0];
       score+=w*(ti===1?1:0.5);
@@ -12354,7 +12359,7 @@ function parseRequest(text){
   /* Aynı kelime iki yere gitmesin: ölçü adı önceliklidir */
   const usedByNum=new Set();numHits.forEach(x=>x.used.forEach(u=>usedByNum.add(u)));
   dimHits=dimHits.filter(x=>[...x.used].some(u=>!usedByNum.has(u)));
-  const bestPos=x=>Math.min(...x.used);
+  const bestPos=x=>enKucuk(x.used);
   const numBest=numHits.length?numHits[0].score:0;
   const numTop=numHits.filter(x=>x.score===numBest);
   const dimBest=dimHits.length?dimHits[0].score:0;
@@ -13210,7 +13215,7 @@ function dimFilter(col){
 function spark(values){
   const pts=values.filter(v=>v!==null);
   if(pts.length<2) return null;
-  const mn=Math.min(...pts),mx=Math.max(...pts),W=200,H=26,rng=mx-mn||1;
+  const mn=enKucuk(pts),mx=enBuyuk(pts),W=200,H=26,rng=mx-mn||1;
   const xy=values.map((v,i)=>v===null?null:[i/(values.length-1)*(W-6)+1,H-3-(v-mn)/rng*(H-6)]).filter(Boolean);
   const NS='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
@@ -13333,7 +13338,7 @@ function fillTip(box,m){
     (m.rows||[]).forEach(([k,v,key])=>box.append(el('div',{class:'tr'},key?el('i',{style:`background:${key}`}):null,el('span',{text:k}),el('b',{text:v}))));
     if(m.section&&m.section.items.length){
       box.append(el('div',{class:'ts',text:m.section.title}));
-      const mx=Math.max(...m.section.items.map(x=>Math.abs(x.v||0)),1);
+      const mx=Math.max(enBuyuk(m.section.items.map(x=>Math.abs(x.v||0))),1);
       m.section.items.forEach(x=>box.append(el('div',{class:'tb'},el('span',{text:x.k}),el('i',{style:`width:${Math.max(2,Math.abs(x.v||0)/mx*100)}%`}),el('b',{text:x.t}))));
     }
     if(m.hint) box.append(el('div',{class:'th',text:m.hint}));
@@ -13517,7 +13522,7 @@ function foldTop(entries,top,measure,agg,orderedCol){
   if(scored.length<=top) return {head:scored,rest:null,all:scored};
   const head=scored.slice(0,top),tail=scored.slice(top);
   const acc=newAcc();
-  tail.forEach(({a})=>{acc.n+=a.n;acc.rows+=a.rows;acc.sum+=a.sum;acc.min=Math.min(acc.min,a.min);acc.max=Math.max(acc.max,a.max);if(a.list)(acc.list||(acc.list=[])).push(...a.list)});
+  tail.forEach(({a})=>{acc.n+=a.n;acc.rows+=a.rows;acc.sum+=a.sum;acc.min=Math.min(acc.min,a.min);acc.max=Math.max(acc.max,a.max);if(a.list)hepsiniEkle(acc.list||(acc.list=[]),a.list)});
   return {head,rest:{k:'Diğer',v:finish(acc,agg),count:tail.length},all:scored};
 }
 function legendRow(items,dot){

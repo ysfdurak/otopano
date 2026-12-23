@@ -148,7 +148,7 @@ function unpivotPeriods(names,data,ctx){
   let year=null,guess=false;
   if(cols.some(c=>P[c].y===null)){
     const ys=[...txt.matchAll(/(?<!\d)(20\d{2})(?!\d)/g)].map(m=>+m[1]);
-    if(ys.length) year=Math.max(...ys);else{year=new Date().getFullYear();guess=true}
+    if(ys.length) year=enBuyuk(ys);else{year=new Date().getFullYear();guess=true}
     /* Kasım, Aralık, Ocak: yıl döner. Aynı ölçünün kendi sırasına bakılır */
     const byRest=new Map();
     cols.forEach(c=>{const p=P[c];if(p.y!==null)return;const k=fold(p.rest),o=byRest.get(k)||{y:0,m:-1,a:[]};if(p.m<o.m)o.y++;o.m=p.m;o.a.push([p,o.y]);byRest.set(k,o)});

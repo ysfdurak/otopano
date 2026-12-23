@@ -58,7 +58,7 @@ function ozRoles(){
   const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   const maxOf=c=>{let m=-Infinity;for(const v of c.values)if(v!==null&&v>m)m=v;return m};
   /* İleri tarih: değerlerin dörtte biri diğer tarihlerin (yoksa bugünün) ötesinde */
-  const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?Math.max(...o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
+  const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?enBuyuk(o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
   const expiry=('expiry' in ov)?by(ov.expiry):((STATE.tidy?[]:dates).filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
   const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
@@ -385,9 +385,9 @@ function ozWatch(W,keyOf,mask,kfn,fn,g,mcol,pl){
     const L=n-1;let r=0;
     if(now===0&&avg>0&&a[L-1]>0&&a[L-2]>0&&a[L-3]>0) r=[tt('Bu dönem hiç kayıt yok','No records this period'),tt('Önceki dönemlerin ortalaması ','Average of earlier periods '),ozFmt(avg,mcol),4];
     else if(a[L]<a[L-1]&&a[L-1]<a[L-2]&&a[L-2]<a[L-3]&&a[L-3]>0&&now/a[L-3]<=.85) r=[tt(`3 ${word}dır düşüyor`.replace('gündır','gündür').replace('çeyrekdır','çeyrektir'),`Falling for 3 ${word}`),'',`${ozFmt(a[L-3],mcol)} → ${ozFmt(now,mcol)} (${pct(now,a[L-3])})`,3];
-    else if(now>0&&now<=.8*avg&&now<=Math.min(...a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en düşüğü`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Lowest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2.5];
+    else if(now>0&&now<=.8*avg&&now<=enKucuk(a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en düşüğü`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Lowest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2.5];
     else if(a[L]>a[L-1]&&a[L-1]>a[L-2]&&a[L-2]>a[L-3]&&a[L-3]>0&&now/a[L-3]>=1.2) r=[tt(`3 ${word}dır artıyor`.replace('gündır','gündür').replace('çeyrekdır','çeyrektir'),`Rising for 3 ${word}`),'',`${ozFmt(a[L-3],mcol)} → ${ozFmt(now,mcol)} (${pct(now,a[L-3])})`,2];
-    else if(avg>0&&now>=1.25*avg&&now>=Math.max(...a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en yükseği`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Highest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2];
+    else if(avg>0&&now>=1.25*avg&&now>=enBuyuk(a.slice(0,L))) r=[tt(`Son ${n} ${word}ın en yükseği`.replace('haftaın','haftanın').replace('günın','günün').replace('çeyrekın','çeyreğin'),`Highest in ${n} ${word}`),tt('Ortalama ','Average ')+ozFmt(avg,mcol)+tt(', şimdi ',', now '),ozFmt(now,mcol),2];
     if(r) out.push({k,s:'uyari',t:r[0],m:r[1],v:r[2],w:r[3]+Math.min(.45,share)});
   }
   return out;
@@ -582,7 +582,7 @@ function ozTip(box){
 function ozSpark(vals){
   const v=(vals||[]).map(x=>x===null||x===undefined||!isFinite(x)?null:x);
   if(v.filter(x=>x!==null).length<2) return null;
-  const w=200,h=34,ok=v.filter(x=>x!==null),mn=Math.min(...ok),mx=Math.max(...ok),sx=i=>2+i*(w-6)/(v.length-1),sy=x=>h-4-(mx===mn?.5:(x-mn)/(mx-mn))*(h-8);
+  const w=200,h=34,ok=v.filter(x=>x!==null),mn=enKucuk(ok),mx=enBuyuk(ok),sx=i=>2+i*(w-6)/(v.length-1),sy=x=>h-4-(mx===mn?.5:(x-mn)/(mx-mn))*(h-8);
   let d='';v.forEach((x,i)=>{if(x===null)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(x).toFixed(1)});
   const last=v.length-1;
   return sv('svg',{viewBox:`0 0 ${w} ${h}`,class:'oz-spark',preserveAspectRatio:'none','aria-hidden':'true'},sv('path',{d,class:'oz-sl'}),v[last]!==null?sv('path',{d:`M${sx(last).toFixed(1)},${sy(v[last]).toFixed(1)}h0`,class:'oz-sdot'}):null);
@@ -596,13 +596,13 @@ function ozTicks(lo,hi){
 function ozLine(box,T,mcol){
   const rows=T.rows,w=Math.max(280,box.clientWidth||600),h=230,m={t:16,r:14,b:26,l:56};
   const hasT=rows.some(r=>r.t);
-  const [mn,mx,st]=ozTicks(Math.min(0,...rows.map(r=>r.v||0)),Math.max(...rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
+  const [mn,mx,st]=ozTicks(Math.min(0,enKucuk(rows.map(r=>r.v||0))),enBuyuk(rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
   for(let v=mn;v<=mx+st/2;v+=st) m.l=Math.max(m.l,fmtCompact(v,null).length*6.8+14);
   const pad=rows.length<=13?26:0;if(pad) m.r=34;   /* ilk değerin etiketi eksen yazısına binmesin */
   const sx=i=>m.l+pad+(rows.length<2?0:i*(w-m.l-m.r-pad)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':T.title,class:'oz-svg'});
   for(let v=mn;v<=mx+st/2;v+=st){svg.append(sv('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'oz-grid'}),sv('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end',class:'oz-ax'},fmtCompact(v,null)))}
-  const lw=Math.max(56,...rows.map(r=>String(r.label).length*6.6+14));
+  const lw=Math.max(56,enBuyuk(rows.map(r=>String(r.label).length*6.6+14)));
   const step=Math.ceil(rows.length/Math.max(2,Math.floor((w-m.l-m.r)/lw)));
   const lastX=sx(rows.length-1);
   rows.forEach((r,i)=>{if((i%step===0&&(i===rows.length-1||lastX-sx(i)>lw))||i===rows.length-1)svg.append(sv('text',{x:sx(i),y:h-8,'text-anchor':pad?'middle':i===0?'start':i===rows.length-1?'end':'middle',class:'oz-ax'},r.label))});
@@ -610,7 +610,7 @@ function ozLine(box,T,mcol){
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
   /* Veri etiketleri: 13 noktaya kadar her noktada (son nokta ayrıca kalın) */
-  const every=rows.length<=13?Math.max(1,Math.ceil((Math.max(...rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
+  const every=rows.length<=13?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
   if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
   const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':pad?'middle':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
   const tip=ozTip(box);
@@ -630,9 +630,9 @@ function ozFilterKey(cols,k){
 }
 function ozBars(box,B){
   const rows=B.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4;
-  const need=Math.max(...rows.map(r=>String(r.k).length))*7+10,lw=Math.max(60,Math.min(need,w*(w>520?.42:.36))),nch=Math.floor((lw-8)/7),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:Math.max(66,Math.max(...rows.map(r=>ozFmt(r.v,B.mcol).length))*6.6+16);
+  const need=enBuyuk(rows.map(r=>String(r.k).length))*7+10,lw=Math.max(60,Math.min(need,w*(w>520?.42:.36))),nch=Math.floor((lw-8)/7),rw=B.rows.some(r=>r.ch!==null&&r.ch!==undefined)?118:Math.max(66,enBuyuk(rows.map(r=>ozFmt(r.v,B.mcol).length))*6.6+16);
   /* "Diğer (150)" ölçeği belirlemez; sığmıyorsa kesik çizilir */
-  const mx=Math.max(...rows.filter(r=>!r.other).map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.min(1,Math.max(0,v||0)/mx)*(w-lw-rw);
+  const mx=enBuyuk(rows.filter(r=>!r.other).map(r=>Math.max(r.v||0,r.t||0)))||1,sx=v=>lw+Math.min(1,Math.max(0,v||0)/mx)*(w-lw-rw);
   const sel=STATE.filters[B.col.name],tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':`${B.col.name} kırılımı`,class:'oz-svg'});
   rows.forEach((r,i)=>{
@@ -653,8 +653,8 @@ function ozBars(box,B){
   box.replaceChildren(svg,box.querySelector('.oz-tip')||'');
 }
 function ozDiverge(box,C,mcol,low){
-  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.max(60,Math.min(Math.max(...rows.map(r=>String(r.k).length))*7+10,w*(w>520?.4:.36))),nch=Math.floor((lw-8)/7),vw=70;
-  const mx=Math.max(...rows.map(r=>Math.abs(r.d)))||1,sx=v=>lw+vw+(v+mx)/(2*mx)*(w-lw-2*vw),tip=ozTip(box);
+  const rows=C.rows,w=Math.max(260,box.clientWidth||400),rh=28,h=rows.length*rh+4,lw=Math.max(60,Math.min(enBuyuk(rows.map(r=>String(r.k).length))*7+10,w*(w>520?.4:.36))),nch=Math.floor((lw-8)/7),vw=70;
+  const mx=enBuyuk(rows.map(r=>Math.abs(r.d)))||1,sx=v=>lw+vw+(v+mx)/(2*mx)*(w-lw-2*vw),tip=ozTip(box);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':C.title,class:'oz-svg'});
   svg.append(sv('line',{x1:sx(0),x2:sx(0),y1:0,y2:h,class:'oz-zero'}));
   rows.forEach((r,i)=>{
