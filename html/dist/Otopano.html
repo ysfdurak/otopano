@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-FropzRMZFihUvceaFl3FZKnhfIdqDJGXcxxjprlXkTg=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-o6MQc6y4CPVbSs/gV6/TPUqxs72cl+REl96/yoKfqIE=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-MUECPy8VdVatFJFiRM1QTEDVD7T2qsNFAc9fKG3pn8M='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-HYw9By6/ynVDjK3lawDF8uu11Y7Vv/CYiwNLnBEo0AQ=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-QCBNzTzoQq2QZaHd3DGMBpFPk1V6byQ3tVX6qYA+AD4=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-MUECPy8VdVatFJFiRM1QTEDVD7T2qsNFAc9fKG3pn8M='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1427,7 +1427,9 @@ const FOLD_MEM=new Map();
 const fold = s => {s=String(s);let f=FOLD_MEM.get(s);if(f===undefined){f=foldRaw(s);if(s.length<=60){if(FOLD_MEM.size>200000)FOLD_MEM.clear();FOLD_MEM.set(s,f)}}return f};
 const foldRaw = s => s.normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g')
   .replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/̇/g,'').replace(/\s+/g,' ').trim();
-const tokens = s => fold(s).split(/[^a-z0-9%]+/).filter(Boolean);
+/* InvoiceNo, BirimFiyat, UnitPrice: boşluksuz başlık sözcüklerine ayrılır (eklentideki SplitCamel ile aynı) */
+const splitCamel = s => String(s).replace(/([a-zçğıöşü0-9])([A-ZÇĞİÖŞÜ])/g,'$1 $2');
+const tokens = s => fold(splitCamel(s)).split(/[^a-z0-9%]+/).filter(Boolean);
 const MISSING = new Set(['','-','--','---','—','–','n/a','na','nan','null','none','nil','#n/a','#yok','#ref!','#value!','#deger!','#bos!','#sayi/0!','#div/0!','?','.','error','#error','unknown','undefined','missing']);
 const isMissing = v => v === null || v === undefined || (typeof v === 'string' && v.length<=40 && MISSING.has(fold(v)));
 const TR_MONTHS = ['ocak','subat','mart','nisan','mayis','haziran','temmuz','agustos','eylul','ekim','kasim','aralik'];
@@ -1636,12 +1638,16 @@ function detectUnit(vals){
 
 /* ---------- İsim ipuçları ---------- */
 const ID_TOKENS=new Set(['id','no','kod','kodu','code','numara','numarasi','number','nr','tc','tckn','telefon','tel','phone','sku','uuid','guid','barkod','barcode','posta','zip','plaka','eposta','email','mail','iban','key','anahtar']);
-const DIM_TOKENS=new Set(['yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
+/* Başka bir kaydı gösteren numara: from_station, "Varış İstasyonu", referred_by. Adı bir yeri ya da kişiyi söyler, numarası toplanmaz (eklentideki IsRefName ile aynı) */
+const refName=toks=>toks.length>0&&(['station','istasyon','istasyonu'].includes(toks[toks.length-1])||(toks.length>1&&toks[toks.length-1]==='by'));
+const HOUR_WORDS=new Set(['saat','hour','of','day','dilimi','gun']);
+const DIM_TOKENS=new Set(['saat','hour','yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
 const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
 const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','nps','yas','age'];
 /* Toplanınca anlamı kalmayan ölçüler: başlık bunu söylüyorsa ortalama alınır (eklentideki OzNonAdd ile aynı liste) */
 const NONADD_PREFIX=['oran','rate','ratio','yuzde','percent','puan','skor','score','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','nps','kidem','tenure','doluluk','verim'];
-const nonAdd=c=>c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age');
+const unitPrice=t=>hasPrefix(t,['birim','unit'])&&hasPrefix(t,['fiyat','price','maliyet','cost']); /* birim fiyat toplanmaz */
+const nonAdd=c=>c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age')||unitPrice(tokens(c.name));
 const SUM_RANK=['ciro','gelir','revenue','satis','sales','tutar','amount','kar','profit','toplam','total','adet','miktar','quantity','qty'];
 const EXACT=new Set(['kar','yas','age','boy']);
 const hasPrefix=(toks,list)=>toks.some(t=>list.some(p=>EXACT.has(p)?t===p:t.startsWith(p)));
@@ -1740,6 +1746,8 @@ function buildDataset(){
 function dimFits(toks,nums,u){
   let mn=Infinity,mx=-Infinity;for(const v of nums){if(v<mn)mn=v;if(v>mx)mx=v}
   const has=w=>toks.some(t=>w.includes(t));
+  /* "Saat" günün saati (0-23) olabilir, çalışılan saat de: yalnız başlık başka şey demiyorsa ve gün boyuna yayılıyorsa dönemdir */
+  if(has(['saat','hour'])) return toks.every(t=>HOUR_WORDS.has(t))&&mn>=0&&mx<=24&&u>=12;
   if(has(['yil','year'])) return mn>=1900&&mx<=2100;
   if(has(['ay','month'])) return mn>=1&&mx<=12;
   if(has(['ceyrek','quarter'])) return mn>=1&&mx<=4;
@@ -1755,7 +1763,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(isMissing(v)){raw[i]=null;missing++}else{raw[i]=v;present.push(v)}
   }
   const col={name,index:c,missing,invalid:0,uniq:0,type:'text',values:raw,unit:'',agg:'sum',ordered:false,merged:[],present:present.length};
-  const toks=tokens(String(name).replace(/([a-zçğıöşü0-9])([A-ZÇĞİÖŞÜ])/g,'$1 $2')); /* InvoiceNo, CustomerID, UnitPrice: boşluksuz başlık sözcüklerine ayrılır, fatura no toplanmaz */
+  const toks=tokens(name);
   const nP=present.length;
   /* Öğretim yılı, mali yıl: 2012/13, 2012-2013 → başladığı yıl */
   if(nP>=3){const sy=present.map(v=>{const m=typeof v==='string'&&v.trim().match(/^((?:19|20)\d\d)\s?[\/\-–]\s?(\d{4}|\d{2})\d?$/);return m&&(+m[1]+1)%100===(+m[2])%100?+m[1]:null});
@@ -1772,7 +1780,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(looksNumeric(v)){numHits++; if(/^0\d+$/.test(v.trim())) leadZero++}
   }
   let type;
-  const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name);
+  const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name)||refName(toks);
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
   let dec='.';
@@ -9824,7 +9832,7 @@ function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
   const numCats=cols.filter(c=>c.type==='category'&&c.uniq>1&&c.uniq<=12&&ozNumVals(c));
-  const dates=cols.filter(c=>c.type==='date'&&c.uniq>0);
+  const dates=cols.filter(c=>c.type==='date'&&c.uniq>0&&!hasPrefix(tokens(c.name),['dogum','birth','dob'])); /* doğum tarihi kişinin özelliğidir, olay ya da son hareket değil */
   const dimsAll=cols.filter(c=>ozIsDim(c)&&!c.source);
   /* Gerçek dosyalarda yalnız değerlere bakmak saçma eşleşmeler üretiyordu ("Old Rank, SF altında"). Başlıklar anlamlıysa adın da uyması istenir;
      başlıklar Sütun 1, Sütun 2 gibiyse eskisi gibi yalnız değerlere bakılır */
@@ -9836,7 +9844,9 @@ function ozRoles(){
   /* İleri tarih: değerlerin dörtte biri diğer tarihlerin (yoksa bugünün) ötesinde */
   const futShare=c=>{const o=dates.filter(d=>d!==c),ref=o.length?enBuyuk(o.map(maxOf)):today;let n=0,k=0;for(const v of c.values)if(v!==null){n++;if(v>ref)k++}return n?k/n:0};
   const expiry=('expiry' in ov)?by(ov.expiry):((STATE.tidy?[]:dates).filter(c=>futShare(c)>=0.25).sort((a,b)=>futShare(b)-futShare(a))[0]||null);
-  const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>b.uniq-a.uniq);
+  /* Satırlar bu sütuna göre mi sıralı? Kayıt tablosu olay tarihiyle dizilir: başlangıç ve bitiş varsa sıralı olan seçilir (eklentideki OzSorted ile aynı) */
+  const sorted=c=>{if('_so' in c)return c._so;let p=null,n=0,up=0,dn=0;for(const x of c.values){const v=c.type==='id'?Number(x):x;if(x===null||Number.isNaN(v))continue;if(p!==null){n++;if(v>=p)up++;if(v<=p)dn++}p=v}const r=n>=9?Math.max(up,dn)/n:0;return c._so=r>=0.98?r:0};
+  const past=dates.filter(c=>c!==expiry&&c.uniq>1).sort((a,b)=>(sorted(b)-sorted(a))||(b.uniq-a.uniq));
   /* Dönemli anlık kayıt: az sayıda tarih, her tarihte aynı kalemler tekrar ediyor */
   let item=('item' in ov)?by(ov.item):null,series=null;
   /* Görüntüde her kalem bir günde en çok bir kez yazılır: farklı (gün, kalem) çifti satır sayısına yakındır. Satışta kalem gün içinde
@@ -9894,7 +9904,7 @@ function ozRoles(){
   /* Olay günlüğü: her satır tekil kimlikli olsa da tarih, aralığındaki günlerin çoğunu kapsıyorsa
      (satış, işlem, gönderi kaydı) tarih olay tarihidir; kalem listesindeki son hareket tarihi seyrek dağılır */
   const cover=d=>{let a=Infinity,b=-Infinity;for(const v of d.values)if(v!==null){if(v<a)a=v;if(v>b)b=v}return b>a?d.uniq/((b-a)/DAY+1):0};
-  const evLog=!series&&entity&&!expiry&&!!past[0]&&!('move' in ov)&&cover(past[0])>=0.6;
+  const evLog=!series&&entity&&!expiry&&!!past[0]&&!('move' in ov)&&(cover(past[0])>=0.6||(sorted(past[0])&&item.type==='id'&&sorted(item))); /* sıra numarası ve tarihi birlikte artan tablo da olay günlüğüdür */
   /* Olay tarihi: kayıt tablosunda tarih bir özelliktir */
   let date=null,move=null;
   if('date' in ov) date=by(ov.date);
@@ -10314,7 +10324,7 @@ function ozModelListe(R,mask){
   (R.extra||[]).forEach(S=>out.cards.push(both(S)));
   out.breaks=ozBreaks(R,mask,fn,agg,M,null);
   /* Her satırı ayrı bir kalem olan listede de sıralama grafiği çizilir */
-  if(out.breaks.length<2&&R.item&&M&&!R.dims.includes(R.item)) out.breaks.push(...ozBreaks({...R,dims:[R.item]},mask,fn,agg,M,null));
+  if(out.breaks.length<2&&R.item&&M&&!R.dims.includes(R.item)&&(R.item.type!=='id'||STATE.N<=60)) out.breaks.push(...ozBreaks({...R,dims:[R.item]},mask,fn,agg,M,null));
   const b0=out.breaks[0];
   if(b0&&b0.rows.length){const top=b0.rows[0],tot=b0.rows.reduce((s,x)=>s+(x.v||0),0);
     out.lead.push([agg==='mean'?tt(`En yüksek ortalama (${b0.col.name}): `,`Highest average (${b0.col.name}): `):tt(`En büyük ${b0.col.name}: `,`Largest ${b0.col.name}: `)],{v:String(top.k),strong:1},[(agg==='sum'||agg==='count')&&tot&&top.v/tot>0&&top.v/tot<=1?tt(` (toplamın ${ozPctTxt(tot?top.v/tot:null)} kadarı).`,` (${ozPctTxt(tot?top.v/tot:null)} of the total).`):` (${ozFmt(top.v,M)}).`]);}

@@ -1069,8 +1069,42 @@ Private Function IsIdName(ByVal toks As Variant) As Boolean
 End Function
 
 
+' Baska bir kaydi gosteren numara: from_station, "Varis Istasyonu", referred_by. Numarasi toplanmaz (tarayicidaki refName ile ayni)
+Private Function IsRefName(ByVal toks As Variant) As Boolean
+    Dim t As String
+    If UBound(toks) < 0 Then Exit Function
+    t = CStr(toks(UBound(toks)))
+    IsRefName = (t = "station" Or t = "istasyon" Or t = "istasyonu" Or (t = "by" And UBound(toks) > 0))
+End Function
+
+
+' Baslik donem diyorsa degerler de o doneme uymali: "Kidem (Yil)" 0-30 donem degil olcudur (tarayicidaki dimFits ile ayni)
+Private Function DimFits(ByVal toks As Variant, ByVal mn As Double, ByVal mx As Double, ByVal u As Long) As Boolean
+    Dim i As Long
+    If TokenHit(toks, "saat hour", "") Then
+        ' "Saat" gunun saati de olabilir, calisilan saat de: yalniz baslik baska sey demiyorsa ve gun boyuna yayiliyorsa donemdir
+        For i = LBound(toks) To UBound(toks)
+            If Len(CStr(toks(i))) > 0 And InStr(" saat hour of day dilimi gun ", " " & CStr(toks(i)) & " ") = 0 Then Exit Function
+        Next i
+        DimFits = (mn >= 0 And mx <= 24 And u >= 12)
+    ElseIf TokenHit(toks, "yil year", "") Then
+        DimFits = (mn >= 1900 And mx <= 2100)
+    ElseIf TokenHit(toks, "ay month", "") Then
+        DimFits = (mn >= 1 And mx <= 12)
+    ElseIf TokenHit(toks, "ceyrek quarter", "") Then
+        DimFits = (mn >= 1 And mx <= 4)
+    ElseIf TokenHit(toks, "hafta week", "") Then
+        DimFits = (mn >= 1 And mx <= 53)
+    ElseIf TokenHit(toks, "gun day", "") Then
+        DimFits = (mn >= 1 And mx <= 31)
+    Else
+        DimFits = (u <= 20)
+    End If
+End Function
+
+
 Private Function IsDimName(ByVal toks As Variant) As Boolean
-    IsDimName = TokenHit(toks, "yil year ay month ceyrek quarter hafta week gun day donem period sinif grade kat", "")
+    IsDimName = TokenHit(toks, "saat hour yil year ay month ceyrek quarter hafta week gun day donem period sinif grade kat", "")
 End Function
 
 
@@ -1196,7 +1230,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                 End If
             End If
         Next r
-        If IsIdName(toks) And allInt Then
+        If (IsIdName(toks) Or IsRefName(toks)) And allInt Then
             auto = K_ID
         ElseIf allInt And nNum >= 5 And lenOk And lenA >= 8 And Not IsMeasureName(toks) Then
             ' Barkod, sicil gibi hep ayni uzunlukta uzun numara: tekrar etse de kimlik
@@ -1204,7 +1238,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
         ElseIf allInt And u = nNum And nNum > 20 And Not IsMeasureName(toks) And (nMax - nMin + 1 <= 3 * u Or (lenOk And lenA >= 7)) Then
             ' Degerden: sirali/yogun numara ya da hep ayni uzunlukta uzun numara ise kimlik
             auto = K_ID
-        ElseIf allInt And IsDimName(toks) And Not IsMeasureName(toks) Then
+        ElseIf allInt And IsDimName(toks) And Not IsMeasureName(toks) And DimFits(toks, nMin, nMax, u) Then
             auto = K_CAT
             info.Ordered = True
         ElseIf allInt And u <= 6 And nNum >= u * 3 And Not IsMeasureName(toks) And MonthIndex(info.Nm) = 0 Then
@@ -13697,13 +13731,55 @@ Private Function OzNonAdd(ByVal c As Long) As Boolean
         OzNonAdd = True
         Exit Function
     End If
-    t = DzWords(mPNames(c))
+    t = DzWords(SplitCamel(mPNames(c)))
     For Each w In Array("oran", "rate", "ratio", "yuzde", "percent", LX("puan"), "skor", "score", "marj", "margin", "ortalama", "avg", "average", "mean", "sicaklik", "temp", "derece", "nps", "kidem", "tenure", "doluluk", "verim", "yas ", "age ")
         If InStr(t, " " & w) > 0 Then
             OzNonAdd = True
             Exit Function
         End If
     Next w
+    ' Birim fiyat ve birim maliyet toplanmaz
+    If InStr(t, " birim") > 0 Or InStr(t, " unit") > 0 Then
+        For Each w In Array("fiyat", "price", "maliyet", "cost")
+            If InStr(t, " " & w) > 0 Then OzNonAdd = True
+        Next w
+    End If
+End Function
+
+
+' Dogum tarihi kisinin ozelligidir, olay ya da son hareket degil
+Private Function OzBirth(ByVal c As Long) As Boolean
+    Dim t As String
+    t = DzWords(SplitCamel(mPNames(c)))
+    OzBirth = (InStr(t, " dogum") > 0 Or InStr(t, " birth") > 0 Or InStr(t, " dob") > 0)
+End Function
+
+
+' Satirlar bu sutuna gore mi sirali? Kayit tablosu olay tarihiyle dizilir (tarayicidaki sorted ile ayni)
+Private Function OzSorted(ByVal c As Long) As Double
+    Dim v As Variant, i As Long, x As Double, p As Double, has As Boolean, n As Long, up As Long, dn As Long, ok As Boolean
+    v = OzCol(c)
+    For i = 1 To oRows
+        ok = OzNum(v(i), x)
+        If Not ok And mPKind(c) = K_ID And Not IsError(v(i)) Then
+            If Len(CStr(v(i))) > 0 And DzDigits(CStr(v(i))) Then
+                x = Val(CStr(v(i)))
+                ok = True
+            End If
+        End If
+        If ok Then
+            If has Then
+                n = n + 1
+                If x >= p Then up = up + 1
+                If x <= p Then dn = dn + 1
+            End If
+            p = x
+            has = True
+        End If
+    Next i
+    If up < dn Then up = dn
+    If n < 9 Then Exit Function
+    If up >= n * 0.98 Then OzSorted = up / n
 End Function
 
 
@@ -13714,7 +13790,7 @@ Private Function OzLate(ByVal c As Long) As Long
         OzLate = 2
         Exit Function
     End If
-    t = DzWords(mPNames(c))
+    t = DzWords(SplitCamel(mPNames(c)))
     For Each w In Array("sure", "duration", "dk", "sn", "dakika", "saniye")
         If InStr(t, " " & w) > 0 Then OzLate = 1
     Next w
@@ -13809,7 +13885,7 @@ End Function
 Private Function OzFut(ByVal c As Long) As Double
     Dim d As Long, ref As Double, has As Boolean, v As Variant, i As Long, n As Long, k As Long
     For d = 1 To mPN
-        If d <> c And mPKind(d) = K_DATE And OzOk(d) Then
+        If d <> c And mPKind(d) = K_DATE And OzOk(d) And Not OzBirth(d) Then
             If Not has Or oSt(d, 5) > ref Then ref = oSt(d, 5)
             has = True
         End If
@@ -13936,7 +14012,7 @@ End Function
 ' Basliklar anlamliysa rolun adi da uymali ("Old Rank, SF altinda" gibi sacma esik cikmasin). k: 1 esik, 2 miktar, 3 birim deger
 Private Function OzSaid(ByVal c As Long, ByVal k As Long) As Boolean
     Dim s As String, w As Variant, a As Variant
-    s = DzWords(mPNames(c))
+    s = DzWords(SplitCamel(mPNames(c)))
     If k = 1 Then
         a = Array("min", "asgari", "kritik", "emniyet", "esik", "limit", "guvenlik", "alt", "reorder", "safety", "threshold", "siparis", "sinir", "hedef", "maks", "max")
     ElseIf k = 2 Then
@@ -13954,7 +14030,7 @@ End Function
 Private Function OzStocky(ByRef plainH As Boolean) As Boolean
     Dim c As Long, n As Long, s As String, w As Variant
     For c = 1 To mPN
-        s = Trim$(DzWords(mPNames(c)))
+        s = Trim$(DzWords(SplitCamel(mPNames(c))))
         For Each w In Array("sutun ", "column ", "col ", "alan ", "field ", "kolon ")
             If Left$(s, Len(w)) = w And DzDigits(Mid$(s, Len(w) + 1)) Then n = n + 1
         Next w
@@ -13979,7 +14055,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     Dim past() As Long, nPast As Long, plan As Long, act As Long, prQ As Long, prP As Long, prV As Long, thT As Long, thQ As Long
     Dim meas() As Long, nM As Long, pm() As Long, nPm As Long, va As Variant, vb As Variant, vc As Variant, tc() As Long, nT As Long
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
-    Dim kid() As Boolean, tdy As Boolean, stky As Boolean, plainH As Boolean
+    Dim srt() As Double, kid() As Boolean, tdy As Boolean, stky As Boolean, plainH As Boolean
     OzPrep
     DnFindCur
     oNotes = ""
@@ -13997,7 +14073,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     If Not mPWs Is Nothing Then tdy = (InStr(mPWs.Name, T2(TX(" (d\u00FCz)"), " (tidy)")) > 0)
     stky = OzStocky(plainH)
     For c = 1 To mPN
-        If mPKind(c) = K_DATE And OzOk(c) Then
+        If mPKind(c) = K_DATE And OzOk(c) And Not OzBirth(c) Then
             If tdy Then sc = 0 Else sc = OzFut(c)
             If sc >= 0.25 And sc > best Then
                 best = sc
@@ -14007,15 +14083,17 @@ Private Sub OzRoles(ByVal keepProf As String)
     Next c
     ' Gecmis tarihler: farkli degeri cok olan once
     ReDim past(1 To mPN)
+    ReDim srt(1 To mPN)
     For c = 1 To mPN
-        If mPKind(c) = K_DATE And c <> oExp And mPUniq(c) > 1 Then
+        If mPKind(c) = K_DATE And c <> oExp And mPUniq(c) > 1 And Not OzBirth(c) Then
+            srt(c) = OzSorted(c)
             nPast = nPast + 1
             past(nPast) = c
         End If
     Next c
     For i = 1 To nPast - 1
         For j = i + 1 To nPast
-            If mPUniq(past(j)) > mPUniq(past(i)) Then
+            If srt(past(j)) > srt(past(i)) Or (srt(past(j)) = srt(past(i)) And mPUniq(past(j)) > mPUniq(past(i))) Then
                 t = past(i)
                 past(i) = past(j)
                 past(j) = t
@@ -14210,7 +14288,11 @@ Private Sub OzRoles(ByVal keepProf As String)
     ElseIf nPast > 0 Then
         d = past(1)
         ' Olay gunlugu: tarih araligindaki gunlerin cogunda kayit varsa (satis, islem, gonderi) olay tarihidir
-        If ent And oExp = 0 Then evLog = (OzCover(d) >= 0.6)
+        If ent And oExp = 0 Then
+            evLog = (OzCover(d) >= 0.6)
+            ' Sira numarasi ve tarihi birlikte artan tablo da olay gunlugudur
+            If Not evLog And srt(d) > 0 And mPKind(oItem) = K_ID Then evLog = (OzSorted(oItem) > 0)
+        End If
         If ent And Not evLog And (mPUniq(d) / oRows > 0.8 Or oExp > 0 Or thT > 0 Or prV > 0 Or nPast >= 2) Then
             oMove = d
         Else
@@ -20417,7 +20499,7 @@ End Function
 ' Adi tutar, ciro, satis, adet olan sutun toplanir (birim fiyat degilse)
 Private Function DnSumName(ByVal c As Long) As Boolean
     Dim s As String, w As Variant
-    s = DzWords(mPNames(c))
+    s = DzWords(SplitCamel(mPNames(c)))
     For Each w In Array("fiyat", "price", "birim", "unit")
         If InStr(s, " " & w) > 0 Then Exit Function
     Next w

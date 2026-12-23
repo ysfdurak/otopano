@@ -10,7 +10,9 @@ const FOLD_MEM=new Map();
 const fold = s => {s=String(s);let f=FOLD_MEM.get(s);if(f===undefined){f=foldRaw(s);if(s.length<=60){if(FOLD_MEM.size>200000)FOLD_MEM.clear();FOLD_MEM.set(s,f)}}return f};
 const foldRaw = s => s.normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g')
   .replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/̇/g,'').replace(/\s+/g,' ').trim();
-const tokens = s => fold(s).split(/[^a-z0-9%]+/).filter(Boolean);
+/* InvoiceNo, BirimFiyat, UnitPrice: boşluksuz başlık sözcüklerine ayrılır (eklentideki SplitCamel ile aynı) */
+const splitCamel = s => String(s).replace(/([a-zçğıöşü0-9])([A-ZÇĞİÖŞÜ])/g,'$1 $2');
+const tokens = s => fold(splitCamel(s)).split(/[^a-z0-9%]+/).filter(Boolean);
 const MISSING = new Set(['','-','--','---','—','–','n/a','na','nan','null','none','nil','#n/a','#yok','#ref!','#value!','#deger!','#bos!','#sayi/0!','#div/0!','?','.','error','#error','unknown','undefined','missing']);
 const isMissing = v => v === null || v === undefined || (typeof v === 'string' && v.length<=40 && MISSING.has(fold(v)));
 const TR_MONTHS = ['ocak','subat','mart','nisan','mayis','haziran','temmuz','agustos','eylul','ekim','kasim','aralik'];
@@ -219,12 +221,16 @@ function detectUnit(vals){
 
 /* ---------- İsim ipuçları ---------- */
 const ID_TOKENS=new Set(['id','no','kod','kodu','code','numara','numarasi','number','nr','tc','tckn','telefon','tel','phone','sku','uuid','guid','barkod','barcode','posta','zip','plaka','eposta','email','mail','iban','key','anahtar']);
-const DIM_TOKENS=new Set(['yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
+/* Başka bir kaydı gösteren numara: from_station, "Varış İstasyonu", referred_by. Adı bir yeri ya da kişiyi söyler, numarası toplanmaz (eklentideki IsRefName ile aynı) */
+const refName=toks=>toks.length>0&&(['station','istasyon','istasyonu'].includes(toks[toks.length-1])||(toks.length>1&&toks[toks.length-1]==='by'));
+const HOUR_WORDS=new Set(['saat','hour','of','day','dilimi','gun']);
+const DIM_TOKENS=new Set(['saat','hour','yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
 const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
 const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','nps','yas','age'];
 /* Toplanınca anlamı kalmayan ölçüler: başlık bunu söylüyorsa ortalama alınır (eklentideki OzNonAdd ile aynı liste) */
 const NONADD_PREFIX=['oran','rate','ratio','yuzde','percent','puan','skor','score','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','nps','kidem','tenure','doluluk','verim'];
-const nonAdd=c=>c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age');
+const unitPrice=t=>hasPrefix(t,['birim','unit'])&&hasPrefix(t,['fiyat','price','maliyet','cost']); /* birim fiyat toplanmaz */
+const nonAdd=c=>c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age')||unitPrice(tokens(c.name));
 const SUM_RANK=['ciro','gelir','revenue','satis','sales','tutar','amount','kar','profit','toplam','total','adet','miktar','quantity','qty'];
 const EXACT=new Set(['kar','yas','age','boy']);
 const hasPrefix=(toks,list)=>toks.some(t=>list.some(p=>EXACT.has(p)?t===p:t.startsWith(p)));
@@ -323,6 +329,8 @@ function buildDataset(){
 function dimFits(toks,nums,u){
   let mn=Infinity,mx=-Infinity;for(const v of nums){if(v<mn)mn=v;if(v>mx)mx=v}
   const has=w=>toks.some(t=>w.includes(t));
+  /* "Saat" günün saati (0-23) olabilir, çalışılan saat de: yalnız başlık başka şey demiyorsa ve gün boyuna yayılıyorsa dönemdir */
+  if(has(['saat','hour'])) return toks.every(t=>HOUR_WORDS.has(t))&&mn>=0&&mx<=24&&u>=12;
   if(has(['yil','year'])) return mn>=1900&&mx<=2100;
   if(has(['ay','month'])) return mn>=1&&mx<=12;
   if(has(['ceyrek','quarter'])) return mn>=1&&mx<=4;
@@ -338,7 +346,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(isMissing(v)){raw[i]=null;missing++}else{raw[i]=v;present.push(v)}
   }
   const col={name,index:c,missing,invalid:0,uniq:0,type:'text',values:raw,unit:'',agg:'sum',ordered:false,merged:[],present:present.length};
-  const toks=tokens(String(name).replace(/([a-zçğıöşü0-9])([A-ZÇĞİÖŞÜ])/g,'$1 $2')); /* InvoiceNo, CustomerID, UnitPrice: boşluksuz başlık sözcüklerine ayrılır, fatura no toplanmaz */
+  const toks=tokens(name);
   const nP=present.length;
   /* Öğretim yılı, mali yıl: 2012/13, 2012-2013 → başladığı yıl */
   if(nP>=3){const sy=present.map(v=>{const m=typeof v==='string'&&v.trim().match(/^((?:19|20)\d\d)\s?[\/\-–]\s?(\d{4}|\d{2})\d?$/);return m&&(+m[1]+1)%100===(+m[2])%100?+m[1]:null});
@@ -355,7 +363,7 @@ function buildColumn(name,c,rows,fileVote,override){
     if(looksNumeric(v)){numHits++; if(/^0\d+$/.test(v.trim())) leadZero++}
   }
   let type;
-  const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name);
+  const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name)||refName(toks);
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
   let dec='.';

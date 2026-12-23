@@ -123,6 +123,22 @@ Eklenti gerçek Excel'de 84.711 satırlık İngiltere satışıyla (Kasım 2011)
 - **Çözüm:** Durum listesinde her kalem bir günde en çok bir kez yazılır. Farklı (gün, kalem) çifti satırların en az %90'ı değilse dosya durum listesi değildir (`OzSnap`, `snap`). Eklentide saatli sayımda gün karşılaştırılır, saat değil.
 - **Test:** `satis_fatura.xlsx` ve `stok_saatli.xlsx`, iki sürümde; eski kodda kırmızıydı.
 
+## Özet neyi topluyor? (23 Aralık 2026)
+Satış dosyasındaki hatadan sonra Kesit derslerinin 34 veri dosyası (en büyüğü 116.517 satır) açıldı; bu kez sütun toplamına değil özetin seçtiği ana ölçüye bakıldı. Toplama doğruydu, toplanan şey anlamsızdı:
+
+| Dosya | Ekranda yazan | Şimdi |
+|---|---|---|
+| Bisiklet taşıma | from_station toplamı 58,5 bin | 1.956 kayıt |
+| Web olayları | Saat toplamı 3.129 | 266 kayıt |
+| Yemek müşterileri | referred_by toplamı 1.988 | 16 kayıt |
+| Sipariş satırları | birim fiyat ana ölçü | adet; birim fiyat ortalama |
+| Banka müşterileri | "stok", doğum tarihi "180 günden eski" | liste, risk puanı ortalama 5,38 |
+
+- **Kurallar:** `station`, `istasyon`, `..._by` ile biten tam sayı bir kayda işaret eder. `Saat` 0-24 arasında ve en az 12 farklı değerliyse günün saatidir. Birim fiyat ve birim maliyet ortalanır. Doğum tarihi olay tarihi sayılmaz. İki tarih varsa satırların sıralı olduğu seçilir (başlangıç, bitiş değil).
+- **Eklenti farkı:** "Kıdem (Yıl)" eklentide dönem sayılıyordu, tarayıcıda ölçü. `DimFits` ile eşitlendi.
+- **Açık kalan:** İki tarihli ve tarihe göre dizilmemiş satış tablosu (Kesit `Satislar.csv`) liste olarak özetleniyor: toplamlar doğru, eğilim grafiği yok. Tarihi elle seçince gelir.
+- **Test:** `yolculuk.xlsx`, `musteri.xlsx`, iki sürümde.
+
 ## Burada bir test daha yapalım
 Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve aylık veride listenin "Günlük", "Haftalık" ile başlaması karar bekliyor.
 

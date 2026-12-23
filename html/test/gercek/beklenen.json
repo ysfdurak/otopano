@@ -25,5 +25,12 @@
  },
  "saatli": {
   "deger": 6735
+ },
+ "yolculuk": {
+  "son": 374,
+  "toplam": 29256
+ },
+ "musteri": {
+  "risk": 5.693333333333333
  }
 }

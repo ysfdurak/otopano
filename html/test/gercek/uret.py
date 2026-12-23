@@ -50,4 +50,13 @@ for h in range(6):
     for m in range(40):
         v=random.randint(5,400);R.append([dt.datetime(2026,10,5,8,m%60)+dt.timedelta(days=7*h),f'Malzeme {m+1}','Ana' if m%2 else 'Yan',v]);son+=v if h==5 else 0
 yaz('stok_saatli.xlsx',R);B['saatli']={'deger':son}
+# 10. Bisiklet yolculukları: istasyon numarası ve günün saati toplanmaz, iki tarihten satırların sıralı olduğu (başlangıç) seçilir
+R=[['trip_id','start_station','end_station','Saat','started_at','ended_at','user_type','fare']]
+for i in range(900):
+    z=dt.datetime(2026,9,1)+dt.timedelta(minutes=60*i+random.randint(0,59));R.append([i+1,random.randint(1,85),random.randint(1,85),z.hour,z,z+dt.timedelta(minutes=random.randint(5,900)),random.choice(['abone','misafir']),random.randint(5,60)])
+yaz('yolculuk.xlsx',R);B['yolculuk']={'son':sum(r[7] for r in R[1:] if r[4].strftime('%Y-%m-%d')==R[-1][4].strftime('%Y-%m-%d')),'toplam':sum(r[7] for r in R[1:])}
+# 11. Müşteri listesi: doğum tarihi son hareket değildir, risk puanı toplanmaz, birim fiyat toplanmaz
+R=[['customer_id','birth_date','city','joined_date','risk_score','BirimFiyat']]
+for i in range(300): R.append([i+1,dt.datetime(1950,1,1)+dt.timedelta(days=random.randint(0,19000)),random.choice(['İzmir','Ankara','Bursa']),dt.datetime(2012,1,1)+dt.timedelta(days=random.randint(0,4500)),random.randint(1,10),random.randint(20,900)])
+yaz('musteri.xlsx',R);B['musteri']={'risk':sum(r[4] for r in R[1:])/300}
 json.dump(B,open(D/'beklenen.json','w'),ensure_ascii=False,indent=1);print(B)
