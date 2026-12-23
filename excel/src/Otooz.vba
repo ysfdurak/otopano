@@ -73,6 +73,7 @@ Private oCurV As String
 ' Raporun kendi toplamlarının denetimi (Otodenet)
 Private mDnOk As Long
 Private mDnBad As Long
+Private mDzErr As String
 Private mDrp() As Boolean
 Private mPar() As Boolean
 Private mUpR() As Long
@@ -2115,6 +2116,7 @@ Private Sub OzBuild()
     For Each ln In Split(nvNotes, vbLf)
         If Len(ln) > 0 Then OzNoteAdd CStr(ln)
     Next ln
+    If Len(mDzErr) > 0 Then OzNoteAdd mDzErr
     If mDnOk > 0 And mDnBad = 0 Then OzNoteAdd DnSummary()
     If oCur > 0 Then OzNoteAdd T2("Farklı para birimleri toplanmaz; özet " & oCurV & " satırlarıyla kuruldu. Ötekini " & mPNames(oCur) & " süzgecinden seç.", "Different currencies are not added together; the summary is built from the " & oCurV & " rows. Pick another in the " & mPNames(oCur) & " filter.")
     OzBuildSheet

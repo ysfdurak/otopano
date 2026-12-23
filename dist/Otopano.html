@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-HYw9By6/ynVDjK3lawDF8uu11Y7Vv/CYiwNLnBEo0AQ=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-bO9HXYRXzvrhga31f2KpGxGo+gYZE+m+Fs8/6f/CIMA=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-MUECPy8VdVatFJFiRM1QTEDVD7T2qsNFAc9fKG3pn8M='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-7JovvKdYl9aHn/wcwCN/lQ9k+AGkmwfQkLPmJaubJyM=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-tmFj5dR3kYetQkrm46IyKhJHHmxkckXRZ4sWyECvrZE=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1454,6 +1454,10 @@ function parseDelimited(text,sep){
   const t=IceAktarma.satirlaraAyir(text,sep);
   return {rows:t.satirlar,delimiter:t.ayrac};
 }
+/* Excel hata kodları; adlar Türkçe Excel'de göründüğü gibi */
+const XL_ERR={0:'#BOŞ!',7:'#SAYI/0!',15:'#DEĞER!',23:'#BAŞV!',29:'#AD?',36:'#SAYI!',42:'#YOK'};
+const ERR_TXT={'#n/a':'#YOK','#yok':'#YOK','#ref!':'#BAŞV!','#başv!':'#BAŞV!','#value!':'#DEĞER!','#değer!':'#DEĞER!','#div/0!':'#SAYI/0!','#sayi/0!':'#SAYI/0!','#sayı/0!':'#SAYI/0!','#num!':'#SAYI!','#sayı!':'#SAYI!','#sayi!':'#SAYI!','#name?':'#AD?','#ad?':'#AD?','#null!':'#BOŞ!','#boş!':'#BOŞ!'};
+const errText=v=>typeof v==='string'&&v.charCodeAt(0)===35?ERR_TXT[v.trim().toLowerCase()]||null:null;
 function sheetRows(ws){
   if(!ws||!ws['!ref']) return [];
   const r=XLSX.utils.decode_range(ws['!ref']),out=[];
@@ -1463,6 +1467,8 @@ function sheetRows(ws){
     for(let C=r.s.c;C<=r.e.c;C++){
       const c=ws[XLSX.utils.encode_cell({r:R,c:C})];
       let v=null;
+      /* #YOK, #BAŞV!: değer boş kalır ama hangi hücrede olduğu saklanır; Veri kontrolü söyler */
+      if(c&&c.t==='e'){(row.err||(row.err={}))[C-r.s.c]=XL_ERR[c.v]||c.w||'#?'}
       if(c&&c.t!=='e'&&c.t!=='z'){
         v=c.v;
         if(c.t==='n'&&c.z&&/[₺$€£]|TL|TRY|USD|EUR|GBP/.test(c.z)){const k=curIn(c.z);if(k)(row.cur||(row.cur={}))[C-r.s.c]=k}
@@ -1541,6 +1547,9 @@ function shapeTable(rows,ctx){
   const trims={};
   let data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
     const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
+  /* Hata veren hücreler: toplama girmez, bu yüzden toplamın eksik olduğu açıkça yazılır (dosyada ya da metin olarak) */
+  keep.forEach((c,k)=>{let n=0,code='';const at=[];body.forEach((r,i)=>{const e=(r.err&&r.err[c])||errText(r[c]);if(!e) return;n++;code=code||e;if(at.length<5) at.push(r.no);data[i][k]=null});
+    if(n) notes.push({k:tt(`${names[k]}:`,`${names[k]}:`),t:tt(`${fmtInt(n)} hücre hata veriyor (${code}), toplama ve ortalamaya girmedi. Satır: ${at.join(', ')}${n>5?', …':''}.`,`${fmtInt(n)} cells hold an error (${code}) and were left out of totals and averages. Row: ${at.join(', ')}${n>5?', …':''}.`),err:1})});
   if(nMerge) notes.push({k:tt('Birleştirilmiş hücreler:','Merged cells:'),t:tt(`Metin, altındaki ${fmtInt(nMerge)} hücreye de yazıldı; yoksa o satırlar gruplara girmezdi.`,`The text was also written to the ${fmtInt(nMerge)} cells below, so those rows are counted in their group.`)});
   {const g=h>=0&&mergeIndent(names,data,keep,header);if(g) notes.push(g)}
   notes.push(...fillOutline(names,data),...durationCols(names,data));
@@ -10526,6 +10535,7 @@ function renderOzet(){
   const edBtn=el('button',{class:'btn line oz-edit',type:'button','aria-expanded':OZ.meta?'true':'false',text:tt('Başlık ve yorum','Title and note'),title:tt('Başlığı değiştir, altına kendi yorumunu yaz; Excel, PDF, görsel ve metin çıktısına girer.','Change the title and add your own note; both go into the Excel, PDF, image and text output.'),onclick:()=>{OZ.meta=!OZ.meta;renderOzet();if(OZ.meta){const t=$('ozTitleInp');if(t)t.focus()}}});
   OZ.cur=m.cur||0;const note=ozNoteGet();
   kids.push(el('header',{class:'oz-head'},el('div',{class:'oz-titlebar'},el('h2',{class:'oz-title',translate:'no',text:ozTitle(R)}),el('div',{class:'oz-acts oz-np'},xlBtn,pdfBtn,pngBtn,cpBtn,edBtn)),OZ.meta?ozMetaForm(R):null,ozLead(m.lead||[]),note?el('p',{class:'oz-note',translate:'no',text:note}):null));
+  {const er=(STATE.notes||[]).filter(n=>n.err);if(er.length) kids.push(el('div',{class:'oz-audit',role:'note'},el('b',{text:tt('Toplam eksik olabilir. ','The total may be incomplete. ')}),er.map(n=>`${n.k} ${n.t}`).join(' ')))}
   const aud=auditEl(),curE=currencyEl(),prt=partsEl();if(prt) kids.push(prt);if(curE) kids.push(curE);if(aud) kids.push(aud);
   const hist=ozHistNote(m);if(hist) kids.push(hist);
   if(m.manOk) kids.push(ozManRow(m));
@@ -12975,7 +12985,7 @@ function mergeTables(tabs){
     const map=t.names.map(n=>index.get(fold(n)));
     const missing=names.slice(0,core).filter(n=>n!==perName&&!t.names.some(x=>fold(x)===fold(n)));
     if(missing.length) notes.push({k:tableLabel(t)+':',t:`Bu tabloda olmayan sütunlar boş kaldı: ${missing.join(', ')}.`});
-    t.notes.forEach(n=>notes.push(multi?{k:tableLabel(t)+':',t:`${n.k} ${n.t}`}:n));
+    t.notes.forEach(n=>notes.push(multi?{k:tableLabel(t)+':',t:`${n.k} ${n.t}`,err:n.err}:n));
     t.data.forEach(r=>{
       const o=new Array(names.length).fill(null);
       for(let i=0;i<map.length;i++) o[map[i]]=r[i]===undefined?null:r[i];

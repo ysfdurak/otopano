@@ -40,5 +40,12 @@
  "hafta_ici": {
   "son_tam": 1159,
   "onceki": 1275
+ },
+ "basliksiz": {
+  "n": 59,
+  "toplam": 51149
+ },
+ "hata": {
+  "toplam": 18177
  }
 }

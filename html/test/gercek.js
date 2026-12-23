@@ -57,6 +57,8 @@ x=await ac('olcut_satirlari.xlsx');ok(x.top.Amount===B.olcut.toplam,'dosya: öl�
 x=await ac('abd_aylik.xlsx');ok(/Eki 2026/.test(x.metin)&&x.top.Sales===B.abd.toplam,'dosya: ABD aylık listesi ay/gün okunuyor',x.metin.slice(0,200));
 x=await ac('satis_fatura.xlsx');ok(x.kind!=='stok'&&Math.abs(x.top.Amount-B.fatura.toplam)<.01,'dosya: fatura satırları durum listesi sanılmıyor',[x.kind,x.top]);
 x=await ac('stok_saatli.xlsx');ok(x.kind==='stok'&&x.metin.replace(/[.\s]/g,'').includes(String(B.saatli.deger)),'dosya: saatli sayımda son günün bütün satırları',[x.kind,B.saatli,x.metin.slice(0,300)]);
+x=await ac('basliksiz.xlsx');ok(x.n===B.basliksiz.n&&Object.values(x.top).includes(B.basliksiz.toplam),'dosya: başlıksız listede ilk satır da sayılır',[x.n,x.top]);
+x=await ac('hata_hucresi.xlsx');ok(x.top.Tutar===B.hata.toplam&&/2 hücre hata veriyor \(#YOK\).*Satır: 6, 11/.test(x.metin),'dosya: hata hücresi özette söylenir',[x.top,x.metin.slice(0,400)]);
 const rol=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await q.waitForFunction(()=>document.querySelector('#ozetPanel .oz-card'));
  const x=await q.evaluate(()=>{const R=ozRoles();return {tur:R.profile,tarih:R.date&&R.date.name,ana:R.main&&R.main.name,agg:R.agg,ek:R.extra.map(e=>e.name+':'+e.agg),tip:Object.fromEntries(STATE.columns.map(c=>[c.name,c.type]))}});await q.close();return x};
 x=await rol('yolculuk.xlsx');ok(x.tarih==='started_at'&&x.ana==='fare'&&!x.ek.length&&x.tip.start_station==='id'&&x.tip.end_station==='id'&&x.tip.Saat==='category','istasyon numarası ve günün saati toplanmıyor, tarih başlangıç',x);

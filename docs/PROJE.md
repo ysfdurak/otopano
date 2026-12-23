@@ -145,6 +145,13 @@ Satış dosyasındaki hatadan sonra Kesit derslerinin 34 veri dosyası (en büy�
 - **Çözüm:** Eksik gün takvimden değil veriden sayılır. Bir hafta günü önceki haftaların en az %70'inde doluysa çalışma günüdür; son haftada o gün eksikse hafta yarımdır ve özet bir önceki haftadan kurulur (`weekGap`, `OzWeekGap`).
 - **Test:** `pazarsiz_hafta.xlsx`, `hafta_ici.xlsx`.
 
+## Hata hücresi ve başlıksız liste (23 Aralık 2026)
+Portföy denetiminde iki sessiz yanlış çıktı. İki tutarı #YOK ve #BAŞV! olan raporda "Sorun bulunmadı" yazıyor, toplam 1.500 eksik çıkıyordu. Başlıksız 59 satırlık listede tarayıcı 59, eklenti 58 satır sayıyordu.
+- **Hata hücresi:** Değer boş kalır ama hangi sütunda, hangi satırda olduğu özetin üstünde ve Veri kontrolünde yazar. Eklenti düz tablo kurarken bu hücreleri boş bırakır, özetin kaynak satırına "Toplam eksik" ekler.
+- **Başlıksız liste:** Eklenti, başlık sandığı satırı alttaki satırlarla karşılaştırır (`DzNoHead`). Sayı sütununda sayı, kod sütununda aynı kalıpta kod varsa o satır veridir.
+- **Sınır:** LibreOffice hata hücresini 0 olarak verdiği için eklentinin hata denetimi testte hücrenin yazısından yapılır. Gerçek Excel'de elle denenmeli.
+- **Test:** `basliksiz.xlsx`, `hata_hucresi.xlsx`, iki sürümde.
+
 ## Burada bir test daha yapalım
 Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve aylık veride listenin "Günlük", "Haftalık" ile başlaması karar bekliyor.
 

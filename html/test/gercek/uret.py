@@ -68,4 +68,10 @@ for ad,son,gunler in (('pazarsiz_hafta.xlsx',dt.date(2026,11,14),7),('hafta_ici.
                 v=random.randint(20,60);R.append([dt.datetime(g.year,g.month,g.day),'AB'[i%2],v]);w=g-dt.timedelta(days=g.weekday());h[w]=h.get(w,0)+v
         g+=dt.timedelta(days=1)
     yaz(ad,R);k=sorted(h);B[ad[:-5]]={'son_tam':h[k[-2] if gunler==7 else k[-1]],'onceki':h[k[-3] if gunler==7 else k[-2]]}
+# 13. Başlıksız liste: ilk satır da veridir (OTO-02, 23 Aralık 2026)
+R=[[f'K{i+1}',['Hadımköy','Gebze','Çorlu'][i%3],5706 if i==0 else 400+i*13] for i in range(59)]
+yaz('basliksiz.xlsx',R);B['basliksiz']={'n':59,'toplam':sum(r[2] for r in R)}
+# 14. İki tutarı #YOK ve #BAŞV! olan liste: toplam eksik, bu söylenmeli (OTO-01)
+R=[['Kod','Depo','Tutar']]+[[f'K{i+1}',['Gebze','Tuzla'][i%2],1000+i] for i in range(20)];R[5][2]='#N/A';R[10][2]='#REF!'
+yaz('hata_hucresi.xlsx',R);B['hata']={'toplam':sum(r[2] for r in R[1:] if not isinstance(r[2],str))}
 json.dump(B,open(D/'beklenen.json','w'),ensure_ascii=False,indent=1);print(B)

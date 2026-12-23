@@ -37,6 +37,10 @@ function parseDelimited(text,sep){
   const t=IceAktarma.satirlaraAyir(text,sep);
   return {rows:t.satirlar,delimiter:t.ayrac};
 }
+/* Excel hata kodları; adlar Türkçe Excel'de göründüğü gibi */
+const XL_ERR={0:'#BOŞ!',7:'#SAYI/0!',15:'#DEĞER!',23:'#BAŞV!',29:'#AD?',36:'#SAYI!',42:'#YOK'};
+const ERR_TXT={'#n/a':'#YOK','#yok':'#YOK','#ref!':'#BAŞV!','#başv!':'#BAŞV!','#value!':'#DEĞER!','#değer!':'#DEĞER!','#div/0!':'#SAYI/0!','#sayi/0!':'#SAYI/0!','#sayı/0!':'#SAYI/0!','#num!':'#SAYI!','#sayı!':'#SAYI!','#sayi!':'#SAYI!','#name?':'#AD?','#ad?':'#AD?','#null!':'#BOŞ!','#boş!':'#BOŞ!'};
+const errText=v=>typeof v==='string'&&v.charCodeAt(0)===35?ERR_TXT[v.trim().toLowerCase()]||null:null;
 function sheetRows(ws){
   if(!ws||!ws['!ref']) return [];
   const r=XLSX.utils.decode_range(ws['!ref']),out=[];
@@ -46,6 +50,8 @@ function sheetRows(ws){
     for(let C=r.s.c;C<=r.e.c;C++){
       const c=ws[XLSX.utils.encode_cell({r:R,c:C})];
       let v=null;
+      /* #YOK, #BAŞV!: değer boş kalır ama hangi hücrede olduğu saklanır; Veri kontrolü söyler */
+      if(c&&c.t==='e'){(row.err||(row.err={}))[C-r.s.c]=XL_ERR[c.v]||c.w||'#?'}
       if(c&&c.t!=='e'&&c.t!=='z'){
         v=c.v;
         if(c.t==='n'&&c.z&&/[₺$€£]|TL|TRY|USD|EUR|GBP/.test(c.z)){const k=curIn(c.z);if(k)(row.cur||(row.cur={}))[C-r.s.c]=k}
@@ -124,6 +130,9 @@ function shapeTable(rows,ctx){
   const trims={};
   let data=body.map(r=>keep.map((c,k)=>{const v=r[c];if(typeof v!=='string')return v===undefined?null:v;
     const t=v.replace(/\s+/g,' ').trim();if(t!==v&&t){const m=trims[names[k]]||(trims[names[k]]=new Map());m.set(v,(m.get(v)||0)+1)}return t}));
+  /* Hata veren hücreler: toplama girmez, bu yüzden toplamın eksik olduğu açıkça yazılır (dosyada ya da metin olarak) */
+  keep.forEach((c,k)=>{let n=0,code='';const at=[];body.forEach((r,i)=>{const e=(r.err&&r.err[c])||errText(r[c]);if(!e) return;n++;code=code||e;if(at.length<5) at.push(r.no);data[i][k]=null});
+    if(n) notes.push({k:tt(`${names[k]}:`,`${names[k]}:`),t:tt(`${fmtInt(n)} hücre hata veriyor (${code}), toplama ve ortalamaya girmedi. Satır: ${at.join(', ')}${n>5?', …':''}.`,`${fmtInt(n)} cells hold an error (${code}) and were left out of totals and averages. Row: ${at.join(', ')}${n>5?', …':''}.`),err:1})});
   if(nMerge) notes.push({k:tt('Birleştirilmiş hücreler:','Merged cells:'),t:tt(`Metin, altındaki ${fmtInt(nMerge)} hücreye de yazıldı; yoksa o satırlar gruplara girmezdi.`,`The text was also written to the ${fmtInt(nMerge)} cells below, so those rows are counted in their group.`)});
   {const g=h>=0&&mergeIndent(names,data,keep,header);if(g) notes.push(g)}
   notes.push(...fillOutline(names,data),...durationCols(names,data));
