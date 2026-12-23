@@ -14565,26 +14565,40 @@ Private Sub OzCard(ByVal i As Long, ByVal lbl As String, ByVal subF As String, B
     Dim c As Long
     c = 2 + (i - 1) * 3
     mOS.Cells(8, c).Value = "'" & lbl
-    mOS.Cells(8, c).Font.Bold = True
+    mOS.Cells(8, c).Font.Size = 10
+    mOS.Cells(8, c).Font.Color = RGB(102, 117, 127)
     If Left$(subF, 1) = "=" Then
         mOS.Cells(9, c).Formula = subF
     Else
         mOS.Cells(9, c).Value = "'" & subF
     End If
-    mOS.Cells(9, c).Font.Color = RGB(110, 108, 104)
+    mOS.Cells(9, c).Font.Size = 9
+    mOS.Cells(9, c).Font.Color = RGB(138, 151, 159)
     mOS.Cells(10, c).Formula = f
     mOS.Cells(10, c).NumberFormat = fmt
-    mOS.Cells(10, c).Font.Size = 18
+    mOS.Cells(10, c).Font.Size = 20
     mOS.Cells(10, c).Font.Bold = True
+    mOS.Cells(10, c).Font.Color = RGB(31, 45, 58)
     mOS.Cells(10, c).HorizontalAlignment = -4131
+    mOS.Cells(10, c).IndentLevel = 1
     ' Buyuk sayi tek sutuna sigmaz (####): deger hucresi iki sutuna yayilir
     On Error Resume Next
     mOS.Range(mOS.Cells(10, c), mOS.Cells(10, c + 1)).Merge
     Err.Clear
     On Error GoTo 0
     If Len(dF) > 0 Then mOS.Cells(11, c).Formula = dF
-    mOS.Cells(11, c).Font.Color = RGB(82, 81, 78)
-    mOS.Range(mOS.Cells(8, c), mOS.Cells(12, c + 1)).Interior.Color = RGB(246, 246, 243)
+    mOS.Cells(11, c).Font.Size = 10
+    mOS.Cells(11, c).Font.Color = RGB(63, 78, 89)
+    mOS.Range(mOS.Cells(8, c), mOS.Cells(12, c + 1)).Interior.Color = RGB(244, 247, 249)
+    ' Kartin ustunde ince renkli cizgi (tarayici ciktisiyla ayni)
+    On Error Resume Next
+    With mOS.Range(mOS.Cells(8, c), mOS.Cells(8, c + 1)).Borders(8)
+        .LineStyle = 1
+        .Weight = -4138
+        .Color = RGB(47, 93, 124)
+    End With
+    Err.Clear
+    On Error GoTo 0
     ' Uzun baslik ve aciklama yandaki karta tasmasin: iki sutuna yayilir, satir kaydirilir
     OzCardCell 8, c
     OzCardCell 9, c
@@ -14598,9 +14612,58 @@ Private Sub OzCardCell(ByVal r As Long, ByVal c As Long)
     With mOS.Range(mOS.Cells(r, c), mOS.Cells(r, c + 1))
         .Merge
         .WrapText = True
-        .VerticalAlignment = -4160
+        .VerticalAlignment = IIf(r = 8, -4108, -4160)
         .HorizontalAlignment = -4131
+        .IndentLevel = 1
     End With
+    Err.Clear
+End Sub
+
+
+' Elle hedef girilmeden kart bos durmasin: yazilar formulle, zemin kosullu bicimle yalniz hedef varken gorunur
+Private Sub OzCardWhen(ByVal i As Long, ByVal lbl As String)
+    Dim c As Long
+    c = 2 + (i - 1) * 3
+    mOS.Cells(8, c).Formula = "=IF($AB$7<>0,""" & OzQ(lbl) & ""","""")"
+    On Error Resume Next
+    mOS.Range(mOS.Cells(8, c), mOS.Cells(8, c + 1)).Borders(8).LineStyle = -4142
+    With mOS.Range(mOS.Cells(8, c), mOS.Cells(12, c + 1))
+        .Interior.Pattern = -4142
+        .FormatConditions.Add Type:=2, Formula1:="=$AB$7<>0"
+        .FormatConditions(1).Interior.Color = RGB(244, 247, 249)
+    End With
+    Err.Clear
+End Sub
+
+
+' Tablo basliklari: kucuk gri yazi ve ince alt cizgi; bolum adi koyu (tarayici ciktisiyla ayni)
+Private Sub OzTableLook()
+    Dim c As Object, co As Object, o As Object, yalniz As Boolean
+    On Error Resume Next
+    For Each c In mOS.Range("B56:Z57,B71:Z72").Cells
+        If Len(c.Text) > 0 And c.Font.Bold Then
+            If c.Row = 56 Or c.Row = 71 Then
+                c.Font.Size = 12
+                c.Font.Color = RGB(31, 45, 58)
+            Else
+                c.Font.Size = 10
+                c.Font.Color = RGB(102, 117, 127)
+                c.Borders(9).LineStyle = 1
+                c.Borders(9).Color = RGB(159, 176, 188)
+            End If
+        End If
+    Next c
+    ' Yaninda baska grafik olmayan grafik sayfanin enini doldurur
+    For Each co In mOS.ChartObjects
+        yalniz = True
+        For Each o In mOS.ChartObjects
+            If o.Name <> co.Name And o.Top < co.Top + co.Height And o.Top + o.Height > co.Top Then yalniz = False
+        Next o
+        If yalniz Then
+            co.Left = mOS.Range("B1").Left
+            co.Width = mOS.Range("Q1").Left - co.Left
+        End If
+    Next co
     Err.Clear
 End Sub
 
@@ -14781,8 +14844,8 @@ Private Sub OzCalc(ByVal i As Long, ByVal f As String)
     Else
         mOS.Cells(12, c).Value = "'" & f
     End If
-    mOS.Cells(12, c).Font.Size = 9
-    mOS.Cells(12, c).Font.Color = RGB(110, 108, 104)
+    mOS.Cells(12, c).Font.Size = 8
+    mOS.Cells(12, c).Font.Color = RGB(138, 151, 159)
 End Sub
 
 
@@ -14836,6 +14899,10 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
     ch.ChartTitle.Formula = "='" & mOS.Name & "'!" & tCell.Address
     ch.ChartTitle.Font.Size = 12
     ch.ChartTitle.Font.Bold = True
+    ch.ChartTitle.Font.Color = RGB(31, 45, 58)
+    ch.ChartTitle.Left = 6
+    ch.ChartTitle.Top = 4
+    ch.ChartArea.Format.Line.Visible = 0
     ch.HasLegend = Not (y2 Is Nothing)
     ' Yardimci sutunlar gizli: grafik gizli hucreleri de cizsin
     ch.PlotVisibleOnly = False
@@ -14858,6 +14925,10 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
         s.DataLabels.Font.Size = 9
     Else
         s.Format.Line.ForeColor.RGB = RGB(42, 120, 214)
+        s.MarkerStyle = 8
+        s.MarkerSize = 5
+        s.MarkerBackgroundColor = RGB(42, 120, 214)
+        s.MarkerForegroundColor = RGB(42, 120, 214)
         If yr.Cells.Count <= 13 Then
             s.HasDataLabels = True
             s.DataLabels.NumberFormatLinked = True
@@ -14876,8 +14947,15 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
         s.Name = n2
         s.Format.Line.DashStyle = 4
         s.Format.Line.ForeColor.RGB = RGB(137, 135, 129)
-        ch.Legend.Position = -4107
+        ch.Legend.Position = -4160
     End If
+    ' Sayi etikette yazar: kilavuz ve deger ekseni yok
+    ch.Axes(2).HasMajorGridlines = False
+    ch.Axes(2).Delete
+    ch.Axes(1).MajorTickMark = -4142
+    ch.Axes(1).TickLabels.Font.Color = RGB(31, 45, 58)
+    ch.Axes(1).Border.Color = RGB(197, 207, 214)
+    If kind = 57 Or kind = 51 Then ch.ChartGroups(1).GapWidth = 45
     Err.Clear
     On Error GoTo 0
     Set OzChart = ch
@@ -15151,8 +15229,8 @@ Private Sub OzFilters()
         End If
     Next k
     If oNF > 0 Then
-        mOS.Range("K4").Value = LX(TX("'S\u00FCzge\u00E7ler: sar\u0131 listeden se\u00E7ince kartlar, c\u00FCmle, grafikler ve tablolar o se\u00E7ime g\u00F6re hesaplan\u0131r."))
-        mOS.Range("K4").Font.Color = RGB(110, 108, 104)
+        mOS.Range("K4").Value = "'" & T2(TX("S\u00FCzge\u00E7"), "Filter")
+        mOS.Range("K4").Font.Color = RGB(102, 117, 127)
     End If
 End Sub
 
@@ -15669,7 +15747,7 @@ Private Sub OzLeadSplit()
     If nP < 2 Then Exit Sub
     For k = 1 To nP
         mOS.Cells(3 + k, 35).Value = "'" & T2(TX("C\u00FCmle par\u00E7as\u0131 "), "Sentence part ") & k
-        mOS.Cells(3 + k, 35).Font.Color = RGB(110, 108, 104)
+        mOS.Cells(3 + k, 35).Font.Color = RGB(102, 117, 127)
         mOS.Cells(3 + k, 36).Formula = "=" & parts(k)
         b = b & IIf(Len(b) > 0, "&", "") & "$AJ$" & (3 + k)
     Next k
@@ -15942,18 +16020,21 @@ Private Sub OzBuildSheet()
     Else
         mOS.Range("B1").Value = "'" & IIf(oProf = "stok", LX(TX("Durum \u00F6zeti")), LX(TX("Y\u00F6netici \u00F6zeti")))
     End If
-    mOS.Range("B1").Font.Size = 18
+    mOS.Range("B1").Font.Size = 20
     mOS.Range("B1").Font.Bold = True
+    mOS.Range("B1").Font.Color = RGB(31, 45, 58)
     If Len(oTplName) > 0 Then
         mOS.Range("B2").Value = LX(TX("'\u015Eablon: ")) & oTplName & oTplInfo & LX(". Kaynak: ") & mPWs.Name
     Else
-        mOS.Range("B2").Value = LX(TX("'Program bu veriyi \u015F\u00F6yle okudu: ")) & OzRolesText() & ". " & IIf(Len(oNotes) > 0, LX(TX("Program \u015Funlar\u0131 fark etti: ")) & oNotes & " ", "") & LX("Kaynak: ") & mPWs.Name
+        mOS.Range("B2").Value = "'" & T2(LX("Kaynak: "), "Source: ") & mPWs.Name & TX(" \u00B7 ") & OzRolesText() & IIf(Len(oNotes) > 0, ". " & oNotes, "")
     End If
-    mOS.Range("B2").Font.Color = RGB(110, 108, 104)
+    mOS.Range("B2").Font.Color = RGB(102, 117, 127)
+    mOS.Range("B2").Font.Size = 10
     mOzAlertRow = 14
     mOS.Range("B13").Value = LX("'Dikkat edilecekler")
     mOS.Range("B13").Font.Bold = True
     mOS.Range("B13").Font.Size = 12
+    mOS.Range("B13").Font.Color = RGB(31, 45, 58)
     If oNOut > 0 Then
         ' $B$4: Haric / Dahil secimi; formuller bu hucreye bakar
         mOS.Range("B4").Value = "'" & T2(TX("Hari\u00E7"), "Excluded")
@@ -15979,8 +16060,6 @@ Private Sub OzBuildSheet()
     ElseIf oNSkip > 0 Then
         mOS.Range("B4").Value = "'" & oNSkip & LX(TX(" ara toplam sat\u0131r\u0131 (Toplam, Genel toplam) hesaba kat\u0131lmad\u0131."))
     End If
-    mOS.Range("F13").Value = "'" & T2(TX("Kart\u0131n alt\u0131ndaki Hesap sat\u0131r\u0131 say\u0131n\u0131n nas\u0131l bulundu\u011Funu s\u00F6yler. Sat\u0131rlar\u0131 g\u00F6rmek i\u00E7in: Otopano > \u00D6zet > Sat\u0131rlar\u0131 g\u00F6ster."), "The Calc line under each card says how the number was found. To see the rows: Otopano > Summary > Show rows.")
-    mOS.Range("F13").Font.Color = RGB(110, 108, 104)
     mOzDrill = ""
     Select Case oProf
         Case "stok": OzStok
@@ -16004,9 +16083,11 @@ Private Sub OzBuildSheet()
     mOS.Range("B5,D5,F5,H5,K5,N5,Q5").Font.Size = 9
     mOS.Range("K5,N5,Q5").WrapText = True
     mOS.Range("K5:S5").VerticalAlignment = -4108
-    mOS.Rows(8).RowHeight = 30
-    mOS.Rows(9).RowHeight = 28
+    mOS.Rows(8).RowHeight = 28
+    mOS.Rows(9).RowHeight = 18
+    mOS.Rows(10).RowHeight = 30
     mOS.Rows(11).RowHeight = 30
+    mOS.Rows(13).RowHeight = 28
     mOS.Rows(12).RowHeight = 26
     With mOS.Range("B2:P2")
         .Merge
@@ -16014,6 +16095,7 @@ Private Sub OzBuildSheet()
         .VerticalAlignment = -4160
     End With
     mOS.Rows(2).RowHeight = 30
+    OzTableLook
     OzInputNames
     OzLeadSplit
     OzMeta
@@ -16202,8 +16284,8 @@ Private Sub OzZaman()
     mOS.Range("I5").NumberFormat = OzDF()
     mOS.Range("C5").Interior.Color = RGB(255, 247, 214)
     mOS.Range("G5").Interior.Color = RGB(255, 247, 214)
-    mOS.Range("B6").Value = LX(TX("'Sar\u0131 h\u00FCcrelere ba\u015Fka bir tarih yazarsan kartlar, c\u00FCmle ve tablolar o d\u00F6neme g\u00F6re yeniden hesaplan\u0131r. ")) & note
-    mOS.Range("B6").Font.Color = RGB(110, 108, 104)
+    mOS.Range("B6").Value = "'" & T2(TX("Sar\u0131 h\u00FCcreleri de\u011Fi\u015Ftirince sayfa yeniden hesaplan\u0131r. "), "Change the yellow cells and the page recalculates. ") & note
+    mOS.Range("B6").Font.Color = RGB(102, 117, 127)
     OzFilters
     curB = PerCrit(dRef, "$C$5", "$E$5")
     prevB = PerCrit(dRef, "$G$5", "$I$5")
@@ -16229,8 +16311,8 @@ Private Sub OzZaman()
         mOS.Range("B7").Value = "'" & T2(LX("Hedef"), "Target")
         mOS.Range("C7").Interior.Color = RGB(255, 247, 214)
         mOS.Range("C7").NumberFormat = "#,##0"
-        mOS.Range("D7").Value = "'" & T2(TX("\u0130ste\u011Fe ba\u011Fl\u0131: bu d\u00F6nemin hedefini sar\u0131 h\u00FCcreye yazarsan kart ve c\u00FCmle hedefe g\u00F6re hesaplan\u0131r."), "Optional: type this period's target in the yellow cell and the card and sentence compare against it.")
-        mOS.Range("D7").Font.Color = RGB(110, 108, 104)
+        mOS.Range("D7").Value = "'" & T2(TX("iste\u011Fe ba\u011Fl\u0131"), "optional")
+        mOS.Range("D7").Font.Color = RGB(102, 117, 127)
     Else
         mOS.Range("AB7").Value = 0
     End If
@@ -16310,8 +16392,9 @@ Private Sub OzZaman()
     ' Elle hedef karti en sonda: yer varsa (diger kartlari itmesin)
     If manX And card < 5 Then
         card = card + 1
-        OzCard card, nm & " / " & T2(LX("Hedef"), "Target"), "=" & OzFD("$C$5", g), "=IF(N($AB$7)=0,"""",$AB$5/$AB$7)", "0.0%", "=IF(N($AB$7)=0,""" & T2(TX("Hedefi sar\u0131 h\u00FCcreye yaz"), "Type the target in the yellow cell") & """,IF($AB$5<$AB$7,""" & T2("Hedefe kalan ", "Left to target ") & """&" & OzFN("($AB$7-$AB$5)") & ",""" & T2(TX("Hedefin \u00FCst\u00FCnde "), "Above target by ") & """&" & OzFN("($AB$5-$AB$7)") & "))"
-        OzCalc card, hs & OzQ(nm) & T2(TX(" toplam\u0131 \u00F7 sar\u0131 Hedef h\u00FCcresi"), TX(" sum \u00F7 the yellow Target cell"))
+        OzCard card, nm & " / " & T2(LX("Hedef"), "Target"), "=IF($AB$7<>0," & OzFD("$C$5", g) & ","""")", "=IF(N($AB$7)=0,"""",$AB$5/$AB$7)", "0.0%", "=IF(N($AB$7)=0,"""",IF($AB$5<$AB$7,""" & T2("Hedefe kalan ", "Left to target ") & """&" & OzFN("($AB$7-$AB$5)") & ",""" & T2(TX("Hedefin \u00FCst\u00FCnde "), "Above target by ") & """&" & OzFN("($AB$5-$AB$7)") & "))"
+        OzCalc card, "=IF($AB$7<>0,""" & hs & OzQ(nm) & T2(TX(" toplam\u0131 \u00F7 sar\u0131 Hedef h\u00FCcresi"), TX(" sum \u00F7 the yellow Target cell")) & ""","""")"
+        OzCardWhen card, nm & " / " & T2(LX("Hedef"), "Target")
     End If
     ' Egilim tablosu (son 24 donem)
     Dim r0 As Long, first As Long, nT As Long
@@ -16351,12 +16434,14 @@ Private Sub OzZaman()
     OzChart 4, 20, 2, 36, 9, IIf(g = "year", LX(TX("Y\u0131ll\u0131k ")), IIf(g = "quarter", LX(TX("\u00C7eyreklik ")), IIf(g = "month", LX(TX("Ayl\u0131k ")), IIf(g = "week", LX(TX("Haftal\u0131k ")), LX(TX("G\u00FCnl\u00FCk ")))))) & nm, mOS.Range(mOS.Cells(r0 + c0, 16), mOS.Cells(r0 + nT, 16)), mOS.Range(mOS.Cells(r0 + c0, 14), mOS.Cells(r0 + nT, 14)), y2, OzNm(oTgt)
     ' Ne degisti
     Dim lead As String, nK As Long
-    If OtoEN() Then
-        lead = "=""" & Replace(nm, """", "") & " in ""&" & OzFD("$C$5", g) & "&"": ""&" & OzFN("$AB$5") & "&"". """
+    lead = "=" & OzFD("$C$5", g) & "&"": " & Replace(nm, """", "") & " ""&" & OzFN("$AB$5")
+    If pIdx <= 0 Then
+        lead = lead & "&"". """
+    ElseIf OtoEN() Then
+        lead = lead & "&IF(N($AB$6)=0,"". "","", ""&" & OzFP("ABS($AB$5/$AB$6-1)", False) & "&IF($AB$5>=$AB$6,"" higher"","" lower"")&"" than " & cmpWord & ". "")"
     Else
-        lead = "=" & OzFD("$C$5", g) & TX("&"" i\u00E7in ") & Replace(nm, """", "") & ": ""&" & OzFN("$AB$5") & "&"". """
+        lead = lead & "&IF(N($AB$6)=0,"". "","", " & LCase$(cmpWord) & TX(" g\u00F6re ""&") & OzFP("ABS($AB$5/$AB$6-1)", False) & TX("&IF($AB$5>=$AB$6,"" y\u00FCksek. "","" d\u00FC\u015F\u00FCk. ""))")
     End If
-    If pIdx > 0 Then lead = lead & "&IF(N($AB$6)=0,"""",""" & T2(cmpWord & LX(TX(" g\u00F6re de\u011Fi\u015Fim ")), "Change vs " & cmpWord & ": ") & """&" & OzFP("$AB$5/$AB$6-1", True) & "&"". "")"
     If oTgt > 0 Then lead = lead & "&IF(N($AB$7)=0,"""",""" & Replace(nm & " / " & mPNames(oTgt), """", "") & T2(" ", ": ") & """&" & OzFP("$AB$5/$AB$7", False) & "&"". "")"
     If manX Then lead = lead & "&IF(N($AB$7)=0,"""",""" & T2(LX("Hedef "), "Target ") & """&" & OzFN("$AB$7") & "&""" & T2(TX("; ula\u015F\u0131lan "), "; reached ") & """&" & OzFP("$AB$5/$AB$7", False) & "&IF($AB$5<$AB$7,""" & T2(", kalan ", ", ") & """&" & OzFN("($AB$7-$AB$5)") & "&""" & T2(". ", " to go. ") & """,""" & T2(TX(", hedef a\u015F\u0131ld\u0131. "), ", target exceeded. ") & """))"
     For k = 1 To oNR
@@ -17122,7 +17207,7 @@ Private Sub OzStok()
     mOS.Range("E5").NumberFormat = OzDF()
     mOS.Range("E5").Interior.Color = RGB(255, 247, 214)
     mOS.Range("B6").Value = LX(TX("'Sar\u0131 h\u00FCcreleri de\u011Fi\u015Ftirirsen kartlar ve c\u00FCmle yeniden hesaplan\u0131r. Dikkat listesi, ABC ve kalem listesi komut yeniden \u00E7al\u0131\u015Ft\u0131r\u0131l\u0131nca g\u00FCncellenir.")) & IIf(oVal = 0 And oPrice > 0, LX(TX(" De\u011Fer = ")) & OzNm(oQty) & TX(" \u00D7 ") & OzNm(oPrice) & ".", "")
-    mOS.Range("B6").Font.Color = RGB(110, 108, 104)
+    mOS.Range("B6").Font.Color = RGB(102, 117, 127)
     Dim qPos As String
     If Len(qRef) > 0 Then qPos = "*(" & qRef & ">0)" Else qPos = ""
     If oClosed > 0 Then
@@ -21520,15 +21605,12 @@ Private Sub LxLoad1()
     LxAdd "'Neden", "'Why"
     LxAdd "'Oran", "'Ratio"
     LxAdd "'Pay", "'Share"
-    LxAdd TX("'Program bu veriyi \u015F\u00F6yle okudu:"), "'This is how the program read the data:"
     LxAdd TX("'Program\u0131n \u00F6nerisi sar\u0131 h\u00FCcrelerde. Yanl\u0131\u015F olan\u0131 listeden de\u011Fi\u015Ftir, sonra \u015Feritte Otopano > \u00D6zet > \u015Eablondan kur d\u00FC\u011Fmesine yeniden bas. * zorunlu."), "'The program's suggestion is in the yellow cells. Change any wrong one from the list, then press Otopano > Summary > Build from template on the ribbon again. * required."
     LxAdd "'Rapor tarihi", "'Report date"
-    LxAdd TX("'Sar\u0131 h\u00FCcrelere ba\u015Fka bir tarih yazarsan kartlar, c\u00FCmle ve tablolar o d\u00F6neme g\u00F6re yeniden hesaplan\u0131r."), "'Type another date in the yellow cells and the cards, sentence and tables recalculate for that period."
     LxAdd TX("'Sar\u0131 h\u00FCcreleri de\u011Fi\u015Ftirirsen kartlar ve c\u00FCmle yeniden hesaplan\u0131r. Dikkat listesi, ABC ve kalem listesi komut yeniden \u00E7al\u0131\u015Ft\u0131r\u0131l\u0131nca g\u00FCncellenir."), "'Change the yellow cells and the cards and sentence recalculate. The watch list, ABC and item list update when the command runs again."
     LxAdd TX("'Sat\u0131r (kalem)"), "'Row (item)"
     LxAdd TX("'S\u00FCtun"), "'Column"
     LxAdd TX("'S\u00FCtunlar\u0131 e\u015Fle\u015Ftir:"), "'Map the columns:"
-    LxAdd TX("'S\u00FCzge\u00E7ler: sar\u0131 listeden se\u00E7ince kartlar, c\u00FCmle, grafikler ve tablolar o se\u00E7ime g\u00F6re hesaplan\u0131r."), "'Filters: pick from the yellow lists and the cards, sentence, charts and tables follow that choice."
     LxAdd TX("'S\u0131n\u0131f"), "'Class"
     LxAdd "'Tarih", "'Date"
     LxAdd TX("'Tarihe g\u00F6re toplam"), "'Total by date"
@@ -21669,12 +21751,12 @@ Private Sub LxLoad1()
     LxAdd TX("Ar\u015Fiv demosu"), "Archive demo"
     LxAdd TX("Ar\u015Fiv klas\u00F6r\u00FC"), "Archive folder"
     LxAdd TX("Ar\u015Fiv raporu"), "Archive report"
-End Sub
-
-Private Sub LxLoad2()
     LxAdd "Atlanan:", "Skipped:"
     LxAdd TX("Avrupa haritas\u0131"), "Europe map"
     LxAdd TX("Avustralya haritas\u0131"), "Australia map"
+End Sub
+
+Private Sub LxLoad2()
     LxAdd "Ay", "Month"
     LxAdd TX("Ay ad\u0131"), "Month name"
     LxAdd TX("Ay ba\u015F\u0131"), "Month start"
@@ -21852,12 +21934,12 @@ Private Sub LxLoad2()
     LxAdd "Denetim raporu", "Audit report"
     LxAdd TX("Desen fonksiyonlar\u0131 (REGEX):"), "Pattern functions (REGEX):"
     LxAdd "Desenle bul", "Find by pattern"
-End Sub
-
-Private Sub LxLoad3()
     LxAdd "Detay", "Detail"
     LxAdd "Detaya git (drillthrough)", "Drill through"
     LxAdd TX("De\u011Fer"), "Value"
+End Sub
+
+Private Sub LxLoad3()
     LxAdd TX("De\u011Fer ="), "Value ="
     LxAdd TX("De\u011Fer alt\u0131 mini s\u00FCtunlar"), "Mini columns under value"
     LxAdd TX("De\u011Fer belirtmedin,"), "You gave no value,"
@@ -22035,12 +22117,12 @@ Private Sub LxLoad3()
     LxAdd TX("Ge\u00E7mi\u015F"), "Passed"
     LxAdd TX("Gider/Ciro oran\u0131"), "Cost/Revenue ratio"
     LxAdd TX("Gizlemek veya geri a\u00E7mak istediklerinin numaras\u0131n\u0131 yaz (\u00F6rnek: 2,4). Kal\u0131c\u0131 silmek i\u00E7in grafi\u011Fi se\u00E7ip Delete'e bas."), "Type the numbers to hide or show (e.g. 2,4). To delete for good, select the chart and press Delete."
-End Sub
-
-Private Sub LxLoad4()
     LxAdd "Gizli", "Hidden"
     LxAdd TX("Gizli sat\u0131r s\u00FCtun"), "Hidden rows and columns"
     LxAdd TX("Gizli sat\u0131r ve s\u00FCtunlar\u0131 listele"), "List hidden rows and columns"
+End Sub
+
+Private Sub LxLoad4()
     LxAdd "Gizli sayfa", "Hidden sheet"
     LxAdd "Gizli sayfa yok.", "No hidden sheets."
     LxAdd "Gizli sayfalar", "Hidden sheets"
@@ -22218,12 +22300,12 @@ Private Sub LxLoad4()
     LxAdd TX("Ko\u015Ful yanl\u0131\u015Fsa ne yazs\u0131n?"), "What to write if the condition is false?"
     LxAdd TX("Ko\u015Fullar nas\u0131l ba\u011Flans\u0131n?"), "How should the conditions combine?"
     LxAdd TX("Ko\u015Fullu bi\u00E7imli h\u00FCcreleri vurgula"), "Highlight cells with conditional formats"
-End Sub
-
-Private Sub LxLoad5()
     LxAdd TX("Ko\u015Fulun bak\u0131laca\u011F\u0131 s\u00FCtundan bir h\u00FCcre se\u00E7."), "Select a cell in the column the condition checks."
     LxAdd TX("Kullanamad\u0131\u011F\u0131m kelimeler:"), "Words I could not use:"
     LxAdd TX("Kullan\u0131lacak numara:"), "Number to use:"
+End Sub
+
+Private Sub LxLoad5()
     LxAdd TX("Kullan\u0131m"), "Usage"
     LxAdd "Kur?", "Rate?"
     LxAdd TX("Kural anla\u015F\u0131lamad\u0131. \u00D6rnek: 90:A;70:B;0:C"), "Rule not understood. Example: 90:A;70:B;0:C"
@@ -22354,7 +22436,6 @@ Private Sub LxLoad5()
     LxAdd TX("Plan / hedef s\u00FCtunu?"), "Plan / target column?"
     LxAdd "Pratik", "Handy"
     LxAdd TX("Program bu veriyi \u015F\u00F6yle okudu:"), "How the program read this data:"
-    LxAdd TX("Program \u015Funlar\u0131 fark etti:"), "The program noticed:"
     LxAdd "Proje panosu", "Project dashboard"
     LxAdd "Proje raporu", "Project report"
     LxAdd TX("Proje ve s\u00FCre\u00E7"), "Project and process"
@@ -22401,13 +22482,13 @@ Private Sub LxLoad5()
     LxAdd TX("Sat\u0131\u015F panosu"), "Sales dashboard"
     LxAdd TX("Sat\u0131\u015F raporu"), "Sales report"
     LxAdd TX("Sat\u0131\u015F seyri"), "Sales trend"
-End Sub
-
-Private Sub LxLoad6()
     LxAdd "Sayfa", "Sheet"
     LxAdd TX("Sayfa bulunamad\u0131."), "Sheet not found."
     LxAdd TX("Sayfa i\u00E7indekiler listesi"), "Sheet table of contents"
     LxAdd "Sayfa koruma", "Sheet protection"
+End Sub
+
+Private Sub LxLoad6()
     LxAdd TX("Sayfa koruma \u00F6zeti"), "Sheet protection summary"
     LxAdd "Sayfalar", "Sheets"
     LxAdd TX("Sayfalar\u0131 alt alta birle\u015Ftir"), "Stack sheets"
@@ -22584,13 +22665,13 @@ Private Sub LxLoad6()
     LxAdd "YIL", "YEAR"
     LxAdd "YUKARIYUVARLA", "ROUNDUP"
     LxAdd "YUVARLA", "ROUND"
-End Sub
-
-Private Sub LxLoad7()
     LxAdd TX("Yak\u0131n bir de\u011Fer bulunamad\u0131. Do\u011Frusunu biliyorsan Yeni de\u011Fer s\u00FCtununa yaz."), "No close value found. If you know the right one, type it in the new value column."
     LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
     LxAdd TX("Yaln\u0131z bu listede"), "Only in this list"
     LxAdd TX("Yaln\u0131z bu listede:"), "Only in this list:"
+End Sub
+
+Private Sub LxLoad7()
     LxAdd TX("Yaln\u0131z di\u011Fer listede"), "Only in the other list"
     LxAdd TX("Yaln\u0131z di\u011Fer listede:"), "Only in the other list:"
     LxAdd TX("Yaln\u0131z \u015Fu adlar yeni fonksiyon i\u00E7eriyor (kullan\u0131lm\u0131yorsa sorun yok):"), "Only these names use new functions (fine if unused):"
@@ -22725,7 +22806,6 @@ Private Sub LxLoad7()
     LxAdd TX("grafik veya dilimleyici kurulamad\u0131. Tablolar ve di\u011Fer grafikler haz\u0131r."), "charts or slicers could not be built. The tables and other charts are ready."
     LxAdd TX("grafi\u011Fi yok (2016 ve sonras\u0131 gerekir). Yerine \u00E7ubuk grafik eklendi."), "chart is not available (needs 2016 or later). A bar chart was added instead."
     LxAdd TX("g\u00F6re"), "vs"
-    LxAdd TX("g\u00F6re de\u011Fi\u015Fim"), "change"
     LxAdd TX("g\u00F6r\u00FCnmez karakter var"), "has an invisible character"
     LxAdd TX("g\u00F6r\u00FCn\u00FCr h\u00FCcre se\u00E7ildi."), "visible cells selected."
     LxAdd TX("g\u00FCn"), "day"
@@ -22767,14 +22847,14 @@ Private Sub LxLoad7()
     LxAdd TX("kategori s\u00FCtunu"), "category column"
     LxAdd TX("kategori ve tarih s\u00FCtunu"), "a category and a date column"
     LxAdd "kaydedildi.", "saved."
-End Sub
-
-Private Sub LxLoad8()
     LxAdd TX("kay\u0131t tarihi (ya\u015F hesab\u0131)"), "record date (age)"
     LxAdd TX("kay\u0131t)."), "records)."
     LxAdd TX("kay\u0131t."), "records."
     LxAdd TX("kay\u0131tlar\u0131n tarihi"), "date of the records"
     LxAdd TX("kesirli birim de\u011Fer (de\u011Fer = miktar \u00D7 birim)"), TX("decimal unit value (value = quantity \u00D7 unit)")
+End Sub
+
+Private Sub LxLoad8()
     LxAdd TX("kesirli, dar da\u011F\u0131l\u0131ml\u0131 \u00F6l\u00E7\u00FCm (ortalamas\u0131 al\u0131n\u0131r)"), "decimal measurement with a narrow spread (averaged)"
     LxAdd "kesirli:", "fractional:"
     LxAdd TX("kilitli h\u00FCcre"), "locked cell"
@@ -22950,14 +23030,14 @@ Private Sub LxLoad8()
     LxAdd TX("\u00B7 \u00F6l\u00E7\u00FC:"), TX("\u00B7 measure:")
     LxAdd TX("\u00C7APRAZARA"), "XLOOKUP"
     LxAdd TX("\u00C7OKETOPLA: ko\u015Fullu toplam"), "SUMIFS: conditional sum"
-End Sub
-
-Private Sub LxLoad9()
     LxAdd TX("\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), "AVERAGEIFS: conditional average"
     LxAdd TX("\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), "COUNTIFS: conditional count"
     LxAdd TX("\u00C7apraz \u00F6zet tablo"), "Cross summary table"
     LxAdd TX("\u00C7ar"), "Wed"
     LxAdd TX("\u00C7eyrek"), "Quarter"
+End Sub
+
+Private Sub LxLoad9()
     LxAdd TX("\u00C7eyrekler a\u00E7\u0131kl\u0131\u011F\u0131na g\u00F6re ayk\u0131r\u0131 de\u011Fer"), "Outlier by interquartile range"
     LxAdd TX("\u00C7eyreklik"), "Quarterly"
     LxAdd TX("\u00C7eyreklik (yaln\u0131z kapanan aylar)"), "Quarterly (closed months only)"

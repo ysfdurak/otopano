@@ -35,7 +35,7 @@ function ozxBuild(){
     while(used.has((k>1?n+'_'+k:n).toLowerCase()))k++;if(k>1)n=n+'_'+k;
     NAMES.push({n,ref:`${DQ}$${L}$2:INDEX(${DQ}$${L}:$${L},${LASTN})`});srcNm.set(c,n);return n};
   const nm=c=>c?c.name:'';
-  const MUTED={color:'6E6C68'},INPUT={fill:'FFF7D6',unlock:1};
+  const MUTED={color:'66757F',sz:10},INPUT={fill:'FFF7D6',unlock:1};
   /* Ham değer: tarih Excel seri gününe çevrilir */
   const raw=(c,i)=>{const v=c.values[i];if(v===null||v===undefined||v==='')return null;return c.type==='date'?ozxSer(v):v};
   const num=(c,i)=>{const v=raw(c,i);return typeof v==='number'&&isFinite(v)?v:(c.type!=='date'&&v!==null&&isFinite(Number(v))&&String(v).trim()!==''?Number(v):null)};
@@ -79,17 +79,22 @@ function ozxBuild(){
   const Delta=(a,b,word)=>`=IF(N(${b})=0,"",IF(${a}>=${b},"▲ ","▼ ")&${FP(a+'/'+b+'-1',true)}&" ${word}")`;
 
   /* cF: kartın altındaki "Hesap" satırı (sayının nereden geldiği) */
-  const card=(i,lbl,subF,f,fmt,dF,cF)=>{
+  /* Kart görünümü (eklentideki OzCard ile aynı): üstte ince renkli çizgi, küçük başlık, büyük sayı, altında karşılaştırma.
+     when: kart yalnız bu koşulda görünür (elle hedef girilmeden boş kart durmasın) */
+  const CARDBG='F4F7F9',CFS=[];
+  const card=(i,lbl,subF,f,fmt,dF,cF,when)=>{
     const c=2+(i-1)*3;
-    const CS={color:'6E6C68',sz:9,wrap:1,v:'top',fill:'F6F6F3'};
+    const CS={color:'8A979F',sz:8,wrap:1,v:'top',h:'left',in:1};
     if(cF){if(String(cF).startsWith('='))F(12,c,cF,CS);else T(12,c,cF,CS)}
-    T(8,c,lbl,{b:1});
-    if(String(subF).startsWith('=')) F(9,c,subF,MUTED);else T(9,c,subF,MUTED);
-    F(10,c,f,{fmt,sz:18,b:1,h:'left'});merges.push(`${colLetter(c-1)}10:${colLetter(c)}10`);
-    if(dF) F(11,c,dF,{color:'52514E'});
-    for(let r=8;r<=12;r++)for(let k=c;k<=c+1;k++) sty(r,k,{fill:'F6F6F3'});
+    if(when)F(8,c,`=IF(${when},"${ozxQ(lbl)}","")`,{color:'66757F',sz:10});else T(8,c,lbl,{color:'66757F',sz:10});
+    const SB={color:'8A979F',sz:9};
+    if(String(subF).startsWith('=')) F(9,c,subF,SB);else T(9,c,subF,SB);
+    F(10,c,f,{fmt,sz:20,b:1,h:'left',in:1,color:'1F2D3A'});merges.push(`${colLetter(c-1)}10:${colLetter(c)}10`);
+    if(dF) F(11,c,dF,{color:'3F4E59',sz:10});
+    if(when) CFS.push({ref:`${colLetter(c-1)}8:${colLetter(c)}12`,f:when});
+    else for(let r=8;r<=12;r++)for(let k=c;k<=c+1;k++) sty(r,k,{fill:CARDBG,...(r===8?{bt:1}:{})});
     /* Uzun başlık ve açıklama yandaki karta taşmasın: iki sütuna yayılır, kaydırılır */
-    [8,9,11,12].forEach(r=>{sty(r,c,{wrap:1,v:'top'});merges.push(`${colLetter(c-1)}${r}:${colLetter(c)}${r}`)});
+    [8,9,11,12].forEach(r=>{sty(r,c,{wrap:1,v:r===8?'center':'top',h:'left',in:1});merges.push(`${colLetter(c-1)}${r}:${colLetter(c)}${r}`)});
   };
   let alertRow=14;
   const alert=txt=>{if(alertRow>18)return;TL(alertRow,2,'●',{color:'B77700'});T(alertRow,3,txt);alertRow++};
@@ -108,7 +113,7 @@ function ozxBuild(){
         const v=c.type==='date'?raw(c,i):c.values[i];V(5+n,lc,typeof v==='number'?v:String(v),c.type==='date'?{fmt:'dd.mm.yyyy'}:{})}
       valids.push({ref:colLetter(cc)+'5',list:`${OA(5,lc)}:${OA(5+n,lc)}`});
     });
-    if(fDim.length) TL(4,11,'Süzgeçler: sarı listeden seçince kartlar, cümle, grafikler ve tablolar o seçime göre hesaplanır.',MUTED);
+    if(fDim.length) T(4,11,tt('Süzgeç','Filter'),MUTED);
   };
   const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)s+=`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${fCell[k]})`});
     if(totCol){const r=SrcRef(totCol);s+=`,${r},"<>*toplam",${r},"<>*total"`}return s};
@@ -156,7 +161,7 @@ function ozxBuild(){
     T(5,2,tt('Dönem başı','Period start'));V(5,3,ps[e],{...D,...INPUT});T(5,4,tt('Dönem sonu (hariç)','Period end (excl.)'));F(5,5,nextF('$C$5'),D);
     T(5,6,tt('Kıyas başı','Compare start'));if(pIdx>=0)V(5,7,ps[pIdx],{...D,...INPUT});else sty(5,7,INPUT);
     T(5,8,tt('Kıyas sonu (hariç)','Compare end (excl.)'));F(5,9,nextF('$G$5'),D);
-    T(6,2,tt('Sarı hücrelere başka bir tarih yazarsan kartlar, cümle ve tablolar o döneme göre yeniden hesaplanır. ','Type another date in the yellow cells and the cards, sentence and tables recalculate for that period. ')+note,MUTED);
+    T(6,2,tt('Sarı hücreleri değiştirince sayfa yeniden hesaplanır. ','Change the yellow cells and the page recalculates. ')+note,MUTED);
     filters();
     const curB=PerCrit(dRef,'$C$5','$E$5'),prevB=PerCrit(dRef,'$G$5','$I$5'),curC=curB+FS(null),prevC=prevB+FS(null);
     TL(4,27,'Hesap');TL(5,27,'Bu dönem');F(5,28,'='+ValF(mRef,oAgg,curC));
@@ -165,7 +170,7 @@ function ozxBuild(){
     const manX=!oTgt&&!!oMain&&oAgg==='sum',tName=oTgt?nm(oTgt):tt('Hedef','Target');
     TL(7,27,'Plan');if(oTgt)F(7,28,`=SUMIFS(${tRef},${curC})`);else if(manX){F(7,28,'=N($C$7)');
       T(7,2,tt('Hedef','Target'));const mv=typeof ozManGet==='function'?ozManGet(ozxMs(ps[e])):null;if(mv)V(7,3,mv,{...INPUT,fmt:'#,##0'});else sty(7,3,{...INPUT,fmt:'#,##0'});
-      T(7,4,tt('İsteğe bağlı: bu dönemin hedefini sarı hücreye yazarsan kart ve cümle hedefe göre hesaplanır.','Optional: type this period\'s target in the yellow cell and the card and sentence compare against it.'),MUTED)}
+      T(7,4,tt('isteğe bağlı','optional'),MUTED)}
     else V(7,28,0);
     const CNT=c=>`COUNTIFS(${c})`,HS=tt('Hesap: ','Calc: '),RW=tt(' satır',' rows');
     TL(8,27,'Yılbaşından beri');F(8,28,'='+ValF(mRef,oAgg,PerCrit(dRef,'DATE(YEAR($C$5),1,1)','$E$5')+FS(null)));
@@ -196,9 +201,9 @@ function ozxBuild(){
       card(cd,nm(c)+(aggOf(c)==='mean'?tt(' (ortalama)',' (average)'):''),'='+FD('$C$5',g),'='+OA(9+k,28),NF(c,aggOf(c)),pIdx>=0?Delta(OA(9+k,28),OA(11+k,28),VS(lw)):'',
         `="${HS}"&${CNT(curC)}&"${RW}, ${aggOf(c)==='mean'?tt(ozxQ(nm(c))+' ortalaması','average of '+ozxQ(nm(c))):tt(ozxQ(nm(c))+' toplamı','sum of '+ozxQ(nm(c)))}"`)});
     /* Elle hedef kartı en sonda: yer varsa (diğer kartları itmesin) */
-    if(manX&&cd<5){cd++;card(cd,mname+' / '+tName,'='+FD('$C$5',g),'=IF(N($AB$7)=0,"",$AB$5/$AB$7)','0.0%',
-      `=IF(N($AB$7)=0,"${tt('Hedefi sarı hücreye yaz','Type the target in the yellow cell')}",IF($AB$5<$AB$7,"${tt('Hedefe kalan ','Left to target ')}"&${FN('($AB$7-$AB$5)')},"${tt('Hedefin üstünde ','Above target by ')}"&${FN('($AB$5-$AB$7)')}))`,
-      `="${HS}${ozxQ(mname)} ${tt('toplamı ÷ sarı Hedef hücresi','sum ÷ the yellow Target cell')}"`)}
+    if(manX&&cd<5){cd++;const HV='$AB$7<>0';card(cd,mname+' / '+tName,`=IF(${HV},${FD('$C$5',g)},"")`,'=IF(N($AB$7)=0,"",$AB$5/$AB$7)','0.0%',
+      `=IF(N($AB$7)=0,"",IF($AB$5<$AB$7,"${tt('Hedefe kalan ','Left to target ')}"&${FN('($AB$7-$AB$5)')},"${tt('Hedefin üstünde ','Above target by ')}"&${FN('($AB$5-$AB$7)')}))`,
+      `=IF(${HV},"${HS}${ozxQ(mname)} ${tt('toplamı ÷ sarı Hedef hücresi','sum ÷ the yellow Target cell')}","")`,HV)}
     /* Eğilim tablosu */
     const r0=57,first=Math.max(0,e-23);let nT=0;
     TL(r0-1,13,'Eğilim',{b:1});TL(r0,13,'Dönem',{b:1});T(r0,14,mname,{b:1});if(oTgt)T(r0,15,nm(oTgt),{b:1});
@@ -212,8 +217,9 @@ function ozxBuild(){
     const c0=nT>13?nT-12:1;
     chart('line',20,2,36,9,(LANG==='en'?(g==='year'?'Yearly ':g==='quarter'?'Quarterly ':g==='month'?'Monthly ':g==='week'?'Weekly ':'Daily '):(g==='year'?'Yıllık ':g==='quarter'?'Çeyreklik ':g==='month'?'Aylık ':g==='week'?'Haftalık ':'Günlük '))+mname,rng(r0+c0,16,r0+nT),rng(r0+c0,14,r0+nT),oTgt?rng(r0+c0,15,r0+nT):null,nm(oTgt));
     /* Cümle */
-    let lead=LANG==='en'?`="${ozxQ(mname)} in "&${FD('$C$5',g)}&": "&${FN('$AB$5')}&". "`:`=${FD('$C$5',g)}&" için ${ozxQ(mname)}: "&${FN('$AB$5')}&". "`;
-    if(pIdx>=0) lead+=`&IF(N($AB$6)=0,"","${tt(cmpWord+' göre değişim ','Change vs '+cmpWord+': ')}"&${FP('$AB$5/$AB$6-1',true)}&". ")`;
+    let lead=`=${FD('$C$5',g)}&": ${ozxQ(mname)} "&${FN('$AB$5')}`;
+    const CH=FP('ABS($AB$5/$AB$6-1)',false);
+    lead+=pIdx<0?'&". "':LANG==='en'?`&IF(N($AB$6)=0,". ",", "&${CH}&IF($AB$5>=$AB$6," higher"," lower")&" than ${cmpWord}. ")`:`&IF(N($AB$6)=0,". ",", ${lw} göre "&${CH}&IF($AB$5>=$AB$6," yüksek. "," düşük. "))`;
     if(oTgt) lead+=`&IF(N($AB$7)=0,"","${ozxQ(mname+' / '+nm(oTgt))}${tt(' ',': ')}"&${FP('$AB$5/$AB$7',false)}&". ")`;
     else if(manX) lead+=`&IF(N($AB$7)=0,"","${tt('Hedef ','Target ')}"&${FN('$AB$7')}&"${tt('; ulaşılan ','; reached ')}"&${FP('$AB$5/$AB$7',false)}&IF($AB$5<$AB$7,"${tt(', kalan ',', ')}"&${FN('($AB$7-$AB$5)')}&"${tt('. ',' to go. ')}","${tt(', hedef aşıldı. ',', target exceeded. ')}"))`;
     oRats.forEach((oRat,ri)=>{const j=15+ri*4;lead+=oRat.pct?`&IF(N(${OA(j+1,28)})=0,"","${ozxQ(oRat.lab)}${tt(' ',': ')}"&${LANG==='en'?`FIXED(${OA(j,29)}*100,2)&"%"`:`"%"&FIXED(${OA(j,29)}*100,2)`}&". ")`:`&IF(N(${OA(j+1,28)})=0,"","${ozxQ(oRat.lab)}${tt(' ',': ')}"&${FN(OA(j,29))}&". ")`});
@@ -381,13 +387,12 @@ function ozxBuild(){
   };
 
   /* Sayfa başı */
-  T(1,2,ozTitle(R),{sz:18,b:1});
+  T(1,2,ozTitle(R),{sz:20,b:1,color:'1F2D3A'});
   const notes=(R.notes||[]).join(' ');
   const tplTxt=R.tpl?`${tt('Şablon','Template')}: ${ozTplName(R.tpl)} · `+R.tpl.slots.filter(s=>OZ.map&&OZ.map[s.k]).map(s=>`${ozSlotName(s).toLocaleLowerCase(LANG==='en'?'en':'tr')}: ${OZ.map[s.k]}`).join(' · ')+'. ':'';
   const SRC=`${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')}`,NOTE=ozNoteGet();
-  T(2,2,(NOTE?tt('Yorum: ','Note: ')+NOTE+'\n':'')+(R.tpl?`${tplTxt}${SRC}`:`${tt('Program bu veriyi şöyle okudu: ','How the program read this data: ')}${ozRolesSummary(R).replace(/\.$/,'')}. ${notes?tt('Program şunları fark etti: ','The program noticed: ')+notes+' ':''}${SRC}`),NOTE?{color:'0B0B0B'}:MUTED);
-  TL(13,2,'Dikkat edilecekler',{b:1,sz:12});
-  T(13,6,tt(`Kartın altındaki Hesap satırı sayının nasıl bulunduğunu söyler; satırları görmek için ${OZX_DATA} sayfasında aynı süzgeci uygula.`,`The Calc line under each card says how the number was found; to see the rows, apply the same filter on the ${OZX_DATA} sheet.`),MUTED);
+  T(2,2,(NOTE?tt('Yorum: ','Note: ')+NOTE+'\n':'')+(R.tpl?`${tplTxt}${SRC}`:`${SRC} · ${ozRolesSummary(R).replace(/\.$/,'')}${notes?'. '+notes:''}`),NOTE?{color:'0B0B0B'}:MUTED);
+  TL(13,2,'Dikkat edilecekler',{b:1,sz:12,color:'1F2D3A'});
   const b4=[];if(nSkip) b4.push(tt(`${nSkip} ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı.`,`${nSkip} subtotal rows (Total, Grand total) were left out.`));
   if(STATE.outDropped) b4.push(ozOutNote().split(tt(' Katmak',' To include'))[0]);
   if(b4.length) T(4,2,b4.join(' '));
@@ -398,7 +403,12 @@ function ozxBuild(){
   sty(3,2,{sz:13,wrap:1,v:'top'});merges.push('B3:P3');rowH[3]=54;
   sty(2,2,{wrap:1,v:'top'});merges.push('B2:P2');rowH[2]=NOTE?Math.min(120,45+15*Math.floor(NOTE.length/130)):30;
   for(const c of [2,4,6,8]) sty(5,c,{wrap:1,v:'center',sz:9});
-  Object.assign(rowH,{5:30,8:30,9:28,11:30,12:26});
+  Object.assign(rowH,{1:30,5:30,8:28,9:18,10:30,11:30,12:26,13:28});
+  /* Tablo başlıkları: küçük gri yazı ve ince alt çizgi; bölüm adı koyu (eklentideki OzTableLook ile aynı) */
+  for(const o of W.values()) if(o.c<=26&&o.s&&o.s.b&&(o.r===57||o.r===72)) o.s={...o.s,color:'66757F',sz:10,bb:1};
+    else if(o.c<=26&&o.s&&o.s.b&&(o.r===56||o.r===71)) o.s={...o.s,color:'1F2D3A',sz:12};
+  /* Yanında başka grafik olmayan grafik sayfanın enini doldurur */
+  charts.forEach(ch=>{if(!charts.some(o=>o!==ch&&o.r1<=ch.r2&&o.r2>=ch.r1)) {ch.c1=2;ch.c2=17}});
   /* Girdi adları (eklentideki OzInputNames ile aynı): formüllerde $C$5 yerine Donem_Basi okunur */
   if(prof==='zaman'){
     const IN=[['$C$5',tt('Donem_Basi','Period_Start')],['$E$5',tt('Donem_Sonu','Period_End')],['$G$5',tt('Kiyas_Basi','Compare_Start')],['$I$5',tt('Kiyas_Sonu','Compare_End')]];
@@ -432,22 +442,22 @@ function ozxBuild(){
     if(ch.y2){if(ch.y2.c+60!==H)F(r1-1,ch.y2.c+60,'='+OA(r1-1,ch.y2.c),G);hv(ch.y2.c);ch.y2={r1,c:ch.y2.c+60,r2}}
     ch.titleRow=r1-4;ch.titleCol=H;ch.fmt='General';
   });
-  return {W,charts,valids,merges,rowH,names:NAMES};
+  return {W,charts,valids,merges,rowH,names:NAMES,cfs:CFS};
 }
 
 /* ---------- Dosya yazımı ---------- */
 function ozxStyles(){
-  const fonts=['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],fmts=[],xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const fonts=['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],fmts=[],bords=['<border><left/><right/><top/><bottom/><diagonal/></border>','<border><left/><right/><top style="medium"><color rgb="FF2F5D7C"/></top><bottom/><diagonal/></border>','<border><left/><right/><top/><bottom style="thin"><color rgb="FF9FB0BC"/></bottom><diagonal/></border>'],xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
   const fK=new Map(),flK=new Map(),nK=new Map(),xK=new Map([['{}',0]]);
   const BUILTIN={'0.0%':null,'0.00%':10,'#,##0':3,'0%':9};
   const font=s=>{const k=`${s.b?1:0}|${s.sz||11}|${s.color||''}`;if(k==='0|11|')return 0;if(!fK.has(k)){fK.set(k,fonts.length);fonts.push(`<font>${s.b?'<b/>':''}<sz val="${s.sz||11}"/>${s.color?`<color rgb="FF${s.color}"/>`:''}<name val="Calibri"/><family val="2"/></font>`)}return fK.get(k)};
   const fill=s=>{if(!s.fill)return 0;if(!flK.has(s.fill)){flK.set(s.fill,fills.length);fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${s.fill}"/><bgColor indexed="64"/></patternFill></fill>`)}return flK.get(s.fill)};
   const nf=s=>{if(!s.fmt)return 0;if(s.fmt==='dd.mm.yyyy')s={...s,fmt:xlDate()};if(BUILTIN[s.fmt])return BUILTIN[s.fmt];if(!nK.has(s.fmt)){nK.set(s.fmt,164+fmts.length);fmts.push(`<numFmt numFmtId="${164+fmts.length}" formatCode="${XML_ESC(s.fmt)}"/>`)}return nK.get(s.fmt)};
   const id=s=>{const k=JSON.stringify(s||{});if(xK.has(k))return xK.get(k);
-    const fo=font(s),fi=fill(s),n=nf(s),al=s.wrap||s.v||s.h?`<alignment${s.h?` horizontal="${s.h}"`:''}${s.v?` vertical="${s.v}"`:''}${s.wrap?' wrapText="1"':''}/>`:'';
-    xfs.push(`<xf numFmtId="${n}" fontId="${fo}" fillId="${fi}" borderId="0" xfId="0"${n?' applyNumberFormat="1"':''}${fo?' applyFont="1"':''}${fi?' applyFill="1"':''}${al?' applyAlignment="1"':''}${s.unlock?' applyProtection="1"':''}${al||s.unlock?'>'+al+(s.unlock?'<protection locked="0"/>':'')+'</xf>':'/>'}`);
+    const fo=font(s),fi=fill(s),n=nf(s),bo=s.bt?1:s.bb?2:0,al=s.wrap||s.v||s.h?`<alignment${s.h?` horizontal="${s.h}"`:''}${s.in?` indent="${s.in}"`:''}${s.v?` vertical="${s.v}"`:''}${s.wrap?' wrapText="1"':''}/>`:'';
+    xfs.push(`<xf numFmtId="${n}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0"${bo?' applyBorder="1"':''}${n?' applyNumberFormat="1"':''}${fo?' applyFont="1"':''}${fi?' applyFill="1"':''}${al?' applyAlignment="1"':''}${s.unlock?' applyProtection="1"':''}${al||s.unlock?'>'+al+(s.unlock?'<protection locked="0"/>':'')+'</xf>':'/>'}`);
     xK.set(k,xfs.length-1);return xfs.length-1};
-  const xml=()=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${fmts.length?`<numFmts count="${fmts.length}">${fmts.join('')}</numFmts>`:''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const xml=()=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${fmts.length?`<numFmts count="${fmts.length}">${fmts.join('')}</numFmts>`:''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${bords.length}">${bords.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="1"><dxf><fill><patternFill patternType="solid"><bgColor rgb="FFF4F7F9"/></patternFill></fill></dxf></dxfs></styleSheet>`;
   return {id,xml};
 }
 function ozxCellXml(ref,o,S){
@@ -466,7 +476,7 @@ function ozxSheetXml(cells,S,opt){
   const colsX=opt.cols?`<cols>${opt.cols}</cols>`:'';
   const mg=opt.merges&&opt.merges.length?`<mergeCells count="${opt.merges.length}">${opt.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'';
   const dv=opt.valids&&opt.valids.length?`<dataValidations count="${opt.valids.length}">${opt.valids.map(v=>`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${v.ref}"><formula1>${v.list}</formula1></dataValidation>`).join('')}</dataValidations>`:'';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${opt.print?`<sheetPr>${opt.outline?'<outlinePr summaryRight="0"/>':''}<pageSetUpPr fitToPage="1"/></sheetPr>`:''}<sheetViews><sheetView workbookViewId="0"${opt.noGrid?' showGridLines="0"':''}${opt.tab?' tabSelected="1"':''}>${opt.freeze?'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>':''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="13.5"${opt.outline?' outlineLevelCol="1"':''}/>${colsX}<sheetData>${body}</sheetData>${opt.prot?'<sheetProtection sheet="1" objects="0" scenarios="1" formatColumns="0" formatRows="0" autoFilter="0"/>':''}${opt.autoFilter?`<autoFilter ref="${opt.autoFilter}"/>`:''}${mg}${dv}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>${opt.print?`<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/><headerFooter><oddFooter>${XML_ESC('&L&8'+opt.print.replace(/&/g,'&&')+'&R&8&D')}</oddFooter></headerFooter>`:''}${opt.drawing?'<drawing r:id="rIdD1"/>':''}</worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${opt.print?`<sheetPr>${opt.outline?'<outlinePr summaryRight="0"/>':''}<pageSetUpPr fitToPage="1"/></sheetPr>`:''}<sheetViews><sheetView workbookViewId="0"${opt.noGrid?' showGridLines="0"':''}${opt.tab?' tabSelected="1"':''}>${opt.freeze?'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>':''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="13.5"${opt.outline?' outlineLevelCol="1"':''}/>${colsX}<sheetData>${body}</sheetData>${opt.prot?'<sheetProtection sheet="1" objects="0" scenarios="1" formatColumns="0" formatRows="0" autoFilter="0"/>':''}${opt.autoFilter?`<autoFilter ref="${opt.autoFilter}"/>`:''}${mg}${(opt.cfs||[]).map((x,i)=>`<conditionalFormatting sqref="${x.ref}"><cfRule type="expression" dxfId="0" priority="${i+1}"><formula>${XML_ESC(x.f)}</formula></cfRule></conditionalFormatting>`).join('')}${dv}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>${opt.print?`<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/><headerFooter><oddFooter>${XML_ESC('&L&8'+opt.print.replace(/&/g,'&&')+'&R&8&D')}</oddFooter></headerFooter>`:''}${opt.drawing?'<drawing r:id="rIdD1"/>':''}</worksheet>`;
 }
 function ozxDataCells(){
   const out=[],cols=STATE.columns,N=STATE.N;
@@ -491,12 +501,12 @@ function ozXlsxBytes(){
     if(ch.y2) series.push({name:ch.n2||'Plan',nameRef:`'${OZX_SHEET}'!$${colLetter(ch.y2.c-1)}$${ch.x.r1-1}`,values:new Array(n).fill(null),ref:sheetRef(ch.y2.c,ch.y2.r1,ch.y2.r2)});
     const o0=B.W.get(ch.x.r1+','+ch.x.c),dateFmt=ch.kind==='line'&&o0&&o0.t==='n'?(o0.s&&o0.s.fmt)||'dd.mm.yyyy':null;
     const nums=dateFmt?cats.map(Number):null;
-    return {spec:{kind:ch.kind,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
+    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
   });
   /* Hesap sütunları (AA:AQ) ve grafik yardımcıları (60. sütundan sonrası) gruplanıp gizlenir: kenardaki + ile açılır.
      Sayfa şifresiz korunur; yalnız sarı hücreler (dönem, hedef, süzgeç) yazılabilir. Grafikler gizli hücreleri de çizer. */
   const ozCols=`<col min="1" max="1" width="2.5" customWidth="1"/><col min="2" max="18" width="12" customWidth="1"/><col min="27" max="27" width="28" customWidth="1" hidden="1" outlineLevel="1"/><col min="28" max="43" width="12" customWidth="1" hidden="1" outlineLevel="1"/><col min="60" max="110" width="12" customWidth="1" hidden="1" outlineLevel="1"/>`;
-  const ozX=ozxSheetXml([...B.W.values()],S,{outline:1,prot:1,rowH:B.rowH,merges:B.merges,valids:B.valids,cols:ozCols,noGrid:1,tab:1,drawing:charts.length>0,print:`Otopano · ${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')}`});
+  const ozX=ozxSheetXml([...B.W.values()],S,{outline:1,prot:1,rowH:B.rowH,merges:B.merges,cfs:B.cfs,valids:B.valids,cols:ozCols,noGrid:1,tab:1,drawing:charts.length>0,print:`Otopano · ${tt('Kaynak','Source')}: ${STATE.fileName||tt('veri','data')}`});
   const dataX=ozxSheetXml(ozxDataCells(),S,{freeze:1,autoFilter:`A1:${colLetter(STATE.columns.length-1)}${STATE.N+1}`,cols:STATE.columns.map((c,k)=>`<col min="${k+1}" max="${k+1}" width="${Math.min(40,Math.max(10,c.name.length+2))}" customWidth="1"/>`).join('')});
   const files={
     '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${charts.length?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'+charts.map((_,i)=>`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join(''):''}</Types>`,

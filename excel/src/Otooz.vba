@@ -1067,26 +1067,40 @@ Private Sub OzCard(ByVal i As Long, ByVal lbl As String, ByVal subF As String, B
     Dim c As Long
     c = 2 + (i - 1) * 3
     mOS.Cells(8, c).Value = "'" & lbl
-    mOS.Cells(8, c).Font.Bold = True
+    mOS.Cells(8, c).Font.Size = 10
+    mOS.Cells(8, c).Font.Color = RGB(102, 117, 127)
     If Left$(subF, 1) = "=" Then
         mOS.Cells(9, c).Formula = subF
     Else
         mOS.Cells(9, c).Value = "'" & subF
     End If
-    mOS.Cells(9, c).Font.Color = RGB(110, 108, 104)
+    mOS.Cells(9, c).Font.Size = 9
+    mOS.Cells(9, c).Font.Color = RGB(138, 151, 159)
     mOS.Cells(10, c).Formula = f
     mOS.Cells(10, c).NumberFormat = fmt
-    mOS.Cells(10, c).Font.Size = 18
+    mOS.Cells(10, c).Font.Size = 20
     mOS.Cells(10, c).Font.Bold = True
+    mOS.Cells(10, c).Font.Color = RGB(31, 45, 58)
     mOS.Cells(10, c).HorizontalAlignment = -4131
+    mOS.Cells(10, c).IndentLevel = 1
     ' Büyük sayı tek sütuna sığmaz (####): değer hücresi iki sütuna yayılır
     On Error Resume Next
     mOS.Range(mOS.Cells(10, c), mOS.Cells(10, c + 1)).Merge
     Err.Clear
     On Error GoTo 0
     If Len(dF) > 0 Then mOS.Cells(11, c).Formula = dF
-    mOS.Cells(11, c).Font.Color = RGB(82, 81, 78)
-    mOS.Range(mOS.Cells(8, c), mOS.Cells(12, c + 1)).Interior.Color = RGB(246, 246, 243)
+    mOS.Cells(11, c).Font.Size = 10
+    mOS.Cells(11, c).Font.Color = RGB(63, 78, 89)
+    mOS.Range(mOS.Cells(8, c), mOS.Cells(12, c + 1)).Interior.Color = RGB(244, 247, 249)
+    ' Kartın üstünde ince renkli çizgi (tarayıcı çıktısıyla aynı)
+    On Error Resume Next
+    With mOS.Range(mOS.Cells(8, c), mOS.Cells(8, c + 1)).Borders(8)
+        .LineStyle = 1
+        .Weight = -4138
+        .Color = RGB(47, 93, 124)
+    End With
+    Err.Clear
+    On Error GoTo 0
     ' Uzun başlık ve açıklama yandaki karta taşmasın: iki sütuna yayılır, satır kaydırılır
     OzCardCell 8, c
     OzCardCell 9, c
@@ -1099,9 +1113,56 @@ Private Sub OzCardCell(ByVal r As Long, ByVal c As Long)
     With mOS.Range(mOS.Cells(r, c), mOS.Cells(r, c + 1))
         .Merge
         .WrapText = True
-        .VerticalAlignment = -4160
+        .VerticalAlignment = IIf(r = 8, -4108, -4160)
         .HorizontalAlignment = -4131
+        .IndentLevel = 1
     End With
+    Err.Clear
+End Sub
+
+' Elle hedef girilmeden kart boş durmasın: yazılar formülle, zemin koşullu biçimle yalnız hedef varken görünür
+Private Sub OzCardWhen(ByVal i As Long, ByVal lbl As String)
+    Dim c As Long
+    c = 2 + (i - 1) * 3
+    mOS.Cells(8, c).Formula = "=IF($AB$7<>0,""" & OzQ(lbl) & ""","""")"
+    On Error Resume Next
+    mOS.Range(mOS.Cells(8, c), mOS.Cells(8, c + 1)).Borders(8).LineStyle = -4142
+    With mOS.Range(mOS.Cells(8, c), mOS.Cells(12, c + 1))
+        .Interior.Pattern = -4142
+        .FormatConditions.Add Type:=2, Formula1:="=$AB$7<>0"
+        .FormatConditions(1).Interior.Color = RGB(244, 247, 249)
+    End With
+    Err.Clear
+End Sub
+
+' Tablo başlıkları: küçük gri yazı ve ince alt çizgi; bölüm adı koyu (tarayıcı çıktısıyla aynı)
+Private Sub OzTableLook()
+    Dim c As Object, co As Object, o As Object, yalniz As Boolean
+    On Error Resume Next
+    For Each c In mOS.Range("B56:Z57,B71:Z72").Cells
+        If Len(c.Text) > 0 And c.Font.Bold Then
+            If c.Row = 56 Or c.Row = 71 Then
+                c.Font.Size = 12
+                c.Font.Color = RGB(31, 45, 58)
+            Else
+                c.Font.Size = 10
+                c.Font.Color = RGB(102, 117, 127)
+                c.Borders(9).LineStyle = 1
+                c.Borders(9).Color = RGB(159, 176, 188)
+            End If
+        End If
+    Next c
+    ' Yanında başka grafik olmayan grafik sayfanın enini doldurur
+    For Each co In mOS.ChartObjects
+        yalniz = True
+        For Each o In mOS.ChartObjects
+            If o.Name <> co.Name And o.Top < co.Top + co.Height And o.Top + o.Height > co.Top Then yalniz = False
+        Next o
+        If yalniz Then
+            co.Left = mOS.Range("B1").Left
+            co.Width = mOS.Range("Q1").Left - co.Left
+        End If
+    Next co
     Err.Clear
 End Sub
 
@@ -1272,8 +1333,8 @@ Private Sub OzCalc(ByVal i As Long, ByVal f As String)
     Else
         mOS.Cells(12, c).Value = "'" & f
     End If
-    mOS.Cells(12, c).Font.Size = 9
-    mOS.Cells(12, c).Font.Color = RGB(110, 108, 104)
+    mOS.Cells(12, c).Font.Size = 8
+    mOS.Cells(12, c).Font.Color = RGB(138, 151, 159)
 End Sub
 
 Private Function OzQ(ByVal s As String) As String
@@ -1323,6 +1384,10 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
     ch.ChartTitle.Formula = "='" & mOS.Name & "'!" & tCell.Address
     ch.ChartTitle.Font.Size = 12
     ch.ChartTitle.Font.Bold = True
+    ch.ChartTitle.Font.Color = RGB(31, 45, 58)
+    ch.ChartTitle.Left = 6
+    ch.ChartTitle.Top = 4
+    ch.ChartArea.Format.Line.Visible = 0
     ch.HasLegend = Not (y2 Is Nothing)
     ' Yardımcı sütunlar gizli: grafik gizli hücreleri de çizsin
     ch.PlotVisibleOnly = False
@@ -1345,6 +1410,10 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
         s.DataLabels.Font.Size = 9
     Else
         s.Format.Line.ForeColor.RGB = RGB(42, 120, 214)
+        s.MarkerStyle = 8
+        s.MarkerSize = 5
+        s.MarkerBackgroundColor = RGB(42, 120, 214)
+        s.MarkerForegroundColor = RGB(42, 120, 214)
         If yr.Cells.Count <= 13 Then
             s.HasDataLabels = True
             s.DataLabels.NumberFormatLinked = True
@@ -1363,8 +1432,15 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
         s.Name = n2
         s.Format.Line.DashStyle = 4
         s.Format.Line.ForeColor.RGB = RGB(137, 135, 129)
-        ch.Legend.Position = -4107
+        ch.Legend.Position = -4160
     End If
+    ' Sayı etikette yazar: kılavuz ve değer ekseni yok
+    ch.Axes(2).HasMajorGridlines = False
+    ch.Axes(2).Delete
+    ch.Axes(1).MajorTickMark = -4142
+    ch.Axes(1).TickLabels.Font.Color = RGB(31, 45, 58)
+    ch.Axes(1).Border.Color = RGB(197, 207, 214)
+    If kind = 57 Or kind = 51 Then ch.ChartGroups(1).GapWidth = 45
     Err.Clear
     On Error GoTo 0
     Set OzChart = ch
@@ -1627,8 +1703,8 @@ Private Sub OzFilters()
         End If
     Next k
     If oNF > 0 Then
-        mOS.Range("K4").Value = "'Süzgeçler: sarı listeden seçince kartlar, cümle, grafikler ve tablolar o seçime göre hesaplanır."
-        mOS.Range("K4").Font.Color = RGB(110, 108, 104)
+        mOS.Range("K4").Value = "'" & T2("Süzgeç", "Filter")
+        mOS.Range("K4").Font.Color = RGB(102, 117, 127)
     End If
 End Sub
 
@@ -2125,7 +2201,7 @@ Private Sub OzLeadSplit()
     If nP < 2 Then Exit Sub
     For k = 1 To nP
         mOS.Cells(3 + k, 35).Value = "'" & T2("Cümle parçası ", "Sentence part ") & k
-        mOS.Cells(3 + k, 35).Font.Color = RGB(110, 108, 104)
+        mOS.Cells(3 + k, 35).Font.Color = RGB(102, 117, 127)
         mOS.Cells(3 + k, 36).Formula = "=" & parts(k)
         b = b & IIf(Len(b) > 0, "&", "") & "$AJ$" & (3 + k)
     Next k
@@ -2386,18 +2462,21 @@ Private Sub OzBuildSheet()
     Else
         mOS.Range("B1").Value = "'" & IIf(oProf = "stok", "Durum özeti", "Yönetici özeti")
     End If
-    mOS.Range("B1").Font.Size = 18
+    mOS.Range("B1").Font.Size = 20
     mOS.Range("B1").Font.Bold = True
+    mOS.Range("B1").Font.Color = RGB(31, 45, 58)
     If Len(oTplName) > 0 Then
         mOS.Range("B2").Value = "'Şablon: " & oTplName & oTplInfo & ". Kaynak: " & mPWs.Name
     Else
-        mOS.Range("B2").Value = "'Program bu veriyi şöyle okudu: " & OzRolesText() & ". " & IIf(Len(oNotes) > 0, "Program şunları fark etti: " & oNotes & " ", "") & "Kaynak: " & mPWs.Name
+        mOS.Range("B2").Value = "'" & T2("Kaynak: ", "Source: ") & mPWs.Name & " · " & OzRolesText() & IIf(Len(oNotes) > 0, ". " & oNotes, "")
     End If
-    mOS.Range("B2").Font.Color = RGB(110, 108, 104)
+    mOS.Range("B2").Font.Color = RGB(102, 117, 127)
+    mOS.Range("B2").Font.Size = 10
     mOzAlertRow = 14
     mOS.Range("B13").Value = "'Dikkat edilecekler"
     mOS.Range("B13").Font.Bold = True
     mOS.Range("B13").Font.Size = 12
+    mOS.Range("B13").Font.Color = RGB(31, 45, 58)
     If oNOut > 0 Then
         ' $B$4: Hariç / Dahil seçimi; formüller bu hücreye bakar
         mOS.Range("B4").Value = "'" & T2("Hariç", "Excluded")
@@ -2423,8 +2502,6 @@ Private Sub OzBuildSheet()
     ElseIf oNSkip > 0 Then
         mOS.Range("B4").Value = "'" & oNSkip & " ara toplam satırı (Toplam, Genel toplam) hesaba katılmadı."
     End If
-    mOS.Range("F13").Value = "'" & T2("Kartın altındaki Hesap satırı sayının nasıl bulunduğunu söyler. Satırları görmek için: Otopano > Özet > Satırları göster.", "The Calc line under each card says how the number was found. To see the rows: Otopano > Summary > Show rows.")
-    mOS.Range("F13").Font.Color = RGB(110, 108, 104)
     mOzDrill = ""
     Select Case oProf
         Case "stok": OzStok
@@ -2448,9 +2525,11 @@ Private Sub OzBuildSheet()
     mOS.Range("B5,D5,F5,H5,K5,N5,Q5").Font.Size = 9
     mOS.Range("K5,N5,Q5").WrapText = True
     mOS.Range("K5:S5").VerticalAlignment = -4108
-    mOS.Rows(8).RowHeight = 30
-    mOS.Rows(9).RowHeight = 28
+    mOS.Rows(8).RowHeight = 28
+    mOS.Rows(9).RowHeight = 18
+    mOS.Rows(10).RowHeight = 30
     mOS.Rows(11).RowHeight = 30
+    mOS.Rows(13).RowHeight = 28
     mOS.Rows(12).RowHeight = 26
     With mOS.Range("B2:P2")
         .Merge
@@ -2458,6 +2537,7 @@ Private Sub OzBuildSheet()
         .VerticalAlignment = -4160
     End With
     mOS.Rows(2).RowHeight = 30
+    OzTableLook
     OzInputNames
     OzLeadSplit
     OzMeta
@@ -2643,8 +2723,8 @@ Private Sub OzZaman()
     mOS.Range("I5").NumberFormat = OzDF()
     mOS.Range("C5").Interior.Color = RGB(255, 247, 214)
     mOS.Range("G5").Interior.Color = RGB(255, 247, 214)
-    mOS.Range("B6").Value = "'Sarı hücrelere başka bir tarih yazarsan kartlar, cümle ve tablolar o döneme göre yeniden hesaplanır. " & note
-    mOS.Range("B6").Font.Color = RGB(110, 108, 104)
+    mOS.Range("B6").Value = "'" & T2("Sarı hücreleri değiştirince sayfa yeniden hesaplanır. ", "Change the yellow cells and the page recalculates. ") & note
+    mOS.Range("B6").Font.Color = RGB(102, 117, 127)
     OzFilters
     curB = PerCrit(dRef, "$C$5", "$E$5")
     prevB = PerCrit(dRef, "$G$5", "$I$5")
@@ -2670,8 +2750,8 @@ Private Sub OzZaman()
         mOS.Range("B7").Value = "'" & T2("Hedef", "Target")
         mOS.Range("C7").Interior.Color = RGB(255, 247, 214)
         mOS.Range("C7").NumberFormat = "#,##0"
-        mOS.Range("D7").Value = "'" & T2("İsteğe bağlı: bu dönemin hedefini sarı hücreye yazarsan kart ve cümle hedefe göre hesaplanır.", "Optional: type this period's target in the yellow cell and the card and sentence compare against it.")
-        mOS.Range("D7").Font.Color = RGB(110, 108, 104)
+        mOS.Range("D7").Value = "'" & T2("isteğe bağlı", "optional")
+        mOS.Range("D7").Font.Color = RGB(102, 117, 127)
     Else
         mOS.Range("AB7").Value = 0
     End If
@@ -2751,8 +2831,9 @@ Private Sub OzZaman()
     ' Elle hedef kartı en sonda: yer varsa (diğer kartları itmesin)
     If manX And card < 5 Then
         card = card + 1
-        OzCard card, nm & " / " & T2("Hedef", "Target"), "=" & OzFD("$C$5", g), "=IF(N($AB$7)=0,"""",$AB$5/$AB$7)", "0.0%", "=IF(N($AB$7)=0,""" & T2("Hedefi sarı hücreye yaz", "Type the target in the yellow cell") & """,IF($AB$5<$AB$7,""" & T2("Hedefe kalan ", "Left to target ") & """&" & OzFN("($AB$7-$AB$5)") & ",""" & T2("Hedefin üstünde ", "Above target by ") & """&" & OzFN("($AB$5-$AB$7)") & "))"
-        OzCalc card, hs & OzQ(nm) & T2(" toplamı ÷ sarı Hedef hücresi", " sum ÷ the yellow Target cell")
+        OzCard card, nm & " / " & T2("Hedef", "Target"), "=IF($AB$7<>0," & OzFD("$C$5", g) & ","""")", "=IF(N($AB$7)=0,"""",$AB$5/$AB$7)", "0.0%", "=IF(N($AB$7)=0,"""",IF($AB$5<$AB$7,""" & T2("Hedefe kalan ", "Left to target ") & """&" & OzFN("($AB$7-$AB$5)") & ",""" & T2("Hedefin üstünde ", "Above target by ") & """&" & OzFN("($AB$5-$AB$7)") & "))"
+        OzCalc card, "=IF($AB$7<>0,""" & hs & OzQ(nm) & T2(" toplamı ÷ sarı Hedef hücresi", " sum ÷ the yellow Target cell") & ""","""")"
+        OzCardWhen card, nm & " / " & T2("Hedef", "Target")
     End If
     ' Eğilim tablosu (son 24 dönem)
     Dim r0 As Long, first As Long, nT As Long
@@ -2792,12 +2873,14 @@ Private Sub OzZaman()
     OzChart 4, 20, 2, 36, 9, IIf(g = "year", "Yıllık ", IIf(g = "quarter", "Çeyreklik ", IIf(g = "month", "Aylık ", IIf(g = "week", "Haftalık ", "Günlük ")))) & nm, mOS.Range(mOS.Cells(r0 + c0, 16), mOS.Cells(r0 + nT, 16)), mOS.Range(mOS.Cells(r0 + c0, 14), mOS.Cells(r0 + nT, 14)), y2, OzNm(oTgt)
     ' Ne değişti
     Dim lead As String, nK As Long
-    If OtoEN() Then
-        lead = "=""" & Replace(nm, """", "") & " in ""&" & OzFD("$C$5", g) & "&"": ""&" & OzFN("$AB$5") & "&"". """
+    lead = "=" & OzFD("$C$5", g) & "&"": " & Replace(nm, """", "") & " ""&" & OzFN("$AB$5")
+    If pIdx <= 0 Then
+        lead = lead & "&"". """
+    ElseIf OtoEN() Then
+        lead = lead & "&IF(N($AB$6)=0,"". "","", ""&" & OzFP("ABS($AB$5/$AB$6-1)", False) & "&IF($AB$5>=$AB$6,"" higher"","" lower"")&"" than " & cmpWord & ". "")"
     Else
-        lead = "=" & OzFD("$C$5", g) & "&"" için " & Replace(nm, """", "") & ": ""&" & OzFN("$AB$5") & "&"". """
+        lead = lead & "&IF(N($AB$6)=0,"". "","", " & LCase$(cmpWord) & " göre ""&" & OzFP("ABS($AB$5/$AB$6-1)", False) & "&IF($AB$5>=$AB$6,"" yüksek. "","" düşük. ""))"
     End If
-    If pIdx > 0 Then lead = lead & "&IF(N($AB$6)=0,"""",""" & T2(cmpWord & " göre değişim ", "Change vs " & cmpWord & ": ") & """&" & OzFP("$AB$5/$AB$6-1", True) & "&"". "")"
     If oTgt > 0 Then lead = lead & "&IF(N($AB$7)=0,"""",""" & Replace(nm & " / " & mPNames(oTgt), """", "") & T2(" ", ": ") & """&" & OzFP("$AB$5/$AB$7", False) & "&"". "")"
     If manX Then lead = lead & "&IF(N($AB$7)=0,"""",""" & T2("Hedef ", "Target ") & """&" & OzFN("$AB$7") & "&""" & T2("; ulaşılan ", "; reached ") & """&" & OzFP("$AB$5/$AB$7", False) & "&IF($AB$5<$AB$7,""" & T2(", kalan ", ", ") & """&" & OzFN("($AB$7-$AB$5)") & "&""" & T2(". ", " to go. ") & """,""" & T2(", hedef aşıldı. ", ", target exceeded. ") & """))"
     For k = 1 To oNR
@@ -3551,7 +3634,7 @@ Private Sub OzStok()
     mOS.Range("E5").NumberFormat = OzDF()
     mOS.Range("E5").Interior.Color = RGB(255, 247, 214)
     mOS.Range("B6").Value = "'Sarı hücreleri değiştirirsen kartlar ve cümle yeniden hesaplanır. Dikkat listesi, ABC ve kalem listesi komut yeniden çalıştırılınca güncellenir." & IIf(oVal = 0 And oPrice > 0, " Değer = " & OzNm(oQty) & " × " & OzNm(oPrice) & ".", "")
-    mOS.Range("B6").Font.Color = RGB(110, 108, 104)
+    mOS.Range("B6").Font.Color = RGB(102, 117, 127)
     Dim qPos As String
     If Len(qRef) > 0 Then qPos = "*(" & qRef & ">0)" Else qPos = ""
     If oClosed > 0 Then

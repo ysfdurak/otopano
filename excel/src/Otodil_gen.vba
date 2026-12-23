@@ -31,15 +31,12 @@ Private Sub LxLoad1()
     LxAdd "'Neden", "'Why"
     LxAdd "'Oran", "'Ratio"
     LxAdd "'Pay", "'Share"
-    LxAdd "'Program bu veriyi şöyle okudu:", "'This is how the program read the data:"
     LxAdd "'Programın önerisi sarı hücrelerde. Yanlış olanı listeden değiştir, sonra şeritte Otopano > Özet > Şablondan kur düğmesine yeniden bas. * zorunlu.", "'The program's suggestion is in the yellow cells. Change any wrong one from the list, then press Otopano > Summary > Build from template on the ribbon again. * required."
     LxAdd "'Rapor tarihi", "'Report date"
-    LxAdd "'Sarı hücrelere başka bir tarih yazarsan kartlar, cümle ve tablolar o döneme göre yeniden hesaplanır.", "'Type another date in the yellow cells and the cards, sentence and tables recalculate for that period."
     LxAdd "'Sarı hücreleri değiştirirsen kartlar ve cümle yeniden hesaplanır. Dikkat listesi, ABC ve kalem listesi komut yeniden çalıştırılınca güncellenir.", "'Change the yellow cells and the cards and sentence recalculate. The watch list, ABC and item list update when the command runs again."
     LxAdd "'Satır (kalem)", "'Row (item)"
     LxAdd "'Sütun", "'Column"
     LxAdd "'Sütunları eşleştir:", "'Map the columns:"
-    LxAdd "'Süzgeçler: sarı listeden seçince kartlar, cümle, grafikler ve tablolar o seçime göre hesaplanır.", "'Filters: pick from the yellow lists and the cards, sentence, charts and tables follow that choice."
     LxAdd "'Sınıf", "'Class"
     LxAdd "'Tarih", "'Date"
     LxAdd "'Tarihe göre toplam", "'Total by date"
@@ -180,11 +177,11 @@ Private Sub LxLoad1()
     LxAdd "Arşiv demosu", "Archive demo"
     LxAdd "Arşiv klasörü", "Archive folder"
     LxAdd "Arşiv raporu", "Archive report"
-End Sub
-Private Sub LxLoad2()
     LxAdd "Atlanan:", "Skipped:"
     LxAdd "Avrupa haritası", "Europe map"
     LxAdd "Avustralya haritası", "Australia map"
+End Sub
+Private Sub LxLoad2()
     LxAdd "Ay", "Month"
     LxAdd "Ay adı", "Month name"
     LxAdd "Ay başı", "Month start"
@@ -362,11 +359,11 @@ Private Sub LxLoad2()
     LxAdd "Denetim raporu", "Audit report"
     LxAdd "Desen fonksiyonları (REGEX):", "Pattern functions (REGEX):"
     LxAdd "Desenle bul", "Find by pattern"
-End Sub
-Private Sub LxLoad3()
     LxAdd "Detay", "Detail"
     LxAdd "Detaya git (drillthrough)", "Drill through"
     LxAdd "Değer", "Value"
+End Sub
+Private Sub LxLoad3()
     LxAdd "Değer =", "Value ="
     LxAdd "Değer altı mini sütunlar", "Mini columns under value"
     LxAdd "Değer belirtmedin,", "You gave no value,"
@@ -544,11 +541,11 @@ Private Sub LxLoad3()
     LxAdd "Geçmiş", "Passed"
     LxAdd "Gider/Ciro oranı", "Cost/Revenue ratio"
     LxAdd "Gizlemek veya geri açmak istediklerinin numarasını yaz (örnek: 2,4). Kalıcı silmek için grafiği seçip Delete'e bas.", "Type the numbers to hide or show (e.g. 2,4). To delete for good, select the chart and press Delete."
-End Sub
-Private Sub LxLoad4()
     LxAdd "Gizli", "Hidden"
     LxAdd "Gizli satır sütun", "Hidden rows and columns"
     LxAdd "Gizli satır ve sütunları listele", "List hidden rows and columns"
+End Sub
+Private Sub LxLoad4()
     LxAdd "Gizli sayfa", "Hidden sheet"
     LxAdd "Gizli sayfa yok.", "No hidden sheets."
     LxAdd "Gizli sayfalar", "Hidden sheets"
@@ -726,11 +723,11 @@ Private Sub LxLoad4()
     LxAdd "Koşul yanlışsa ne yazsın?", "What to write if the condition is false?"
     LxAdd "Koşullar nasıl bağlansın?", "How should the conditions combine?"
     LxAdd "Koşullu biçimli hücreleri vurgula", "Highlight cells with conditional formats"
-End Sub
-Private Sub LxLoad5()
     LxAdd "Koşulun bakılacağı sütundan bir hücre seç.", "Select a cell in the column the condition checks."
     LxAdd "Kullanamadığım kelimeler:", "Words I could not use:"
     LxAdd "Kullanılacak numara:", "Number to use:"
+End Sub
+Private Sub LxLoad5()
     LxAdd "Kullanım", "Usage"
     LxAdd "Kur?", "Rate?"
     LxAdd "Kural anlaşılamadı. Örnek: 90:A;70:B;0:C", "Rule not understood. Example: 90:A;70:B;0:C"
@@ -861,7 +858,6 @@ Private Sub LxLoad5()
     LxAdd "Plan / hedef sütunu?", "Plan / target column?"
     LxAdd "Pratik", "Handy"
     LxAdd "Program bu veriyi şöyle okudu:", "How the program read this data:"
-    LxAdd "Program şunları fark etti:", "The program noticed:"
     LxAdd "Proje panosu", "Project dashboard"
     LxAdd "Proje raporu", "Project report"
     LxAdd "Proje ve süreç", "Project and process"
@@ -908,12 +904,12 @@ Private Sub LxLoad5()
     LxAdd "Satış panosu", "Sales dashboard"
     LxAdd "Satış raporu", "Sales report"
     LxAdd "Satış seyri", "Sales trend"
-End Sub
-Private Sub LxLoad6()
     LxAdd "Sayfa", "Sheet"
     LxAdd "Sayfa bulunamadı.", "Sheet not found."
     LxAdd "Sayfa içindekiler listesi", "Sheet table of contents"
     LxAdd "Sayfa koruma", "Sheet protection"
+End Sub
+Private Sub LxLoad6()
     LxAdd "Sayfa koruma özeti", "Sheet protection summary"
     LxAdd "Sayfalar", "Sheets"
     LxAdd "Sayfaları alt alta birleştir", "Stack sheets"
@@ -1090,12 +1086,12 @@ Private Sub LxLoad6()
     LxAdd "YIL", "YEAR"
     LxAdd "YUKARIYUVARLA", "ROUNDUP"
     LxAdd "YUVARLA", "ROUND"
-End Sub
-Private Sub LxLoad7()
     LxAdd "Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.", "No close value found. If you know the right one, type it in the new value column."
     LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
     LxAdd "Yalnız bu listede", "Only in this list"
     LxAdd "Yalnız bu listede:", "Only in this list:"
+End Sub
+Private Sub LxLoad7()
     LxAdd "Yalnız diğer listede", "Only in the other list"
     LxAdd "Yalnız diğer listede:", "Only in the other list:"
     LxAdd "Yalnız şu adlar yeni fonksiyon içeriyor (kullanılmıyorsa sorun yok):", "Only these names use new functions (fine if unused):"
@@ -1230,7 +1226,6 @@ Private Sub LxLoad7()
     LxAdd "grafik veya dilimleyici kurulamadı. Tablolar ve diğer grafikler hazır.", "charts or slicers could not be built. The tables and other charts are ready."
     LxAdd "grafiği yok (2016 ve sonrası gerekir). Yerine çubuk grafik eklendi.", "chart is not available (needs 2016 or later). A bar chart was added instead."
     LxAdd "göre", "vs"
-    LxAdd "göre değişim", "change"
     LxAdd "görünmez karakter var", "has an invisible character"
     LxAdd "görünür hücre seçildi.", "visible cells selected."
     LxAdd "gün", "day"
@@ -1272,13 +1267,13 @@ Private Sub LxLoad7()
     LxAdd "kategori sütunu", "category column"
     LxAdd "kategori ve tarih sütunu", "a category and a date column"
     LxAdd "kaydedildi.", "saved."
-End Sub
-Private Sub LxLoad8()
     LxAdd "kayıt tarihi (yaş hesabı)", "record date (age)"
     LxAdd "kayıt).", "records)."
     LxAdd "kayıt.", "records."
     LxAdd "kayıtların tarihi", "date of the records"
     LxAdd "kesirli birim değer (değer = miktar × birim)", "decimal unit value (value = quantity × unit)"
+End Sub
+Private Sub LxLoad8()
     LxAdd "kesirli, dar dağılımlı ölçüm (ortalaması alınır)", "decimal measurement with a narrow spread (averaged)"
     LxAdd "kesirli:", "fractional:"
     LxAdd "kilitli hücre", "locked cell"
@@ -1454,13 +1449,13 @@ Private Sub LxLoad8()
     LxAdd "· ölçü:", "· measure:"
     LxAdd "ÇAPRAZARA", "XLOOKUP"
     LxAdd "ÇOKETOPLA: koşullu toplam", "SUMIFS: conditional sum"
-End Sub
-Private Sub LxLoad9()
     LxAdd "ÇOKEĞERORTALAMA: koşullu ortalama", "AVERAGEIFS: conditional average"
     LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
     LxAdd "Çapraz özet tablo", "Cross summary table"
     LxAdd "Çar", "Wed"
     LxAdd "Çeyrek", "Quarter"
+End Sub
+Private Sub LxLoad9()
     LxAdd "Çeyrekler açıklığına göre aykırı değer", "Outlier by interquartile range"
     LxAdd "Çeyreklik", "Quarterly"
     LxAdd "Çeyreklik (yalnız kapanan aylar)", "Quarterly (closed months only)"
