@@ -258,7 +258,14 @@ function ozModelZaman(R,mask){
   let stamped=false;
   if(STATE.tidy) stamped=true;
   else if(g==='month'||g==='quarter'||g==='year'){stamped=true;for(let i=0;i<STATE.N&&stamped;i++){const v=dc.values[i];if(mask[i]&&v!==null&&new Date(v).getUTCDate()!==1)stamped=false}}
-  if(g!=='day'&&!stamped&&end>0&&(periodNext(ps[end],g)-DAY-r.max)/DAY>tol){out.notes.push(tt(`${periodLabel(ps[end],g)} henüz tamamlanmadığı için özet ${periodLabel(ps[end-1],g)} üzerinden.`,`${periodLabel(ps[end],g)} is not complete yet, so the summary uses ${periodLabel(ps[end-1],g)}.`));end--}
+  /* Haftada eksik gün takvimden değil alışkanlıktan sayılır: pazarı hep dolu olan veride pazar eksikse hafta yarımdır (6 gün 7 günle
+     karşılaştırılıp artış düşüş gibi yazılıyordu, 23 Aralık 2026); hafta sonu hiç çalışılmıyorsa cuma biten hafta tamdır. Eklentideki OzWeekGap ile aynı */
+  const weekGap=()=>{const days=new Set();for(let i=0;i<STATE.N;i++)if(mask[i]&&dc.values[i]!==null)days.add(Math.floor(dc.values[i]/DAY));
+    const seen=Array(7).fill(0),all=Array(7).fill(0);for(let d=Math.floor(r.min/DAY);d<ps[end]/DAY;d++){all[d%7]++;if(days.has(d))seen[d%7]++}
+    const act=seen.map((n,k)=>all[k]>=3&&n>=all[k]*0.7);if(!act.some(Boolean))return null;
+    let k=0;for(let d=Math.floor(r.max/DAY)+1;d<periodNext(ps[end],g)/DAY;d++)if(act[d%7])k++;return k};
+  const wg=g==='week'&&!stamped&&end>0?weekGap():null;
+  if(g!=='day'&&!stamped&&end>0&&(wg===null?(periodNext(ps[end],g)-DAY-r.max)/DAY>tol:wg>0)){out.notes.push(tt(`${periodLabel(ps[end],g)} henüz tamamlanmadığı için özet ${periodLabel(ps[end-1],g)} üzerinden.`,`${periodLabel(ps[end],g)} is not complete yet, so the summary uses ${periodLabel(ps[end-1],g)}.`));end--}
   /* Sondaki dönemlerde ana ölçü hiç yazılmamışsa (yalnız tarih girilmiş) özet değer olan son dönemden */
   if(M){const has=new Set();for(let i=0;i<STATE.N;i++)if(mask[i]&&M.values[i]!==null)has.add(keyOf(i));let e=end;while(e>0&&!has.has(ps[e]))e--;
     if(e<end&&has.has(ps[e])){out.notes.push(tt(`${periodLabel(ps[end],g)} için ${name} yazılmamış; özet ${periodLabel(ps[e],g)} üzerinden.`,`No ${name} is given for ${periodLabel(ps[end],g)}; the summary uses ${periodLabel(ps[e],g)}.`));end=e}}

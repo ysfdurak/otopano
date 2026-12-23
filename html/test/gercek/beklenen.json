@@ -32,5 +32,13 @@
  },
  "musteri": {
   "risk": 5.693333333333333
+ },
+ "pazarsiz_hafta": {
+  "son_tam": 1569,
+  "onceki": 1679
+ },
+ "hafta_ici": {
+  "son_tam": 1159,
+  "onceki": 1275
  }
 }

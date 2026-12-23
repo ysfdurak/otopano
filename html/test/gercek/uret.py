@@ -59,4 +59,13 @@ yaz('yolculuk.xlsx',R);B['yolculuk']={'son':sum(r[7] for r in R[1:] if r[4].strf
 R=[['customer_id','birth_date','city','joined_date','risk_score','BirimFiyat']]
 for i in range(300): R.append([i+1,dt.datetime(1950,1,1)+dt.timedelta(days=random.randint(0,19000)),random.choice(['İzmir','Ankara','Bursa']),dt.datetime(2012,1,1)+dt.timedelta(days=random.randint(0,4500)),random.randint(1,10),random.randint(20,900)])
 yaz('musteri.xlsx',R);B['musteri']={'risk':sum(r[4] for r in R[1:])/300}
+# 12. Haftalık özet: pazarı hep dolu olan veride pazar eksikse hafta yarımdır; hafta içi çalışılan veride cuma biten hafta tamdır
+for ad,son,gunler in (('pazarsiz_hafta.xlsx',dt.date(2026,11,14),7),('hafta_ici.xlsx',dt.date(2026,11,13),5)):
+    R=[['Tarih','Hat','Adet']];g=dt.date(2026,8,31);h={}
+    while g<=son:
+        if g.weekday()<gunler:
+            for i in range(6):
+                v=random.randint(20,60);R.append([dt.datetime(g.year,g.month,g.day),'AB'[i%2],v]);w=g-dt.timedelta(days=g.weekday());h[w]=h.get(w,0)+v
+        g+=dt.timedelta(days=1)
+    yaz(ad,R);k=sorted(h);B[ad[:-5]]={'son_tam':h[k[-2] if gunler==7 else k[-1]],'onceki':h[k[-3] if gunler==7 else k[-2]]}
 json.dump(B,open(D/'beklenen.json','w'),ensure_ascii=False,indent=1);print(B)

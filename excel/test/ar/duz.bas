@@ -2,7 +2,7 @@
 ' Soruların cevapları: E evet, 1 özeti kur
 Private Function OtoQ(ByVal nm As String) As String
     OtoQ = "E~1"
-    If nm Like "personel*" Or nm Like "para_sutunu*" Or nm Like "yan_not*" Or nm Like "son_ay*" Or nm Like "siralama*" Or nm Like "olcut*" Or nm Like "stok_saatli*" Or nm Like "satis_fatura*" Or nm Like "yolculuk*" Or nm Like "musteri*" Then OtoQ = "1"
+    If nm Like "personel*" Or nm Like "para_sutunu*" Or nm Like "yan_not*" Or nm Like "son_ay*" Or nm Like "siralama*" Or nm Like "olcut*" Or nm Like "stok_saatli*" Or nm Like "satis_fatura*" Or nm Like "pazarsiz*" Or nm Like "hafta_ici*" Or nm Like "yolculuk*" Or nm Like "musteri*" Then OtoQ = "1"
     If nm Like "para_metin*" Then OtoQ = "E~E~1"
 End Function
 Public Sub RunOz(ByVal outPath As String)
