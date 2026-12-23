@@ -48,7 +48,7 @@ def ok(c,t,x=None):
 B2=json.loads((repo/'html/test/rapor2/beklenen.json').read_text())
 T2=[('ay_sayfalari_2026.xlsx',B2['ay']['mart']),('sube_sayfalari.xlsx',None),('iki_tablo.xlsx',4),('yan_yana_tablo.xlsx',7),('sube_bloklari.xlsx',12),('yanlis_toplam.xlsx',None),('satir_toplami_2026.xlsx',None),('para_sutunu.xlsx',None),('para_metin.xlsx',9),('para_bicim.xlsx',9),('haftalar_2026.xlsx',B2['hafta']['son']),('gunler.xlsx',None),('anket.xlsx',240)]
 B3=json.loads((repo/'html/test/gercek/beklenen.json').read_text())
-T3=[('bolge_iller.xlsx',None),('bolum_toplami.xlsx',None),('yan_not.xlsx',None),('son_ay_bos.xlsx',B3['son']['deger']),('siralama.xlsx',None),('olcut_satirlari.xlsx',None),('abd_aylik.xlsx',B3['abd']['deger']),('satis_fatura.xlsx',None),('stok_saatli.xlsx',B3['saatli']['deger']),('yolculuk.xlsx',None),('musteri.xlsx',None)]
+T3=[('bolge_iller.xlsx',None),('bolum_toplami.xlsx',None),('yan_not.xlsx',None),('son_ay_bos.xlsx',B3['son']['deger']),('siralama.xlsx',None),('olcut_satirlari.xlsx',None),('abd_aylik.xlsx',B3['abd']['deger']),('satis_fatura.xlsx',None),('stok_saatli.xlsx',B3['saatli']['deger']),('pazarsiz_hafta.xlsx',B3['pazarsiz_hafta']['son_tam']),('hafta_ici.xlsx',B3['hafta_ici']['son_tam']),('yolculuk.xlsx',None),('musteri.xlsx',None)]
 T=[('genis_aylar.xlsx',B['genis']['ekim']),('iki_baslik.xlsx',B['iki']['son']),('plan_fiili.xlsx',None),('yillar.xlsx',B['yil']['son']),('proje.xlsx',None),('personel.xlsx',None)]+T2+T3
 for f,want in T:
     if len(sys.argv)>1 and f not in sys.argv[1:]: continue

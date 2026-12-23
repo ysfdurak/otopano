@@ -139,6 +139,12 @@ Satış dosyasındaki hatadan sonra Kesit derslerinin 34 veri dosyası (en büy�
 - **Açık kalan:** İki tarihli ve tarihe göre dizilmemiş satış tablosu (Kesit `Satislar.csv`) liste olarak özetleniyor: toplamlar doğru, eğilim grafiği yok. Tarihi elle seçince gelir.
 - **Test:** `yolculuk.xlsx`, `musteri.xlsx`, iki sürümde.
 
+## Yarım hafta (23 Aralık 2026)
+116.517 satırlık yolculuk dosyası gerçek Excel'de açılınca özet "önceki haftaya göre %8,2 düşük" yazdı. Son haftanın pazarı dosyada yoktu: 6 gün, 7 günle karşılaştırılıyordu. Günlük ortalama gerçekte 44,7 binden 47,8 bine çıkmıştı.
+- **Neden:** Pazar kapalı işletmeler için bir gün eksik haftaya hoşgörü vardı. Hafta sonu hiç çalışılmayan veride ise tam tersi oluyordu: cuma biten tam hafta atlanıyordu.
+- **Çözüm:** Eksik gün takvimden değil veriden sayılır. Bir hafta günü önceki haftaların en az %70'inde doluysa çalışma günüdür; son haftada o gün eksikse hafta yarımdır ve özet bir önceki haftadan kurulur (`weekGap`, `OzWeekGap`).
+- **Test:** `pazarsiz_hafta.xlsx`, `hafta_ici.xlsx`.
+
 ## Burada bir test daha yapalım
 Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve aylık veride listenin "Günlük", "Haftalık" ile başlaması karar bekliyor.
 

@@ -234,6 +234,39 @@ Private Function OzBirth(ByVal c As Long) As Boolean
     OzBirth = (InStr(t, " dogum") > 0 Or InStr(t, " birth") > 0 Or InStr(t, " dob") > 0)
 End Function
 
+' Son haftada eksik kalan çalışma günü sayısı; alışkanlık çıkarılamıyorsa -1 (tarayıcıdaki weekGap ile aynı).
+' Pazarı hep dolu olan veride pazar eksikse hafta yarımdır; hafta sonu hiç çalışılmıyorsa cuma biten hafta tamdır.
+Private Function OzWeekGap(ByRef dv As Variant, ByVal mn As Double, ByVal mx As Double, ByVal wk As Double) As Long
+    Dim has() As Boolean, i As Long, x As Double, d As Long, a As Long, b As Long, w As Long, seen(1 To 7) As Long, tot(1 To 7) As Long, act(1 To 7) As Boolean, ok As Boolean
+    a = Int(mn)
+    b = Int(mx)
+    ReDim has(0 To b - a + 1)
+    For i = 1 To oRows
+        If Not oSkip(i) Then
+            If OzNum(dv(i), x) Then
+                If Int(x) >= a And Int(x) <= b Then has(Int(x) - a) = True
+            End If
+        End If
+    Next i
+    For d = a To Int(wk) - 1
+        w = Weekday(CDate(d), 2)
+        tot(w) = tot(w) + 1
+        If has(d - a) Then seen(w) = seen(w) + 1
+    Next d
+    For w = 1 To 7
+        If tot(w) >= 3 And seen(w) >= tot(w) * 0.7 Then
+            act(w) = True
+            ok = True
+        End If
+    Next w
+    OzWeekGap = -1
+    If Not ok Then Exit Function
+    OzWeekGap = 0
+    For d = b + 1 To Int(wk) + 6
+        If act(Weekday(CDate(d), 2)) Then OzWeekGap = OzWeekGap + 1
+    Next d
+End Function
+
 ' Satırlar bu sütuna göre mi sıralı? Kayıt tablosu olay tarihiyle dizilir (tarayıcıdaki sorted ile aynı)
 Private Function OzSorted(ByVal c As Long) As Double
     Dim v As Variant, i As Long, x As Double, p As Double, has As Boolean, n As Long, up As Long, dn As Long, ok As Boolean
@@ -2667,7 +2700,7 @@ Private Function OzMonthName(ByVal m As Long) As String
 End Function
 Private Sub OzZaman()
     Dim dv As Variant, mv As Variant, tv As Variant, i As Long, x As Double, y As Double, mn As Double, mx As Double, nNum As Long, stamped As Boolean, g As String
-    Dim ps() As Double, nP As Long, cur As Double, e As Long, pIdx As Long, cmpWord As String, tol As Double, k As Long, j As Long
+    Dim ps() As Double, nP As Long, cur As Double, e As Long, pIdx As Long, cmpWord As String, tol As Double, gap As Long, k As Long, j As Long
     Dim dRef As String, mRef As String, tRef As String, curC As String, prevC As String, nm As String, f As String, card As Long, note As String, curB As String, prevB As String
     Dim manX As Boolean, hs As String, rw As String, sfx As String, tidy As Boolean, hasP As Boolean, ytd0 As Long
     dv = OzCol(oDate)
@@ -2732,7 +2765,9 @@ Private Sub OzZaman()
     e = nP
     If g = "month" Then tol = 3 Else tol = 1
     If g <> "day" And Not stamped And e > 1 Then
-        If OzPNext(ps(e), g) - 1 - mx > tol Then
+        gap = -1
+        If g = "week" Then gap = OzWeekGap(dv, mn, mx, ps(e))
+        If (gap < 0 And OzPNext(ps(e), g) - 1 - mx > tol) Or gap > 0 Then
             note = "Son dönem henüz tamamlanmadığı için özet bir önceki dönem üzerinden."
             e = e - 1
         End If
