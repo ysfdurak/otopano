@@ -51,6 +51,7 @@ jobs:
       - name: Excel eklentisini derle
         working-directory: excel
         run: |
+          python3 test/kisa_devre.py
           python3 build_vba.py
           cmp dist/Otopano.bas ../dist/Otopano.bas
   eklenti:
