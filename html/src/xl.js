@@ -14,6 +14,15 @@ const lineSp=(hex,w)=>`<c:spPr><a:ln w="${w}" cap="rnd"><a:solidFill><a:srgbClr 
 const fillSp=hex=>`<c:spPr><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></c:spPr>`;
 const noLineSp='<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>';
 const gridSp='<c:majorGridlines><c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="E1E0D9"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>';
+/* clean: yönetici özeti grafiği. Çerçeve, kılavuz ve değer ekseni yok (sayı etikette yazar), başlık solda. */
+const XL_CLEAN_TX=(sz,hex,b)=>`<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${b?1:0}"><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="tr-TR"/></a:p></c:txPr>`;
+function chartClean(x,title){
+  return x.replace(title,title.replace('<c:overlay','<c:layout><c:manualLayout><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.01"/><c:y val="0.02"/></c:manualLayout></c:layout><c:overlay').replace(/<c:txPr>[\s\S]*?<\/c:txPr>/,XL_CLEAN_TX(1200,'1F2D3A',1)))
+    .replace(/<c:valAx>[\s\S]*?<\/c:valAx>/g,v=>v.replace('<c:delete val="0"/>','<c:delete val="1"/>').replace(/<c:majorGridlines>[\s\S]*?<\/c:majorGridlines>/,''))
+    .replace(/<c:catAx>[\s\S]*?<\/c:catAx>/,v=>(v.includes('<c:spPr>')?v:v.replace('<c:crossAx',`<c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="C5CFD6"/></a:solidFill></a:ln></c:spPr><c:crossAx`)).replace('<c:crossAx',XL_CLEAN_TX(900,'1F2D3A')+'<c:crossAx'))
+    .replace('<c:symbol val="none"/>','<c:symbol val="circle"/><c:size val="5"/><c:spPr><a:solidFill><a:srgbClr val="2A78D6"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>')
+    .replace('<a:ln w="9525"><a:solidFill><a:srgbClr val="E1E0D9"/></a:solidFill></a:ln></c:spPr></c:chartSpace>','<a:ln><a:noFill/></a:ln></c:spPr></c:chartSpace>');
+}
 function titleXml(t,ref){
   /* ref: başlık hücreden gelir (ör. ölçek birimi formülle eklenir); yazı biçimi txPr ile */
   if(ref) return `<c:title><c:tx>${strRef(ref,[t])}</c:tx><c:overlay val="0"/><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:endParaRPr lang="tr-TR"/></a:p></c:txPr></c:title>`;
@@ -27,6 +36,7 @@ function xlDLbls(ch,pos){
   return `<c:dLbls>${ch.lblFmt?`<c:numFmt formatCode="${XML_ESC(ch.lblFmt)}" sourceLinked="0"/>`:''}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900"/></a:pPr><a:endParaRPr lang="tr-TR"/></a:p></c:txPr>${pos?`<c:dLblPos val="${pos}"/>`:''}<c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`;
 }
 function chartXml(ch){
+  if(ch.clean) return chartClean(chartXml({...ch,clean:0}),titleXml(ch.title,ch.titleRef));
   /* ch: {kind,title,sheet,cats,catRef,series:[{name,nameRef,values,ref,xRef,xs}],fmt} */
   let plot='',axes='';
   if(ch.kind==='bar'||ch.kind==='column'){

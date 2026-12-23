@@ -29,7 +29,8 @@ jobs:
           python3 build.py
       - name: Derlenen dosya depodakiyle aynı mı, CSP ve dış adres denetimi
         run: |
-          cmp html/dist/Otopano.html dist/Otopano.html
+          # build.py iki klasöre de yazar; ikisini karşılaştırmak depodakinin eski kaldığını göstermez (23 Aralık 2026)
+          git diff --exit-code --stat -- dist html/dist
           grep -q 'http-equiv="Content-Security-Policy"' dist/Otopano.html
           if grep -Eo '(src|href)="https?://' dist/Otopano.html; then echo "Dış kaynak bulundu"; exit 1; fi
       - name: Ekran testleri (rapor biçimli dosyalar, hoyrat deneme, menüler)
@@ -45,6 +46,7 @@ jobs:
           node test/ingilizce.js
           node test/hoyrat.js
           node test/sade.js
+          node test/ozet_gorunum.js
           node test/ice_aktarma.js
       - name: Yayın klasörü (Cloudflare) kuruluyor mu
         run: node tools/yayin.mjs && test -s yayin/index.html && test -s yayin/_headers
@@ -53,7 +55,7 @@ jobs:
         run: |
           python3 test/kisa_devre.py
           python3 build_vba.py
-          cmp dist/Otopano.bas ../dist/Otopano.bas
+          git diff --exit-code --stat -- dist ../dist
   eklenti:
     # Eklentinin makrosu LibreOffice'te çalıştırılır: rapor dosyaları açılır, sonuçlar bağımsız hesapla karşılaştırılır.
     # Gerçek Excel denemesinin yerini tutmaz (şerit, grafik görünümü ve hız Windows'ta elle denenir).
