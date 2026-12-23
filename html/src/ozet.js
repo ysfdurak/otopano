@@ -742,6 +742,7 @@ function renderOzet(){
   const edBtn=el('button',{class:'btn line oz-edit',type:'button','aria-expanded':OZ.meta?'true':'false',text:tt('Başlık ve yorum','Title and note'),title:tt('Başlığı değiştir, altına kendi yorumunu yaz; Excel, PDF, görsel ve metin çıktısına girer.','Change the title and add your own note; both go into the Excel, PDF, image and text output.'),onclick:()=>{OZ.meta=!OZ.meta;renderOzet();if(OZ.meta){const t=$('ozTitleInp');if(t)t.focus()}}});
   OZ.cur=m.cur||0;const note=ozNoteGet();
   kids.push(el('header',{class:'oz-head'},el('div',{class:'oz-titlebar'},el('h2',{class:'oz-title',translate:'no',text:ozTitle(R)}),el('div',{class:'oz-acts oz-np'},xlBtn,pdfBtn,pngBtn,cpBtn,edBtn)),OZ.meta?ozMetaForm(R):null,ozLead(m.lead||[]),note?el('p',{class:'oz-note',translate:'no',text:note}):null));
+  {const er=(STATE.notes||[]).filter(n=>n.err);if(er.length) kids.push(el('div',{class:'oz-audit',role:'note'},el('b',{text:tt('Toplam eksik olabilir. ','The total may be incomplete. ')}),er.map(n=>`${n.k} ${n.t}`).join(' ')))}
   const aud=auditEl(),curE=currencyEl(),prt=partsEl();if(prt) kids.push(prt);if(curE) kids.push(curE);if(aud) kids.push(aud);
   const hist=ozHistNote(m);if(hist) kids.push(hist);
   if(m.manOk) kids.push(ozManRow(m));

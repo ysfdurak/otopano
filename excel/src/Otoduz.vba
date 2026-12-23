@@ -301,13 +301,89 @@ Private Function DzTotal(ByVal v As Variant) As Boolean
     DzTotal = OzIsTotal(v) Or Right$(f, 7) = " toplam" Or Right$(f, 8) = " toplami" Or Right$(f, 6) = " total"
 End Function
 
+' Başlık sanılan satır aslında veri mi? Sayı sütununda sayı, tarih sütununda tarih, kod sütununda aynı kalıpta kod varsa veridir.
+' Yıl ve ardışık gün başlıkları başlık sayılır. Kural Kıyas (web/js/core.js headless) ve ShiftFlow ile aynıdır.
+Private Function DzNoHead(ByRef a As Variant, ByRef map() As Long, ByVal h As Long, ByVal n As Long, ByVal nC As Long) As Boolean
+    Dim c As Long, i As Long, v As Variant, x As Variant, nn As Long, nd As Long, ns As Long, na As Long, ny As Long, hit As Long, nums As Long, last As Double, okRun As Boolean
+    okRun = True
+    For c = 1 To nC
+        v = a(map(h), c)
+        If DzNum(v) Then
+            nums = nums + 1
+            If v <> Int(v) Then okRun = False
+            If nums > 1 Then
+                If v <> last + 1 Then okRun = False
+            End If
+            last = v
+        End If
+    Next c
+    If nums < 3 Then okRun = False
+    For c = 1 To nC
+        v = a(map(h), c)
+        If Not DzBlank(v) Then
+            nn = 0
+            nd = 0
+            ns = 0
+            na = 0
+            ny = 0
+            For i = h + 1 To IIf(n < h + 200, n, h + 200)
+                x = a(map(i), c)
+                If Not DzBlank(x) Then
+                    na = na + 1
+                    If DzNum(x) Then
+                        nn = nn + 1
+                        If x >= 1900 And x <= 2100 Then ny = ny + 1
+                    ElseIf VarType(x) = vbDate Then
+                        nd = nd + 1
+                    ElseIf DzShape(x) = DzShape(v) Then
+                        ns = ns + 1
+                    End If
+                End If
+            Next i
+            If na >= 2 Then
+                If nn >= na * 0.9 Then
+                    If Not DzNum(v) Then Exit Function
+                    If okRun Then Exit Function
+                    If v = Int(v) And v >= 1900 And v <= 2100 And ny < na * 0.5 Then Exit Function
+                    hit = hit + 1
+                ElseIf nd >= na * 0.9 Then
+                    If VarType(v) <> vbDate Then Exit Function
+                    hit = hit + 1
+                ElseIf ns >= na * 0.8 And VarType(v) = vbString Then
+                    If CStr(v) Like "*[0-9]*" Then hit = hit + 1
+                End If
+            End If
+        End If
+    Next c
+    DzNoHead = (hit > 0)
+End Function
+
+' "K001" ve "K17" aynı kalıp: harf öbeği A, rakam öbeği 9
+Private Function DzShape(ByVal v As Variant) As String
+    Dim i As Long, ch As String, k As String, o As String
+    If VarType(v) <> vbString Then Exit Function
+    For i = 1 To Len(v)
+        ch = Mid$(v, i, 1)
+        If ch >= "0" And ch <= "9" Then
+            k = "9"
+        ElseIf LCase$(ch) <> UCase$(ch) Then
+            k = "A"
+        Else
+            k = ch
+        End If
+        If Right$(o, 1) <> k Or (k <> "A" And k <> "9") Then o = o & k
+    Next i
+    DzShape = o
+End Function
+
 ' Etkin sayfa rapor biçimindeyse düz tablo sayfası önerir. Dönen değer: özet kurmaya devam edilsin mi
 Public Function OzDuz() As Boolean
     Dim ws As Object, ur As Object, a As Variant, nR As Long, nC As Long, r As Long, c As Long, n As Long, mrg As Boolean, nMrg As Long, cel As Object, ma As Object
     Dim map() As Long, h As Long, widest As Long, fl As Long, hd() As Variant, joined As Boolean, first As Long, above As String, b As Variant, i As Long, k As Long
     Dim kd() As Long, py() As Long, pm() As Long, pd() As Long, rs() As String, cnt(1 To 5) As Long, kn As Long, y As Long, m As Long, d As Long, s As String
-    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long, nC0 As Long, gl() As String, nPar As Long, nDrp As Long, big As Boolean
+    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long, nC0 As Long, gl() As String, nPar As Long, nDrp As Long, big As Boolean, noHd As Boolean, nErr As Long, errL As String, ec As Long
     OzDuz = True
+    mDzErr = ""
     Set ws = ActiveSheet
     If TypeName(ws) <> "Worksheet" Then Exit Function
     If InStr(ws.Name, T2(" (düz)", " (tidy)")) > 0 Or OzIsSheet(ws) Or Left$(ws.Name, 5) = "Panom" Then Exit Function
@@ -369,12 +445,40 @@ Public Function OzDuz() As Boolean
             Exit For
         End If
     Next i
-    If h = 0 Then Exit Function
-    If h > 1 Then joined = DzJoin(a, map(h - 1), map(h), nC, hd)
+    If h > 0 Then
+        noHd = DzNoHead(a, map, h, n, nC)
+    Else
+        ' Hiçbir satır başlığa benzemiyor: üstteki dar satırlar (rapor adı) atlanır
+        k = 1
+        Do While k < n
+            fl = 0
+            For c = 1 To nC
+                If Not DzBlank(a(map(k), c)) Then fl = fl + 1
+            Next c
+            If fl >= widest * 0.6 Then Exit Do
+            k = k + 1
+        Loop
+        If k < n Then noHd = DzNoHead(a, map, k, n, nC)
+        If Not noHd Then Exit Function
+        h = k
+    End If
+    If noHd Then
+        ' Başlıksız liste: ilk satır da veridir. Üstünde aynı genişlikte satır varsa onlar da
+        Do While h > 1
+            fl = 0
+            For c = 1 To nC
+                If Not DzBlank(a(map(h - 1), c)) Then fl = fl + 1
+            Next c
+            If fl < widest * 0.6 Then Exit Do
+            h = h - 1
+        Loop
+        h = h - 1
+    End If
+    If h > 1 And Not noHd Then joined = DzJoin(a, map(h - 1), map(h), nC, hd)
     first = h
     If joined Then
         first = h - 1
-    ElseIf h < n Then
+    ElseIf h < n And Not noHd Then
         joined = DzJoin(a, map(h), map(h + 1), nC, hd)
         If joined Then h = h + 1
     End If
@@ -387,7 +491,7 @@ Public Function OzDuz() As Boolean
     If Not joined Then
         ReDim hd(1 To nC)
         For c = 1 To nC
-            hd(c) = DzTxt(a(map(h), c))
+            If Not noHd Then hd(c) = DzTxt(a(map(h), c))
         Next c
     End If
     n = DnFootEnd(a, map, h, n, nC)
@@ -408,6 +512,23 @@ Public Function OzDuz() As Boolean
         Next c
     Next i
     nR = n - h
+    ' #YOK, #BAŞV! gibi hata hücreleri: toplamı bozar ya da sessizce eksiltir; hangi sütunda ve satırda olduğu söylenir
+    For c = 1 To nC
+        ec = 0
+        s = ""
+        For r = 1 To nR
+            If IsError(b(r, c)) Then
+                ec = ec + 1
+                If ec <= 5 Then s = s & IIf(ec > 1, ", ", "") & rw(r)
+                b(r, c) = Empty
+            End If
+        Next r
+        If ec > 0 Then
+            nErr = nErr + ec
+            errL = errL & IIf(Len(errL) > 0, "; ", "") & IIf(Len(hd(c)) > 0, hd(c), T2("Sütun ", "Column ") & c) & ": " & ec & T2(" hücre (satır ", " cells (row ") & s & IIf(ec > 5, ", ...", "") & ")"
+        End If
+    Next c
+    s = ""
     k = DzOutline(b, nR, nC)
     For c = 1 To nC
         If Len(hd(c)) = 0 Then
@@ -452,7 +573,7 @@ Public Function OzDuz() As Boolean
     ReDim rs(1 To nC)
     For c = 1 To nC
         big = False
-        If Not joined And c <= nC0 Then big = (VarType(a(map(h), c)) = vbDate)
+        If Not joined And Not noHd And c <= nC0 Then big = (VarType(a(map(h), c)) = vbDate)
         If big Then kd(c) = DzPeriod(a(map(h), c), y, m, d, s) Else kd(c) = DzPeriod(hd(c), y, m, d, s)
         py(c) = y
         pm(c) = m
@@ -517,9 +638,11 @@ Public Function OzDuz() As Boolean
     If cnt(kn) > 0 Then nOut = DzWide(b, nR, nC, hd, kd, py, pm, pd, rs, kn, above, outA, oC, why)
     If nOut = 0 Then nOut = DnSurvey(b, nR, nC, hd, outA, oC, why)
     If nOut = 0 Then
-        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX And nPar + nDrp = 0 Then Exit Function
+        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX And Not noHd And nErr = 0 And nPar + nDrp = 0 Then Exit Function
         nOut = DzPlain(b, nR, nC, hd, outA, oC)
     End If
+    If noHd Then why = why & IIf(Len(why) > 0, "; ", "") & T2("başlık satırı yok, sütunlar numaralandırılacak ve ilk satır da sayılacak", "there is no header row, so columns will be numbered and the first row will be counted")
+    If nErr > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2("hata veren hücreler boş bırakılacak ve toplama girmeyecek: " & errL, "cells with errors will be left blank and out of the total: " & errL)
     If joined Then why = T2("iki satırlı başlık birleştirilecek", "the two-row heading will be joined") & IIf(Len(why) > 0, "; ", "") & why
     If nMrg + k > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2("birleştirilmiş ya da boş bırakılan " & (nMrg + k) & " hücre doldurulacak", (nMrg + k) & " merged or blank cells will be filled")
     If nPar > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2("altındaki satırların toplamı olan " & nPar & " satır iki kez sayılmasın diye çıkarılacak", nPar & " rows that are sums of the rows below them will be left out to avoid double counting")
@@ -538,6 +661,7 @@ Public Function OzDuz() As Boolean
         End If
     Next c
     cel.Range(cel.Cells(1, 1), cel.Cells(1, oC)).Font.Bold = True
+    If nErr > 0 Then mDzErr = T2("Toplam eksik: hata veren hücreler sayılmadı. " & errL, "The total is incomplete: cells with errors were not counted. " & errL)
     cel.Activate
     cel.Range("A2").Select
 End Function

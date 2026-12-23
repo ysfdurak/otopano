@@ -181,7 +181,7 @@ function mergeTables(tabs){
     const map=t.names.map(n=>index.get(fold(n)));
     const missing=names.slice(0,core).filter(n=>n!==perName&&!t.names.some(x=>fold(x)===fold(n)));
     if(missing.length) notes.push({k:tableLabel(t)+':',t:`Bu tabloda olmayan sütunlar boş kaldı: ${missing.join(', ')}.`});
-    t.notes.forEach(n=>notes.push(multi?{k:tableLabel(t)+':',t:`${n.k} ${n.t}`}:n));
+    t.notes.forEach(n=>notes.push(multi?{k:tableLabel(t)+':',t:`${n.k} ${n.t}`,err:n.err}:n));
     t.data.forEach(r=>{
       const o=new Array(names.length).fill(null);
       for(let i=0;i<map.length;i++) o[map[i]]=r[i]===undefined?null:r[i];
