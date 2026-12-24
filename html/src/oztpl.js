@@ -36,7 +36,7 @@ function ozTplTiers(s,R,main){
       if(main){const c=meas.filter(x=>x!==main&&mSum&&Math.abs(ozStats(x).sum/mSum-1)<=0.6&&(ozCorrN(x,main)||0)>=0.5);t.push(W(c,tr.close))}
       return t}
     case 'int':return [W(bySum(meas.filter(c=>ozStats(c).int>=0.95)),tr.int)];
-    case 'small':{const t=[W((R.ratios||[]).map(q=>q.num),tr.small)];
+    case 'small':{const t=[W((R.ratios||[]).map(q=>q.sm||q.num),tr.small)];
       if(main&&mSum) t.push(W(bySum(meas.filter(c=>c!==main&&ozStats(c).int>=0.95&&ozStats(c).sum>0&&ozStats(c).sum<mSum*0.3)),tr.smallx));return t}
     case 'avg':return [W(nums.filter(c=>ozMeanLike(c)),tr.avg),W(nums,tr.num)];
     case 'rate':return [W(nums.filter(c=>ozRate(c)),tr.rate),W(nums.filter(c=>ozMeanLike(c)),tr.avg)];

@@ -625,6 +625,7 @@ details.railcols[open]>summary::before{content:"▾ "}
 /* Özet: başlık ve yorum */
 .oz-meta{display:grid;gap:6px;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:12px 14px;max-width:720px}
 .oz-meta label{font-size:13px;color:var(--ink2)}
+.oz-svg .oz-pl,.oz-svg .oz-lb{paint-order:stroke;stroke:var(--surface,#fff);stroke-width:3px;stroke-linejoin:round}
 .oz-note{border-left:3px solid var(--oz-accent);padding:2px 0 2px 12px;max-width:72ch;white-space:pre-line}
 table.t th.n{text-align:right}
 .oz-audit,.oz-cur{margin:0 0 12px;padding:10px 14px;border-radius:4px;border:1px solid var(--hair);background:var(--surface);font-size:14px;line-height:1.5}

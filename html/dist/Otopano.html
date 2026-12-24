@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-0d3He55qh9ceoGn/+eLd+iJLIMEPZprao/7ydGVfWc0=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-JgZBhZ8VCmN7x4UYG1T73dB2GcCfKz9jW7/guwS0TP4=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-EsekFcyoOTQZTR7jp0UOUyxVPJpUTlvN0vGHIwCsZbE=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-0d3He55qh9ceoGn/+eLd+iJLIMEPZprao/7ydGVfWc0=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-8g/EpCOjron+uggI83oXgPSBxH/H2UfNeEuXhKhtnAY=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -636,6 +636,7 @@ details.railcols[open]>summary::before{content:"▾ "}
 /* Özet: başlık ve yorum */
 .oz-meta{display:grid;gap:6px;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:12px 14px;max-width:720px}
 .oz-meta label{font-size:13px;color:var(--ink2)}
+.oz-svg .oz-pl,.oz-svg .oz-lb{paint-order:stroke;stroke:var(--surface,#fff);stroke-width:3px;stroke-linejoin:round}
 .oz-note{border-left:3px solid var(--oz-accent);padding:2px 0 2px 12px;max-width:72ch;white-space:pre-line}
 table.t th.n{text-align:right}
 .oz-audit,.oz-cur{margin:0 0 12px;padding:10px 14px;border-radius:4px;border:1px solid var(--hair);background:var(--surface);font-size:14px;line-height:1.5}
@@ -735,7 +736,7 @@ table.t th.n{text-align:right}
         <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
           <button class="btn" id="themeBtn" type="button">Koyu tema</button>
           <button class="btn" id="newFile" type="button">Yeni dosya</button>
-          <div class="surum" id="surum" translate="no" data-no="1.1.1" data-tarih="2026-12-24"></div>
+          <div class="surum" id="surum" translate="no" data-no="1.1.2" data-tarih="2026-12-24"></div>
         </div></details>
       </div>
     </div>
@@ -4687,12 +4688,14 @@ function chartXml(ch){
   let plot='',axes='';
   if(ch.kind==='bar'||ch.kind==='column'){
     const horizontal=ch.kind==='bar';
+    /* Excel yakın değerlerde ekseni sıfırdan başlatmaz; 95 ile 100 yarı yarıya görünür. Eksi değer yoksa alt sınır 0 yazılır. */
+    const sifir=ch.zero||(ch.zero===undefined&&ch.series.every(s=>s.values&&s.values.some(v=>v>0)&&s.values.every(v=>!(v<0))))?'<c:min val="0"/>':'';
     const sers=ch.series.map((s,i)=>`<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(s.nameRef,[s.name])}</c:tx>${fillSp(XL_COLORS[i%8])}<c:invertIfNegative val="0"/>`+
       (ch.labels?xlDLbls(ch,''):'')+
       `<c:cat>${strRef(ch.catRef,ch.cats)}</c:cat><c:val>${numRef(s.ref,s.values,ch.fmt)}</c:val></c:ser>`).join('');
     plot=`<c:barChart><c:barDir val="${horizontal?'bar':'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${sers}<c:gapWidth val="${ch.gap===undefined?45:ch.gap}"/><c:axId val="111"/><c:axId val="222"/></c:barChart>`;
     axes=`<c:catAx><c:axId val="111"/><c:scaling><c:orientation val="${horizontal?'maxMin':'minMax'}"/></c:scaling><c:delete val="0"/><c:axPos val="${horizontal?'l':'b'}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/>${noLineSp.replace('<a:noFill/>','<a:solidFill><a:srgbClr val="C3C2B7"/></a:solidFill>')}<c:crossAx val="222"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`+
-      `<c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="${horizontal?1:0}"/><c:axPos val="${horizontal?'b':'l'}"/>${horizontal?'':gridSp}<c:numFmt formatCode="${XML_ESC(ch.fmt||'General')}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>${noLineSp}<c:crossAx val="111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`;
+      `<c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/>${sifir}</c:scaling><c:delete val="${horizontal?1:0}"/><c:axPos val="${horizontal?'b':'l'}"/>${horizontal?'':gridSp}<c:numFmt formatCode="${XML_ESC(ch.fmt||'General')}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>${noLineSp}<c:crossAx val="111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`;
   }else if(ch.kind==='line'){
     const sers=ch.series.map((s,i)=>`<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(s.nameRef,[s.name])}</c:tx>${lineSp(XL_COLORS[i%8],22225)}<c:marker><c:symbol val="none"/></c:marker>${ch.labels&&i===0?xlDLbls(ch,'t'):''}<c:cat>${strRef(ch.catRef,ch.cats)}</c:cat><c:val>${numRef(s.ref,s.values,ch.fmt)}</c:val><c:smooth val="0"/></c:ser>`).join('');
     plot=`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers}<c:marker val="1"/><c:axId val="111"/><c:axId val="222"/></c:lineChart>`;
@@ -9842,6 +9845,9 @@ function ozRate(c){const s=ozStats(c);return s.n>0&&s.min>=0&&((s.max<=1&&s.int<
 const sumName=c=>{const t=tokens(c.name);return hasPrefix(t,SUM_RANK)&&!hasPrefix(t,['fiyat','price','birim','unit'])};
 function ozMeanLike(c){const s=ozStats(c);if(STATE.aggOverride&&STATE.aggOverride[c.name])return STATE.aggOverride[c.name]==='mean';return nonAdd(c)||ozRate(c)||(!sumName(c)&&s.n>1&&s.int<0.5&&s.min>0&&s.cv<0.5)}
 /* Ana ölçü olmaya en son aday: oran/puan gibi toplanmayanlar ve süreler (asıl iş miktar ya da tutardır) */
+/* Para sütunu: adedin ciroya yüzdesi anlamsızdır ("Adet / Ciro %0,1"); tersi, adet başına ciro okunur. Eklentideki OzMoney ile aynı. */
+const OZ_MONEY=['ciro','tutar','gelir','gider','maliyet','hasilat','bedel','kazanc','revenue','sales','amount','cost','turnover','income','spend','tl','try','usd','eur'];
+const ozMoney=c=>['₺','$','€','£'].includes(c.unit)||tokens(c.name).some(t=>OZ_MONEY.includes(t));
 const ozLate=c=>nonAdd(c)?2:tokens(c.name).some(t=>/^(sure|duration|dk|sn|dakika|saniye|min|sec)/.test(t)&&t!=='minimum')?1:0;
 const ozWrap=c=>c&&c.type!=='number'?{...c,values:ozNumVals(c),type:'number'}:c;
 /* Ana ölçüyü en iyi açıklayan kırılım: gruplar arası varyans payı */
@@ -9975,7 +9981,7 @@ function ozRoles(){
     for(const a of pool){ if(a===main||ratios.length) continue;
       const s=ozStats(a);if(s.int<0.95||nonAdd(a)||!ozStats(main).sum) continue;
       const f=s.sum/ozStats(main).sum,r=ozCorrN(a,main),mag=ozStats(main).mean/Math.max(1e-9,s.mean);
-      if(f>0&&f<0.3&&mag<=1000&&r!==null&&r>=0.3) ratios.push({l:`${a.name} / ${main.name}`,num:a,den:main,pct:1});
+      if(f>0&&f<0.3&&mag<=1000&&r!==null&&r>=0.3) ratios.push(ozMoney(main)&&!ozMoney(a)?{l:`${main.name} / ${a.name}`,num:main,den:a,pct:0,sm:a}:{l:`${a.name} / ${main.name}`,num:a,den:main,pct:1,sm:a});
     }
   }
   /* Kırılımlar: ana ölçüyü en iyi açıklayanlar önce */
@@ -9988,7 +9994,7 @@ function ozRoles(){
   if(main){const e=new Map(dims.map(d=>[d,ozEta(d,main)-(d.uniq>50?0.5:d.uniq>20?0.1:0)-(ozNumVals(d)?1:0)-(kid.has(d)?1000:0)]));dims.sort((a,b)=>e.get(b)-e.get(a))}
   else dims.sort((a,b)=>(kid.has(a)-kid.has(b))||(a.uniq-b.uniq));
   if('dims' in ov) dims=ov.dims.map(by).filter(Boolean);
-  const used=new Set([main,target,qty,value,minL&&by(minL.name),...ratios.map(q=>q.num)].filter(Boolean));
+  const used=new Set([main,target,qty,value,minL&&by(minL.name),...ratios.map(q=>q.sm||q.num)].filter(Boolean));
   /* Birim fiyat (değer = miktar × birim) toplanmaz, ortalaması alınır */
   const extra=nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
   if(plan&&target) notes.push(tt(`${target.name}, ${main.name} ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.`,`${target.name} moves very closely with ${main.name} and uses rounder numbers; it was read as plan or target.`));
@@ -9999,7 +10005,8 @@ function ozRoles(){
     if(cc){const vals=[...cc.counts.keys()].filter(v=>OZ_CLOSED.has(fold(v)));if(vals.length<cc.uniq){closed={col:cc,vals};notes.push(tt(`${cc.name} sütununda ${vals.join(', ')} yazan satırlar geciken ya da yaklaşan sayılmadı.`,`Rows with ${vals.join(', ')} in ${cc.name} were not counted as late or upcoming.`))}}}
   if(minL) notes.push(tt(`${(thr?thr.q:qty||main).name}, ${minL.name} ile karşılaştırıldı (eşik gibi duruyor).`,`${(thr?thr.q:qty||main).name} was compared with ${minL.name} (it looks like a threshold).`));
   if(expiry) notes.push(tt(`${expiry.name} ileriye uzanan bir tarih; yaklaşan ve geçen tarihler sayıldı.`,`${expiry.name} reaches into the future; upcoming and passed dates were counted.`));
-  if(ratios[0]) notes.push(tt(`${ratios[0].num.name}, ${main.name} ile birlikte artıyor; oranı gösterildi.`,`${ratios[0].num.name} rises together with ${main.name}; their ratio is shown.`));
+  if(ratios[0]&&!ratios[0].pct) notes.push(tt(`${ratios[0].sm.name} başına ${main.name} gösterildi.`,`${main.name} per ${ratios[0].sm.name} is shown.`));
+  else if(ratios[0]) notes.push(tt(`${ratios[0].num.name}, ${main.name} ile birlikte artıyor; oranı gösterildi.`,`${ratios[0].num.name} rises together with ${main.name}; their ratio is shown.`));
   return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity};
 }
 function ozCorrN(a,b){return pearson(ozNumVals(a),ozNumVals(b)).r}
@@ -10103,8 +10110,10 @@ function ozModelZaman(R,mask){
   out.series=ps.slice(0,end+1).map(p=>({p,label:periodLabel(p,g),v:val(p),t:tval(p)}));
   OZ.hane=ozHane(out.series.map(x=>x.v));
   const aggWord=agg==='mean'?tt('ortalaması','average'):'';
-  out.lead=[[tt(`${out.period} için ${name}${aggWord?' '+aggWord:''}: `,`${name}${aggWord?' '+aggWord:''} in ${out.period}: `)],{v:ozFmt(vNow,mcol),strong:1},['. ']];
-  if(ch!==null) out.lead.push([tt(`${cap(cmpWord)} göre değişim `,`Change vs ${cmpWord}: `)],{v:ozSignPct(ch),cls:ozGood(ch,R.low),strong:1},['. ']);
+  out.lead=[[tt(`${out.period}: ${name}${aggWord?' '+aggWord:''} `,`${name}${aggWord?' '+aggWord:''} in ${out.period}: `)],{v:ozFmt(vNow,mcol),strong:1},[ch===null?'. ':', ']];
+  if(ch!==null){const yon=ch>0?tt('yüksek','up'):ch<0?tt('düşük','down'):tt('aynı','level'),oran=ozSignPct(Math.abs(ch)).replace(/^\+/,''),c=ozGood(ch,R.low);
+    if(LANG==='en') out.lead.push({v:ch?`${yon} ${oran}`:yon,cls:c,strong:1},[` vs ${cmpWord}. `]);
+    else out.lead.push([`${cmpWord} göre `],{v:ch?`${oran} ${yon}`:yon,cls:c,strong:1},['. ']);}
   if(tNow&&R.target) out.lead.push([`${name} / ${R.target.name}${tt(' ',': ')}`],{v:ozPctTxt(vNow/tNow),strong:1},['. ']);
   else if(tNow) out.lead.push([tt(`Hedef ${ozFmt(tNow,mcol)}; ulaşılan `,`Target ${ozFmt(tNow,mcol)}; reached `)],{v:ozPctTxt(vNow/tNow),strong:1},[vNow<tNow?tt(`, kalan ${ozFmt(tNow-vNow,mcol)}. `,`, ${ozFmt(tNow-vNow,mcol)} to go. `):tt(', hedef aşıldı. ',', target exceeded. ')]);
   /* Kartlar */
@@ -10426,7 +10435,7 @@ function ozLine(box,T,mcol){
   const hasT=rows.some(r=>r.t);
   const [mn,mx,st]=ozTicks(Math.min(0,enKucuk(rows.map(r=>r.v||0))),enBuyuk(rows.map(r=>Math.max(r.v||0,r.t||0)))||1);
   for(let v=mn;v<=mx+st/2;v+=st) m.l=Math.max(m.l,fmtCompact(v,null).length*6.8+14);
-  const pad=rows.length<=13?26:0;if(pad) m.r=34;   /* ilk değerin etiketi eksen yazısına binmesin */
+  const pad=rows.length<=26?26:0;if(pad) m.r=34;   /* ilk değerin etiketi eksen yazısına binmesin */
   const sx=i=>m.l+pad+(rows.length<2?0:i*(w-m.l-m.r-pad)/(rows.length-1)),sy=v=>h-m.b-(v-mn)/(mx-mn)*(h-m.t-m.b);
   const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':T.title,class:'oz-svg'});
   for(let v=mn;v<=mx+st/2;v+=st){svg.append(sv('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'oz-grid'}),sv('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end',class:'oz-ax'},fmtCompact(v,null)))}
@@ -10437,9 +10446,9 @@ function ozLine(box,T,mcol){
   const path=k=>{let d='';rows.forEach((r,i)=>{if(r[k]===null||r[k]===undefined)return;d+=(d?'L':'M')+sx(i).toFixed(1)+','+sy(r[k]).toFixed(1)});return d};
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
-  /* Veri etiketleri: 13 noktaya kadar her noktada (son nokta ayrıca kalın) */
-  const every=rows.length<=13?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>ozFmt(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
-  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},ozFmt(r.v,mcol)))});
+  /* Veri etiketleri: 26 noktaya kadar, sığdığı sıklıkta (son nokta ayrıca kalın) */
+  const every=rows.length<=26?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>ozFmt(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
+  if(rows.length<=26) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},ozFmt(r.v,mcol)))});
   const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':pad?'middle':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
   const tip=ozTip(box);
   const hit=sv('rect',{x:m.l,y:m.t,width:w-m.l-m.r,height:h-m.t-m.b,fill:'transparent'});
@@ -10561,9 +10570,8 @@ function renderOzet(){
   {const er=(STATE.notes||[]).filter(n=>n.err);if(er.length) kids.push(el('div',{class:'oz-audit',role:'note'},el('b',{text:tt('Toplam eksik olabilir. ','The total may be incomplete. ')}),er.map(n=>`${n.k} ${n.t}`).join(' ')))}
   const aud=auditEl(),curE=currencyEl(),prt=partsEl();if(prt) kids.push(prt);if(curE) kids.push(curE);if(aud) kids.push(aud);
   const hist=ozHistNote(m);if(hist) kids.push(hist);
-  if(m.manOk) kids.push(ozManRow(m));
-  if(R.notes&&R.notes.length) kids.push(el('p',{class:'caption',text:tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')}));
-  m.notes.forEach(n=>kids.push(el('p',{class:'caption',text:n})));
+  /* Sonuç cümlesinden hemen sonra sayılar gelir; açıklamalar tek satırda kartların altındadır */
+  const altNot=[...m.notes,...(R.notes&&R.notes.length?[tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')]:[])];
   if(STATE.outDropped) kids.push(el('p',{class:'caption oz-out',text:ozOutNote()}));
   const cardEl=(c,i)=>{
     const e=el('div',{class:'oz-card'+(c.rows?' oz-cardx':'')},
@@ -10577,7 +10585,9 @@ function renderOzet(){
       e.addEventListener('click',()=>ozDrillOpen(e,c,i));e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ozDrillOpen(e,c,i)}});}
     return e};
   kids.push(el('div',{class:'oz-cards'+(m.cards.length<3?' oz-few':'')},m.cards.map(cardEl)));
+  if(altNot.length) kids.push(el('p',{class:'caption',text:altNot.join(' ')}));
   if(m.cards.some(c=>c.rows)) kids.push(el('p',{class:'caption oz-np',text:tt('Bir karta tıklayınca o sayının hangi satırlardan ve nasıl hesaplandığı görünür.','Click a card to see which rows the number comes from and how it was calculated.')}));
+  if(m.manOk) kids.push(ozManRow(m));
   const later=[],indT=indicatorTable();if(indT) kids.push(indT);
   if(m.trend&&m.trend.rows.length>1){const b=el('div',{class:'oz-chart'}),hasT=m.trend.rows.some(r=>r.t);kids.push(el('section',{class:'oz-sec'},el('h3',{text:m.trend.title}),hasT?el('p',{class:'caption oz-legend'},el('i',{class:'oz-lv'}),(R.main?R.main.name:'')+' ',el('i',{class:'oz-lt'}),R.target?R.target.name:'Plan'):null,b));later.push(()=>ozLine(b,m.trend,R.profile==='stok'?(R.value||R.price||R.qty):R.main))}
   const two=[];
@@ -10742,7 +10752,7 @@ function ozTplTiers(s,R,main){
       if(main){const c=meas.filter(x=>x!==main&&mSum&&Math.abs(ozStats(x).sum/mSum-1)<=0.6&&(ozCorrN(x,main)||0)>=0.5);t.push(W(c,tr.close))}
       return t}
     case 'int':return [W(bySum(meas.filter(c=>ozStats(c).int>=0.95)),tr.int)];
-    case 'small':{const t=[W((R.ratios||[]).map(q=>q.num),tr.small)];
+    case 'small':{const t=[W((R.ratios||[]).map(q=>q.sm||q.num),tr.small)];
       if(main&&mSum) t.push(W(bySum(meas.filter(c=>c!==main&&ozStats(c).int>=0.95&&ozStats(c).sum>0&&ozStats(c).sum<mSum*0.3)),tr.smallx));return t}
     case 'avg':return [W(nums.filter(c=>ozMeanLike(c)),tr.avg),W(nums,tr.num)];
     case 'rate':return [W(nums.filter(c=>ozRate(c)),tr.rate),W(nums.filter(c=>ozMeanLike(c)),tr.avg)];
@@ -11289,7 +11299,7 @@ function ozxBuild(){
   sty(3,2,{sz:13,wrap:1,v:'top'});merges.push('B3:P3');rowH[3]=54;
   sty(2,2,{wrap:1,v:'top'});merges.push('B2:P2');rowH[2]=NOTE?Math.min(120,45+15*Math.floor(NOTE.length/130)):30;
   for(const c of [2,4,6,8]) sty(5,c,{wrap:1,v:'center',sz:9});
-  Object.assign(rowH,{1:30,5:30,8:28,9:18,10:30,11:30,12:26,13:28});
+  Object.assign(rowH,{1:30,5:30,6:20,7:22,8:28,9:18,10:30,11:30,12:26,13:28});
   /* Tablo başlıkları: küçük gri yazı ve ince alt çizgi; bölüm adı koyu (eklentideki OzTableLook ile aynı) */
   for(const o of W.values()) if(o.c<=26&&o.s&&o.s.b&&(o.r===57||o.r===72)) o.s={...o.s,color:'66757F',sz:10,bb:1};
     else if(o.c<=26&&o.s&&o.s.b&&(o.r===56||o.r===71)) o.s={...o.s,color:'1F2D3A',sz:12};
@@ -11326,7 +11336,7 @@ function ozxBuild(){
     const hv=c=>{for(let r=r1;r<=r2;r++){const x=OA(r,c);F(r,c+60,`=IF(ISNUMBER(${x}),ROUND(${x}/${S},IF(${M}/${S}<10,2,IF(${M}/${S}<100,1,0))),"")`,G)}};
     hv(ch.y.c);ch.y={r1,c:H,r2};
     if(ch.y2){if(ch.y2.c+60!==H)F(r1-1,ch.y2.c+60,'='+OA(r1-1,ch.y2.c),G);hv(ch.y2.c);ch.y2={r1,c:ch.y2.c+60,r2}}
-    ch.titleRow=r1-4;ch.titleCol=H;ch.fmt='General';
+    ch.titleRow=r1-4;ch.titleCol=H;ch.fark=!!ch.fmt;ch.fmt='General';
   });
   return {W,charts,valids,merges,rowH,names:NAMES,cfs:CFS};
 }
@@ -11379,6 +11389,8 @@ function ozXlsxBytes(){
   const sheetRef=(c,r1,r2)=>`'${OZX_SHEET}'!$${colLetter(c-1)}$${r1}:$${colLetter(c-1)}$${r2}`;
   /* Kısa sayı biçimi (eksen ve etiket): 1,2 Mn / 45,3 B */
   const LBLF=(LANG==='en'?'[>=1000000]#,##0.0,,"M";[>=1000]#,##0.0,"K";General':'[>=1000000]#,##0.0,," Mn";[>=1000]#,##0.0," bin";General').replace('0.0,,',OZ.hane===2?'0.00,,':'0.0,,');
+  /* Ana ölçüde eksi yoksa çubuklar sıfırdan başlar; fark grafiği (kendi biçimi olan) süzgeçle eksiye düşebilir, dışarıda */
+  const ana=ozCurRoles().main,artiMi=!ana||!ana.values.some(v=>v<0);
   const charts=B.charts.filter(ch=>ch.x.r2>=ch.x.r1).map(ch=>{
     const n=ch.x.r2-ch.x.r1+1,cat=sheetRef(ch.x.c,ch.x.r1,ch.x.r2),cats=[];
     for(let r=ch.x.r1;r<=ch.x.r2;r++){const o=B.W.get(r+','+ch.x.c);cats.push(o&&o.t==='s'?o.v:o&&o.t==='n'?String(o.v):'')}
@@ -11387,7 +11399,7 @@ function ozXlsxBytes(){
     if(ch.y2) series.push({name:ch.n2||'Plan',nameRef:`'${OZX_SHEET}'!$${colLetter(ch.y2.c-1)}$${ch.x.r1-1}`,values:new Array(n).fill(null),ref:sheetRef(ch.y2.c,ch.y2.r1,ch.y2.r2)});
     const o0=B.W.get(ch.x.r1+','+ch.x.c),dateFmt=ch.kind==='line'&&o0&&o0.t==='n'?(o0.s&&o0.s.fmt)||'dd.mm.yyyy':null;
     const nums=dateFmt?cats.map(Number):null;
-    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
+    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),zero:ch.kind==='bar'&&!ch.fark&&artiMi,series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
   });
   /* Hesap sütunları (AA:AQ) ve grafik yardımcıları (60. sütundan sonrası) gruplanıp gizlenir: kenardaki + ile açılır.
      Sayfa şifresiz korunur; yalnız sarı hücreler (dönem, hedef, süzgeç) yazılabilir. Grafikler gizli hücreleri de çizer. */

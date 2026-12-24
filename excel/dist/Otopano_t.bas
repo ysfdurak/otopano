@@ -201,6 +201,9 @@ Private oExtra(1 To 4) As Long
 Private oNR As Long
 Private oRLab(1 To 2) As String
 Private oRNum(1 To 2) As Long
+Private oRSm As Long
+' Fark grafigi: suzgec degisince eksiye dusebilir, ekseni sifira sabitlenmez
+Private oFark As Boolean
 Private oRDen(1 To 2) As Long
 Private oRPct(1 To 2) As Boolean
 Private oNX As Long
@@ -13763,6 +13766,26 @@ Private Function OzNonAdd(ByVal c As Long) As Boolean
 End Function
 
 
+' Para sutunu: adedin ciroya yuzdesi anlamsizdir, adet basina ciro okunur (web'deki ozMoney ile ayni)
+Private Function OzMoney(ByVal c As Long) As Boolean
+    Dim t As String, w As Variant, f As String
+    f = CStr(mPWs.Cells(mPFirst, mPCol1 + c - 1).NumberFormat)
+    If InStr(f, ChrW(8378)) > 0 Or InStr(f, "$") > 0 Or InStr(f, ChrW(8364)) > 0 Or InStr(f, ChrW(163)) > 0 Then
+        If InStr(f, "[$-") = 0 Then
+            OzMoney = True
+            Exit Function
+        End If
+    End If
+    t = " " & Trim(DzWords(SplitCamel(mPNames(c)))) & " "
+    For Each w In Array("ciro", "tutar", "gelir", "gider", "maliyet", "hasilat", "bedel", "kazanc", "revenue", "sales", "amount", "cost", "turnover", "income", "spend", "tl", "try", "usd", "eur")
+        If InStr(t, " " & w & " ") > 0 Then
+            OzMoney = True
+            Exit Function
+        End If
+    Next w
+End Function
+
+
 ' Dogum tarihi kisinin ozelligidir, olay ya da son hareket degil
 Private Function OzBirth(ByVal c As Long) As Boolean
     Dim t As String
@@ -14440,10 +14463,18 @@ Private Sub OzRoles(ByVal keepProf As String)
                             If OzCorr(a, oMain, r) Then
                                 If r >= 0.3 Then
                                     oNR = 1
-                                    oRLab(1) = mPNames(a) & " / " & mPNames(oMain)
-                                    oRNum(1) = a
-                                    oRDen(1) = oMain
-                                    oRPct(1) = True
+                                    oRSm = a
+                                    If OzMoney(oMain) And Not OzMoney(a) Then
+                                        oRLab(1) = mPNames(oMain) & " / " & mPNames(a)
+                                        oRNum(1) = oMain
+                                        oRDen(1) = a
+                                        oRPct(1) = False
+                                    Else
+                                        oRLab(1) = mPNames(a) & " / " & mPNames(oMain)
+                                        oRNum(1) = a
+                                        oRDen(1) = oMain
+                                        oRPct(1) = True
+                                    End If
                                 End If
                             End If
                         End If
@@ -14506,7 +14537,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     Next k
     ' Ek olculer: kullanilmayanlar, oran gibi duranlar sonda, buyukten kucuge
     used = "," & oMain & "," & oTgt & "," & oQty & "," & oVal & "," & thT & "," & plan & ","
-    If oNR > 0 Then used = used & oRNum(1) & ","
+    If oNR > 0 Then used = used & oRSm & ","
     For k = 1 To 2
         bestC = 0
         For c = 1 To mPN
@@ -14533,7 +14564,11 @@ Private Sub OzRoles(ByVal keepProf As String)
     If prV > 0 Then OzNoteAdd T2(mPNames(prV) & " = " & mPNames(prQ) & TX(" \u00D7 ") & mPNames(prP) & LX(TX(" ili\u015Fkisi bulundu.")), "Found the relationship " & mPNames(prV) & " = " & mPNames(prQ) & TX(" \u00D7 ") & mPNames(prP) & ".")
     If thT > 0 Then OzNoteAdd T2(mPNames(thQ) & ", " & mPNames(thT) & LX(TX(" ile kar\u015F\u0131la\u015Ft\u0131r\u0131ld\u0131 (e\u015Fik gibi duruyor).")), mPNames(thQ) & " was compared with " & mPNames(thT) & " (it looks like a threshold).")
     If oExp > 0 Then OzNoteAdd mPNames(oExp) & LX(TX(" ileriye uzanan bir tarih; yakla\u015Fan ve ge\u00E7en tarihler say\u0131ld\u0131."))
-    If oNR > 0 Then OzNoteAdd T2(mPNames(oRNum(1)) & ", " & mPNames(oMain) & LX(TX(" ile birlikte art\u0131yor; oran\u0131 g\u00F6sterildi.")), mPNames(oRNum(1)) & " rises together with " & mPNames(oMain) & "; the ratio is shown.")
+    If oNR > 0 And Not oRPct(1) Then
+        OzNoteAdd T2(mPNames(oRSm) & TX(" ba\u015F\u0131na ") & mPNames(oMain) & TX(" g\u00F6sterildi."), mPNames(oMain) & " per " & mPNames(oRSm) & " is shown.")
+    ElseIf oNR > 0 Then
+        OzNoteAdd T2(mPNames(oRNum(1)) & ", " & mPNames(oMain) & LX(TX(" ile birlikte art\u0131yor; oran\u0131 g\u00F6sterildi.")), mPNames(oRNum(1)) & " rises together with " & mPNames(oMain) & "; the ratio is shown.")
+    End If
 End Sub
 
 
@@ -15125,6 +15160,12 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
         s.Format.Line.ForeColor.RGB = RGB(137, 135, 129)
         ch.Legend.Position = -4160
     End If
+    ' Excel yakin degerlerde ekseni sifirdan baslatmaz; cubugun boyu tutarla orantili kalsin
+    If kind = 57 And Not oFark Then
+        yr.Calculate
+        If Application.WorksheetFunction.Min(yr) >= 0 Then ch.Axes(2).MinimumScale = 0
+    End If
+    oFark = False
     ' Sayi etikette yazar: kilavuz ve deger ekseni yok
     ch.Axes(2).HasMajorGridlines = False
     ch.Axes(2).Delete
@@ -16260,6 +16301,8 @@ Private Sub OzBuildSheet()
     mOS.Range("B5,D5,F5,H5,K5,N5,Q5").Font.Size = 9
     mOS.Range("K5,N5,Q5").WrapText = True
     mOS.Range("K5:S5").VerticalAlignment = -4108
+    mOS.Rows(6).RowHeight = 20
+    mOS.Rows(7).RowHeight = 22
     mOS.Rows(8).RowHeight = 28
     mOS.Rows(9).RowHeight = 18
     mOS.Rows(10).RowHeight = 30
@@ -17090,6 +17133,7 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
     mOS.Range(mOS.Cells(r0, 11), mOS.Cells(r0 + n, 12)).Font.Color = RGB(150, 150, 150)
     nShow = n
     If nShow > 7 Then nShow = 7
+    oFark = True
     OzDivergeColors OzChart(57, 20, 10, 36, 17, LX(TX("Ne de\u011Fi\u015Fti? (k\u0131yas d\u00F6nemine g\u00F6re fark)")), mOS.Range(mOS.Cells(r0 + 1, 11), mOS.Cells(r0 + nShow, 11)), mOS.Range(mOS.Cells(r0 + 1, 6), mOS.Cells(r0 + nShow, 6)), Nothing, ""), oLow
     OzChangeTable = n
 End Function
@@ -18184,7 +18228,7 @@ Private Sub OzTplBase()
         tA(11) = 3
     End If
     tA(12) = 0
-    If oNR > 0 Then tA(12) = oRNum(1)
+    If oNR > 0 Then tA(12) = oRSm
     tA(13) = 0
     If oSeries Then tA(13) = 1
     tND = oND
