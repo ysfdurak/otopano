@@ -40,7 +40,7 @@ function k2GeoMap(s,mask){
   const rows=[...by.values()].sort((a,b)=>(b.v||0)-(a.v||0));
   return htmlPanel(s,title,`En yüksek: ${rows[0].k} (${fmtVal(rows[0].v,m)}).`,svg,{
     legend:el('div',{class:'legend',style:'align-items:center'},el('span',{text:fmtCompact(mn,m)}),el('span',{style:'gap:1px'},ramp.map(h=>el('i',{style:`background:${h};width:18px;height:8px;border-radius:0`}))),el('span',{text:fmtCompact(mx,m)})),
-    caption:miss.length?`Haritada bulunamayan: ${miss.slice(0,5).join(', ')}${miss.length>5?` ve ${miss.length-5} değer daha`:''}.`:null,
+    caption:miss.length?`${tt('Haritada bulunamayan','Not found on the map')}: ${miss.slice(0,5).join(', ')}${miss.length>5?tt(` ve ${miss.length-5} değer daha`,` and ${miss.length-5} more`):''}.`:null,
     table:tblOf([s.x,cap(measureName(s))],rows.map(e=>[e.k,fmtVal(e.v,m)])),
     xl:xlOf('bar',rows.slice(0,40).map(e=>e.k),s.x,m,[{name:cap(measureName(s)),values:rows.slice(0,40).map(e=>e.v)}])});
 }
@@ -321,7 +321,7 @@ function k2RegScatter(s,mask,id){
   if(pts.length<3) return {title,empty:true};
   const mx=meanOf(pts.map(p=>p.x)),my=meanOf(pts.map(p=>p.y));let sxx=0,sxy=0,syy=0;pts.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);syy+=(p.y-my)**2});
   const k=sxx?sxy/sxx:0,c=my-k*mx,r2=sxx&&syy?sxy*sxy/(sxx*syy):0,x0=enKucuk(pts.map(p=>p.x)),x1=enBuyuk(pts.map(p=>p.x)),P=pal(),sm=pts.length>1500?pts.filter((_,i)=>i%Math.ceil(pts.length/1500)===0):pts;
-  return k2Canvas(s,id,title,`Eğilim: ${s.y} ≈ ${fmtCompact(k,b)} × ${s.x} + ${fmtCompact(c,b)}. R² = ${r2.toLocaleString('tr-TR',{maximumFractionDigits:2})}. İlişki neden sonuç göstermez.`,'scatter',null,[{label:s.y,data:sm,pointRadius:2.5,backgroundColor:P.cat[0]+'99',borderColor:P.cat[0]},{label:'Eğilim',data:[{x:x0,y:c+k*x0},{x:x1,y:c+k*x1}],showLine:true,pointRadius:0,borderColor:P.cat[1],borderWidth:2}],{interaction:{mode:'nearest',intersect:false},legend:true,
+  return k2Canvas(s,id,title,`${tt('Eğilim','Trend')}: ${s.y} ≈ ${fmtCompact(k,b)} × ${s.x} + ${fmtCompact(c,b)}. R² = ${r2.toLocaleString(I18N_LOC(),{maximumFractionDigits:2})}. ${tt('İlişki neden sonuç göstermez.','A relationship does not show cause and effect.')}`,'scatter',null,[{label:s.y,data:sm,pointRadius:2.5,backgroundColor:P.cat[0]+'99',borderColor:P.cat[0]},{label:'Eğilim',data:[{x:x0,y:c+k*x0},{x:x1,y:c+k*x1}],showLine:true,pointRadius:0,borderColor:P.cat[1],borderWidth:2}],{interaction:{mode:'nearest',intersect:false},legend:true,
     scales:{x:axis({type:'linear',title:{display:true,text:s.x,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,a)}}),y:axis({title:{display:true,text:s.y,color:P.ink2},ticks:{color:P.muted,callback:v=>fmtCompact(v,b)}})},tip:ctx=>{const p=ctx.dataPoints[0];return {title,rows:[[s.x,fmtVal(p.parsed.x,a)],[s.y,fmtVal(p.parsed.y,b)]]}},xl:{kind:'scatter',series:[{name:s.y,points:sm}],xName:s.x,yName:s.y,xFmt:excelFmtFor(a),yFmt:excelFmtFor(b)}});
 }
 function k2Ecdf(s,mask,id){
@@ -465,7 +465,7 @@ DASHBOARDS.push(
 REPORTS.push({id:'satis',label:'Satış raporu'},{id:'finans',label:'Finans raporu'},{id:'ik',label:'İnsan kaynakları raporu'},{id:'stok',label:'Stok raporu'},{id:'projerap',label:'Proje raporu'},{id:'genelrap',label:'Genel rapor'});
 function repTopic(id){
   const R=rankColumns(),P=(w,r)=>pickM(w,r),Q=(w,r)=>pickD(w,r),sec=[],t=R.date&&R.date.uniq>1?R.date:null,Ts=STATE.columns.filter(c=>c.type==='date'&&c.uniq>1),chart=(h,sp)=>sec.push({h,sp}),text=(h,txt,table)=>sec.push({h,txt,table});
-  const summary=m=>{const mask=computeMask(null);text('Özet',`${fmtInt(mask.reduce((a,b)=>a+b,0))} kayıt.${m?` ${AGG_LABEL[m.agg]} ${m.name}: ${fmtVal(overall(mask,m,m.agg),m)}.`:''}`)};
+  const summary=m=>{const mask=computeMask(null);text('Özet',`${fmtInt(mask.reduce((a,b)=>a+b,0))} ${tt('kayıt','records')}.${m?` ${trS(AGG_LABEL[m.agg])} ${m.name}: ${fmtVal(overall(mask,m,m.agg),m)}.`:''}`)};
   const m=id==='satis'?P(['ciro','satis','gelir','tutar']):id==='finans'?P(['gider','maliyet','opex','kar','tutar']):id==='ik'?P(['maas','ucret','kidem','yas'],'level'):id==='stok'?P(['stok','adet','miktar','deger'],'value'):id==='projerap'?P(['butce','maliyet','sure','ilerleme']):R.measures[0];
   const d=id==='satis'?Q(['urun','kategori','musteri','bolge','sehir'],'entity'):id==='finans'?Q(['kalem','hesap','departman','birim']):id==='ik'?Q(['departman','birim','unvan']):id==='stok'?Q(['urun','kategori','depo'],'entity'):id==='projerap'?Q(['proje','gorev','durum','sorumlu']):R.dims[0];
   const v=m?{y:m.name,agg:m.agg}:{y:null,agg:'count'},goal=rpGoal(m);

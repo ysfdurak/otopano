@@ -16,6 +16,8 @@ function i18nInit(dict){
   Object.entries(dict||{}).forEach(([k,v])=>{
     if(!k.includes('${')){I18N_EN[k.trim()]=v;return}
     /* Kalıp: ${...} yerleri yakalanır, İngilizcede aynı ifadeler yeniden yerleştirilir */
+    /* pctS İngilizcede yüzdeyi sona yazar ("12.5%"); anahtardaki "%${…}" o metni bulamıyordu. İşaret yakalanan parçaya dahil edilir. */
+    const pct=new Set();k=k.replace(/%(\$\{[^}]*\})/g,(m,x)=>{pct.add(x);return x});pct.forEach(x=>{v=String(v).split(x+'%').join(x).split('%'+x).join(x)});
     const names=[];const rx=k.trim().split(/(\$\{[^}]*\})/).map(p=>{if(/^\$\{/.test(p)){names.push(p);return '(.+?)'}return p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('');
     let rep=String(v).trim();names.forEach((n,i)=>{rep=rep.split(n).join('$'+(i+1))});
     const lit=k.replace(/\$\{[^}]*\}/g,'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g,'');
@@ -44,7 +46,7 @@ function trS(s){
     if(v===undefined){for(const [rx,rep,,pre] of I18N_PAT){if(k.length>300&&(pre.length<4||!k.startsWith(pre))) continue;   /* uzun notta her kalıbı denemek saniyeler sürüyordu */
       const m=k.match(rx);if(m){
       /* Yakalanan parçalar da çevrilir (iç içe kalıp: "Tutar payı" gibi) */
-      v=rep.replace(/\$(\d+)/g,(x,i)=>{const g=m[+i]||'';return g===k?g:trS(g)});break}}}
+      v=rep.replace(/\$(\d+)/g,(x,i)=>{const g=(m[+i]||'').replace(/^%([\d.,−-]+)$/,'$1%');return g===k?g:trS(g)});break}}}
     if(v===undefined){
       /* "Başlık: değer" gibi iki parçalı metin */
       const m=k.match(/^([^:]{2,60}):(\s.*)?$/);if(m&&i18nIsUser(m[1].trim())&&m[2]){const r=trS(m[2]);if(r!==m[2])v=m[1]+':'+r}
