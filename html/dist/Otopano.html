@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-0d3He55qh9ceoGn/+eLd+iJLIMEPZprao/7ydGVfWc0=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-8g/EpCOjron+uggI83oXgPSBxH/H2UfNeEuXhKhtnAY=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-0d3He55qh9ceoGn/+eLd+iJLIMEPZprao/7ydGVfWc0=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-xFyuzvjrXM/2RD19F3b5TdeEYKd1vdQcvpcTPoe6EtY=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -736,7 +736,7 @@ table.t th.n{text-align:right}
         <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
           <button class="btn" id="themeBtn" type="button">Koyu tema</button>
           <button class="btn" id="newFile" type="button">Yeni dosya</button>
-          <div class="surum" id="surum" translate="no" data-no="1.1.3" data-tarih="2026-12-24"></div>
+          <div class="surum" id="surum" translate="no" data-no="1.1.4" data-tarih="2026-12-24"></div>
         </div></details>
       </div>
     </div>
@@ -9977,10 +9977,12 @@ function ozRoles(){
   const agg=('agg' in ov)?ov.agg:(main?(ozMeanLike(main)?'mean':'sum'):'count');
   /* Alt oran: küçük bir sayım ana ölçüyle birlikte artıyorsa (hata / işlem gibi) */
   const ratios=[];
-  if(main&&agg==='sum'&&ozStats(main).int>=0.95){
+  /* Para tutarı kuruşlu olur; tam sayı koşulu yalnız iki sayımın oranında aranır. Birim fiyat sütunu varsa kartı zaten var. */
+  if(main&&agg==='sum'&&(ozStats(main).int>=0.95||(ozMoney(main)&&!price))){
     for(const a of pool){ if(a===main||ratios.length) continue;
       const s=ozStats(a);if(s.int<0.95||nonAdd(a)||!ozStats(main).sum) continue;
       const f=s.sum/ozStats(main).sum,r=ozCorrN(a,main),mag=ozStats(main).mean/Math.max(1e-9,s.mean);
+      if(ozStats(main).int<0.95&&ozMoney(a)) continue;
       if(f>0&&f<0.3&&mag<=1000&&r!==null&&r>=0.3) ratios.push(ozMoney(main)&&!ozMoney(a)?{l:`${main.name} / ${a.name}`,num:main,den:a,pct:0,sm:a}:{l:`${a.name} / ${main.name}`,num:a,den:main,pct:1,sm:a});
     }
   }

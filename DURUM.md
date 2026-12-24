@@ -5,7 +5,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 1.1.3 |
+| **Sürüm** | 1.1.4 |
 | **Son doğrulama** | 2026-12-24 · Web ve eklenti altı örnek dosyada aynı özet sayılarını veriyor (`html/test/esit_ozet.js`, `excel/test/ar/esit_ozet.py`); sürüm ve tarih Diğer menüsünde ve eklenti şeridinde; pano ana kartındaki sayı 1280 ve 390 pikselde tek satır · önceki: 2026-12-24 · DÜŞEYARA ile gelen tarih tarih görünür, yakın milyonlar iki ondalık |
 | **Test** | `html/test` (Playwright) ve `excel/test/ar` (LibreOffice'te makro); hepsi CI'da |
 | **Demo** | https://otopano.ysfdurak.com/ |
