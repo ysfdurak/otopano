@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');const path=require('path');const fs=require('fs');
-const FX='/home/claude/xl/test/fx',SHOT=path.join(__dirname,'shots');
+const FX=path.join(__dirname,'..','..','excel','test','fx'),SHOT=path.join(__dirname,'shots');
 (async()=>{
  const b=await chromium.launch();const page=await (await b.newContext({viewport:{width:1440,height:900},locale:'tr-TR',acceptDownloads:true})).newPage().then(async p=>{await p.addInitScript(()=>{window.OTO_TEST_PANO=1});return p});
  const errs=[],net=[];page.on('pageerror',e=>errs.push(e.message));page.on('console',m=>{if(m.type()==='error')errs.push(m.text())});

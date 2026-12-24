@@ -47,6 +47,10 @@ for key, val in {
     html = html.replace(key, val, 1)
 # İçerik güvenlik politikası: dışarıya hiçbir istek yok, yalnız bu dosyadaki betikler (özetleriyle) çalışır
 import hashlib
+# Sürüm ve tarih tek yerde: package.json (eklenti de buradan okur, build_vba.py)
+_pkg = json.loads((root/'package.json').read_text(encoding='utf-8'))
+assert html.count('@SURUM@') == 1 and html.count('@TARIH@') == 1
+html = html.replace('@SURUM@', _pkg['version']).replace('@TARIH@', _pkg['surumTarihi'])
 html = html.replace('\r\n', '\n').replace('\r', '\n')
 _h = []
 for m in re.finditer(r'<script>(.*?)</script>', html, re.S):

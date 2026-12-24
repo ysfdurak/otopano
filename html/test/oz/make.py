@@ -6,8 +6,7 @@ def wcsv(name,head,rows):
     with open(name,'w',newline='',encoding='utf-8') as f:
         w=csv.writer(f,delimiter=';');w.writerow(head);w.writerows(rows)
 # 1 satış (aylık, hedefli) — demo verisi
-rows=json.load(open('/home/claude/demo/ornek_satis.json',encoding='utf-8'))
-wcsv('1_satis.csv',['Ay','Şehir','Kanal','Kategori','Tutar','Hedef','Adet'],[[fm(D(int(r['ay'][:4]),int(r['ay'][5:]))),r['sehir'],r['kanal'],r['kategori'],r['tutar'],r['hedef'],r['adet']] for r in rows])
+# 1_satis.csv burada üretilmez: site açılışındaki örnek satış verisinden alındı ve depoda sabittir.
 # 2 depo toplama (günlük, düşük iyi ölçüler)
 out=[];d0=D(2026,3,1)
 for k in range(0,274):

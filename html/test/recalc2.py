@@ -1,6 +1,6 @@
 import uno,subprocess,time,os,json,pathlib
 from com.sun.star.beans import PropertyValue
-root=pathlib.Path('/home/claude/build/test')
+root=pathlib.Path(__file__).resolve().parent
 proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 for i in range(60):
     try:

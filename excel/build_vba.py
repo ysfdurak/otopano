@@ -139,6 +139,9 @@ if __name__=='__main__':
     import subprocess;subprocess.run(['python3','gen_tpl.py'],check=True);subprocess.run(['python3','i18n/gen_dil.py'],check=True);load_wrap()
     pathlib.Path('dist').mkdir(exist_ok=True)
     t=merged()
+    # Sürüm tek yerde: html/package.json (web de oradan okur)
+    pk=json.loads(pathlib.Path('../html/package.json').read_text(encoding='utf-8'));g=pk['surumTarihi'].split('-')
+    assert t.count('@SURUM@')==1;t=t.replace('@SURUM@',pk['version']+' - '+'.'.join(reversed(g)))
     pathlib.Path('dist/Otopano.bas').write_bytes(t.encode('ascii'))
     # Kök dist/ kullanıcıya verilen kopya; birlikte güncellenir (CI karşılaştırır).
     pathlib.Path('../dist').mkdir(exist_ok=True)

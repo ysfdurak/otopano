@@ -92,7 +92,7 @@ cd html && npm ci --ignore-scripts && python3 build.py      # → html/dist/Otop
 cd excel && python3 build_vba.py                            # → excel/dist/Otopano.bas
 ```
 
-Testler `html/test` (Playwright) ve `excel/test` (LibreOffice ile VBA) altındadır. Sınama betikleri geliştirme ortamındaki klasör yollarını kullanır; başka makinede çalıştırmadan önce `root` yollarını değiştir. Otomatik derleme (GitHub Actions) iki ürünü derler, CSP'yi ve dış adresleri denetler, `rapor.js`, `rapor2.js`, `denetim.js` (600 rastgele raporda yanlış alarm denemesi), `gercek.js` (gerçek dosyalarda görülen düzenler), `hoyrat.js` ve `sade.js` ekran testlerini, eklenti için LibreOffice'te `excel/test/ar/runduz.py` sınamasını çalıştırır. `runoz.py` elle çalıştırılır.
+Testler `html/test` (Playwright) ve `excel/test` (LibreOffice ile VBA) altındadır. Betikler yolları depo köküne göre bulur, her makinede çalışır; eklenti denemeleri LibreOffice'in `python3-uno` paketini ister. `html/test/esit_ozet.js` ile `excel/test/ar/esit_ozet.py` aynı beklenen dosyaya bakar: web ve eklenti farklı sayı verirse biri kırmızı olur. Sürüm ve tarih `html/package.json`'dadır; `dist` değişip sürüm artmazsa CI durur (`tools/surum-kontrol.mjs`). Otomatik derleme (GitHub Actions) iki ürünü derler, CSP'yi ve dış adresleri denetler, `rapor.js`, `rapor2.js`, `denetim.js` (600 rastgele raporda yanlış alarm denemesi), `gercek.js` (gerçek dosyalarda görülen düzenler), `hoyrat.js` ve `sade.js` ekran testlerini, eklenti için LibreOffice'te `excel/test/ar/runduz.py` sınamasını çalıştırır. `runoz.py` elle çalıştırılır.
 
 Yayın: `node tools/yayin.mjs` → `yayin/` (Cloudflare, `wrangler.jsonc`). İndirilebilir paket: Actions → **Paket**. Kurulum: [KURULUM.md](KURULUM.md).
 

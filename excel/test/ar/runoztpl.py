@@ -1,13 +1,16 @@
-import uno,subprocess,time,os,pathlib,re,sys,datetime as dt,pandas as pd
+import uno,subprocess,time,os,pathlib,re,sys,tempfile,datetime as dt,pandas as pd
 from com.sun.star.beans import PropertyValue
-root=pathlib.Path('/home/claude/xl');scr=os.environ['SCR']
+root=pathlib.Path(__file__).resolve().parents[2];scr=os.environ.get('SCR') or tempfile.mkdtemp()
 sys.path.insert(0,str(root/'test'))
 from shake import shake
-proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+# Kendi profili ve boş bir port: açık bir LibreOffice ya da aynı anda koşan başka deneme karışmaz
+import socket as _so
+with _so.socket() as _s: _s.bind(('127.0.0.1',0));PORT=_s.getsockname()[1]
+proc=subprocess.Popen(['soffice','-env:UserInstallation=file://'+scr+'/loprof','--headless','--norestore','--nologo',f'--accept=socket,host=localhost,port={PORT};urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 for i in range(60):
     try:
         local=uno.getComponentContext();res=local.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver',local)
-        ctx=res.resolve('uno:socket,host=localhost,port=2002;urp;StarOffice.ComponentContext');break
+        ctx=res.resolve(f'uno:socket,host=localhost,port={PORT};urp;StarOffice.ComponentContext');break
     except Exception: time.sleep(1)
 desk=ctx.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop',ctx)
 code=(root/'dist/Otopano.bas').read_text().replace('\r\n','\n').replace('Attribute VB_Name = "Otopano"\n','')
@@ -31,7 +34,7 @@ print('metin',sum(len(x) for x in re.findall(r'"[^"\n]*"',mod)))
 ser=lambda v:(v.date()-dt.date(1899,12,30)).days
 files=sys.argv[1:] or ['1_satis.csv','2_toplama.csv','3_stok.xlsx','4_stok_haftalik.csv','5_ik.csv','6_kisa_donem.csv']
 for f in files:
-    p='/home/claude/build/test/oz/'+f
+    p=str(root.parent/'html/test/oz')+'/'+f
     d=pd.read_excel(p) if f.endswith('xlsx') else pd.read_csv(p,sep=';',dtype=str)
     datecols=[]
     for c in d.columns:
