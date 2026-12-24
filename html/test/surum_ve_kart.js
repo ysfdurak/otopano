@@ -7,7 +7,8 @@ const [y,a,g]=pkg.surumTarihi.split('-');let bad=0;const ok=(c,t,x)=>{if(!c)bad+
 (async()=>{const b=await chromium.launch();
 ok(lock.version===pkg.version&&lock.packages[''].version===pkg.version,'kilit dosyası aynı sürümde',lock.version);
 const durum=fs.readFileSync(path.join(K,'..','DURUM.md'),'utf8').match(/\*\*Sürüm\*\* \| ([\d.]+)/);ok(durum&&durum[1]===pkg.version,'DURUM.md aynı sürümde',durum&&durum[1]);
-const bas=fs.readFileSync(path.join(K,'..','dist','Otopano.bas'),'utf8');ok(bas.includes(`label=""${pkg.version} - ${g}.${a}.${y}""`),'eklenti şeridinde aynı sürüm ve tarih');
+const bas=fs.readFileSync(path.join(K,'..','dist','Otopano.bas'),'utf8');ok(bas.includes(`OtoSurumNo = "${pkg.version} - ${g}.${a}.${y}"`),'eklentide aynı sürüm ve tarih');
+ok(bas.includes('id=""otoSurum"" label=""" & OtoSurumNo()')&&(bas.match(/OtoSurumNo\(\)/g)||[]).length>=3,'şerit ve "Yeni sürüm var mı?" aynı numarayı söyler');
 for(const [dil,bekle] of [['tr',`Sürüm ${pkg.version} · ${g}.${a}.${y}`],['en',`Version ${pkg.version} · ${+g} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'][+a-1]} ${y}`]]) for(const w of [1280,390]){
  const p=await b.newPage({locale:dil==='tr'?'tr-TR':'en-GB',viewport:{width:w,height:900}});await p.goto('file://'+path.join(K,'dist','Otopano.html'));
  const acilis=await p.evaluate(()=>{const e=document.querySelector('.landing-hero');return e?getComputedStyle(e).gridTemplateColumns.split(' ').length:0});ok(acilis===(w>900?2:1),`${dil} ${w}: açılış sayfası düzeni duruyor`,acilis);

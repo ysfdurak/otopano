@@ -1112,6 +1112,7 @@ Private Sub LxLoad7()
     LxAdd "Yeni formüller nereye yazılsın?", "Where should new formulas go?"
     LxAdd "Yeni grafikte drillthrough", "Drillthrough on new charts"
     LxAdd "Yeni grafikte tooltip", "Tooltip on new charts"
+    LxAdd "Yeni sürüm var mı?", "Check for updates"
     LxAdd "Yeni sütunun adı?", "Name of the new column?"
     LxAdd "Yenilenen formül", "Volatile formula"
     LxAdd "Yer imi", "Bookmark"
@@ -1271,9 +1272,9 @@ Private Sub LxLoad7()
     LxAdd "kayıt).", "records)."
     LxAdd "kayıt.", "records."
     LxAdd "kayıtların tarihi", "date of the records"
-    LxAdd "kesirli birim değer (değer = miktar × birim)", "decimal unit value (value = quantity × unit)"
 End Sub
 Private Sub LxLoad8()
+    LxAdd "kesirli birim değer (değer = miktar × birim)", "decimal unit value (value = quantity × unit)"
     LxAdd "kesirli, dar dağılımlı ölçüm (ortalaması alınır)", "decimal measurement with a narrow spread (averaged)"
     LxAdd "kesirli:", "fractional:"
     LxAdd "kilitli hücre", "locked cell"
@@ -1453,9 +1454,9 @@ Private Sub LxLoad8()
     LxAdd "ÇOKEĞERSAY: koşullu sayım", "COUNTIFS: conditional count"
     LxAdd "Çapraz özet tablo", "Cross summary table"
     LxAdd "Çar", "Wed"
-    LxAdd "Çeyrek", "Quarter"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "Çeyrek", "Quarter"
     LxAdd "Çeyrekler açıklığına göre aykırı değer", "Outlier by interquartile range"
     LxAdd "Çeyreklik", "Quarterly"
     LxAdd "Çeyreklik (yalnız kapanan aylar)", "Quarterly (closed months only)"

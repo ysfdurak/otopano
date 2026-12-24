@@ -3098,6 +3098,11 @@ Private Function RibbonGroupButtons(ByVal grpIdx As Long, ByRef gr As Variant, B
     RibbonGroupButtons = b
 End Function
 
+' Numara ve tarih derlemede html/package.json'dan yazılır (build_vba.py)
+Public Function OtoSurumNo() As String
+    OtoSurumNo = "@SURUM@"
+End Function
+
 Public Function RibbonXml() As String
     Dim gr As Variant, items As Variant, sec As Variant, ico As Variant, s As String, i As Long, k As Long, j As Long, g As String, bn As Long, mn As Long, b As String
     Dim menus As Variant, mp As Variant, want As Variant, w As Long, inner As String, subs As Long, lastSub As String, body As String, big As Boolean
@@ -3147,8 +3152,8 @@ Public Function RibbonXml() As String
                 b = b & "<menu " & RibLab("otoM" & mn, CStr(mp(0))) & " size=""" & IIf(big, "large", "normal") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">" & inner & "</menu>"
             End If
         Next i
-        ' Elindeki eklenti hangi sürüm: numara ve tarih derlemede html/package.json'dan yazılır (build_vba.py)
-        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""@SURUM@""/>"
+        ' Elindeki eklenti hangi sürüm, yenisi var mı
+        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""" & OtoSurumNo() & """/><button " & RibLab("otoYeniS", "Yeni sürüm var mı?") & " tag=""X_YeniSurum"" onAction=""RibbonRun""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"

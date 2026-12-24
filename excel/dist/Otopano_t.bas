@@ -12678,6 +12678,11 @@ End Function
 
 
 ' Grup bir bolum planinda adiyla geciyor mu
+Public Function OtoSurumNo() As String
+    OtoSurumNo = "1.1.4 - 24.12.2026"
+End Function
+
+
 Private Function RegionShare(ByVal joined As String) As Double
     Dim p As Variant, i As Long, n As Long, hit As Long
     p = Split(joined, vbLf)
@@ -13194,6 +13199,20 @@ End Function
 Private Function YesNoTr(ByVal b As Boolean) As String
     If b Then YesNoTr = "var" Else YesNoTr = "yok"
 End Function
+
+
+' Yalniz surumler sayfasini acar; eklenti internete baglanmaz, surumu kendisi denetlemez (kurum guvenlik yazilimina takilmasin).
+Public Sub X_YeniSurum()
+    Const SAYFA As String = "https://github.com/ysfdurak/otopano/releases"
+    If MsgBox(T2(TX("Sizdeki s\u00FCr\u00FCm: "), "Your version: ") & OtoSurumNo() & vbCrLf & vbCrLf & _
+        T2(TX("S\u00FCr\u00FCmler sayfas\u0131 taray\u0131c\u0131da a\u00E7\u0131lacak. Oradaki numara daha b\u00FCy\u00FCkse yeni s\u00FCr\u00FCm var."), "The releases page will open in your browser. If the number there is higher, there is a new version."), _
+        vbOKCancel + vbInformation, "Otopano") <> vbOK Then Exit Sub
+    On Error GoTo Fail
+    ThisWorkbook.FollowHyperlink SAYFA
+    Exit Sub
+Fail:
+    MsgBox T2(TX("Taray\u0131c\u0131 a\u00E7\u0131lamad\u0131. Adres: "), "The browser could not be opened. Address: ") & SAYFA, vbInformation, "Otopano"
+End Sub
 
 
 Public Sub X_ExcelSurumu()
@@ -23067,6 +23086,7 @@ Private Sub LxLoad7()
     LxAdd TX("Yeni form\u00FCller nereye yaz\u0131ls\u0131n?"), "Where should new formulas go?"
     LxAdd "Yeni grafikte drillthrough", "Drillthrough on new charts"
     LxAdd "Yeni grafikte tooltip", "Tooltip on new charts"
+    LxAdd TX("Yeni s\u00FCr\u00FCm var m\u0131?"), "Check for updates"
     LxAdd TX("Yeni s\u00FCtunun ad\u0131?"), "Name of the new column?"
     LxAdd TX("Yenilenen form\u00FCl"), "Volatile formula"
     LxAdd "Yer imi", "Bookmark"
@@ -23226,10 +23246,10 @@ Private Sub LxLoad7()
     LxAdd TX("kay\u0131t)."), "records)."
     LxAdd TX("kay\u0131t."), "records."
     LxAdd TX("kay\u0131tlar\u0131n tarihi"), "date of the records"
-    LxAdd TX("kesirli birim de\u011Fer (de\u011Fer = miktar \u00D7 birim)"), TX("decimal unit value (value = quantity \u00D7 unit)")
 End Sub
 
 Private Sub LxLoad8()
+    LxAdd TX("kesirli birim de\u011Fer (de\u011Fer = miktar \u00D7 birim)"), TX("decimal unit value (value = quantity \u00D7 unit)")
     LxAdd TX("kesirli, dar da\u011F\u0131l\u0131ml\u0131 \u00F6l\u00E7\u00FCm (ortalamas\u0131 al\u0131n\u0131r)"), "decimal measurement with a narrow spread (averaged)"
     LxAdd "kesirli:", "fractional:"
     LxAdd TX("kilitli h\u00FCcre"), "locked cell"
@@ -23409,10 +23429,10 @@ Private Sub LxLoad8()
     LxAdd TX("\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), "COUNTIFS: conditional count"
     LxAdd TX("\u00C7apraz \u00F6zet tablo"), "Cross summary table"
     LxAdd TX("\u00C7ar"), "Wed"
-    LxAdd TX("\u00C7eyrek"), "Quarter"
 End Sub
 
 Private Sub LxLoad9()
+    LxAdd TX("\u00C7eyrek"), "Quarter"
     LxAdd TX("\u00C7eyrekler a\u00E7\u0131kl\u0131\u011F\u0131na g\u00F6re ayk\u0131r\u0131 de\u011Fer"), "Outlier by interquartile range"
     LxAdd TX("\u00C7eyreklik"), "Quarterly"
     LxAdd TX("\u00C7eyreklik (yaln\u0131z kapanan aylar)"), "Quarterly (closed months only)"
