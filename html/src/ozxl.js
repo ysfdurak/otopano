@@ -441,7 +441,7 @@ function ozxBuild(){
     const hv=c=>{for(let r=r1;r<=r2;r++){const x=OA(r,c);F(r,c+60,`=IF(ISNUMBER(${x}),ROUND(${x}/${S},IF(${M}/${S}<10,2,IF(${M}/${S}<100,1,0))),"")`,G)}};
     hv(ch.y.c);ch.y={r1,c:H,r2};
     if(ch.y2){if(ch.y2.c+60!==H)F(r1-1,ch.y2.c+60,'='+OA(r1-1,ch.y2.c),G);hv(ch.y2.c);ch.y2={r1,c:ch.y2.c+60,r2}}
-    ch.titleRow=r1-4;ch.titleCol=H;ch.fmt='General';
+    ch.titleRow=r1-4;ch.titleCol=H;ch.fark=!!ch.fmt;ch.fmt='General';
   });
   return {W,charts,valids,merges,rowH,names:NAMES,cfs:CFS};
 }
@@ -504,7 +504,7 @@ function ozXlsxBytes(){
     if(ch.y2) series.push({name:ch.n2||'Plan',nameRef:`'${OZX_SHEET}'!$${colLetter(ch.y2.c-1)}$${ch.x.r1-1}`,values:new Array(n).fill(null),ref:sheetRef(ch.y2.c,ch.y2.r1,ch.y2.r2)});
     const o0=B.W.get(ch.x.r1+','+ch.x.c),dateFmt=ch.kind==='line'&&o0&&o0.t==='n'?(o0.s&&o0.s.fmt)||'dd.mm.yyyy':null;
     const nums=dateFmt?cats.map(Number):null;
-    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),zero:ch.kind==='bar'&&!ch.fmt&&artiMi,series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
+    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),zero:ch.kind==='bar'&&!ch.fark&&artiMi,series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
   });
   /* Hesap sütunları (AA:AQ) ve grafik yardımcıları (60. sütundan sonrası) gruplanıp gizlenir: kenardaki + ile açılır.
      Sayfa şifresiz korunur; yalnız sarı hücreler (dönem, hedef, süzgeç) yazılabilir. Grafikler gizli hücreleri de çizer. */
