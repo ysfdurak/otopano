@@ -15392,7 +15392,7 @@ Public Function RibbonXml() As String
             End If
         Next i
         ' Elindeki eklenti hangi surum: numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
-        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""1.1.2 - 24.12.2026""/>"
+        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""1.1.3 - 24.12.2026""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"
@@ -23452,11 +23452,12 @@ Private Sub OzRoles(ByVal keepProf As String)
     End If
     ' Alt oran: kucuk bir sayim ana olcuyle birlikte artiyorsa
     If oMain > 0 And oAgg = "sum" Then
-        If oSt(oMain, 6) >= 0.95 And oSt(oMain, 2) <> 0 Then
+        ' Para tutari kuruslu olur; tam sayi kosulu yalniz iki sayimin oraninda aranir. Birim fiyat sutunu varsa karti zaten var.
+        If (oSt(oMain, 6) >= 0.95 Or (OzMoney(oMain) And oPrice = 0)) And oSt(oMain, 2) <> 0 Then
             For i = 1 To nM
                 a = meas(i)
                 If oNR = 0 And a <> oMain And a <> plan And a <> thT Then
-                    If oSt(a, 6) >= 0.95 And Not OzNonAdd(a) Then
+                    If oSt(a, 6) >= 0.95 And Not OzNonAdd(a) And (oSt(oMain, 6) >= 0.95 Or Not OzMoney(a)) Then
                         f = oSt(a, 2) / oSt(oMain, 2)
                         If oSt(a, 3) > 0.000000001 Then mr = oSt(oMain, 3) / oSt(a, 3) Else mr = oSt(oMain, 3) / 0.000000001
                         If f > 0 And f < 0.3 And mr <= 1000 Then

@@ -899,11 +899,12 @@ Private Sub OzRoles(ByVal keepProf As String)
     End If
     ' Alt oran: küçük bir sayım ana ölçüyle birlikte artıyorsa
     If oMain > 0 And oAgg = "sum" Then
-        If oSt(oMain, 6) >= 0.95 And oSt(oMain, 2) <> 0 Then
+        ' Para tutarı kuruşlu olur; tam sayı koşulu yalnız iki sayımın oranında aranır. Birim fiyat sütunu varsa kartı zaten var.
+        If (oSt(oMain, 6) >= 0.95 Or (OzMoney(oMain) And oPrice = 0)) And oSt(oMain, 2) <> 0 Then
             For i = 1 To nM
                 a = meas(i)
                 If oNR = 0 And a <> oMain And a <> plan And a <> thT Then
-                    If oSt(a, 6) >= 0.95 And Not OzNonAdd(a) Then
+                    If oSt(a, 6) >= 0.95 And Not OzNonAdd(a) And (oSt(oMain, 6) >= 0.95 Or Not OzMoney(a)) Then
                         f = oSt(a, 2) / oSt(oMain, 2)
                         If oSt(a, 3) > 0.000000001 Then mr = oSt(oMain, 3) / oSt(a, 3) Else mr = oSt(oMain, 3) / 0.000000001
                         If f > 0 And f < 0.3 And mr <= 1000 Then
