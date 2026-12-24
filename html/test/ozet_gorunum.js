@@ -17,6 +17,8 @@ const ok=(c,t,x)=>{if(!c)bad++;console.log((c?'ok   ':'HATA ')+t+(c?'':' → '+J
   await p.close()}
  /* Adet / Ciro yüzdesi anlamsızdır, adet başına ciro okunur; hata / işlem gibi iki sayımda pay yüzdesi kalır (24 Aralık 2026) */
  {const p=await b.newPage({locale:'tr-TR'});await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));
-  const r=await p.evaluate(()=>{const f=(a,b,k)=>{openRows('x',[['Tarih','Bölge',a,b],...Array.from({length:400},(_,i)=>{const n=1+i*7%12;return [`2025-${String(1+i%12).padStart(2,'0')}-0${1+i%9}`,'B'+i%4,n,n*k+i%5]})]);setMode('ozet');const q=ozRoles().ratios[0];return q?[q.l,!!q.pct,document.querySelectorAll('.oz-svg .oz-pl').length]:null};return [f('Adet','Ciro (TL)',150),f('Hata','İşlem',40)]});
-  ok(r[0]&&r[0][0]==='Ciro (TL) / Adet'&&!r[0][1],'para ölçüsünde adet başına tutar',r[0]);ok(r[1]&&r[1][0]==='Hata / İşlem'&&r[1][1],'iki sayımda pay yüzdesi',r[1]);ok(r[0]&&r[0][2]>3,'aylık çizgide değer etiketleri',r[0]);await p.close()}
+  const r=await p.evaluate(()=>{const f=(a,b,k)=>{openRows('x',[['Tarih','Bölge',a,b],...Array.from({length:400},(_,i)=>{const n=1+i*7%12;return [`2025-${String(1+i%12).padStart(2,'0')}-0${1+i%9}`,'B'+i%4,n,n*k+i%5]})]);setMode('ozet');const q=ozRoles().ratios[0];return q?[q.l,!!q.pct,document.querySelectorAll('.oz-svg .oz-pl').length]:null};return [f('Adet','Ciro (TL)',150),f('Hata','İşlem',40),f('Adet','Ciro (TL)',96.37),f('Adet','Mesafe',7.37)]});
+  ok(r[0]&&r[0][0]==='Ciro (TL) / Adet'&&!r[0][1],'para ölçüsünde adet başına tutar',r[0]);ok(r[1]&&r[1][0]==='Hata / İşlem'&&r[1][1],'iki sayımda pay yüzdesi',r[1]);ok(r[0]&&r[0][2]>3,'aylık çizgide değer etiketleri',r[0]);
+  /* Gerçek tutar kuruşludur; kart orada da gelmeli (24 Aralık 2026, gerçek Excel denemesi) */
+  ok(r[2]&&r[2][0]==='Ciro (TL) / Adet','kuruşlu tutarda da adet başına ciro',r[2]);ok(r[3]===null,'para olmayan kesirli ölçüde oran kurulmaz',r[3]);await p.close()}
  await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

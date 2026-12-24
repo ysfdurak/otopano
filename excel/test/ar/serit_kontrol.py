@@ -17,6 +17,7 @@ for tag in ['XML','XMLEN']:
         print(' ',g.get('id'),'üst öğe',len(top),[ (c.tag.replace(ns,''),len(list(c.iter(ns+'button')))) for c in top])
     et_s=[x.get('label') for x in root.iter(ns+'labelControl') if x.get('id')=='otoSurum']
     if len(et_s)!=1 or not re.match(r'^\d+\.\d+\.\d+ - \d\d\.\d\d\.\d{4}$',et_s[0]): bad+=1;print('şeritte sürüm yok',et_s)
+    if tags.count('X_YeniSurum')!=1: bad+=1;print('şeritte "Yeni sürüm var mı?" yok')
     if tag=='XML': trT=set(tags)
     else:
         if set(tags)!=trT: bad+=1;print('TR/EN komut farkı',set(tags)^trT)
