@@ -15389,7 +15389,7 @@ Public Function RibbonXml() As String
             End If
         Next i
         ' Elindeki eklenti hangi surum: numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
-        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""1.1.0 - 24.12.2026""/>"
+        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""1.1.1 - 24.12.2026""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"
