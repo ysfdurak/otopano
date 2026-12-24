@@ -1,6 +1,6 @@
-import uno,subprocess,time,os,pathlib,re,sys,datetime as dt,pandas as pd
+import uno,subprocess,time,os,pathlib,re,sys,tempfile,datetime as dt,pandas as pd
 from com.sun.star.beans import PropertyValue
-root=pathlib.Path('/home/claude/xl');scr=os.environ['SCR']
+root=pathlib.Path(__file__).resolve().parents[2];scr=os.environ.get('SCR') or tempfile.mkdtemp()
 sys.path.insert(0,str(root/'test'))
 from shake import shake
 proc=subprocess.Popen(['soffice','-env:UserInstallation=file://'+scr+'/loprof2','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2006;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -38,7 +38,7 @@ print('metin',sum(len(x) for x in re.findall(r'"[^"\n]*"',mod)))
 ser=lambda v:(v.date()-dt.date(1899,12,30)).days
 files=sys.argv[1:] or ['1_satis.csv','2_toplama.csv','3_stok.xlsx','4_stok_haftalik.csv','5_ik.csv']
 for f in files:
-    p='/home/claude/build/test/oz/'+f
+    p=str(root.parent/'html/test/oz')+'/'+f
     d=pd.read_excel(p) if f.endswith('xlsx') else pd.read_csv(p,sep=';',dtype=str)
     datecols=[]
     for c in d.columns:

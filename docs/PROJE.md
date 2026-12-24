@@ -1,6 +1,6 @@
 # Otopano: proje dokümanı
 
-Yaşayan belge: kod değişince aynı commit'te güncellenir. Son güncelleme: 24 Aralık 2026. Önceki kararlar: [KULLANICI_GOZUYLE.md](KULLANICI_GOZUYLE.md), küp arşivi: [ARSIV.md](ARSIV.md), Copilot karşılaştırması: [karsilastirma/KARSILASTIRMA.md](karsilastirma/KARSILASTIRMA.md).
+Sürüm 1.1.0. Yaşayan belge: kod değişince aynı commit'te güncellenir. Son güncelleme: 24 Aralık 2026. Önceki kararlar: [KULLANICI_GOZUYLE.md](KULLANICI_GOZUYLE.md), küp arşivi: [ARSIV.md](ARSIV.md), Copilot karşılaştırması: [karsilastirma/KARSILASTIRMA.md](karsilastirma/KARSILASTIRMA.md).
 
 **Nasıl okunur.** 15 dakika: ilk üç bölüm. Bir saat: "İçeride ne oluyor", "Kararlar" ve bulgu tabloları. Mülakattan önce sondaki sorular.
 
@@ -210,6 +210,14 @@ Eklentide aynı hata vardı. `LookupFmt` ilk dolu hücreye bakar, tarihse biçim
 cd html && node test/tarih_ve_etiket.js          → TAMAM
 /usr/bin/python3 excel/test/ar/duseyara.py       → getirilen tarih tarih görünüyor (02.10.2025)
 ```
+
+## Sürüm, web–eklenti eşitliği ve ana kart (24 Aralık 2026, 1.1.0)
+
+- **Sürüm görünür (OTO-05).** Dosya elden ele geziyor; eski kopyayı kullanan bunu bilemiyordu. Sürüm ve tarih tek yerde durur: `html/package.json`. Derleme ikisini web'de Diğer menüsüne, eklentide "Diğer araçlar" grubuna yazar. `dist` değişip sürüm artmazsa CI durur. **Doğrulanmadı:** şerit yazısı gerçek Excel'de görülmedi, yalnız üretilen XML denetlendi.
+- **İki sürüm aynı sayıyı söylüyor mu (OTO-04)?** Kurallar iki dilde ayrı yazılı; biri değişip öteki unutulabilir. `html/test/oz/esit_beklenen.json` ortak hakemdir: `esit_ozet.js` web'i, `esit_ozet.py` LibreOffice'teki eklentiyi aynı altı dosyayla ona karşılaştırır. Beklenen dosya yalnız programın çıktısı olmasın diye Ekim toplamı ham dosyadan ayrıca toplanır. Eklenti betiklerindeki başka makineye ait yollar kalktı; `runkat.py` bugünkü LibreOffice'i çökertiyor, `runkat2.py` 5 dakikada bitmiyor, ikisi CI'da değil.
+- **Ana kart.** Pano'da "₺333,7 bin" 1280 pikselde üç satıra bölünüyordu. *İlk bakışta* yazı büyük görünüyordu; *gerçekte* açılış sayfası için sonradan yazılan `.hero` kuralı aynı adı taşıyan karta da uyuyor, kartı iki sütuna bölüyordu. Yazı küçültülmedi, açılış sınıfının adı değişti.
+- **Telefonda menü.** Diğer ve Dışa aktar menüleri düğmenin yerine göre ekranın solundan taşıyordu; artık satırın içinde açılır.
+- **Test:** `html/test/surum_ve_kart.js`, `html/test/esit_ozet.js`, `excel/test/ar/esit_ozet.py`, `serit_kontrol.py`, `runlam.py`.
 
 ## "Şunu değiştirmek istersem"
 

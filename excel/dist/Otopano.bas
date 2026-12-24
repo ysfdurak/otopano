@@ -15388,6 +15388,8 @@ Public Function RibbonXml() As String
                 b = b & "<menu " & RibLab("otoM" & mn, CStr(mp(0))) & " size=""" & IIf(big, "large", "normal") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">" & inner & "</menu>"
             End If
         Next i
+        ' Elindeki eklenti hangi surum: numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
+        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""1.1.0 - 24.12.2026""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"

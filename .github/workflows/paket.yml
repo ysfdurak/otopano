@@ -22,6 +22,7 @@ jobs:
           SURUM: ${{ inputs.surum }}
         run: |
           [[ "$SURUM" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Sürüm 1.0.0 biçiminde olmalı"; exit 1; }
+          P=$(node -p "require('./html/package.json').version"); [ "$SURUM" = "$P" ] || { echo "Dosyanın içinde $P yazıyor, $SURUM istendi. Önce html/package.json'daki sürümü değiştir."; exit 1; }
           k="paket/Otopano-$SURUM"; mkdir -p "$k/Excel eklentisi"
           cp dist/Otopano.html KURULUM.md LICENSE.md "$k/"
           cp dist/Otopano.bas excel/kurulum/* "$k/Excel eklentisi/"

@@ -2,7 +2,7 @@
 Kullanım: SCR=... python3 test/ar/runoz3.py > $SCR/runoz3.log; python3 test/ar/esit_grafik.py $SCR/runoz3.log"""
 import sys,os,re,subprocess,pathlib,openpyxl
 HERE=pathlib.Path(__file__).resolve().parent;HTML=HERE.parents[2]/'html'
-log=open(sys.argv[1],encoding='utf-8',errors='replace').read();scr=os.environ['SCR']
+log=open(sys.argv[1],encoding='utf-8',errors='replace').read();scr=os.environ.get('SCR') or __import__('tempfile').mkdtemp()
 out=pathlib.Path(scr)/'esit';out.mkdir(exist_ok=True)
 files=['1_satis.csv','2_toplama.csv','5_ik.csv']
 subprocess.run(['node',str(HTML/'test'/'oz'/'esit_export.js'),str(out)]+files,check=True)
