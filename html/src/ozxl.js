@@ -404,7 +404,7 @@ function ozxBuild(){
   sty(3,2,{sz:13,wrap:1,v:'top'});merges.push('B3:P3');rowH[3]=54;
   sty(2,2,{wrap:1,v:'top'});merges.push('B2:P2');rowH[2]=NOTE?Math.min(120,45+15*Math.floor(NOTE.length/130)):30;
   for(const c of [2,4,6,8]) sty(5,c,{wrap:1,v:'center',sz:9});
-  Object.assign(rowH,{1:30,5:30,8:28,9:18,10:30,11:30,12:26,13:28});
+  Object.assign(rowH,{1:30,5:30,6:20,7:22,8:28,9:18,10:30,11:30,12:26,13:28});
   /* Tablo başlıkları: küçük gri yazı ve ince alt çizgi; bölüm adı koyu (eklentideki OzTableLook ile aynı) */
   for(const o of W.values()) if(o.c<=26&&o.s&&o.s.b&&(o.r===57||o.r===72)) o.s={...o.s,color:'66757F',sz:10,bb:1};
     else if(o.c<=26&&o.s&&o.s.b&&(o.r===56||o.r===71)) o.s={...o.s,color:'1F2D3A',sz:12};

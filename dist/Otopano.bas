@@ -201,6 +201,7 @@ Private oExtra(1 To 4) As Long
 Private oNR As Long
 Private oRLab(1 To 2) As String
 Private oRNum(1 To 2) As Long
+Private oRSm As Long
 Private oRDen(1 To 2) As Long
 Private oRPct(1 To 2) As Boolean
 Private oNX As Long
@@ -15389,7 +15390,7 @@ Public Function RibbonXml() As String
             End If
         Next i
         ' Elindeki eklenti hangi surum: numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
-        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""1.1.1 - 24.12.2026""/>"
+        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""1.1.2 - 24.12.2026""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"
@@ -22763,6 +22764,26 @@ Private Function OzNonAdd(ByVal c As Long) As Boolean
 End Function
 
 
+' Para sutunu: adedin ciroya yuzdesi anlamsizdir, adet basina ciro okunur (web'deki ozMoney ile ayni)
+Private Function OzMoney(ByVal c As Long) As Boolean
+    Dim t As String, w As Variant, f As String
+    f = CStr(mPWs.Cells(mPFirst, mPCol1 + c - 1).NumberFormat)
+    If InStr(f, ChrW(8378)) > 0 Or InStr(f, "$") > 0 Or InStr(f, ChrW(8364)) > 0 Or InStr(f, ChrW(163)) > 0 Then
+        If InStr(f, "[$-") = 0 Then
+            OzMoney = True
+            Exit Function
+        End If
+    End If
+    t = " " & Trim(DzWords(SplitCamel(mPNames(c)))) & " "
+    For Each w In Array("ciro", "tutar", "gelir", "gider", "maliyet", "hasilat", "bedel", "kazanc", "revenue", "sales", "amount", "cost", "turnover", "income", "spend", "tl", "try", "usd", "eur")
+        If InStr(t, " " & w & " ") > 0 Then
+            OzMoney = True
+            Exit Function
+        End If
+    Next w
+End Function
+
+
 ' Dogum tarihi kisinin ozelligidir, olay ya da son hareket degil
 Private Function OzBirth(ByVal c As Long) As Boolean
     Dim t As String
@@ -23440,10 +23461,18 @@ Private Sub OzRoles(ByVal keepProf As String)
                             If OzCorr(a, oMain, r) Then
                                 If r >= 0.3 Then
                                     oNR = 1
-                                    oRLab(1) = mPNames(a) & " / " & mPNames(oMain)
-                                    oRNum(1) = a
-                                    oRDen(1) = oMain
-                                    oRPct(1) = True
+                                    oRSm = a
+                                    If OzMoney(oMain) And Not OzMoney(a) Then
+                                        oRLab(1) = mPNames(oMain) & " / " & mPNames(a)
+                                        oRNum(1) = oMain
+                                        oRDen(1) = a
+                                        oRPct(1) = False
+                                    Else
+                                        oRLab(1) = mPNames(a) & " / " & mPNames(oMain)
+                                        oRNum(1) = a
+                                        oRDen(1) = oMain
+                                        oRPct(1) = True
+                                    End If
                                 End If
                             End If
                         End If
@@ -23506,7 +23535,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     Next k
     ' Ek olculer: kullanilmayanlar, oran gibi duranlar sonda, buyukten kucuge
     used = "," & oMain & "," & oTgt & "," & oQty & "," & oVal & "," & thT & "," & plan & ","
-    If oNR > 0 Then used = used & oRNum(1) & ","
+    If oNR > 0 Then used = used & oRSm & ","
     For k = 1 To 2
         bestC = 0
         For c = 1 To mPN
@@ -23533,7 +23562,11 @@ Private Sub OzRoles(ByVal keepProf As String)
     If prV > 0 Then OzNoteAdd T2(mPNames(prV) & " = " & mPNames(prQ) & TX(" \u00D7 ") & mPNames(prP) & LX(TX(" ili\u015Fkisi bulundu.")), "Found the relationship " & mPNames(prV) & " = " & mPNames(prQ) & TX(" \u00D7 ") & mPNames(prP) & ".")
     If thT > 0 Then OzNoteAdd T2(mPNames(thQ) & ", " & mPNames(thT) & LX(TX(" ile kar\u015F\u0131la\u015Ft\u0131r\u0131ld\u0131 (e\u015Fik gibi duruyor).")), mPNames(thQ) & " was compared with " & mPNames(thT) & " (it looks like a threshold).")
     If oExp > 0 Then OzNoteAdd mPNames(oExp) & LX(TX(" ileriye uzanan bir tarih; yakla\u015Fan ve ge\u00E7en tarihler say\u0131ld\u0131."))
-    If oNR > 0 Then OzNoteAdd T2(mPNames(oRNum(1)) & ", " & mPNames(oMain) & LX(TX(" ile birlikte art\u0131yor; oran\u0131 g\u00F6sterildi.")), mPNames(oRNum(1)) & " rises together with " & mPNames(oMain) & "; the ratio is shown.")
+    If oNR > 0 And Not oRPct(1) Then
+        OzNoteAdd T2(mPNames(oRSm) & TX(" ba\u015F\u0131na ") & mPNames(oMain) & TX(" g\u00F6sterildi."), mPNames(oMain) & " per " & mPNames(oRSm) & " is shown.")
+    ElseIf oNR > 0 Then
+        OzNoteAdd T2(mPNames(oRNum(1)) & ", " & mPNames(oMain) & LX(TX(" ile birlikte art\u0131yor; oran\u0131 g\u00F6sterildi.")), mPNames(oRNum(1)) & " rises together with " & mPNames(oMain) & "; the ratio is shown.")
+    End If
 End Sub
 
 
@@ -25260,6 +25293,8 @@ Private Sub OzBuildSheet()
     mOS.Range("B5,D5,F5,H5,K5,N5,Q5").Font.Size = 9
     mOS.Range("K5,N5,Q5").WrapText = True
     mOS.Range("K5:S5").VerticalAlignment = -4108
+    mOS.Rows(6).RowHeight = 20
+    mOS.Rows(7).RowHeight = 22
     mOS.Rows(8).RowHeight = 28
     mOS.Rows(9).RowHeight = 18
     mOS.Rows(10).RowHeight = 30
@@ -27184,7 +27219,7 @@ Private Sub OzTplBase()
         tA(11) = 3
     End If
     tA(12) = 0
-    If oNR > 0 Then tA(12) = oRNum(1)
+    If oNR > 0 Then tA(12) = oRSm
     tA(13) = 0
     If oSeries Then tA(13) = 1
     tND = oND
