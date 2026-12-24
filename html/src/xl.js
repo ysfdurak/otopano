@@ -194,7 +194,7 @@ function attachCharts(bytes,wb,panoName,charts,anchors,heatRanges){
   const enc=new TextEncoder(),dec=new TextDecoder();
   const norm=x=>x.replace(/^Root Entry\//,'').replace(/^\/+/,'');
   const entry=n=>{const i=cfb.FullPaths.findIndex(x=>norm(x)===n);return i<0?null:cfb.FileIndex[i]};
-  const get=n=>{const e=entry(n);if(!e) throw new Error(`Dosya parçası bulunamadı: ${n}`);return dec.decode(e.content)};
+  const get=n=>{const e=entry(n);if(!e) throw new Error(tt('Dosya parçası bulunamadı','A part of the file is missing')+': '+n);return dec.decode(e.content)};
   const put=(n,s)=>{
     const e=entry(n);
     if(e) e.content=enc.encode(s);

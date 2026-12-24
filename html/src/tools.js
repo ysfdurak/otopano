@@ -314,7 +314,7 @@ const TOOL_VIEWS={
           names.push(col.name);errs=countErrs(col);
         });
         TOOLS.p={rel:sel,cols:new Set()};
-        TOOLS.note=`${names.join(', ')} eklendi.${errs?` ${fmtInt(errs)} satır eşleşmedi, Eşleşme kontrolünden nedenini görebilirsin.`:' Bütün satırlar eşleşti.'} Pano ve Formüller bu sütunları görür.`;
+        TOOLS.note=`${names.join(', ')} ${tt('eklendi','added')}.${errs?tt(` ${fmtInt(errs)} satır eşleşmedi, Eşleşme kontrolünden nedenini görebilirsin.`,` ${fmtInt(errs)} rows did not match; Match check shows why.`):tt(' Bütün satırlar eşleşti.',' All rows matched.')} ${tt('Pano ve Formüller bu sütunları görür.','The dashboard and Formulas see these columns.')}`;
         MATCH.key=r.key;MATCH.g=r.g;MATCH.list=r.list;MATCH.items=null;
         TOOLS.matchLink=errs>0;
       }),TOOLS.matchLink?el('button',{class:'btn line',type:'button',text:'Nedenini gör ve düzelt',onclick:()=>{TOOLS.matchLink=false;MATCH.run=true;setMode('match')}}):null));
@@ -376,7 +376,7 @@ const TOOL_VIEWS={
         }
         if(m.size>200) throw new Error(`${fmtInt(m.size)} farklı değer var. En çok 200 sayfaya bölünür.`);
         downloadBook(`${w.label} ${c.name}`,[...m.values()].map(e=>({name:e.t,aoa:[cols.map(x=>x.name),...e.rows],widths:cols.map(x=>Math.min(30,x.name.length+6))})));
-        TOOLS.note=`${fmtInt(m.size)} sayfalı dosya indirildi.${blanks?` Bu sütunu boş olan ${fmtInt(blanks)} satır sayfalara yazılmadı.`:''}`;
+        TOOLS.note=tt(`${fmtInt(m.size)} sayfalı dosya indirildi.`,`File with ${fmtInt(m.size)} sheets downloaded.`)+(blanks?tt(` Bu sütunu boş olan ${fmtInt(blanks)} satır sayfalara yazılmadı.`,` ${fmtInt(blanks)} rows with this column empty were not written.`):'');
       })));
   },
   unpivot(body,w){
@@ -440,7 +440,7 @@ const TOOL_VIEWS={
       a.items.forEach(x=>rows.push([a.file,x.kind,x.sheet||'',x.cell||'',x.detail||'']));
     });
     const lim=rows.length>=AUDIT_LIMIT*list.length;
-    body.append(el('p',{class:'finding',text:`${list.length} dosyada ${fmtInt(total)} formül, ${fmtInt(errs)} hatalı hücre.${lim?` Her dosyada ilk ${fmtInt(AUDIT_LIMIT)} bulgu listelenir.`:''}`}));
+    body.append(el('p',{class:'finding',text:tt(`${list.length} dosyada ${fmtInt(total)} formül, ${fmtInt(errs)} hatalı hücre.`,`${fmtInt(total)} formulas in ${list.length} files, ${fmtInt(errs)} cells with errors.`)+(lim?tt(` Her dosyada ilk ${fmtInt(AUDIT_LIMIT)} bulgu listelenir.`,` The first ${fmtInt(AUDIT_LIMIT)} findings of each file are listed.`):'')}));
     body.append(toolResult('Denetim raporu',['Dosya','Tür','Sayfa','Hücre','Ayrıntı'],rows,{sheet:'Denetim',empty:'Sorun bulunamadı.'}));
   }
 };
@@ -499,7 +499,7 @@ function auditWorkbook(fileName,wb,chosen){
     if(/#REF!/.test(n.Ref||'')) add({kind:'Bozuk ad',detail:n.Name});
     else add({kind:'Adlandırılmış aralık',detail:`${n.Name} = ${n.Ref||''}`});
   });
-  errKinds.forEach((v,k)=>add({kind:'Hata türü özeti',detail:`${k}: ${v} formül`}));
+  errKinds.forEach((v,k)=>add({kind:'Hata türü özeti',detail:`${k}: ${v} ${tt('formül','formulas')}`}));
   longest.sort((a,b)=>b.f.length-a.f.length).slice(0,10).forEach(x=>add({kind:'En uzun formül',sheet:x.sheet,cell:x.cell,detail:`${x.f.length} karakter: =${x.f}`}));
   return out;
 }

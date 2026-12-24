@@ -281,7 +281,7 @@ function k2Kpi(s,mask,mode){
   if(mode==='big') node=kpiCard(lbl,fmtCompact(v,y),fmtVal(v,y));
   else if(mode==='delta'||mode==='spark'){
     let d=null,sp=null;
-    if(T&&T.uniq>1){const ts=timeSeries(mask,T,y,agg,'auto');if(ts){const vals=seriesValues(ts,ts.groups,agg);sp=spark(vals.slice(-24));const c=lastComparison(ts,vals);if(c&&c.pct!==null)d=`${c.pct>=0?'▲':'▼'} ${pctS(nf2.format(Math.abs(c.pct)))} ${c.label}, ${GRAIN_PREV[c.grain]} göre`}}
+    if(T&&T.uniq>1){const ts=timeSeries(mask,T,y,agg,'auto');if(ts){const vals=seriesValues(ts,ts.groups,agg);sp=spark(vals.slice(-24));const c=lastComparison(ts,vals);if(c&&c.pct!==null)d=`${c.pct>=0?'▲':'▼'} ${pctS(nf2.format(Math.abs(c.pct)))} ${c.label}, ${tt(GRAIN_PREV[c.grain]+' göre','vs the previous '+c.grain)}`}}
     node=kpiCard(lbl,fmtCompact(v,y),d,mode==='spark'?sp:null);
     if(!T) finding='Tarih sütunu olmadığı için kıyas yapılamadı.';
   }else if(mode==='target'||mode==='progress'){

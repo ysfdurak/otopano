@@ -1,6 +1,6 @@
 # Otopano: proje dokümanı
 
-Sürüm 1.1.0. Yaşayan belge: kod değişince aynı commit'te güncellenir. Son güncelleme: 24 Aralık 2026. Önceki kararlar: [KULLANICI_GOZUYLE.md](KULLANICI_GOZUYLE.md), küp arşivi: [ARSIV.md](ARSIV.md), Copilot karşılaştırması: [karsilastirma/KARSILASTIRMA.md](karsilastirma/KARSILASTIRMA.md).
+Sürüm 1.1.1. Yaşayan belge: kod değişince aynı commit'te güncellenir. Son güncelleme: 24 Aralık 2026. Önceki kararlar: [KULLANICI_GOZUYLE.md](KULLANICI_GOZUYLE.md), küp arşivi: [ARSIV.md](ARSIV.md), Copilot karşılaştırması: [karsilastirma/KARSILASTIRMA.md](karsilastirma/KARSILASTIRMA.md).
 
 **Nasıl okunur.** 15 dakika: ilk üç bölüm. Bir saat: "İçeride ne oluyor", "Kararlar" ve bulgu tabloları. Mülakattan önce sondaki sorular.
 

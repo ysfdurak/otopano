@@ -418,7 +418,7 @@ TOOL_VIEWS.labels=(body,w)=>{
           grid.append(box);n++;
         }catch(e){bad++}
       }
-      TOOLS.res=el('div',{class:'toolres'},el('div',{class:'fxhead'},el('p',{class:'finding',text:`${fmtInt(n)} etiket.${skipped?` ${fmtInt(skipped)} satır atlandı (boş veya ilk 1.000 dışında).`:''}${bad?` ${fmtInt(bad)} değer kodlanamadı.`:''}`}),
+      TOOLS.res=el('div',{class:'toolres'},el('div',{class:'fxhead'},el('p',{class:'finding',text:`${fmtInt(n)} ${tt('etiket','labels')}.${skipped?tt(` ${fmtInt(skipped)} satır atlandı (boş veya ilk 1.000 dışında).`,` ${fmtInt(skipped)} rows skipped (empty or beyond the first 1,000).`):''}${bad?tt(` ${fmtInt(bad)} değer kodlanamadı.`,` ${fmtInt(bad)} values could not be encoded.`):''}`}),
         el('button',{class:'btn main',type:'button',text:'Yazdır veya PDF kaydet',onclick:()=>{document.documentElement.classList.add('printlabels');window.print();document.documentElement.classList.remove('printlabels')}})),grid);
     })));
 };

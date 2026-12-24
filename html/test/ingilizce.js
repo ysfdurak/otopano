@@ -23,6 +23,9 @@ ok(bicim.length&&bicim.every(z=>z.includes('[$-409]')),'İngilizce Excel\'de ay 
 const vba=['Otokat','Otokat2','Otooz','Otopano','Otoarac','Otodil'].flatMap(n=>fs.readFileSync(path.join(__dirname,'..','..','excel','src',n+'.vba'),'utf8').split('\n').filter(l=>/"(d )?mmm/.test(l)&&!/OtoAyF\("mmm/.test(l)).map(l=>n+': '+l.trim()));
 ok(!vba.length,'eklentide ay adı yazan biçimler İngilizcede [$-409] taşıyor',vba);
 const ekran=await p.evaluate(()=>{const o=[];document.querySelectorAll('h2,h3').forEach(h=>o.push(h.textContent));return [cap('income_group'),...o]});ok(ekran[0]==='Income_group'&&!ekran.some(t=>t.includes('İ')),'income → Income (İncome değil)',ekran.filter(t=>t.includes('İ')));
+/* Yüzdesi sona yazılan ve içinde adı olan kalıplar (24 Aralık 2026'ya kadar grafik altı yazısı Türkçe kalıyordu) */
+const kalip=await p.evaluate(()=>[`En büyük: East (${pctS('12.5')}).`,`En büyük pay: East (${pctS('40')}).`,`Hedef 120, 4 bölümden 2 tamam (${pctS('50')})`].map(trS));
+ok(kalip.join('|')==='Largest: East (12.5%).|Largest share: East (40%).|Target 120, 2 of 4 segments done (50%)','yüzdeli kalıplar İngilizce',kalip);
 p=await ac('tr-TR','satis',cok);d=await indir(p,'exportCsv');ok(d.ad==='satis-temiz.csv'&&d.buf.toString('utf8').includes('\r\nmid;2024-02-15;East;20,5'),'Türkçe CSV değişmedi',d.ad);
 ok((await p.evaluate(()=>[extractNumber('Tutar 1.250 TL'),toNum('1.250'),toNum('1,5')])).join()==='1250,1250,1.5','Türkçede 1.250 bin iki yüz elli');
 p=await ac('en-US','x',cok);ok((await p.evaluate(()=>[extractNumber('Total 1,234 units'),extractNumber('Total 1,234.50'),toNum('1,234'),toNum('1.5')])).join()==='1234,1234.5,1234,1.5','İngilizcede 1,234 bin iki yüz otuz dört');
