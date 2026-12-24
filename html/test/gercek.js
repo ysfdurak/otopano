@@ -59,6 +59,11 @@ x=await ac('satis_fatura.xlsx');ok(x.kind!=='stok'&&Math.abs(x.top.Amount-B.fatu
 x=await ac('stok_saatli.xlsx');ok(x.kind==='stok'&&x.metin.replace(/[.\s]/g,'').includes(String(B.saatli.deger)),'dosya: saatli sayımda son günün bütün satırları',[x.kind,B.saatli,x.metin.slice(0,300)]);
 x=await ac('basliksiz.xlsx');ok(x.n===B.basliksiz.n&&Object.values(x.top).includes(B.basliksiz.toplam),'dosya: başlıksız listede ilk satır da sayılır',[x.n,x.top]);
 x=await ac('hata_hucresi.xlsx');ok(x.top.Tutar===B.hata.toplam&&/2 hücre hata veriyor \(#YOK\).*Satır: 6, 11/.test(x.metin),'dosya: hata hücresi özette söylenir',[x.top,x.metin.slice(0,400)]);
+x=await ac('girintili.xlsx');ok(Object.values(x.top).length===1&&/Asgari ücret istisnası/.test(x.metin)&&x.metin.includes('26,1'),'dosya: girintili adlar (eklentiyle aynı dosya)',x.top);
+x=await ac('ogretim_yili.xlsx');ok(x.metin.replace(/[.\s]/g,'').includes(String(B.ogretim.son)),'dosya: öğretim yılı',x.metin.slice(0,200));
+x=await ac('gostergeler.xlsx');ok(/ayrı bir gösterge/.test(x.metin)&&x.metin.includes('93,9'),'dosya: gösterge tablosu',x.metin.slice(0,300));
+x=await ac('sureler.xlsx');ok(x.top['Mesai (dk)']>B.sure.mesai_ekim&&'Duruş süresi (dk)' in x.top&&!('Başlangıç saati' in x.top),'dosya: süreler dakikaya çevriliyor',x.top);
+x=await ac('sureler_saat.xlsx');ok('Mesai (dk)' in x.top&&!('Başlangıç saati' in x.top),'dosya: saat biçimli başlangıç saati toplanmıyor',x.top);
 const rol=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await q.waitForFunction(()=>document.querySelector('#ozetPanel .oz-card'));
  const x=await q.evaluate(()=>{const R=ozRoles();return {tur:R.profile,tarih:R.date&&R.date.name,ana:R.main&&R.main.name,agg:R.agg,ek:R.extra.map(e=>e.name+':'+e.agg),tip:Object.fromEntries(STATE.columns.map(c=>[c.name,c.type]))}});await q.close();return x};
 x=await rol('yolculuk.xlsx');ok(x.tarih==='started_at'&&x.ana==='fare'&&!x.ek.length&&x.tip.start_station==='id'&&x.tip.end_station==='id'&&x.tip.Saat==='category','istasyon numarası ve günün saati toplanmıyor, tarih başlangıç',x);

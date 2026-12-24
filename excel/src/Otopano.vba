@@ -23,6 +23,7 @@ Private Const K_DATE As Long = 2
 Private Const K_CAT As Long = 3
 Private Const K_TEXT As Long = 4
 Private Const K_ID As Long = 5
+Private Const K_CLOCK As Long = 6
 
 Private Type ColInfo
     Nm As String
@@ -2114,6 +2115,7 @@ Private Function KindName(ByVal k As Long) As String
         Case K_DATE: KindName = "Tarih"
         Case K_CAT: KindName = "Kategori"
         Case K_TEXT: KindName = "Metin"
+        Case K_CLOCK: KindName = T2("Saat", "Time")
         Case Else: KindName = "Kimlik"
     End Select
 End Function

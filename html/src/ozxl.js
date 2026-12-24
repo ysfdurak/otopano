@@ -194,7 +194,7 @@ function ozxBuild(){
     if(oTgt&&cd<5){cd++;card(cd,mname+' / '+nm(oTgt),'='+FD('$C$5',g),'=IF(N($AB$7)=0,"",$AB$5/$AB$7)','0.0%',`=IF(N($AB$7)=0,"","${tt(ozxQ(nm(oTgt))+' ile fark ','Gap to '+ozxQ(nm(oTgt))+' ')}"&${FSN('$AB$5-$AB$7')})`,`="${HS}${ozxQ(mname)} ${tt('toplamı ÷','sum ÷')} ${ozxQ(nm(oTgt))} ${tt('toplamı','sum')}"`)}
     /* Geçen yılın yılbaşından önce başlamayan veride yılbaşı kıyası yanıltır */
     const fullPrev=mn<=ozxSer(Date.UTC(new Date(ozxMs(ps[e])).getUTCFullYear()-1,0,1));
-    if(oAgg==='sum'&&g!=='day'&&g!=='year'&&cd<5){cd++;card(cd,tt('Yılbaşından beri','Year to date'),'="'+OZX_MONTHS[STATE.tidy?new Date(ozxMs(ps.find(p=>new Date(ozxMs(p)).getUTCFullYear()===e0.getUTCFullYear()))).getUTCMonth():0]+' – "&'+FD('$C$5','month'),'=$AB$8','#,##0',fullPrev?Delta('$AB$8','$AB$9',tt('geçen yılın aynı dönemine göre','vs the same period last year')):'',
+    if(oAgg==='sum'&&g!=='day'&&g!=='year'&&cd<5){cd++;card(cd,tt('Yılbaşından beri','Year to date'),'="'+OZX_MONTHS[STATE.tidy?new Date(ozxMs(Math.max(mn,ps.find(p=>new Date(ozxMs(p)).getUTCFullYear()===e0.getUTCFullYear())))).getUTCMonth():0]+' – "&'+FD('$C$5','month'),'=$AB$8','#,##0',fullPrev?Delta('$AB$8','$AB$9',tt('geçen yılın aynı dönemine göre','vs the same period last year')):'',
       `="${HS}"&${CNT(PerCrit(dRef,'DATE(YEAR($C$5),1,1)','$E$5')+FS(null))}&"${RW}${oMain?tt(', '+ozxQ(mname)+' toplamı',', sum of '+ozxQ(mname)):''}"`)}
     oExtra.forEach((c,k0)=>{const k=k0+1;if(cd>=5)return;cd++;
       T(9+k,27,nm(c));F(9+k,28,'='+ValF(SrcRef(c),aggOf(c),curC));

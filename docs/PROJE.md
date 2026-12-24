@@ -127,10 +127,10 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 
 ## Bilinen sınırlar
 - 50 bin satırlık listede özet gerçek Excel'de yaklaşık 1,5 dakika sürer (tarayıcı 300 bin satırı 4,5 saniyede açar).
-- Girintili adları (her düzey ayrı sütunda) tek sütunda toplama, öğretim yılı (2023/24) ve gösterge tablosu yalnız tarayıcıda vardır.
+- Yan yana duran öğretim yılı başlıkları (2022/23 | 2023/24) iki sürümde de satıra çevrilmez; sütun olarak alt alta yazılmışsa çevrilir.
+- Eklentinin gösterge tablosunda küçük seyir çizgisi yoktur; bu dönem, kıyas, fark ve değişim yazar.
 - Satırları farklı ölçüler olan tabloda (ekili alan, hayvan sayısı) genel toplam anlam taşımaz; program bunu ancak adlardan sezebilir.
 - Aynı projenin seçenekleri ayrı sayfalardaysa birleştirilir; tek seçenek için öteki sayfaların işareti kaldırılmalıdır.
-- Saat biçimli süreler yalnız tarayıcıda dakikaya çevrilir.
 - "(düz)" sayfası o anki verinin fotoğrafıdır: rapor sayfası değişince komut yeniden çalıştırılır.
 - Denetim, süzülmüş ya da gizlenmiş satırları dışarıda bırakan ALTTOPLAM formülünü ayırt edemez; o durumda "tutmuyor" diyebilir.
 - Eklentide bir sayfadaki tablolardan yalnız seçili hücrenin bulunduğu özetlenir.
@@ -211,10 +211,22 @@ cd html && node test/tarih_ve_etiket.js          → TAMAM
 /usr/bin/python3 excel/test/ar/duseyara.py       → getirilen tarih tarih görünüyor (02.10.2025)
 ```
 
+## Tarayıcıda olup eklentide olmayan dört okuma (24 Aralık 2026, 1.2.0)
+| Rapor böyleyse | Eklenti ne yapar | Kod (`excel/src/Otoduz.vba`) |
+|---|---|---|
+| Kalem adları her düzeyde ayrı, başlıksız sütunda | Tek "Kalem" sütununda toplar | `DzIndent` |
+| Dönem "2023/24" diye yazılı | Başladığı yılın tarihine çevirir; yapışmış dipnot numarasını tanır | `DzSchoolCols` |
+| Süre "7:30" metni ya da saat biçimli hücre | Dakikaya çevirir; "Başlangıç saati" gibi günün saatine dokunmaz | `DzDurations` |
+| Her satır ayrı bir ölçü (gelir, gider, oran) | Satırları toplamaz: biri seçili gelir, "Tümü" seçeneği yoktur, altta hepsinin tablosu durur | `DzIndicator`, `OzIndTable` |
+
+**Neden para birimi süzgeci kullanıldı?** "Yalnız biri seçili gelsin, hepsi toplanmasın" kuralı para birimleri için zaten vardı (`oCur`). Gösterge aynı yolu kullanır; ikinci bir süzgeç düzeni yazılmadı. İşareti başlıktaki "(gösterge)" sözcüğü taşır, bu yüzden düz sayfadan özet yeniden kurulunca da tanınır.
+
+**Doğrulama:** `html/test/gercek` içindeki dört dosya iki sürümde de açılır; beklenen sayılar dosyayı üreten kodda ayrı hesaplanır. Gerçek Excel'de henüz denenmedi.
+
 ## Sürüm, web–eklenti eşitliği ve ana kart (24 Aralık 2026, 1.1.0)
 
 - **Sürüm görünür (OTO-05).** Dosya elden ele geziyor; eski kopyayı kullanan bunu bilemiyordu. Sürüm ve tarih tek yerde durur: `html/package.json`. Derleme ikisini web'de Diğer menüsüne, eklentide "Diğer araçlar" grubuna yazar. `dist` değişip sürüm artmazsa CI durur. **Doğrulanmadı:** şerit yazısı gerçek Excel'de görülmedi, yalnız üretilen XML denetlendi.
-- **Yeni sürüm var mı? (1.1.4).** Şeritteki sürüm yazısının yanındaki düğme sizdeki numarayı söyler ve sürümler sayfasını tarayıcıda açar. Eklenti kendisi internete bakmaz: ağa çıkan makro kurumun güvenlik yazılımına takılabilir. Düğmenin şeritte olduğunu `excel/test/ar/serit_kontrol.py` sınar; tıklamanın kendisi gerçek Excel'de elle denenir.
+- **Yeni sürüm var mı? (1.2.0).** Şeritteki sürüm yazısının yanındaki düğme sizdeki numarayı söyler ve sürümler sayfasını tarayıcıda açar. Eklenti kendisi internete bakmaz: ağa çıkan makro kurumun güvenlik yazılımına takılabilir. Düğmenin şeritte olduğunu `excel/test/ar/serit_kontrol.py` sınar; tıklamanın kendisi gerçek Excel'de elle denenir.
 - **İki sürüm aynı sayıyı söylüyor mu (OTO-04)?** Kurallar iki dilde ayrı yazılı; biri değişip öteki unutulabilir. `html/test/oz/esit_beklenen.json` ortak hakemdir: `esit_ozet.js` web'i, `esit_ozet.py` LibreOffice'teki eklentiyi aynı altı dosyayla ona karşılaştırır. Beklenen dosya yalnız programın çıktısı olmasın diye Ekim toplamı ham dosyadan ayrıca toplanır. Eklenti betiklerindeki başka makineye ait yollar kalktı; `runkat.py` bugünkü LibreOffice'i çökertiyor, `runkat2.py` 5 dakikada bitmiyor, ikisi CI'da değil.
 - **Ana kart.** Pano'da "₺333,7 bin" 1280 pikselde üç satıra bölünüyordu. *İlk bakışta* yazı büyük görünüyordu; *gerçekte* açılış sayfası için sonradan yazılan `.hero` kuralı aynı adı taşıyan karta da uyuyor, kartı iki sütuna bölüyordu. Yazı küçültülmedi, açılış sınıfının adı değişti.
 - **Telefonda menü.** Diğer ve Dışa aktar menüleri düğmenin yerine göre ekranın solundan taşıyordu; artık satırın içinde açılır.

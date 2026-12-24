@@ -74,4 +74,26 @@ yaz('basliksiz.xlsx',R);B['basliksiz']={'n':59,'toplam':sum(r[2] for r in R)}
 # 14. İki tutarı #YOK ve #BAŞV! olan liste: toplam eksik, bu söylenmeli (OTO-01)
 R=[['Kod','Depo','Tutar']]+[[f'K{i+1}',['Gebze','Tuzla'][i%2],1000+i] for i in range(20)];R[5][2]='#N/A';R[10][2]='#REF!'
 yaz('hata_hucresi.xlsx',R);B['hata']={'toplam':sum(r[2] for r in R[1:] if not isinstance(r[2],str))}
+# 15. Kalem adları üç sütuna girintili, yıllar yan yana, toplam satırı var
+Y=[2022,2023,2024,2025,2026];L=[(0,'Kurumlar vergisi'),(1,'Ar-Ge desteği'),(1,'Yatırım indirimi'),(0,'Gelir vergisi'),(1,'Asgari ücret istisnası'),(2,'Emekli ek ödemesi'),(2,'Engelli indirimi'),(0,'Katma değer vergisi')]
+R=[['Vergi harcaması tahmini'],[None,None,None,*Y]];top=[0]*5
+for d,ad in L:
+    v=[random.randint(100,9000) for _ in Y];top=[x+y for x,y in zip(top,v)];r=[None]*3+v;r[d]=ad;R.append(r)
+R.append(['Toplam',None,None,*top]);yaz('girintili.xlsx',R);B['girintili']={'son':top[-1],'onceki':top[-2],'satir':len(L)}
+# 16. Öğretim yılı: "2018/19" metni; birine dipnot numarası yapışmış
+R=[['Öğretim yılı','Bölge','Öğrenci']];h={}
+for y in range(2016,2026):
+    for g in ('Doğu','Batı'):
+        v=random.randint(900,5000);R.append([f'{y}/{(y+1)%100:02d}'+('4' if y==2020 else ''),g,v]);h[y]=h.get(y,0)+v
+yaz('ogretim_yili.xlsx',R);B['ogretim']={'son':h[2025],'onceki':h[2024]}
+# 17. Gösterge tablosu: her satır ayrı ölçü, biri oran; satırlar toplanmaz
+R=[['Gösterge',*range(2019,2027)]]
+for ad,k in (('Net satış geliri',90000),('Faaliyet giderleri',42000),('Net kâr',15000),('Çalışan sayısı',800)): R.append([ad]+[k+random.randint(0,k//4) for _ in range(8)])
+R.append(['Kâr marjı (%)']+[round(random.uniform(.1,.3),3) for _ in range(8)]);yaz('gostergeler.xlsx',R);B['gosterge']={r[0]:r[-2:] for r in R[1:]}
+# 18. Süreler: metin "7:30" ve saat biçimli hücre dakikaya çevrilir; başlangıç saati çevrilmez
+R=[['Tarih','Hat','Başlangıç saati','Duruş süresi','Mesai']];m1=m2=0
+for i in range(60):
+    a=random.randint(3,400);b=random.randint(300,700);R.append([dt.datetime(2026,9,1)+dt.timedelta(days=i),'AB'[i%2],f'{random.randint(6,22):02d}:15',f'{a//60}:{a%60:02d}',dt.time(b//60,b%60)])
+    if R[-1][0].month==10: m1+=a;m2+=b
+yaz('sureler.xlsx',R);B['sure']={'durus_ekim':m1,'mesai_ekim':m2}
 json.dump(B,open(D/'beklenen.json','w'),ensure_ascii=False,indent=1);print(B)

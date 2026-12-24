@@ -412,6 +412,22 @@ Private Sub DnFindCur()
     Dim c As Long, i As Long, v As Variant, s As String, k(1 To 6) As String, m(1 To 6) As Long, n As Long, j As Long, ok As Boolean, hasM As Boolean
     oCur = 0
     oCurV = ""
+    oInd = False
+    ' Gösterge tablosu: her satır ayrı bir ölçü, ilki seçili gelir (başlıktaki işareti OzDuz koyar)
+    For c = 1 To mPN
+        If oCur = 0 And mPKind(c) <> K_NUM And mPUniq(c) >= 2 And mPUniq(c) <= 60 Then
+            s = DzWords(mPNames(c))
+            If Right$(s, 10) = " gosterge " Or Right$(s, 11) = " indicator " Then
+                v = OzCol(c)
+                For i = 1 To UBound(v)
+                    If Len(oCurV) = 0 And Not DzBlank(v(i)) Then oCurV = CStr(v(i))
+                Next i
+                oCur = c
+                oInd = True
+            End If
+        End If
+    Next c
+    If oInd Then Exit Sub
     For c = 1 To mPN
         If mPKind(c) = K_NUM Then
             If Not OzNonAdd(c) Then hasM = True

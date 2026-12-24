@@ -47,5 +47,40 @@
  },
  "hata": {
   "toplam": 18177
+ },
+ "girintili": {
+  "son": 26101,
+  "onceki": 40013,
+  "satir": 8
+ },
+ "ogretim": {
+  "son": 5185,
+  "onceki": 6816
+ },
+ "gosterge": {
+  "Net satış geliri": [
+   103184,
+   93862
+  ],
+  "Faaliyet giderleri": [
+   45490,
+   44327
+  ],
+  "Net kâr": [
+   15212,
+   17499
+  ],
+  "Çalışan sayısı": [
+   816,
+   979
+  ],
+  "Kâr marjı (%)": [
+   0.181,
+   0.271
+  ]
+ },
+ "sure": {
+  "durus_ekim": 6583,
+  "mesai_ekim": 14764
  }
 }
