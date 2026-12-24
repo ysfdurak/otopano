@@ -127,10 +127,10 @@ Sonuç: 383 iş kitabında önceki sürümün verdiği 256 "tutmuyor" uyarısın
 
 ## Bilinen sınırlar
 - 50 bin satırlık listede özet gerçek Excel'de yaklaşık 1,5 dakika sürer (tarayıcı 300 bin satırı 4,5 saniyede açar).
-- Girintili adları (her düzey ayrı sütunda) tek sütunda toplama, öğretim yılı (2023/24) ve gösterge tablosu yalnız tarayıcıda vardır.
+- Yan yana duran öğretim yılı başlıkları (2022/23 | 2023/24) iki sürümde de satıra çevrilmez; sütun olarak alt alta yazılmışsa çevrilir.
+- Eklentinin gösterge tablosunda küçük seyir çizgisi yoktur; bu dönem, kıyas, fark ve değişim yazar.
 - Satırları farklı ölçüler olan tabloda (ekili alan, hayvan sayısı) genel toplam anlam taşımaz; program bunu ancak adlardan sezebilir.
 - Aynı projenin seçenekleri ayrı sayfalardaysa birleştirilir; tek seçenek için öteki sayfaların işareti kaldırılmalıdır.
-- Saat biçimli süreler yalnız tarayıcıda dakikaya çevrilir.
 - "(düz)" sayfası o anki verinin fotoğrafıdır: rapor sayfası değişince komut yeniden çalıştırılır.
 - Denetim, süzülmüş ya da gizlenmiş satırları dışarıda bırakan ALTTOPLAM formülünü ayırt edemez; o durumda "tutmuyor" diyebilir.
 - Eklentide bir sayfadaki tablolardan yalnız seçili hücrenin bulunduğu özetlenir.
@@ -210,6 +210,18 @@ Eklentide aynı hata vardı. `LookupFmt` ilk dolu hücreye bakar, tarihse biçim
 cd html && node test/tarih_ve_etiket.js          → TAMAM
 /usr/bin/python3 excel/test/ar/duseyara.py       → getirilen tarih tarih görünüyor (02.10.2025)
 ```
+
+## Tarayıcıda olup eklentide olmayan dört okuma (24 Aralık 2026, 1.2.0)
+| Rapor böyleyse | Eklenti ne yapar | Kod (`excel/src/Otoduz.vba`) |
+|---|---|---|
+| Kalem adları her düzeyde ayrı, başlıksız sütunda | Tek "Kalem" sütununda toplar | `DzIndent` |
+| Dönem "2023/24" diye yazılı | Başladığı yılın tarihine çevirir; yapışmış dipnot numarasını tanır | `DzSchoolCols` |
+| Süre "7:30" metni ya da saat biçimli hücre | Dakikaya çevirir; "Başlangıç saati" gibi günün saatine dokunmaz | `DzDurations` |
+| Her satır ayrı bir ölçü (gelir, gider, oran) | Satırları toplamaz: biri seçili gelir, "Tümü" seçeneği yoktur, altta hepsinin tablosu durur | `DzIndicator`, `OzIndTable` |
+
+**Neden para birimi süzgeci kullanıldı?** "Yalnız biri seçili gelsin, hepsi toplanmasın" kuralı para birimleri için zaten vardı (`oCur`). Gösterge aynı yolu kullanır; ikinci bir süzgeç düzeni yazılmadı. İşareti başlıktaki "(gösterge)" sözcüğü taşır, bu yüzden düz sayfadan özet yeniden kurulunca da tanınır.
+
+**Doğrulama:** `html/test/gercek` içindeki dört dosya iki sürümde de açılır; beklenen sayılar dosyayı üreten kodda ayrı hesaplanır. Gerçek Excel'de henüz denenmedi.
 
 ## Sürüm, web–eklenti eşitliği ve ana kart (24 Aralık 2026, 1.1.0)
 

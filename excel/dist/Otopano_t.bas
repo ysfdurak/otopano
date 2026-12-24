@@ -248,6 +248,8 @@ Private tND As Long
 ' Karisik para birimi: sutun ve gosterilen para birimi
 Private oCur As Long
 Private oCurV As String
+' Suzgec para birimi degil gosterge: satirlar birbiriyle toplanmaz
+Private oInd As Boolean
 ' Raporun kendi toplamlarinin denetimi (Otodenet)
 Private mDnOk As Long
 Private mDnBad As Long
@@ -15728,7 +15730,11 @@ Private Sub OzBuild()
     Next ln
     If Len(mDzErr) > 0 Then OzNoteAdd mDzErr
     If mDnOk > 0 And mDnBad = 0 Then OzNoteAdd DnSummary()
-    If oCur > 0 Then OzNoteAdd T2(TX("Farkl\u0131 para birimleri toplanmaz; \u00F6zet ") & oCurV & TX(" sat\u0131rlar\u0131yla kuruldu. \u00D6tekini ") & mPNames(oCur) & TX(" s\u00FCzgecinden se\u00E7."), "Different currencies are not added together; the summary is built from the " & oCurV & " rows. Pick another in the " & mPNames(oCur) & " filter.")
+    If oInd Then
+        OzNoteAdd T2(TX("Bu tabloda her sat\u0131r ayr\u0131 bir g\u00F6sterge; birbiriyle toplanmaz. G\u00F6sterilen: ") & oCurV & TX(". \u00D6tekini s\u00FCzge\u00E7ten se\u00E7."), "Each row in this table is a separate indicator; they are not added together. Showing: " & oCurV & ". Pick another in the filter.")
+    ElseIf oCur > 0 Then
+        OzNoteAdd T2(TX("Farkl\u0131 para birimleri toplanmaz; \u00F6zet ") & oCurV & TX(" sat\u0131rlar\u0131yla kuruldu. \u00D6tekini ") & mPNames(oCur) & TX(" s\u00FCzgecinden se\u00E7."), "Different currencies are not added together; the summary is built from the " & oCurV & " rows. Pick another in the " & mPNames(oCur) & " filter.")
+    End If
     OzBuildSheet
     Exit Sub
 Fail:
@@ -16643,6 +16649,7 @@ Private Sub OzZaman()
             lead = lead & "&""" & IIf(oAgg = "sum", T2(LX(TX("De\u011Fi\u015Fimin en b\u00FCy\u00FCk kayna\u011F\u0131 ")), "Biggest source of change: "), T2(LX(TX("En \u00E7ok de\u011Fi\u015Fen ")), "Changed most: ")) & """&INDEX($K$58:$K$" & 57 + nK & ",MATCH(MAX($L$58:$L$" & 57 + nK & "),$L$58:$L$" & 57 + nK & ",0))&"" (""&" & OzFSN("INDEX($F$58:$F$" & 57 + nK & ",MATCH(MAX($L$58:$L$" & 57 + nK & "),$L$58:$L$" & 57 + nK & ",0))") & "&"")."""
         End If
     End If
+    If oInd Then OzIndTable mRef, curB, IIf(pIdx > 0, prevB, "")
     mOS.Range("B3").Formula = lead
     ' Kirilimlar
     mBrkDv = dv
@@ -16887,6 +16894,43 @@ End Function
 
 
 ' Kirilim ciftlerinde bu donem ve kiyas; |fark|a gore sirali yazilir, en buyuk 7'si grafige
+' Butun gostergeler: tek gostergeye bakarken otekiler kaybolmasin
+Private Sub OzIndTable(ByVal mRef As String, ByVal curC As String, ByVal prevC As String)
+    Dim v As Variant, i As Long, n As Long, keys As Object, r0 As Long, rr As Long, crit As String, s As String
+    r0 = 57
+    mOS.Cells(r0 - 1, 2).Value = "'" & T2(TX("B\u00FCt\u00FCn g\u00F6stergeler: bu d\u00F6nem ve k\u0131yas d\u00F6nemi"), "All indicators: this period and the comparison period")
+    mOS.Cells(r0 - 1, 2).Font.Bold = True
+    mOS.Cells(r0, 2).Value = "'" & mPNames(oCur)
+    mOS.Cells(r0, 4).Value = LX(TX("'Bu d\u00F6nem"))
+    mOS.Cells(r0, 5).Value = LX(TX("'K\u0131yas"))
+    mOS.Cells(r0, 6).Value = LX("'Fark")
+    mOS.Cells(r0, 7).Value = LX(TX("'De\u011Fi\u015Fim"))
+    mOS.Range(mOS.Cells(r0, 2), mOS.Cells(r0, 7)).Font.Bold = True
+    Set keys = NewSet()
+    v = OzCol(oCur)
+    For i = 1 To oRows
+        s = OzKey(v(i))
+        If Len(s) > 0 And n < 60 Then
+            If IndexGet(keys, s) = 0 Then
+                n = n + 1
+                IndexPut keys, s, n
+                rr = r0 + n
+                mOS.Cells(rr, 2).Value = "'" & s
+                crit = "," & CatCrit(OzSrc(oCur), OA(rr, 2))
+                mOS.Cells(rr, 4).Formula = "=IF(COUNTIFS(" & curC & crit & ")=0,""""," & ValF(mRef, oAgg, curC & crit) & ")"
+                If Len(prevC) > 0 Then
+                    mOS.Cells(rr, 5).Formula = "=IF(COUNTIFS(" & prevC & crit & ")=0,""""," & ValF(mRef, oAgg, prevC & crit) & ")"
+                    mOS.Cells(rr, 6).Formula = "=IF(OR(" & OA(rr, 4) & "=""""," & OA(rr, 5) & "=""""),""""," & OA(rr, 4) & "-" & OA(rr, 5) & ")"
+                    mOS.Cells(rr, 7).Formula = "=IF(OR(" & OA(rr, 4) & "="""",N(" & OA(rr, 5) & ")=0),""""," & OA(rr, 6) & "/ABS(" & OA(rr, 5) & "))"
+                End If
+            End If
+        End If
+    Next i
+    ' Oranlar ile buyuk tutarlar ayni tabloda: kucuk sayinin ondaligi gorunur
+    mOS.Range(mOS.Cells(r0 + 1, 4), mOS.Cells(r0 + n, 6)).NumberFormat = "[>=100]#,##0;[<=-100]-#,##0;0.0##"
+    mOS.Range(mOS.Cells(r0 + 1, 7), mOS.Cells(r0 + n, 7)).NumberFormat = "+0.0%;-0.0%;0.0%"
+End Sub
+
 Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal pPrev As Double, ByVal g As String, ByVal curC As String, ByVal prevC As String, ByVal mRef As String, ByVal tRef As String, ByVal e As Long, ByRef ps() As Double) As Long
     Dim d1 As Long, d2 As Long, v1 As Variant, v2 As Variant, mv As Variant, tv As Variant, keys As Object, kName() As String, k1() As String, k2() As String, nowV() As Double, prevV() As Double, nowN() As Long, prevN() As Long, t3() As Double, a3() As Double
     Dim i As Long, n As Long, key As String, idx As Long, x As Double, p As Double, y As Double, ord() As Long, j As Long, tmp As Long, r As Long, r0 As Long, last3 As Double, rr As Long, nShow As Long, crit As String, c As Long, q As Double, k As Long, has2 As Boolean
@@ -19394,11 +19438,216 @@ End Function
 
 
 ' Etkin sayfa rapor bicimindeyse duz tablo sayfasi onerir. Donen deger: ozet kurmaya devam edilsin mi
+' Girintili adlar: her duzey ayri, basliksiz sutunda; satirda yalniz biri dolu. Ilk sutunda toplanir (tarayicidaki mergeIndent)
+Private Function DzIndent(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant) As Long
+    Dim c As Long, r As Long, c1 As Long, c2 As Long, t As Long, bad As Boolean, k As Long, one As Long, two As Long, s As String
+    For c = 1 To IIf(nC < 8, nC, 8)
+        t = 0
+        bad = False
+        For r = 1 To nR
+            If Not DzBlank(b(r, c)) Then
+                If DzTextCell(b(r, c)) Then t = t + 1 Else bad = True
+            End If
+        Next r
+        If Len(hd(c)) = 0 And t > 0 And Not bad Then
+            If c1 = 0 Then c1 = c
+            c2 = c
+        ElseIf c1 > 0 Then
+            Exit For
+        End If
+    Next c
+    If c1 = 0 Or c2 <= c1 Then Exit Function
+    For r = 1 To nR
+        k = 0
+        For c = c1 To c2
+            If Not DzBlank(b(r, c)) Then k = k + 1
+        Next c
+        If k > 1 Then
+            two = two + 1
+        ElseIf k = 1 Then
+            one = one + 1
+        End If
+    Next r
+    If one = 0 Or two > one * 0.05 Then Exit Function
+    For r = 1 To nR
+        s = ""
+        For c = c1 To c2
+            If Not DzBlank(b(r, c)) Then s = s & IIf(Len(s) > 0, TX(" \u00B7 "), "") & Trim$(CStr(b(r, c)))
+            b(r, c) = Empty
+        Next c
+        If Len(s) > 0 Then b(r, c1) = s
+    Next r
+    hd(c1) = T2(LX("Kalem"), "Item")
+    DzIndent = c2 - c1 + 1
+End Function
+
+
+' "2023/24", "2023-24", "2023/2024": ogretim yilinin basladigi yil, degilse 0. Dipnot numarasi yapisabilir (2020/214)
+Private Function DzSchool(ByVal v As Variant) As Long
+    Dim s As String, y As Long, e As String
+    If VarType(v) <> vbString Then Exit Function
+    s = Trim$(CStr(v))
+    If Len(s) < 7 Or Len(s) > 9 Then Exit Function
+    If InStr("/-", Mid$(s, 5, 1)) = 0 Then Exit Function
+    If Not DzDigits(Left$(s, 4)) Or Not DzDigits(Mid$(s, 6)) Then Exit Function
+    y = CLng(Left$(s, 4))
+    If y < 1900 Or y > 2100 Then Exit Function
+    e = Mid$(s, 6)
+    If Left$(e, 2) = Right$("0" & ((y + 1) Mod 100), 2) Or Left$(e, 4) = CStr(y + 1) Then DzSchool = y
+End Function
+
+Private Function DzSchoolCols(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant) As String
+    Dim c As Long, r As Long, n As Long, k As Long, y As Long, y1 As Long, two As Boolean
+    For c = 1 To nC
+        n = 0
+        k = 0
+        y1 = 0
+        two = False
+        For r = 1 To nR
+            If Not DzBlank(b(r, c)) Then
+                n = n + 1
+                y = DzSchool(b(r, c))
+                If y > 0 Then
+                    k = k + 1
+                    If y1 = 0 Then y1 = y
+                    If y <> y1 Then two = True
+                End If
+                If n >= 40 And k < n * 0.5 Then Exit For
+            End If
+        Next r
+        If two And k >= n * 0.85 Then
+            For r = 1 To nR
+                y = DzSchool(b(r, c))
+                If y > 0 Then b(r, c) = DateSerial(y, 1, 1)
+            Next r
+            DzSchoolCols = DzSchoolCols & IIf(Len(DzSchoolCols) > 0, ", ", "") & hd(c)
+        End If
+    Next c
+End Function
+
+
+' 7:30 ya da saat bicimli hucre: dakika; degilse -1
+Private Function DzClock(ByVal v As Variant, ByVal tf As Boolean) As Double
+    Dim w As Variant, i As Long
+    DzClock = -1
+    If VarType(v) = vbString Then
+        w = Split(Trim$(CStr(v)), ":")
+        If UBound(w) < 1 Or UBound(w) > 2 Then Exit Function
+        For i = 0 To UBound(w)
+            If Not DzDigits(CStr(w(i))) Or Len(w(i)) > 4 Then Exit Function
+            If i > 0 Then
+                If Len(w(i)) <> 2 Then Exit Function
+                If CLng(w(i)) > 59 Then Exit Function
+            End If
+        Next i
+        DzClock = CDbl(w(0)) * 60 + CDbl(w(1))
+        If UBound(w) = 2 Then DzClock = DzClock + CDbl(w(2)) / 60
+        DzClock = Int(DzClock * 100 + 0.5) / 100
+    ElseIf tf Then
+        If CDbl(v) >= 0 And CDbl(v) < 366 Then DzClock = Int(CDbl(v) * 144000 + 0.5) / 100
+    End If
+End Function
+
+Private Function DzStarts(ByVal words As String, ByVal list As String) As Boolean
+    Dim w As Variant
+    For Each w In Split(list, "|")
+        If InStr(words, " " & w) > 0 Then DzStarts = True
+    Next w
+End Function
+
+' Sureler dakikaya cevrilir. Baslangic, bitis gibi gunun saati olan sutunlara dokunulmaz (tarayicidaki durationCols)
+Private Function DzDurations(ByVal ws As Object, ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant, ByRef rw() As Long, ByRef cw() As Long) As String
+    Dim c As Long, r As Long, n As Long, k As Long, tf As Boolean, t As String, f As String, seen As Boolean
+    For c = 1 To nC
+        n = 0
+        k = 0
+        tf = False
+        seen = False
+        For r = 1 To nR
+            If Not DzBlank(b(r, c)) Then
+                If Not seen Then
+                    seen = True
+                    If VarType(b(r, c)) <> vbString Then
+                        f = LCase$(CStr(ws.Cells(rw(r), cw(c)).NumberFormat))
+                        tf = (InStr(f, "h") > 0 And InStr(f, ":") > 0 And InStr(f, "y") = 0 And InStr(f, "d") = 0)
+                        If Not tf Then Exit For
+                    ElseIf InStr(CStr(b(r, c)), ":") = 0 Then
+                        Exit For
+                    End If
+                End If
+                n = n + 1
+                If VarType(b(r, c)) = vbString Or DzNum(b(r, c)) Or VarType(b(r, c)) = vbDate Then
+                    If DzClock(b(r, c), tf) >= 0 Then k = k + 1
+                End If
+            End If
+        Next r
+        If n > 0 And k >= n * 0.85 Then
+            t = DzWords(CStr(hd(c)))
+            If DzStarts(t, "sure|duration|mesai|calisma") Or Not DzStarts(t, "saat|baslangic|bitis|giris|cikis|start|end|time|clock|varis|kalkis") Then
+                For r = 1 To nR
+                    If Not DzBlank(b(r, c)) Then
+                        If VarType(b(r, c)) = vbString Or DzNum(b(r, c)) Or VarType(b(r, c)) = vbDate Then
+                            If DzClock(b(r, c), tf) >= 0 Then b(r, c) = DzClock(b(r, c), tf)
+                        End If
+                    End If
+                Next r
+                DzDurations = DzDurations & IIf(Len(DzDurations) > 0, ", ", "") & hd(c)
+                hd(c) = hd(c) & T2(" (dk)", " (min)")
+            End If
+        End If
+    Next c
+End Function
+
+
+' Her satiri ayri bir gosterge olan tablo (gelir, gider, kr, oran): satirlar birbiriyle toplanmaz (tarayicidaki isIndicator)
+Private Function DzIndicator(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByVal lc As Long, ByRef use() As Boolean, ByVal known As Object) As Boolean
+    Dim r As Long, c As Long, i As Long, n As Long, w As Long, seen As Object, f As String, x() As Double, m As Long, small As Boolean, large As Boolean, mw As Variant, hit As Boolean
+    Set seen = NewSet()
+    For r = 1 To nR
+        If Not DzSub(b, r, nC, known) Then
+            If VarType(b(r, lc)) <> vbString Then Exit Function
+            f = Fold(CStr(b(r, lc)))
+            If Len(f) = 0 Then Exit Function
+            If IndexGet(seen, f) > 0 Then Exit Function
+            IndexPut seen, f, 1
+            n = n + 1
+            If n > 60 Then Exit Function
+            hit = (InStr(f, "%") > 0)
+            f = DzWords(f)
+            For Each mw In Split("total|toplam|net|gross|brut|oran|orani|ratio|rate|ortalama|average|margin|marj|marji|profit|kari|kar|income|revenue|gelir|gelirleri|gider|giderleri|maliyet|maliyeti|cost|costs|expense|expenses|index|endeks|per|basina|proportion|share|pay|payi", "|")
+                If InStr(f, " " & mw & " ") > 0 Then hit = True
+            Next mw
+            If hit Then w = w + 1
+            m = 0
+            ReDim x(1 To nC)
+            For c = 1 To nC
+                If use(c) Then
+                    If DzNum(b(r, c)) Then
+                        If b(r, c) <> 0 Then
+                            m = m + 1
+                            x(m) = Abs(CDbl(b(r, c)))
+                        End If
+                    End If
+                End If
+            Next c
+            If m > 0 Then
+                QuickSortD x, 1, m
+                i = m \ 2 + 1
+                If x(i) < 1 Then small = True
+                If x(i) >= 100 Then large = True
+            End If
+        End If
+    Next r
+    If n < 2 Then Exit Function
+    DzIndicator = (w >= 2 And w >= n * 0.25) Or (small And large)
+End Function
+
+
 Public Function OzDuz() As Boolean
     Dim ws As Object, ur As Object, a As Variant, nR As Long, nC As Long, r As Long, c As Long, n As Long, mrg As Boolean, nMrg As Long, cel As Object, ma As Object
     Dim map() As Long, h As Long, widest As Long, fl As Long, hd() As Variant, joined As Boolean, first As Long, above As String, b As Variant, i As Long, k As Long
     Dim kd() As Long, py() As Long, pm() As Long, pd() As Long, rs() As String, cnt(1 To 5) As Long, kn As Long, y As Long, m As Long, d As Long, s As String
-    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long, nC0 As Long, gl() As String, nPar As Long, nDrp As Long, big As Boolean, noHd As Boolean, nErr As Long, errL As String, ec As Long
+    Dim nOut As Long, msg As String, why As String, outA As Variant, oC As Long, nm As String, rn() As Long, cn() As Long, spl As Boolean, spW As String, rb() As Long, rw() As Long, cw() As Long, cv() As String, curX As Boolean, b2() As Variant, w As Variant, dc As Long, nC0 As Long, gl() As String, nPar As Long, nDrp As Long, big As Boolean, noHd As Boolean, nErr As Long, errL As String, ec As Long, nInd As Long, schL As String, durL As String
     OzDuz = True
     mDzErr = ""
     Set ws = ActiveSheet
@@ -19546,7 +19795,12 @@ Public Function OzDuz() As Boolean
         End If
     Next c
     s = ""
+    nInd = DzIndent(b, nR, nC, hd)
     k = DzOutline(b, nR, nC)
+    If Not mDnOnly Then
+        schL = DzSchoolCols(b, nR, nC, hd)
+        durL = DzDurations(ws, b, nR, nC, hd, rw, cw)
+    End If
     For c = 1 To nC
         If Len(hd(c)) = 0 Then
             For r = 1 To nR
@@ -19655,13 +19909,16 @@ Public Function OzDuz() As Boolean
     If cnt(kn) > 0 Then nOut = DzWide(b, nR, nC, hd, kd, py, pm, pd, rs, kn, above, outA, oC, why)
     If nOut = 0 Then nOut = DnSurvey(b, nR, nC, hd, outA, oC, why)
     If nOut = 0 Then
-        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX And Not noHd And nErr = 0 And nPar + nDrp = 0 Then Exit Function
+        If Not joined And nMrg = 0 And k = 0 And Not spl And Not curX And Not noHd And nErr = 0 And nPar + nDrp + nInd = 0 And Len(schL) + Len(durL) = 0 Then Exit Function
         nOut = DzPlain(b, nR, nC, hd, outA, oC)
     End If
     If noHd Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("ba\u015Fl\u0131k sat\u0131r\u0131 yok, s\u00FCtunlar numaraland\u0131r\u0131lacak ve ilk sat\u0131r da say\u0131lacak"), "there is no header row, so columns will be numbered and the first row will be counted")
     If nErr > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("hata veren h\u00FCcreler bo\u015F b\u0131rak\u0131lacak ve toplama girmeyecek: ") & errL, "cells with errors will be left blank and out of the total: " & errL)
     If joined Then why = T2(TX("iki sat\u0131rl\u0131 ba\u015Fl\u0131k birle\u015Ftirilecek"), "the two-row heading will be joined") & IIf(Len(why) > 0, "; ", "") & why
     If nMrg + k > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("birle\u015Ftirilmi\u015F ya da bo\u015F b\u0131rak\u0131lan ") & (nMrg + k) & TX(" h\u00FCcre doldurulacak"), (nMrg + k) & " merged or blank cells will be filled")
+    If nInd > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(nInd & TX(" s\u00FCtuna yay\u0131lm\u0131\u015F kalem adlar\u0131 tek s\u00FCtunda toplanacak"), "item names spread over " & nInd & " columns will be gathered in one column")
+    If Len(schL) > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("\u00F6\u011Fretim y\u0131llar\u0131 ba\u015Flad\u0131klar\u0131 y\u0131l\u0131n tarihine \u00E7evrilecek (") & schL & ")", "school years will become dates in the year they start (" & schL & ")")
+    If Len(durL) > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("saat bi\u00E7imindeki s\u00FCreler dakikaya \u00E7evrilecek (") & durL & ")", "durations written as hours will be converted to minutes (" & durL & ")")
     If nPar > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(TX("alt\u0131ndaki sat\u0131rlar\u0131n toplam\u0131 olan ") & nPar & TX(" sat\u0131r iki kez say\u0131lmas\u0131n diye \u00E7\u0131kar\u0131lacak"), nPar & " rows that are sums of the rows below them will be left out to avoid double counting")
     If nDrp > 0 Then why = why & IIf(Len(why) > 0, "; ", "") & T2(nDrp & TX(" ek toplam sat\u0131r\u0131 al\u0131nmayacak"), nDrp & " extra total rows will be left out")
     If spl Then why = why & IIf(Len(why) > 0, "; ", "") & spW
@@ -19803,7 +20060,7 @@ End Function
 Private Function DzWide(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant, ByRef kd() As Long, ByRef py() As Long, ByRef pm() As Long, ByRef pd() As Long, ByRef rs() As String, ByVal kn As Long, ByVal above As String, ByRef outA As Variant, ByRef oC As Long, ByRef why As String) As Long
     Dim c As Long, r As Long, i As Long, j As Long, nn As Long, nu As Long, use() As Boolean, yr As Long, guess As Boolean, w As Variant, need As Boolean
     Dim per() As Double, nP As Long, x As Double, meas() As String, nM As Long, at() As Long, cntM As Long, keep() As Boolean, drop As String, a As Long, t As String, live As Boolean, cut As Long
-    Dim known As Object, n As Long, k As Long, hit As Boolean, nKeep As Long, dn As String, lastM As Long, add As Long, mw As Variant
+    Dim known As Object, n As Long, k As Long, hit As Boolean, nKeep As Long, dn As String, lastM As Long, add As Long, mw As Variant, ind As Boolean
     ReDim use(1 To nC)
     ReDim keep(1 To nC)
     For c = 1 To nC
@@ -19965,6 +20222,17 @@ Private Function DzWide(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, 
     If CDbl(nR) * nP > 900000# Then Exit Function
     Set known = NewSet()
     DzKnown b, nR, nC, known
+    If nKeep = 1 And nM = 1 And mDnOk = 0 And mNPar = 0 Then
+        For c = 1 To nC
+            If keep(c) Then
+                If DzIndicator(b, nR, nC, c, use, known) Then
+                    t = DzWords(CStr(hd(c)))
+                    If Right$(t, 10) <> " gosterge " And Right$(t, 11) <> " indicator " Then hd(c) = hd(c) & T2(TX(" (g\u00F6sterge)"), " (indicator)")
+                    ind = True
+                End If
+            End If
+        Next c
+    End If
     oC = nKeep + 1 + nM
     ReDim outA(1 To nR * nP + 1, 1 To oC)
     k = 0
@@ -20009,6 +20277,7 @@ Private Function DzWide(ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, 
     If n < 2 Then Exit Function
     why = T2("yan yana duran " & (nP + cut) & TX(" d\u00F6nem sat\u0131rlara \u00E7evrilecek"), (nP + cut) & " side-by-side periods will become rows")
     If guess Then why = why & T2(TX(" (y\u0131l yazm\u0131yor, ") & yr & TX(" say\u0131lacak)"), " (no year given, " & yr & " assumed)")
+    If ind Then why = why & T2(TX("; her sat\u0131r ayr\u0131 bir g\u00F6sterge oldu\u011Fu i\u00E7in sat\u0131rlar birbiriyle toplanmayacak"), "; each row is a separate indicator, so rows will not be added together")
     If Len(drop) > 0 Then why = why & T2(TX("; iki kez say\u0131lmamas\u0131 i\u00E7in al\u0131nmayacak s\u00FCtun: ") & drop, "; left out to avoid double counting: " & drop)
     DzWide = n
 End Function
@@ -20437,6 +20706,22 @@ Private Sub DnFindCur()
     Dim c As Long, i As Long, v As Variant, s As String, k(1 To 6) As String, m(1 To 6) As Long, n As Long, j As Long, ok As Boolean, hasM As Boolean
     oCur = 0
     oCurV = ""
+    oInd = False
+    ' Gosterge tablosu: her satir ayri bir olcu, ilki secili gelir (basliktaki isareti OzDuz koyar)
+    For c = 1 To mPN
+        If oCur = 0 And mPKind(c) <> K_NUM And mPUniq(c) >= 2 And mPUniq(c) <= 60 Then
+            s = DzWords(mPNames(c))
+            If Right$(s, 10) = " gosterge " Or Right$(s, 11) = " indicator " Then
+                v = OzCol(c)
+                For i = 1 To UBound(v)
+                    If Len(oCurV) = 0 And Not DzBlank(v(i)) Then oCurV = CStr(v(i))
+                Next i
+                oCur = c
+                oInd = True
+            End If
+        End If
+    Next c
+    If oInd Then Exit Sub
     For c = 1 To mPN
         If mPKind(c) = K_NUM Then
             If Not OzNonAdd(c) Then hasM = True

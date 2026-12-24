@@ -70,6 +70,8 @@ Private tND As Long
 ' Karışık para birimi: sütun ve gösterilen para birimi
 Private oCur As Long
 Private oCurV As String
+' Süzgeç para birimi değil gösterge: satırlar birbiriyle toplanmaz
+Private oInd As Boolean
 ' Raporun kendi toplamlarının denetimi (Otodenet)
 Private mDnOk As Long
 Private mDnBad As Long
@@ -2118,7 +2120,11 @@ Private Sub OzBuild()
     Next ln
     If Len(mDzErr) > 0 Then OzNoteAdd mDzErr
     If mDnOk > 0 And mDnBad = 0 Then OzNoteAdd DnSummary()
-    If oCur > 0 Then OzNoteAdd T2("Farklı para birimleri toplanmaz; özet " & oCurV & " satırlarıyla kuruldu. Ötekini " & mPNames(oCur) & " süzgecinden seç.", "Different currencies are not added together; the summary is built from the " & oCurV & " rows. Pick another in the " & mPNames(oCur) & " filter.")
+    If oInd Then
+        OzNoteAdd T2("Bu tabloda her satır ayrı bir gösterge; birbiriyle toplanmaz. Gösterilen: " & oCurV & ". Ötekini süzgeçten seç.", "Each row in this table is a separate indicator; they are not added together. Showing: " & oCurV & ". Pick another in the filter.")
+    ElseIf oCur > 0 Then
+        OzNoteAdd T2("Farklı para birimleri toplanmaz; özet " & oCurV & " satırlarıyla kuruldu. Ötekini " & mPNames(oCur) & " süzgecinden seç.", "Different currencies are not added together; the summary is built from the " & oCurV & " rows. Pick another in the " & mPNames(oCur) & " filter.")
+    End If
     OzBuildSheet
     Exit Sub
 Fail:
@@ -3012,6 +3018,7 @@ Private Sub OzZaman()
             lead = lead & "&""" & IIf(oAgg = "sum", T2("Değişimin en büyük kaynağı ", "Biggest source of change: "), T2("En çok değişen ", "Changed most: ")) & """&INDEX($K$58:$K$" & 57 + nK & ",MATCH(MAX($L$58:$L$" & 57 + nK & "),$L$58:$L$" & 57 + nK & ",0))&"" (""&" & OzFSN("INDEX($F$58:$F$" & 57 + nK & ",MATCH(MAX($L$58:$L$" & 57 + nK & "),$L$58:$L$" & 57 + nK & ",0))") & "&"")."""
         End If
     End If
+    If oInd Then OzIndTable mRef, curB, IIf(pIdx > 0, prevB, "")
     mOS.Range("B3").Formula = lead
     ' Kırılımlar
     mBrkDv = dv
@@ -3249,6 +3256,42 @@ Private Function OzRun(ByRef a() As Double, ByVal k As Long, ByVal n As Long, By
 End Function
 
 ' Kırılım çiftlerinde bu dönem ve kıyas; |fark|a göre sıralı yazılır, en büyük 7'si grafiğe
+' Bütün göstergeler: tek göstergeye bakarken ötekiler kaybolmasın
+Private Sub OzIndTable(ByVal mRef As String, ByVal curC As String, ByVal prevC As String)
+    Dim v As Variant, i As Long, n As Long, keys As Object, r0 As Long, rr As Long, crit As String, s As String
+    r0 = 57
+    mOS.Cells(r0 - 1, 2).Value = "'" & T2("Bütün göstergeler: bu dönem ve kıyas dönemi", "All indicators: this period and the comparison period")
+    mOS.Cells(r0 - 1, 2).Font.Bold = True
+    mOS.Cells(r0, 2).Value = "'" & mPNames(oCur)
+    mOS.Cells(r0, 4).Value = "'Bu dönem"
+    mOS.Cells(r0, 5).Value = "'Kıyas"
+    mOS.Cells(r0, 6).Value = "'Fark"
+    mOS.Cells(r0, 7).Value = "'Değişim"
+    mOS.Range(mOS.Cells(r0, 2), mOS.Cells(r0, 7)).Font.Bold = True
+    Set keys = NewSet()
+    v = OzCol(oCur)
+    For i = 1 To oRows
+        s = OzKey(v(i))
+        If Len(s) > 0 And n < 60 Then
+            If IndexGet(keys, s) = 0 Then
+                n = n + 1
+                IndexPut keys, s, n
+                rr = r0 + n
+                mOS.Cells(rr, 2).Value = "'" & s
+                crit = "," & CatCrit(OzSrc(oCur), OA(rr, 2))
+                mOS.Cells(rr, 4).Formula = "=IF(COUNTIFS(" & curC & crit & ")=0,""""," & ValF(mRef, oAgg, curC & crit) & ")"
+                If Len(prevC) > 0 Then
+                    mOS.Cells(rr, 5).Formula = "=IF(COUNTIFS(" & prevC & crit & ")=0,""""," & ValF(mRef, oAgg, prevC & crit) & ")"
+                    mOS.Cells(rr, 6).Formula = "=IF(OR(" & OA(rr, 4) & "=""""," & OA(rr, 5) & "=""""),""""," & OA(rr, 4) & "-" & OA(rr, 5) & ")"
+                    mOS.Cells(rr, 7).Formula = "=IF(OR(" & OA(rr, 4) & "="""",N(" & OA(rr, 5) & ")=0),""""," & OA(rr, 6) & "/ABS(" & OA(rr, 5) & "))"
+                End If
+            End If
+        End If
+    Next i
+    ' Oranlar ile büyük tutarlar aynı tabloda: küçük sayının ondalığı görünür
+    mOS.Range(mOS.Cells(r0 + 1, 4), mOS.Cells(r0 + n, 6)).NumberFormat = "[>=100]#,##0;[<=-100]-#,##0;0.0##"
+    mOS.Range(mOS.Cells(r0 + 1, 7), mOS.Cells(r0 + n, 7)).NumberFormat = "+0.0%;-0.0%;0.0%"
+End Sub
 Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal pPrev As Double, ByVal g As String, ByVal curC As String, ByVal prevC As String, ByVal mRef As String, ByVal tRef As String, ByVal e As Long, ByRef ps() As Double) As Long
     Dim d1 As Long, d2 As Long, v1 As Variant, v2 As Variant, mv As Variant, tv As Variant, keys As Object, kName() As String, k1() As String, k2() As String, nowV() As Double, prevV() As Double, nowN() As Long, prevN() As Long, t3() As Double, a3() As Double
     Dim i As Long, n As Long, key As String, idx As Long, x As Double, p As Double, y As Double, ord() As Long, j As Long, tmp As Long, r As Long, r0 As Long, last3 As Double, rr As Long, nShow As Long, crit As String, c As Long, q As Double, k As Long, has2 As Boolean
