@@ -9,7 +9,8 @@ async function arsSql(){if(!ARSV.SQL)ARSV.SQL=await initSqlJs({wasmBinary:arsWas
 /* IndexedDB: anahtar-değer */
 function arsIdb(){return new Promise((ok,no)=>{const r=indexedDB.open('otopano-arsiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function arsKv(op,key,val){const db=await arsIdb();return new Promise((ok,no)=>{const tx=db.transaction('kv',op==='get'||op==='keys'?'readonly':'readwrite'),s=tx.objectStore('kv');
-  const r=op==='get'?s.get(key):op==='set'?s.put(val,key):op==='del'?s.delete(key):s.getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+  const r=op==='get'?s.get(key):op==='set'?s.put(val,key):op==='del'?s.delete(key):s.getAllKeys();/* Depo dolduysa tarayıcı bunu işlem kapanırken söyler; istek başarısı yetmez */
+  tx.oncomplete=()=>ok(r.result);tx.onerror=tx.onabort=()=>no(tx.error||r.error)})}
 const arsStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
 const arsFileStamp=z=>z.replace(/[-:]/g,'').replace(' ','_');
 

@@ -65,7 +65,7 @@ function ozxBuild(){
 
   /* Biçim parçaları (yerel ayardan bağımsız) */
   const SFX=LANG==='en'?['M','K']:[' Mn',' bin'];
-  const FN=a=>`IF(ABS(${a})>=1E6,FIXED(${a}/1E6,1)&"${SFX[0]}",IF(ABS(${a})>=1E4,FIXED(${a}/1E3,1)&"${SFX[1]}",FIXED(${a},IF(ABS(${a})<100,1,0))))`;
+  const FN=a=>`IF(ABS(${a})>=1E6,FIXED(${a}/1E6,${OZ.hane})&"${SFX[0]}",IF(ABS(${a})>=1E4,FIXED(${a}/1E3,1)&"${SFX[1]}",FIXED(${a},IF(ABS(${a})<100,1,0))))`;
   const FP=(a,signed)=>LANG==='en'?(signed?`IF(${a}>=0,"+","−")&FIXED(ABS(${a})*100,1)&"%"`:`FIXED(${a}*100,1)&"%"`):(signed?`IF(${a}>=0,"+","−")&"%"&FIXED(ABS(${a})*100,1)`:`"%"&FIXED(${a}*100,1)`);
   const FSN=a=>`IF(${a}>0,"+",IF(${a}<0,"−",""))&`+FN(`ABS(${a})`);
   const FD=(a,g)=>{const m=`CHOOSE(MONTH(${a}),${OZX_MONTHS.map(x=>'"'+x+'"').join(',')})`;
@@ -294,7 +294,7 @@ function ozxBuild(){
         const lab=oItem||cols[0];let c=0;
         for(let i=0;i<N;i++){if(skip[i])continue;const x=num(oMain,i);if(x===null)continue;if(x<q1-kk||x>q3+kk){c++;if(c<=4)alert(tt(`${key(lab,i)}: uç değer, ${mname} ${ozTxtNum(x)}`,`${key(lab,i)}: outlier, ${mname} ${ozTxtNum(x)}`))}}}}
   };
-  const ozTxtNum=x=>{const f=v=>new Intl.NumberFormat(I18N_LOC(),{minimumFractionDigits:1,maximumFractionDigits:1}).format(v);return Math.abs(x)>=1e6?f(x/1e6)+tt(' Mn','M'):Math.abs(x)>=1e4?f(x/1e3)+tt(' bin','K'):fmtInt(x)};
+  const ozTxtNum=x=>{const f=(v,h=1)=>new Intl.NumberFormat(I18N_LOC(),{minimumFractionDigits:h,maximumFractionDigits:h}).format(v);return Math.abs(x)>=1e6?f(x/1e6,OZ.hane)+tt(' Mn','M'):Math.abs(x)>=1e4?f(x/1e3)+tt(' bin','K'):fmtInt(x)};
 
   /* ---------- Kalem kalem durum listesi ---------- */
   const stok=()=>{
@@ -493,7 +493,7 @@ function ozXlsxBytes(){
   const B=ozxBuild(),S=ozxStyles();
   const sheetRef=(c,r1,r2)=>`'${OZX_SHEET}'!$${colLetter(c-1)}$${r1}:$${colLetter(c-1)}$${r2}`;
   /* Kısa sayı biçimi (eksen ve etiket): 1,2 Mn / 45,3 B */
-  const LBLF=LANG==='en'?'[>=1000000]#,##0.0,,"M";[>=1000]#,##0.0,"K";General':'[>=1000000]#,##0.0,," Mn";[>=1000]#,##0.0," bin";General';
+  const LBLF=(LANG==='en'?'[>=1000000]#,##0.0,,"M";[>=1000]#,##0.0,"K";General':'[>=1000000]#,##0.0,," Mn";[>=1000]#,##0.0," bin";General').replace('0.0,,',OZ.hane===2?'0.00,,':'0.0,,');
   const charts=B.charts.filter(ch=>ch.x.r2>=ch.x.r1).map(ch=>{
     const n=ch.x.r2-ch.x.r1+1,cat=sheetRef(ch.x.c,ch.x.r1,ch.x.r2),cats=[];
     for(let r=ch.x.r1;r<=ch.x.r2;r++){const o=B.W.get(r+','+ch.x.c);cats.push(o&&o.t==='s'?o.v:o&&o.t==='n'?String(o.v):'')}

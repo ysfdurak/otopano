@@ -4429,14 +4429,29 @@ Fail:
     Oops
 End Sub
 
+
+' ---------- DUSEYARA ----------
+
+' Getirilen sutun tarihse yeni sutun da tarih bicimini alir; yoksa 45.823 gibi sayi gorunur (24 Aralik 2026)
+Public Function LookupFmt(ByVal ws As Object, ByVal col As Long, ByVal r1 As Long, ByVal r2 As Long) As String
+    Dim r As Long, v As Variant
+    For r = r1 To IIf(r2 > r1 + 49, r1 + 49, r2)
+        v = ws.Cells(r, col).Value
+        If Not IsError(v) Then
+            If Not IsEmpty(v) Then
+                If VarType(v) = vbDate Then LookupFmt = CStr(ws.Cells(r, col).NumberFormat)
+                Exit Function
+            End If
+        End If
+    Next r
+End Function
+
 Public Sub F_Duseyara()
     BeginStep "F_Duseyara"
     Do_F_Duseyara
     EndStep
 End Sub
 
-
-' ---------- DUSEYARA ----------
 
 Private Sub Do_F_Duseyara()
     Dim t As TableCtx, keyCol As Long, cKey As Object, cRet As Object, fb As String, whole As Boolean, r1 As Long, r2 As Long, ws As Object
@@ -4464,7 +4479,7 @@ Private Sub Do_F_Duseyara()
     End If
     h = CStr(ws.Cells(cRet.CurrentRegion.Row, cRet.Column).Text)
     If Len(h) = 0 Then h = LX(TX("Sonu\u00E7"))
-    errs = NewColumn(t, h, f, "", target)
+    errs = NewColumn(t, h, f, LookupFmt(ws, cRet.Column, r1, r2), target)
     MismatchFlow t.ws.Range(t.ws.Cells(t.firstRow, keyCol), t.ws.Cells(t.lastRow, keyCol)), ws.Range(ws.Cells(r1, cKey.Column), ws.Cells(r2, cKey.Column)), h
     Exit Sub
 Fail:
@@ -9137,7 +9152,7 @@ Public Sub G_Iliski()
                     whole = ColumnIsClean(cellK)
                     DataRows cellK, rr1, rr2
                     f = FIndexMatch(RowRef(t, fromCol(k)), SpanRef(w, toCol(k), toCol(k), whole, rr1, rr2, t.outWs), SpanRef(w, kc, kc, whole, rr1, rr2, t.outWs), "")
-                    errs = NewColumn(t, CStr(w.Cells(region.Row, kc).Text), f, "", target)
+                    errs = NewColumn(t, CStr(w.Cells(region.Row, kc).Text), f, LookupFmt(w, kc, rr1, rr2), target)
                     If errs > missed Then missed = errs
                     added = added + 1
                     home.Cells(mPFirst, fromCol(k)).Select
@@ -9911,7 +9926,7 @@ Private Sub Do_F_Caprazara()
     End If
     h = CStr(ws.Cells(cRet.CurrentRegion.Row, cRet.Column).Text)
     If Len(h) = 0 Then h = LX(TX("Sonu\u00E7"))
-    Finish NewColumn(t, h, f, "", target), h
+    Finish NewColumn(t, h, f, LookupFmt(ws, cRet.Column, r1, r2), target), h
     Exit Sub
 Fail:
     Oops

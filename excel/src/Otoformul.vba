@@ -889,6 +889,20 @@ End Sub
 
 ' ---------- DÜŞEYARA ----------
 
+' Getirilen sütun tarihse yeni sütun da tarih biçimini alır; yoksa 45.823 gibi sayı görünür (24 Aralık 2026)
+Public Function LookupFmt(ByVal ws As Object, ByVal col As Long, ByVal r1 As Long, ByVal r2 As Long) As String
+    Dim r As Long, v As Variant
+    For r = r1 To IIf(r2 > r1 + 49, r1 + 49, r2)
+        v = ws.Cells(r, col).Value
+        If Not IsError(v) Then
+            If Not IsEmpty(v) Then
+                If VarType(v) = vbDate Then LookupFmt = CStr(ws.Cells(r, col).NumberFormat)
+                Exit Function
+            End If
+        End If
+    Next r
+End Function
+
 Public Sub F_Duseyara()
     Dim t As TableCtx, keyCol As Long, cKey As Object, cRet As Object, fb As String, whole As Boolean, r1 As Long, r2 As Long, ws As Object
     Dim f As String, h As String, target As Object, errs As Long
@@ -915,7 +929,7 @@ Public Sub F_Duseyara()
     End If
     h = CStr(ws.Cells(cRet.CurrentRegion.Row, cRet.Column).Text)
     If Len(h) = 0 Then h = "Sonuç"
-    errs = NewColumn(t, h, f, "", target)
+    errs = NewColumn(t, h, f, LookupFmt(ws, cRet.Column, r1, r2), target)
     MismatchFlow t.ws.Range(t.ws.Cells(t.firstRow, keyCol), t.ws.Cells(t.lastRow, keyCol)), ws.Range(ws.Cells(r1, cKey.Column), ws.Cells(r2, cKey.Column)), h
     Exit Sub
 Fail:
