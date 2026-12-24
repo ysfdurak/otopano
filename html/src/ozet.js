@@ -162,10 +162,12 @@ function ozRoles(){
   const agg=('agg' in ov)?ov.agg:(main?(ozMeanLike(main)?'mean':'sum'):'count');
   /* Alt oran: küçük bir sayım ana ölçüyle birlikte artıyorsa (hata / işlem gibi) */
   const ratios=[];
-  if(main&&agg==='sum'&&ozStats(main).int>=0.95){
+  /* Para tutarı kuruşlu olur; tam sayı koşulu yalnız iki sayımın oranında aranır. Birim fiyat sütunu varsa kartı zaten var. */
+  if(main&&agg==='sum'&&(ozStats(main).int>=0.95||(ozMoney(main)&&!price))){
     for(const a of pool){ if(a===main||ratios.length) continue;
       const s=ozStats(a);if(s.int<0.95||nonAdd(a)||!ozStats(main).sum) continue;
       const f=s.sum/ozStats(main).sum,r=ozCorrN(a,main),mag=ozStats(main).mean/Math.max(1e-9,s.mean);
+      if(ozStats(main).int<0.95&&ozMoney(a)) continue;
       if(f>0&&f<0.3&&mag<=1000&&r!==null&&r>=0.3) ratios.push(ozMoney(main)&&!ozMoney(a)?{l:`${main.name} / ${a.name}`,num:main,den:a,pct:0,sm:a}:{l:`${a.name} / ${main.name}`,num:a,den:main,pct:1,sm:a});
     }
   }
