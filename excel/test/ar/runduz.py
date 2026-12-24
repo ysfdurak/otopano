@@ -18,6 +18,10 @@ code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " &
 code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
 # LibreOffice hata hücresini Range.Value içinde 0 verir (Excel CVErr verir); denetim burada hücrenin yazısından yapılır
 assert code.count('If IsError(b(r, c)) Then')==1;code=code.replace('If IsError(b(r, c)) Then','If Left$(ws.Cells(rw(r), cw(c)).Text, 1) = "#" Then')
+# Excel yalnız saat biçimli hücreyi Range.Value'da sayı verir (19:15 = 0,80), LibreOffice tarih verir: "Başlangıç saati (ortalama) 0,56"
+# kartı bu yüzden yalnız gerçek Excel'de çıkıyordu (24 Aralık 2026)
+_a='            data(r, c) = NormCell(arr(r, c))\n'
+assert code.count(_a)==1;code=code.replace(_a,'            If VarType(arr(r, c)) = vbDate Then\n                If CDbl(arr(r, c)) < 1 Then arr(r, c) = CDbl(arr(r, c))\n            End If\n'+_a)
 t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar'/'duz.bas').read_text()
 if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error GoTo Bad\n    OtoSetLang "en"\n    Print #1, "LXT|" & LX(TX("Y\\u0131lba\\u015F\\u0131ndan beri")) & "|" & LX("Kaynak: ") & "|" & LX("Ocak")\n',1)
 if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Worksheets(LX("Yönetici özeti"))')
@@ -50,7 +54,7 @@ def ok(c,t,x=None):
 B2=json.loads((repo/'html/test/rapor2/beklenen.json').read_text())
 T2=[('ay_sayfalari_2026.xlsx',B2['ay']['mart']),('sube_sayfalari.xlsx',None),('iki_tablo.xlsx',4),('yan_yana_tablo.xlsx',7),('sube_bloklari.xlsx',12),('yanlis_toplam.xlsx',None),('satir_toplami_2026.xlsx',None),('para_sutunu.xlsx',None),('para_metin.xlsx',9),('para_bicim.xlsx',9),('haftalar_2026.xlsx',B2['hafta']['son']),('gunler.xlsx',None),('anket.xlsx',240)]
 B3=json.loads((repo/'html/test/gercek/beklenen.json').read_text())
-T3=[('bolge_iller.xlsx',None),('bolum_toplami.xlsx',None),('yan_not.xlsx',None),('son_ay_bos.xlsx',B3['son']['deger']),('siralama.xlsx',None),('olcut_satirlari.xlsx',None),('abd_aylik.xlsx',B3['abd']['deger']),('satis_fatura.xlsx',None),('stok_saatli.xlsx',B3['saatli']['deger']),('pazarsiz_hafta.xlsx',B3['pazarsiz_hafta']['son_tam']),('hafta_ici.xlsx',B3['hafta_ici']['son_tam']),('yolculuk.xlsx',None),('musteri.xlsx',None),('basliksiz.xlsx',None),('hata_hucresi.xlsx',None),('girintili.xlsx',B3['girintili']['son']),('ogretim_yili.xlsx',B3['ogretim']['son']),('gostergeler.xlsx',B3['gosterge']['Net satış geliri'][1]),('sureler.xlsx',None)]
+T3=[('bolge_iller.xlsx',None),('bolum_toplami.xlsx',None),('yan_not.xlsx',None),('son_ay_bos.xlsx',B3['son']['deger']),('siralama.xlsx',None),('olcut_satirlari.xlsx',None),('abd_aylik.xlsx',B3['abd']['deger']),('satis_fatura.xlsx',None),('stok_saatli.xlsx',B3['saatli']['deger']),('pazarsiz_hafta.xlsx',B3['pazarsiz_hafta']['son_tam']),('hafta_ici.xlsx',B3['hafta_ici']['son_tam']),('yolculuk.xlsx',None),('musteri.xlsx',None),('basliksiz.xlsx',None),('hata_hucresi.xlsx',None),('girintili.xlsx',B3['girintili']['son']),('ogretim_yili.xlsx',B3['ogretim']['son']),('gostergeler.xlsx',B3['gosterge']['Net satış geliri'][1]),('sureler.xlsx',None),('sureler_saat.xlsx',None)]
 T=[('genis_aylar.xlsx',B['genis']['ekim']),('iki_baslik.xlsx',B['iki']['son']),('plan_fiili.xlsx',None),('yillar.xlsx',B['yil']['son']),('proje.xlsx',None),('personel.xlsx',None)]+T2+T3
 for f,want in T:
     if len(sys.argv)>1 and f not in sys.argv[1:]: continue
@@ -105,7 +109,9 @@ for f,want in T:
         oz.getCellRangeByName('L5').String='Kâr marjı (%)';doc.calculateAll()
         ok(abs(oz.getCellRangeByName('AB5').Value-g['Kâr marjı (%)'][1])<1e-9,'süzgeçten başka gösterge seçiliyor',oz.getCellRangeByName('AB5').Value)
         ok('Tümü' not in [oz.getCellByPosition(c,r).String for r in range(5,12) for c in range(29,33)],'göstergelerde "Tümü" seçilemiyor')
-    if f=='sureler.xlsx':
+    if f.startswith('sureler'):
+        ok(not any('saati' in x[1] for x in k) and 'kırılım: Hat' in t and '0.8' not in t and any(x[1].startswith('Mesai') for x in k),f+': günün saati ölçü sanılmıyor',k)
+        ok(any(x[1]=='Yılbaşından beri' and x[2].startswith('Eylül') for x in k),f+': yılbaşından beri, verinin başladığı aydan yazılır',k)
         d=doc.Sheets.getByIndex(1);bas=[d.getCellByPosition(c,0).String for c in range(5)];top={b:sum(d.getCellByPosition(c,r).Value for r in range(1,61) if d.getCellByPosition(0,r).String[3:5] in('10',) or d.getCellByPosition(0,r).Value and dt.date(1899,12,30)+dt.timedelta(days=int(d.getCellByPosition(0,r).Value))>=dt.date(2026,10,1)) for c,b in enumerate(bas) if '(dk)' in b}
         ok(len(top)==2 and abs(top['Duruş süresi (dk)']-B3['sure']['durus_ekim'])<.01 and abs(top['Mesai (dk)']-B3['sure']['mesai_ekim'])<.01 and 'Başlangıç saati' in bas,'süreler dakika, başlangıç saati olduğu gibi',(bas,top,B3['sure']))
     ok(once==[tuple(r) for r in doc.Sheets.getByIndex(0).getCellRangeByPosition(0,0,14,25).getFormulaArray()],f+': kullanıcının sayfası değişmedi')

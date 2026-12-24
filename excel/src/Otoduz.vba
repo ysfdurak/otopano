@@ -492,6 +492,7 @@ End Function
 ' Süreler dakikaya çevrilir. Başlangıç, bitiş gibi günün saati olan sütunlara dokunulmaz (tarayıcıdaki durationCols)
 Private Function DzDurations(ByVal ws As Object, ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant, ByRef rw() As Long, ByRef cw() As Long) As String
     Dim c As Long, r As Long, n As Long, k As Long, tf As Boolean, t As String, f As String, seen As Boolean
+    mDzClk = "|"
     For c = 1 To nC
         n = 0
         k = 0
@@ -527,6 +528,14 @@ Private Function DzDurations(ByVal ws As Object, ByRef b As Variant, ByVal nR As
                 Next r
                 DzDurations = DzDurations & IIf(Len(DzDurations) > 0, ", ", "") & hd(c)
                 hd(c) = hd(c) & T2(" (dk)", " (min)")
+            Else
+                ' Günün saati: düz sayfada saat olarak kalır (Excel yazıyı ya da saati çıplak 0,80 yapmasın); özet ölçü saymaz (ClockCol)
+                mDzClk = mDzClk & hd(c) & "|"
+                For r = 1 To nR
+                    If VarType(b(r, c)) = vbString Then
+                        If DzClock(b(r, c), False) >= 0 And DzClock(b(r, c), False) < 1440 Then b(r, c) = DzClock(b(r, c), False) / 1440
+                    End If
+                Next r
             End If
         End If
     Next c
@@ -864,6 +873,7 @@ Public Function OzDuz() As Boolean
     For c = 1 To oC
         If nOut > 1 Then
             If VarType(outA(2, c)) = vbDate Then cel.Range(cel.Cells(2, c), cel.Cells(nOut, c)).NumberFormat = OzDF()
+            If InStr(mDzClk, "|" & outA(1, c) & "|") > 0 Then cel.Range(cel.Cells(2, c), cel.Cells(nOut, c)).NumberFormat = "hh:mm"
         End If
     Next c
     cel.Range(cel.Cells(1, 1), cel.Cells(1, oC)).Font.Bold = True

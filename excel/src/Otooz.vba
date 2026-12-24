@@ -79,6 +79,7 @@ Private oInd As Boolean
 Private mDnOk As Long
 Private mDnBad As Long
 Private mDzErr As String
+Private mDzClk As String
 Private mDrp() As Boolean
 Private mPar() As Boolean
 Private mUpR() As Long
@@ -2969,7 +2970,7 @@ Private Sub OzZaman()
     ytd0 = 1
     If tidy Then
         For i = e To 1 Step -1
-            If Year(CDate(ps(i))) = Year(CDate(ps(e))) Then ytd0 = Month(CDate(ps(i)))
+            If Year(CDate(ps(i))) = Year(CDate(ps(e))) Then ytd0 = Month(CDate(IIf(mn > ps(i), mn, ps(i))))
         Next i
     End If
     If oAgg = "sum" And g <> "day" And g <> "year" And card < 5 Then

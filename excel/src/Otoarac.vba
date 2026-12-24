@@ -96,6 +96,28 @@ Private Function ProfileActive() As Boolean
     ProfileActive = True
 End Function
 
+' Günün saati olan sütun (başlangıç saati 19:15): toplanmaz, ortalaması alınmaz. Excel "19:15" yazısını düz sayfaya yazınca sayıya
+' çevirir; özet "Başlangıç saati (ortalama) 0,56" kartı kuruyordu (gerçek Excel denemesi, 24 Aralık 2026)
+Private Function ClockCol(ByRef t As TableCtx, ByVal c As Long, ByVal nR As Long) As Boolean
+    Dim r As Long, v As Variant, f As String, n As Long
+    For r = 1 To nR
+        v = t.ws.Cells(t.firstRow + r - 1, t.firstCol + c - 1).Value2
+        If Not IsError(v) Then
+            If Not IsEmpty(v) Then
+                If VarType(v) = vbString Then Exit Function
+                If CDbl(v) < 0 Or CDbl(v) >= 1 Then Exit Function
+                If n = 0 Then
+                    f = LCase$("" & t.ws.Cells(t.firstRow + r - 1, t.firstCol + c - 1).NumberFormat)
+                    If InStr(f, "h") = 0 Or InStr(f, ":") = 0 Or InStr(f, "y") > 0 Or InStr(f, "d") > 0 Then Exit Function
+                End If
+                n = n + 1
+                If n >= 200 Then Exit For
+            End If
+        End If
+    Next r
+    ClockCol = (n > 0)
+End Function
+
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
     Dim info As ColInfo
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
@@ -109,6 +131,9 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     mPMin(c) = info.MinV
     mPMax(c) = info.MaxV
     If Left$(info.Nm, 1) = "_" Then mPKind(c) = K_TEXT
+    If mPKind(c) = K_NUM Or mPKind(c) = K_DATE Then
+        If ClockCol(t, c, nR) Then mPKind(c) = K_CLOCK
+    End If
     If mPKind(c) = K_CAT And info.Uniq <= 500 Then mPVals(c) = DistinctJoined(data, c, nR)
 End Sub
 

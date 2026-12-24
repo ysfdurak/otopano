@@ -22,6 +22,7 @@ Private Const K_DATE As Long = 2
 Private Const K_CAT As Long = 3
 Private Const K_TEXT As Long = 4
 Private Const K_ID As Long = 5
+Private Const K_CLOCK As Long = 6
 
 Private Type ColInfo
     Nm As String
@@ -257,6 +258,7 @@ Private oInd As Boolean
 Private mDnOk As Long
 Private mDnBad As Long
 Private mDzErr As String
+Private mDzClk As String
 Private mDrp() As Boolean
 Private mPar() As Boolean
 Private mUpR() As Long
@@ -2570,6 +2572,7 @@ Private Function KindName(ByVal k As Long) As String
         Case K_DATE: KindName = LX("Tarih")
         Case K_CAT: KindName = LX("Kategori")
         Case K_TEXT: KindName = LX("Metin")
+        Case K_CLOCK: KindName = T2("Saat", "Time")
         Case Else: KindName = LX("Kimlik")
     End Select
 End Function
@@ -6136,6 +6139,29 @@ Private Function ProfileActive() As Boolean
 End Function
 
 
+' Gunun saati olan sutun (baslangic saati 19:15): toplanmaz, ortalamasi alinmaz. Excel "19:15" yazisini duz sayfaya yazinca sayiya
+' cevirir; ozet "Baslangic saati (ortalama) 0,56" karti kuruyordu (gercek Excel denemesi, 24 Aralik 2026)
+Private Function ClockCol(ByRef t As TableCtx, ByVal c As Long, ByVal nR As Long) As Boolean
+    Dim r As Long, v As Variant, f As String, n As Long
+    For r = 1 To nR
+        v = t.ws.Cells(t.firstRow + r - 1, t.firstCol + c - 1).Value2
+        If Not IsError(v) Then
+            If Not IsEmpty(v) Then
+                If VarType(v) = vbString Then Exit Function
+                If CDbl(v) < 0 Or CDbl(v) >= 1 Then Exit Function
+                If n = 0 Then
+                    f = LCase$("" & t.ws.Cells(t.firstRow + r - 1, t.firstCol + c - 1).NumberFormat)
+                    If InStr(f, "h") = 0 Or InStr(f, ":") = 0 Or InStr(f, "y") > 0 Or InStr(f, "d") > 0 Then Exit Function
+                End If
+                n = n + 1
+                If n >= 200 Then Exit For
+            End If
+        End If
+    Next r
+    ClockCol = (n > 0)
+End Function
+
+
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
     Dim info As ColInfo
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
@@ -6149,6 +6175,9 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     mPMin(c) = info.MinV
     mPMax(c) = info.MaxV
     If Left$(info.Nm, 1) = "_" Then mPKind(c) = K_TEXT
+    If mPKind(c) = K_NUM Or mPKind(c) = K_DATE Then
+        If ClockCol(t, c, nR) Then mPKind(c) = K_CLOCK
+    End If
     If mPKind(c) = K_CAT And info.Uniq <= 500 Then mPVals(c) = DistinctJoined(data, c, nR)
 End Sub
 
@@ -25621,7 +25650,7 @@ Private Sub OzZaman()
     ytd0 = 1
     If tidy Then
         For i = e To 1 Step -1
-            If Year(CDate(ps(i))) = Year(CDate(ps(e))) Then ytd0 = Month(CDate(ps(i)))
+            If Year(CDate(ps(i))) = Year(CDate(ps(e))) Then ytd0 = Month(CDate(IIf(mn > ps(i), mn, ps(i))))
         Next i
     End If
     If oAgg = "sum" And g <> "day" And g <> "year" And card < 5 Then
@@ -28623,6 +28652,7 @@ End Function
 ' Sureler dakikaya cevrilir. Baslangic, bitis gibi gunun saati olan sutunlara dokunulmaz (tarayicidaki durationCols)
 Private Function DzDurations(ByVal ws As Object, ByRef b As Variant, ByVal nR As Long, ByVal nC As Long, ByRef hd() As Variant, ByRef rw() As Long, ByRef cw() As Long) As String
     Dim c As Long, r As Long, n As Long, k As Long, tf As Boolean, t As String, f As String, seen As Boolean
+    mDzClk = "|"
     For c = 1 To nC
         n = 0
         k = 0
@@ -28658,6 +28688,14 @@ Private Function DzDurations(ByVal ws As Object, ByRef b As Variant, ByVal nR As
                 Next r
                 DzDurations = DzDurations & IIf(Len(DzDurations) > 0, ", ", "") & hd(c)
                 hd(c) = hd(c) & T2(" (dk)", " (min)")
+            Else
+                ' Gunun saati: duz sayfada saat olarak kalir (Excel yaziyi ya da saati ciplak 0,80 yapmasin); ozet olcu saymaz (ClockCol)
+                mDzClk = mDzClk & hd(c) & "|"
+                For r = 1 To nR
+                    If VarType(b(r, c)) = vbString Then
+                        If DzClock(b(r, c), False) >= 0 And DzClock(b(r, c), False) < 1440 Then b(r, c) = DzClock(b(r, c), False) / 1440
+                    End If
+                Next r
             End If
         End If
     Next c
@@ -28997,6 +29035,7 @@ Public Function OzDuz() As Boolean
     For c = 1 To oC
         If nOut > 1 Then
             If VarType(outA(2, c)) = vbDate Then cel.Range(cel.Cells(2, c), cel.Cells(nOut, c)).NumberFormat = OzDF()
+            If InStr(mDzClk, "|" & outA(1, c) & "|") > 0 Then cel.Range(cel.Cells(2, c), cel.Cells(nOut, c)).NumberFormat = "hh:mm"
         End If
     Next c
     cel.Range(cel.Cells(1, 1), cel.Cells(1, oC)).Font.Bold = True
