@@ -41,12 +41,14 @@ function chartXml(ch){
   let plot='',axes='';
   if(ch.kind==='bar'||ch.kind==='column'){
     const horizontal=ch.kind==='bar';
+    /* Excel yakın değerlerde ekseni sıfırdan başlatmaz; 95 ile 100 yarı yarıya görünür. Eksi değer yoksa alt sınır 0 yazılır. */
+    const sifir=ch.zero||(ch.zero===undefined&&ch.series.every(s=>s.values&&s.values.some(v=>v>0)&&s.values.every(v=>!(v<0))))?'<c:min val="0"/>':'';
     const sers=ch.series.map((s,i)=>`<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(s.nameRef,[s.name])}</c:tx>${fillSp(XL_COLORS[i%8])}<c:invertIfNegative val="0"/>`+
       (ch.labels?xlDLbls(ch,''):'')+
       `<c:cat>${strRef(ch.catRef,ch.cats)}</c:cat><c:val>${numRef(s.ref,s.values,ch.fmt)}</c:val></c:ser>`).join('');
     plot=`<c:barChart><c:barDir val="${horizontal?'bar':'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${sers}<c:gapWidth val="${ch.gap===undefined?45:ch.gap}"/><c:axId val="111"/><c:axId val="222"/></c:barChart>`;
     axes=`<c:catAx><c:axId val="111"/><c:scaling><c:orientation val="${horizontal?'maxMin':'minMax'}"/></c:scaling><c:delete val="0"/><c:axPos val="${horizontal?'l':'b'}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/>${noLineSp.replace('<a:noFill/>','<a:solidFill><a:srgbClr val="C3C2B7"/></a:solidFill>')}<c:crossAx val="222"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`+
-      `<c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="${horizontal?1:0}"/><c:axPos val="${horizontal?'b':'l'}"/>${horizontal?'':gridSp}<c:numFmt formatCode="${XML_ESC(ch.fmt||'General')}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>${noLineSp}<c:crossAx val="111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`;
+      `<c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/>${sifir}</c:scaling><c:delete val="${horizontal?1:0}"/><c:axPos val="${horizontal?'b':'l'}"/>${horizontal?'':gridSp}<c:numFmt formatCode="${XML_ESC(ch.fmt||'General')}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>${noLineSp}<c:crossAx val="111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`;
   }else if(ch.kind==='line'){
     const sers=ch.series.map((s,i)=>`<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(s.nameRef,[s.name])}</c:tx>${lineSp(XL_COLORS[i%8],22225)}<c:marker><c:symbol val="none"/></c:marker>${ch.labels&&i===0?xlDLbls(ch,'t'):''}<c:cat>${strRef(ch.catRef,ch.cats)}</c:cat><c:val>${numRef(s.ref,s.values,ch.fmt)}</c:val><c:smooth val="0"/></c:ser>`).join('');
     plot=`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers}<c:marker val="1"/><c:axId val="111"/><c:axId val="222"/></c:lineChart>`;

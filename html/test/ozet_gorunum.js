@@ -8,6 +8,8 @@ const ok=(c,t,x)=>{if(!c)bad++;console.log((c?'ok   ':'HATA ')+t+(c?'':' → '+J
     cfb.FullPaths.forEach((n,i)=>{if(/charts\/chart\d+\.xml$|sheet1\.xml$|workbook\.xml$/.test(n))o[n.split('/').pop()]=dec.decode(new Uint8Array(cfb.FileIndex[i].content))});return o},{ad,rows});
    const ch=Object.entries(r).filter(([n])=>n.startsWith('chart'));ok(ch.length>0,`${dil} ${ad}: ${ch.length} grafik`);
    ch.forEach(([n,x])=>{ok(x.includes('<c:showVal val="1"/>'),`${dil} ${ad} ${n}: veri etiketi`);const v=x.match(/<c:valAx>[\s\S]*?<\/c:valAx>/)[0];ok(v.includes('<c:delete val="1"/>')&&!v.includes('majorGridlines'),`${dil} ${ad} ${n}: değer ekseni ve kılavuz yok`)});
+   const cub=ch.filter(([,x])=>x.includes('<c:barDir val="bar"/>')),sabit=cub.filter(([,x])=>x.includes('<c:min val="0"/>'));
+   ok(sabit.length===cub.filter(([,x])=>!/Ne değişti|What changed/.test(x)).length&&!sabit.some(([,x])=>/Ne değişti|What changed/.test(x)),`${dil} ${ad}: çubuklar sıfırdan başlar, fark grafiği serbest`,[cub.length,sabit.length]);
    /* Sayfa kapsamlı ada başka addan başvuru sayfa adıyla olmalı; yoksa gerçek Excel'de bütün özet #NAME? (23 Aralık 2026) */
    const ads=[...r['workbook.xml'].matchAll(/<definedName name="([^"]+)" localSheetId="0">([^<]*)</g)].map(m=>[m[1],m[2]]),kotu=ads.filter(([,f])=>ads.some(([m])=>!m.startsWith('_')&&new RegExp(`(^|[^!\\w])${m}\\b`).test(f)));
    ok(ads.length>1&&!kotu.length,`${dil} ${ad}: adlar arası başvuru sayfa adıyla`,kotu);

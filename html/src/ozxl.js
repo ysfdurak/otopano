@@ -494,6 +494,8 @@ function ozXlsxBytes(){
   const sheetRef=(c,r1,r2)=>`'${OZX_SHEET}'!$${colLetter(c-1)}$${r1}:$${colLetter(c-1)}$${r2}`;
   /* Kısa sayı biçimi (eksen ve etiket): 1,2 Mn / 45,3 B */
   const LBLF=(LANG==='en'?'[>=1000000]#,##0.0,,"M";[>=1000]#,##0.0,"K";General':'[>=1000000]#,##0.0,," Mn";[>=1000]#,##0.0," bin";General').replace('0.0,,',OZ.hane===2?'0.00,,':'0.0,,');
+  /* Ana ölçüde eksi yoksa çubuklar sıfırdan başlar; fark grafiği (kendi biçimi olan) süzgeçle eksiye düşebilir, dışarıda */
+  const ana=ozCurRoles().main,artiMi=!ana||!ana.values.some(v=>v<0);
   const charts=B.charts.filter(ch=>ch.x.r2>=ch.x.r1).map(ch=>{
     const n=ch.x.r2-ch.x.r1+1,cat=sheetRef(ch.x.c,ch.x.r1,ch.x.r2),cats=[];
     for(let r=ch.x.r1;r<=ch.x.r2;r++){const o=B.W.get(r+','+ch.x.c);cats.push(o&&o.t==='s'?o.v:o&&o.t==='n'?String(o.v):'')}
@@ -502,7 +504,7 @@ function ozXlsxBytes(){
     if(ch.y2) series.push({name:ch.n2||'Plan',nameRef:`'${OZX_SHEET}'!$${colLetter(ch.y2.c-1)}$${ch.x.r1-1}`,values:new Array(n).fill(null),ref:sheetRef(ch.y2.c,ch.y2.r1,ch.y2.r2)});
     const o0=B.W.get(ch.x.r1+','+ch.x.c),dateFmt=ch.kind==='line'&&o0&&o0.t==='n'?(o0.s&&o0.s.fmt)||'dd.mm.yyyy':null;
     const nums=dateFmt?cats.map(Number):null;
-    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
+    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),zero:ch.kind==='bar'&&!ch.fmt&&artiMi,series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
   });
   /* Hesap sütunları (AA:AQ) ve grafik yardımcıları (60. sütundan sonrası) gruplanıp gizlenir: kenardaki + ile açılır.
      Sayfa şifresiz korunur; yalnız sarı hücreler (dönem, hedef, süzgeç) yazılabilir. Grafikler gizli hücreleri de çizer. */

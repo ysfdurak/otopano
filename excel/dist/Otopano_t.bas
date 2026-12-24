@@ -202,6 +202,8 @@ Private oNR As Long
 Private oRLab(1 To 2) As String
 Private oRNum(1 To 2) As Long
 Private oRSm As Long
+' Fark grafigi: suzgec degisince eksiye dusebilir, ekseni sifira sabitlenmez
+Private oFark As Boolean
 Private oRDen(1 To 2) As Long
 Private oRPct(1 To 2) As Boolean
 Private oNX As Long
@@ -15158,6 +15160,12 @@ Private Function OzChart(ByVal kind As Long, ByVal r1 As Long, ByVal c1 As Long,
         s.Format.Line.ForeColor.RGB = RGB(137, 135, 129)
         ch.Legend.Position = -4160
     End If
+    ' Excel yakin degerlerde ekseni sifirdan baslatmaz; cubugun boyu tutarla orantili kalsin
+    If kind = 57 And Not oFark Then
+        yr.Calculate
+        If Application.WorksheetFunction.Min(yr) >= 0 Then ch.Axes(2).MinimumScale = 0
+    End If
+    oFark = False
     ' Sayi etikette yazar: kilavuz ve deger ekseni yok
     ch.Axes(2).HasMajorGridlines = False
     ch.Axes(2).Delete
@@ -17125,6 +17133,7 @@ Private Function OzChangeTable(ByRef dv As Variant, ByVal pCur As Double, ByVal 
     mOS.Range(mOS.Cells(r0, 11), mOS.Cells(r0 + n, 12)).Font.Color = RGB(150, 150, 150)
     nShow = n
     If nShow > 7 Then nShow = 7
+    oFark = True
     OzDivergeColors OzChart(57, 20, 10, 36, 17, LX(TX("Ne de\u011Fi\u015Fti? (k\u0131yas d\u00F6nemine g\u00F6re fark)")), mOS.Range(mOS.Cells(r0 + 1, 11), mOS.Cells(r0 + nShow, 11)), mOS.Range(mOS.Cells(r0 + 1, 6), mOS.Cells(r0 + nShow, 6)), Nothing, ""), oLow
     OzChangeTable = n
 End Function
