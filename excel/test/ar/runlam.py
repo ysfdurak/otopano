@@ -1,19 +1,23 @@
 import uno,subprocess,time,os,pathlib,re,json,pandas as pd,datetime as dt,zipfile,sys,openpyxl
 import xml.dom.minidom as M
 from com.sun.star.beans import PropertyValue
-root=pathlib.Path('/home/claude/xl');scr=os.environ['SCR'];W=pathlib.Path(scr)/'lam';W.mkdir(exist_ok=True)
+root=pathlib.Path(__file__).resolve().parents[2];scr=os.environ.get('SCR') or __import__('tempfile').mkdtemp();W=pathlib.Path(scr)/'lam';W.mkdir(exist_ok=True)
+def veri(ad): return root.parent/'html/test/fixtures'/(ad+'.csv')   # html/test/k2.js ve k3.js'in ürettiği tablolar
 wb=openpyxl.Workbook();wb.active['A1']='x';wb.save(W/'in.xlsx')
 os.system(f"rm -f {W}/*.bmp {W}/out.xlam")
-proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+# Kendi profili ve boş bir port: açık bir LibreOffice ya da aynı anda koşan başka deneme karışmaz
+import socket as _so
+with _so.socket() as _s: _s.bind(('127.0.0.1',0));PORT=_s.getsockname()[1]
+proc=subprocess.Popen(['soffice','-env:UserInstallation=file://'+scr+'/loprof','--headless','--norestore','--nologo',f'--accept=socket,host=localhost,port={PORT};urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 for i in range(60):
     try:
         local=uno.getComponentContext();res=local.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver',local)
-        ctx=res.resolve('uno:socket,host=localhost,port=2002;urp;StarOffice.ComponentContext');break
+        ctx=res.resolve(f'uno:socket,host=localhost,port={PORT};urp;StarOffice.ComponentContext');break
     except Exception: time.sleep(1)
 desk=ctx.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop',ctx)
 hid=PropertyValue();hid.Name='Hidden';hid.Value=False
 doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,(hid,))
-d=pd.read_csv('/home/claude/build/test/out/k3.csv',sep=';');d['Tarih']=pd.to_datetime(d['Tarih'],dayfirst=True);d['Bitiş']=pd.to_datetime(d['Bitiş'],dayfirst=True)
+d=pd.read_csv(veri('k3'),sep=';');d['Tarih']=pd.to_datetime(d['Tarih'],dayfirst=True);d['Bitiş']=pd.to_datetime(d['Bitiş'],dayfirst=True)
 ser=lambda v:(v.date()-dt.date(1899,12,30)).days
 doc.Sheets.getByIndex(0).Name='Veri';S=doc.Sheets.getByName
 rows=[tuple(d.columns)]+[tuple((float(ser(v)) if isinstance(v,pd.Timestamp) else (v if isinstance(v,str) else float(v))) for v in r) for r in d.itertuples(index=False)]
@@ -76,3 +80,4 @@ for i,dd in enumerate(DEFS):
 print('tanım karşılaştırma fark',bad)
 for j in range(5): print('INLINE',D.getCellByPosition(6,j).getString())
 doc.close(True);proc.terminate()
+if bad or 'BITTI' not in L: sys.exit('HATA: formül paketi tanımları')

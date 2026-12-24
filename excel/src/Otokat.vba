@@ -3147,6 +3147,8 @@ Public Function RibbonXml() As String
                 b = b & "<menu " & RibLab("otoM" & mn, CStr(mp(0))) & " size=""" & IIf(big, "large", "normal") & """ imageMso=""" & ico(k) & """ itemSize=""normal"">" & inner & "</menu>"
             End If
         Next i
+        ' Elindeki eklenti hangi sürüm: numara ve tarih derlemede html/package.json'dan yazılır (build_vba.py)
+        If k = UBound(sec) Then b = b & "<labelControl id=""otoSurum"" label=""@SURUM@""/>"
         s = s & b & "</group>"
     Next k
     RibbonXml = s & "</tab></tabs></ribbon></customUI>"

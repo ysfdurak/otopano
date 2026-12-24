@@ -63,7 +63,7 @@ out+=['    KatalogCommands = Split(Left$(s, Len(s) - 1), vbLf)','End Function','
 for g,a,z in groups: out.append('    s = s & "%s|" & (b + %d) & "|" & (b + %d) & vbLf'%(g,a,z))
 out+=['    KatalogGroups = Split(Left$(s, Len(s) - 1), vbLf)','End Function','']
 import json
-_md=json.load(open('/home/claude/build/src/mapdata.json',encoding='utf-8'))
+_md=json.load(open(pathlib.Path(__file__).resolve().parent.parent/'html/src/mapdata.json',encoding='utf-8'))
 out+=['Public Function MapData(ByVal id As String) As String','    Select Case id']
 for m in _md: out.append('        Case "%s": MapData = MapData_%s()'%(m['id'],m['id']))
 out+=['    End Select','End Function','']
@@ -80,5 +80,5 @@ _rs=';'.join(k+':'+v for k,v in _reg.items())
 out+=['Public Function IlRegion(ByVal f As String) As String','    Dim s As String, p As Long, q As Long']
 for i in range(0,len(_rs),800): out.append('    s = s & "%s"'%_rs[i:i+800])
 out+=['    p = InStr(";" & s & ";", ";" & f & ":")','    If p = 0 Then Exit Function','    q = InStr(p + Len(f), s & ";", ";")','    IlRegion = Mid$(s, p + Len(f) + 1, q - p - Len(f) - 1)','End Function','']
-pathlib.Path('/home/claude/xl/src/Otokat_gen.vba').write_text('\n'.join(out)+'\n',encoding='utf-8')
+pathlib.Path(__file__).resolve().parent.joinpath('src/Otokat_gen.vba').write_text('\n'.join(out)+'\n',encoding='utf-8')
 print(len(K2),len(BASE),len(DASH),len(REP),len(AUD),len(PRA),len(cmds))

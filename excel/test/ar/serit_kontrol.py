@@ -15,6 +15,8 @@ for tag in ['XML','XMLEN']:
     for g in root.find(ns+'ribbon').find(ns+'tabs').find(ns+'tab'):
         top=[c for c in g]
         print(' ',g.get('id'),'üst öğe',len(top),[ (c.tag.replace(ns,''),len(list(c.iter(ns+'button')))) for c in top])
+    et_s=[x.get('label') for x in root.iter(ns+'labelControl') if x.get('id')=='otoSurum']
+    if len(et_s)!=1 or not re.match(r'^\d+\.\d+\.\d+ - \d\d\.\d\d\.\d{4}$',et_s[0]): bad+=1;print('şeritte sürüm yok',et_s)
     if tag=='XML': trT=set(tags)
     else:
         if set(tags)!=trT: bad+=1;print('TR/EN komut farkı',set(tags)^trT)

@@ -1,7 +1,7 @@
 """oz_tpl.json (HTML ile ortak) -> src/Otooz_tdef.vba: şablon tanımları VBA dizisi olarak."""
 import json,pathlib
 _H=pathlib.Path(__file__).resolve().parent
-_T=next(x for x in [_H.parent/'html/src/oz_tpl.json',pathlib.Path('/home/claude/build/src/oz_tpl.json')] if x.exists())
+_T=next(x for x in [_H.parent/'html/src/oz_tpl.json'] if x.exists())
 J=json.loads(_T.read_text(encoding='utf-8'))
 def q(s): return str(s).replace('"','""')
 lines=["' Bu dosya gen_tpl.py ile oz_tpl.json'dan üretilir; elle değiştirme.","Private Function OzTplDefs() As Variant","    Dim d() As Variant","    ReDim d(1 To %d)"%len(J)]

@@ -115,10 +115,18 @@ function setLang(l){
   try{if(typeof renderArsiv==='function'&&typeof MODE!=='undefined'&&MODE==='arsiv') renderArsiv().catch(e=>console.error(e))}catch(e){console.error(e)}
   try{if(typeof renderSubmodes==='function'&&typeof MODE!=='undefined') renderSubmodes(groupOf(MODE),MODE);if(typeof MODE!=='undefined'&&MODE==='check') renderCheck();if(typeof MODE!=='undefined'&&(MODE==='tools'||MODE==='compare')) renderTools()}catch(e){console.error(e)}
   document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG?'true':'false'));
+  surumYaz();
+}
+/* Diğer menüsündeki sürüm satırı: numara ve tarih derlemede package.json'dan gelir */
+function surumYaz(){
+  const e=document.getElementById('surum');if(!e) return;
+  const [y,a,g]=e.dataset.tarih.split('-');
+  e.textContent=tt(`Sürüm ${e.dataset.no} · ${g}.${a}.${y}`,`Version ${e.dataset.no} · ${new Date(Date.UTC(+y,+a-1,+g)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}`);
 }
 function i18nStart(){
   document.documentElement.lang=LANG;i18nChartPlugin();
   document.querySelectorAll('.langsw').forEach(sw=>sw.addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)setLang(b.dataset.l)}));
   document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG?'true':'false'));
+  surumYaz();
   if(LANG==='en'){i18nApply(document.body);i18nWatch()}
 }

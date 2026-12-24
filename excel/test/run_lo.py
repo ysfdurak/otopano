@@ -1,4 +1,4 @@
-import sys as __s;__s.path.insert(0,'/home/claude/xl/test')
+import sys as __s,pathlib as __p;__s.path.insert(0,str(__p.Path(__file__).resolve().parents[0]))
 from shake import shake as __shake
 def __shk(t): return 'Option VBASupport 1\n'+__shake(t.replace('Option VBASupport 1\n','',1),__TESTS(t))
 def __TESTS(t):
@@ -20,7 +20,7 @@ for i in range(60):
 desk=ctx.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop',ctx)
 hid=PropertyValue();hid.Name='Hidden';hid.Value=True
 doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,(hid,))
-rows=list(csv.reader(open('/home/claude/build/test/fixtures/tr_dagnik.csv',encoding='utf-8'),delimiter=';'))
+rows=list(csv.reader(open(pathlib.Path(__file__).resolve().parents[2]/'html/test/fixtures/tr_dagnik.csv',encoding='utf-8'),delimiter=';'))
 h,body=rows[0],rows[1:]
 half=len(body)//2
 s1=doc.Sheets.getByIndex(0)

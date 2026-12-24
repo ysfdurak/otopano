@@ -1,4 +1,4 @@
-import sys as __s;__s.path.insert(0,'/home/claude/xl/test')
+import sys as __s,pathlib as __p;__s.path.insert(0,str(__p.Path(__file__).resolve().parents[0]))
 from shake import shake as __shake
 def __shk(t): return 'Option VBASupport 1\n'+__shake(t.replace('Option VBASupport 1\n','',1),__TESTS(t))
 def __TESTS(t):
@@ -8,7 +8,7 @@ def __TESTS(t):
 import uno,subprocess,time,os,pathlib,sys,re
 from com.sun.star.beans import PropertyValue
 root=pathlib.Path(__file__).resolve().parent.parent
-scr=os.environ['SCR']
+scr=os.environ.get('SCR') or __import__('tempfile').mkdtemp()
 proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 for i in range(60):
     try:

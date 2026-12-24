@@ -1,0 +1,50 @@
+{
+ "1_satis.csv": {
+  "tur": "zaman",
+  "ana": 12649090,
+  "degisim": "+%7,9",
+  "yilbasi": 114965550,
+  "yilbasi_degisim": "+%9,1",
+  "adet": null
+ },
+ "3_stok.xlsx": {
+  "tur": "stok",
+  "ana": 23881267.82,
+  "degisim": null,
+  "yilbasi": null,
+  "yilbasi_degisim": null,
+  "adet": 420
+ },
+ "4_stok_haftalik.csv": {
+  "tur": "stok",
+  "ana": 12433798.44,
+  "degisim": "+%1,6",
+  "yilbasi": null,
+  "yilbasi_degisim": null,
+  "adet": 120
+ },
+ "5_ik.csv": {
+  "tur": "liste",
+  "ana": null,
+  "degisim": null,
+  "yilbasi": null,
+  "yilbasi_degisim": null,
+  "adet": 240
+ },
+ "6_kisa_donem.csv": {
+  "tur": "zaman",
+  "ana": 687578,
+  "degisim": "+%5,8",
+  "yilbasi": 2687234,
+  "yilbasi_degisim": null,
+  "adet": null
+ },
+ "7_ara_toplamli.csv": {
+  "tur": "zaman",
+  "ana": 12649090,
+  "degisim": "+%7,9",
+  "yilbasi": 114965550,
+  "yilbasi_degisim": "+%9,1",
+  "adet": null
+ }
+}
