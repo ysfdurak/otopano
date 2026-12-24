@@ -404,7 +404,7 @@ function ozxBuild(){
   sty(3,2,{sz:13,wrap:1,v:'top'});merges.push('B3:P3');rowH[3]=54;
   sty(2,2,{wrap:1,v:'top'});merges.push('B2:P2');rowH[2]=NOTE?Math.min(120,45+15*Math.floor(NOTE.length/130)):30;
   for(const c of [2,4,6,8]) sty(5,c,{wrap:1,v:'center',sz:9});
-  Object.assign(rowH,{1:30,5:30,8:28,9:18,10:30,11:30,12:26,13:28});
+  Object.assign(rowH,{1:30,5:30,6:20,7:22,8:28,9:18,10:30,11:30,12:26,13:28});
   /* Tablo başlıkları: küçük gri yazı ve ince alt çizgi; bölüm adı koyu (eklentideki OzTableLook ile aynı) */
   for(const o of W.values()) if(o.c<=26&&o.s&&o.s.b&&(o.r===57||o.r===72)) o.s={...o.s,color:'66757F',sz:10,bb:1};
     else if(o.c<=26&&o.s&&o.s.b&&(o.r===56||o.r===71)) o.s={...o.s,color:'1F2D3A',sz:12};
@@ -441,7 +441,7 @@ function ozxBuild(){
     const hv=c=>{for(let r=r1;r<=r2;r++){const x=OA(r,c);F(r,c+60,`=IF(ISNUMBER(${x}),ROUND(${x}/${S},IF(${M}/${S}<10,2,IF(${M}/${S}<100,1,0))),"")`,G)}};
     hv(ch.y.c);ch.y={r1,c:H,r2};
     if(ch.y2){if(ch.y2.c+60!==H)F(r1-1,ch.y2.c+60,'='+OA(r1-1,ch.y2.c),G);hv(ch.y2.c);ch.y2={r1,c:ch.y2.c+60,r2}}
-    ch.titleRow=r1-4;ch.titleCol=H;ch.fmt='General';
+    ch.titleRow=r1-4;ch.titleCol=H;ch.fark=!!ch.fmt;ch.fmt='General';
   });
   return {W,charts,valids,merges,rowH,names:NAMES,cfs:CFS};
 }
@@ -494,6 +494,8 @@ function ozXlsxBytes(){
   const sheetRef=(c,r1,r2)=>`'${OZX_SHEET}'!$${colLetter(c-1)}$${r1}:$${colLetter(c-1)}$${r2}`;
   /* Kısa sayı biçimi (eksen ve etiket): 1,2 Mn / 45,3 B */
   const LBLF=(LANG==='en'?'[>=1000000]#,##0.0,,"M";[>=1000]#,##0.0,"K";General':'[>=1000000]#,##0.0,," Mn";[>=1000]#,##0.0," bin";General').replace('0.0,,',OZ.hane===2?'0.00,,':'0.0,,');
+  /* Ana ölçüde eksi yoksa çubuklar sıfırdan başlar; fark grafiği (kendi biçimi olan) süzgeçle eksiye düşebilir, dışarıda */
+  const ana=ozCurRoles().main,artiMi=!ana||!ana.values.some(v=>v<0);
   const charts=B.charts.filter(ch=>ch.x.r2>=ch.x.r1).map(ch=>{
     const n=ch.x.r2-ch.x.r1+1,cat=sheetRef(ch.x.c,ch.x.r1,ch.x.r2),cats=[];
     for(let r=ch.x.r1;r<=ch.x.r2;r++){const o=B.W.get(r+','+ch.x.c);cats.push(o&&o.t==='s'?o.v:o&&o.t==='n'?String(o.v):'')}
@@ -502,7 +504,7 @@ function ozXlsxBytes(){
     if(ch.y2) series.push({name:ch.n2||'Plan',nameRef:`'${OZX_SHEET}'!$${colLetter(ch.y2.c-1)}$${ch.x.r1-1}`,values:new Array(n).fill(null),ref:sheetRef(ch.y2.c,ch.y2.r1,ch.y2.r2)});
     const o0=B.W.get(ch.x.r1+','+ch.x.c),dateFmt=ch.kind==='line'&&o0&&o0.t==='n'?(o0.s&&o0.s.fmt)||'dd.mm.yyyy':null;
     const nums=dateFmt?cats.map(Number):null;
-    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
+    return {spec:{kind:ch.kind,clean:1,showHidden:1,title:ch.title,titleRef:ch.titleRow?`'${OZX_SHEET}'!$${colLetter(ch.titleCol-1)}$${ch.titleRow}`:null,cats,catRef:cat,fmt:ch.fmt||LBLF,lblFmt:ch.fmt||LBLF,labels:ch.kind==='bar'||(ch.kind==='line'&&n<=13),zero:ch.kind==='bar'&&!ch.fark&&artiMi,series},dateFmt,nums,a:{c1:ch.c1-1,r1:ch.r1-1,c2:ch.c2-1,r2:ch.r2-1}};
   });
   /* Hesap sütunları (AA:AQ) ve grafik yardımcıları (60. sütundan sonrası) gruplanıp gizlenir: kenardaki + ile açılır.
      Sayfa şifresiz korunur; yalnız sarı hücreler (dönem, hedef, süzgeç) yazılabilir. Grafikler gizli hücreleri de çizer. */

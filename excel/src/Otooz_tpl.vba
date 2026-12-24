@@ -303,7 +303,7 @@ Private Sub OzTplBase()
         tA(11) = 3
     End If
     tA(12) = 0
-    If oNR > 0 Then tA(12) = oRNum(1)
+    If oNR > 0 Then tA(12) = oRSm
     tA(13) = 0
     If oSeries Then tA(13) = 1
     tND = oND
