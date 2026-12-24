@@ -54,6 +54,19 @@ Private Function YesNoTr(ByVal b As Boolean) As String
     If b Then YesNoTr = "var" Else YesNoTr = "yok"
 End Function
 
+' Yalnız sürümler sayfasını açar; eklenti internete bağlanmaz, sürümü kendisi denetlemez (kurum güvenlik yazılımına takılmasın).
+Public Sub X_YeniSurum()
+    Const SAYFA As String = "https://github.com/ysfdurak/otopano/releases"
+    If MsgBox(T2("Sizdeki sürüm: ", "Your version: ") & OtoSurumNo() & vbCrLf & vbCrLf & _
+        T2("Sürümler sayfası tarayıcıda açılacak. Oradaki numara daha büyükse yeni sürüm var.", "The releases page will open in your browser. If the number there is higher, there is a new version."), _
+        vbOKCancel + vbInformation, "Otopano") <> vbOK Then Exit Sub
+    On Error GoTo Fail
+    ThisWorkbook.FollowHyperlink SAYFA
+    Exit Sub
+Fail:
+    MsgBox T2("Tarayıcı açılamadı. Adres: ", "The browser could not be opened. Address: ") & SAYFA, vbInformation, "Otopano"
+End Sub
+
 Public Sub X_ExcelSurumu()
     Dim s As String, onNow As Boolean
     On Error GoTo Fail
