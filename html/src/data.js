@@ -520,7 +520,7 @@ function buildColumn(name,c,rows,fileVote,override){
 }
 
 /* ---------- Biçimleme ---------- */
-let nfInt,nf2,nfC;
+let nfInt,nf2,nfC,nfC2;
 const fmtInt=n=>nfInt.format(n);
 const fmtNum=n=>n===null||n===undefined||Number.isNaN(n)?'—':(Math.abs(n)>=100?nfInt:nf2).format(n);
 function withUnit(s,col){
@@ -528,10 +528,10 @@ function withUnit(s,col){
   return col.unit==='%'?'%'+s:(col.unit==='₺'||col.unit==='$'||col.unit==='€'||col.unit==='£')?col.unit+s:s;
 }
 const fmtVal=(n,col)=>n===null||n===undefined||Number.isNaN(n)?'—':withUnit(fmtNum(n),col);
-const fmtCompact=(n,col)=>{
+const fmtCompact=(n,col,hane)=>{
   if(n===null||n===undefined||Number.isNaN(n)) return '—';
   /* Türkçe kısaltmada B (bin) İngilizce okuyana milyar gibi gelir: bin ve milyar açık yazılır */
-  return withUnit(Math.abs(n)>=10000?nfC.format(n).replace(/\s?B$/,' bin').replace(/\s?Mr$/,' milyar'):fmtNum(n),col);
+  return withUnit(Math.abs(n)>=10000?(hane===2&&Math.abs(n)>=1e6?nfC2:nfC).format(n).replace(/\s?B$/,' bin').replace(/\s?Mr$/,' milyar'):fmtNum(n),col);
 };
 const MONTH_SHORT=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const MONTH_SHORT_TR=MONTH_SHORT.slice(),MONTH_SHORT_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -791,6 +791,7 @@ function i18nFormats(){
   nfInt=new Intl.NumberFormat(loc,{maximumFractionDigits:0});
   nf2=new Intl.NumberFormat(loc,{maximumFractionDigits:2});
   nfC=new Intl.NumberFormat(loc,{notation:'compact',maximumFractionDigits:1});
+  nfC2=new Intl.NumberFormat(loc,{notation:'compact',maximumFractionDigits:2});
   MONTH_SHORT.splice(0,12,...(LANG==='en'?MONTH_SHORT_EN:MONTH_SHORT_TR));
   Object.assign(AGG_LABEL,LANG==='en'?{sum:'Total',mean:'Average',median:'Median',max:'Highest',min:'Lowest',count:'Record count'}:AGG_LABEL_TR);
   Object.assign(GRAIN_LABEL,LANG==='en'?{day:'Daily',week:'Weekly',month:'Monthly',quarter:'Quarterly',year:'Yearly'}:GRAIN_LABEL_TR);

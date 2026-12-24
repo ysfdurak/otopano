@@ -209,7 +209,8 @@ const FX={
       const map=new Map();
       for(let i=0;i<o.N;i++){const v=cellVal(lk,i);if(v===null||isErr(v))continue;const k=(typeof v==='number'?'n:':'s:')+lowerTr(v);if(!map.has(k))map.set(k,i)}
       const fb=p.fb?lit(p.fb):null;
-      return {header:p.ret,lookupInfo:{g:p.g,key:p.x,list:p.lk},
+      /* Getirilen sütun tarihse yeni sütun da tarihtir; biçimsiz kalınca 45.823 görünüyordu (OTO-03) */
+      return {header:p.ret,numFmt:ret.type==='date'?'dd.mm.yyyy':ret.numFmt||'',lookupInfo:{g:p.g,key:p.x,list:p.lk},
         value:i=>{
           const v=cellVal(c,i);
           const hit=(v===null||isErr(v))?undefined:map.get((typeof v==='number'?'n:':'s:')+lowerTr(v));

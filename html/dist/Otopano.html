@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-7JovvKdYl9aHn/wcwCN/lQ9k+AGkmwfQkLPmJaubJyM=' 'sha256-Z6VMfKpgfac7nN1ncWiMXPOW7RUloO7LeZnrbsQnI/0=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-tmFj5dR3kYetQkrm46IyKhJHHmxkckXRZ4sWyECvrZE=' 'sha256-q3ms1cq3dnJB4urpnIRJQZoKFld9Dskn2jPhCdL8N9A=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-KUnyBcC/n+X1zNOUh8G1SCuVWrW8k/8N4QB5SL2HxEs=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-DSAFKkAmyYKuSbHc6tp3hGySakYi2KQb/1mBJ8cwFnE=' 'sha256-lx4C++HWp4VWS9cr7pBdZ4VWluqpX0uUf3GcynZmNcQ=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-uDHfOebK4zHls+5qRoYURJT5EIp99mqXpgnMX6RisUI=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-/gYpczyIi0u1edaIinrKhS9HwNvyKRET7ATZ/bfSxmM=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1937,7 +1937,7 @@ function buildColumn(name,c,rows,fileVote,override){
 }
 
 /* ---------- Biçimleme ---------- */
-let nfInt,nf2,nfC;
+let nfInt,nf2,nfC,nfC2;
 const fmtInt=n=>nfInt.format(n);
 const fmtNum=n=>n===null||n===undefined||Number.isNaN(n)?'—':(Math.abs(n)>=100?nfInt:nf2).format(n);
 function withUnit(s,col){
@@ -1945,10 +1945,10 @@ function withUnit(s,col){
   return col.unit==='%'?'%'+s:(col.unit==='₺'||col.unit==='$'||col.unit==='€'||col.unit==='£')?col.unit+s:s;
 }
 const fmtVal=(n,col)=>n===null||n===undefined||Number.isNaN(n)?'—':withUnit(fmtNum(n),col);
-const fmtCompact=(n,col)=>{
+const fmtCompact=(n,col,hane)=>{
   if(n===null||n===undefined||Number.isNaN(n)) return '—';
   /* Türkçe kısaltmada B (bin) İngilizce okuyana milyar gibi gelir: bin ve milyar açık yazılır */
-  return withUnit(Math.abs(n)>=10000?nfC.format(n).replace(/\s?B$/,' bin').replace(/\s?Mr$/,' milyar'):fmtNum(n),col);
+  return withUnit(Math.abs(n)>=10000?(hane===2&&Math.abs(n)>=1e6?nfC2:nfC).format(n).replace(/\s?B$/,' bin').replace(/\s?Mr$/,' milyar'):fmtNum(n),col);
 };
 const MONTH_SHORT=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const MONTH_SHORT_TR=MONTH_SHORT.slice(),MONTH_SHORT_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2208,6 +2208,7 @@ function i18nFormats(){
   nfInt=new Intl.NumberFormat(loc,{maximumFractionDigits:0});
   nf2=new Intl.NumberFormat(loc,{maximumFractionDigits:2});
   nfC=new Intl.NumberFormat(loc,{notation:'compact',maximumFractionDigits:1});
+  nfC2=new Intl.NumberFormat(loc,{notation:'compact',maximumFractionDigits:2});
   MONTH_SHORT.splice(0,12,...(LANG==='en'?MONTH_SHORT_EN:MONTH_SHORT_TR));
   Object.assign(AGG_LABEL,LANG==='en'?{sum:'Total',mean:'Average',median:'Median',max:'Highest',min:'Lowest',count:'Record count'}:AGG_LABEL_TR);
   Object.assign(GRAIN_LABEL,LANG==='en'?{day:'Daily',week:'Weekly',month:'Monthly',quarter:'Quarterly',year:'Yearly'}:GRAIN_LABEL_TR);
@@ -3007,7 +3008,8 @@ const FX={
       const map=new Map();
       for(let i=0;i<o.N;i++){const v=cellVal(lk,i);if(v===null||isErr(v))continue;const k=(typeof v==='number'?'n:':'s:')+lowerTr(v);if(!map.has(k))map.set(k,i)}
       const fb=p.fb?lit(p.fb):null;
-      return {header:p.ret,lookupInfo:{g:p.g,key:p.x,list:p.lk},
+      /* Getirilen sütun tarihse yeni sütun da tarihtir; biçimsiz kalınca 45.823 görünüyordu (OTO-03) */
+      return {header:p.ret,numFmt:ret.type==='date'?'dd.mm.yyyy':ret.numFmt||'',lookupInfo:{g:p.g,key:p.x,list:p.lk},
         value:i=>{
           const v=cellVal(c,i);
           const hit=(v===null||isErr(v))?undefined:map.get((typeof v==='number'?'n:':'s:')+lowerTr(v));
@@ -9797,7 +9799,7 @@ Object.assign(TOOL_VIEWS,{
    tarih türü (olay, ileri tarih, kayıt tarihi), kimlik, toplanan ya da ortalaması alınan ölçü,
    plan çifti (çok yakın ve daha yuvarlak), çarpım ilişkisi (değer = miktar × birim), eşik, alt oran.
    Bir değişimin iyi mi kötü mü olduğu değerlerden bilinemez: renkler nötrdür. */
-const OZ={ov:{},roles:false};
+const OZ={ov:{},roles:false,hane:1};
 const ozIsDim=c=>c&&(c.type==='category'||c.type==='text'||c.type==='id');
 const ozSignPts=d=>d===null||d===undefined||!isFinite(d)?'—':(d>=0?'+':'−')+new Intl.NumberFormat(I18N_LOC(),{maximumFractionDigits:2}).format(Math.abs(d)*100)+tt(' puan',' pts');
 /* Sayı ya da sayısal değerli kategori sütununun sayı dizisi */
@@ -10012,10 +10014,13 @@ function ozGroup(mask,keyFn,fn,agg){
 const ozCount=m=>{let n=0;for(let i=0;i<m.length;i++)n+=m[i]?1:0;return n};
 const ozAnd=(mask,pred)=>{const m=new Uint8Array(STATE.N);for(let i=0;i<STATE.N;i++) m[i]=mask[i]&&pred(i)?1:0;return m};
 const ozPct=(a,b)=>a===null||b===null||!b?null:a/b-1;
-function ozFmt(v,col){return v===null||v===undefined?'—':fmtCompact(v,col)}
+/* Birbirine yakın milyonlar tek ondalıkla aynı yazılıyordu (1.028.137 "1 Mn", üç ayrı ay "1,3 Mn"; OTO-06). Aynı grafikte farklı
+   değerler aynı yazıya düşüyorsa özetin bütün milyonları iki ondalıkla yazılır; kart, cümle ve grafik aynı kalır. */
+function ozHane(vals){const v=[...new Set(vals.filter(x=>typeof x==='number'&&Math.abs(x)>=1e6))].slice(-13);return new Set(v.map(x=>fmtCompact(x,null))).size<v.length?2:1}
+function ozFmt(v,col){return v===null||v===undefined?'—':fmtCompact(v,col,OZ.hane)}
 function ozPctTxt(v){if(v===null||v===undefined||!isFinite(v))return '—';const t=new Intl.NumberFormat(I18N_LOC(),{maximumFractionDigits:1}).format(v*100);return LANG==='en'?t+'%':'%'+t}
 function ozSignPct(v){if(v===null||v===undefined||!isFinite(v))return '—';const t=new Intl.NumberFormat(I18N_LOC(),{maximumFractionDigits:1}).format(Math.abs(v)*100);return (v>=0?'+':'−')+(LANG==='en'?t+'%':'%'+t)}
-function ozSignVal(v,col){if(v===null||!isFinite(v))return '—';return (v>0?'+':v<0?'−':'')+fmtCompact(Math.abs(v),col)}
+function ozSignVal(v,col){if(v===null||!isFinite(v))return '—';return (v>0?'+':v<0?'−':'')+fmtCompact(Math.abs(v),col,OZ.hane)}
 /* İyi mi: artış iyiyse pozitif değişim iyi */
 /* Değişimin iyi mi kötü mü olduğu değerlerden bilinemez: hep nötr */
 const ozGood=()=>'notr';
@@ -10079,6 +10084,7 @@ function ozModelZaman(R,mask){
   const pl=p=>g==='week'?tt(periodLabel(p,g)+' haftası','week of '+periodLabel(p,g)):periodLabel(p,g);
   out.period=pl(cur);out.grain=g;out.cmpWord=cmpWord;out.cmpLabel=prev===null?null:pl(prev);
   out.series=ps.slice(0,end+1).map(p=>({p,label:periodLabel(p,g),v:val(p),t:tval(p)}));
+  OZ.hane=ozHane(out.series.map(x=>x.v));
   const aggWord=agg==='mean'?tt('ortalaması','average'):'';
   out.lead=[[tt(`${out.period} için ${name}${aggWord?' '+aggWord:''}: `,`${name}${aggWord?' '+aggWord:''} in ${out.period}: `)],{v:ozFmt(vNow,mcol),strong:1},['. ']];
   if(ch!==null) out.lead.push([tt(`${cap(cmpWord)} göre değişim `,`Change vs ${cmpWord}: `)],{v:ozSignPct(ch),cls:ozGood(ch,R.low),strong:1},['. ']);
@@ -10364,7 +10370,7 @@ function ozModelListe(R,mask){
 
 function ozModel(){
   if(typeof ozMemApply==='function') ozMemApply();
-  const R=ozCurRoles(),mask=computeMask(null);OZ.tname=R.target?R.target.name:'Plan';
+  const R=ozCurRoles(),mask=computeMask(null);OZ.tname=R.target?R.target.name:'Plan';OZ.hane=1;
   let m=null;
   if(R.profile==='stok') m=ozModelStok(R,mask);
   else if(R.profile==='zaman'&&R.date) m=ozModelZaman(R,mask);
@@ -10415,8 +10421,8 @@ function ozLine(box,T,mcol){
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
   /* Veri etiketleri: 13 noktaya kadar her noktada (son nokta ayrıca kalın) */
-  const every=rows.length<=13?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
-  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
+  const every=rows.length<=13?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>ozFmt(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
+  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},ozFmt(r.v,mcol)))});
   const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':pad?'middle':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
   const tip=ozTip(box);
   const hit=sv('rect',{x:m.l,y:m.t,width:w-m.l-m.r,height:h-m.t-m.b,fill:'transparent'});
@@ -10927,7 +10933,7 @@ function ozxBuild(){
 
   /* Biçim parçaları (yerel ayardan bağımsız) */
   const SFX=LANG==='en'?['M','K']:[' Mn',' bin'];
-  const FN=a=>`IF(ABS(${a})>=1E6,FIXED(${a}/1E6,1)&"${SFX[0]}",IF(ABS(${a})>=1E4,FIXED(${a}/1E3,1)&"${SFX[1]}",FIXED(${a},IF(ABS(${a})<100,1,0))))`;
+  const FN=a=>`IF(ABS(${a})>=1E6,FIXED(${a}/1E6,${OZ.hane})&"${SFX[0]}",IF(ABS(${a})>=1E4,FIXED(${a}/1E3,1)&"${SFX[1]}",FIXED(${a},IF(ABS(${a})<100,1,0))))`;
   const FP=(a,signed)=>LANG==='en'?(signed?`IF(${a}>=0,"+","−")&FIXED(ABS(${a})*100,1)&"%"`:`FIXED(${a}*100,1)&"%"`):(signed?`IF(${a}>=0,"+","−")&"%"&FIXED(ABS(${a})*100,1)`:`"%"&FIXED(${a}*100,1)`);
   const FSN=a=>`IF(${a}>0,"+",IF(${a}<0,"−",""))&`+FN(`ABS(${a})`);
   const FD=(a,g)=>{const m=`CHOOSE(MONTH(${a}),${OZX_MONTHS.map(x=>'"'+x+'"').join(',')})`;
@@ -11156,7 +11162,7 @@ function ozxBuild(){
         const lab=oItem||cols[0];let c=0;
         for(let i=0;i<N;i++){if(skip[i])continue;const x=num(oMain,i);if(x===null)continue;if(x<q1-kk||x>q3+kk){c++;if(c<=4)alert(tt(`${key(lab,i)}: uç değer, ${mname} ${ozTxtNum(x)}`,`${key(lab,i)}: outlier, ${mname} ${ozTxtNum(x)}`))}}}}
   };
-  const ozTxtNum=x=>{const f=v=>new Intl.NumberFormat(I18N_LOC(),{minimumFractionDigits:1,maximumFractionDigits:1}).format(v);return Math.abs(x)>=1e6?f(x/1e6)+tt(' Mn','M'):Math.abs(x)>=1e4?f(x/1e3)+tt(' bin','K'):fmtInt(x)};
+  const ozTxtNum=x=>{const f=(v,h=1)=>new Intl.NumberFormat(I18N_LOC(),{minimumFractionDigits:h,maximumFractionDigits:h}).format(v);return Math.abs(x)>=1e6?f(x/1e6,OZ.hane)+tt(' Mn','M'):Math.abs(x)>=1e4?f(x/1e3)+tt(' bin','K'):fmtInt(x)};
 
   /* ---------- Kalem kalem durum listesi ---------- */
   const stok=()=>{
@@ -11355,7 +11361,7 @@ function ozXlsxBytes(){
   const B=ozxBuild(),S=ozxStyles();
   const sheetRef=(c,r1,r2)=>`'${OZX_SHEET}'!$${colLetter(c-1)}$${r1}:$${colLetter(c-1)}$${r2}`;
   /* Kısa sayı biçimi (eksen ve etiket): 1,2 Mn / 45,3 B */
-  const LBLF=LANG==='en'?'[>=1000000]#,##0.0,,"M";[>=1000]#,##0.0,"K";General':'[>=1000000]#,##0.0,," Mn";[>=1000]#,##0.0," bin";General';
+  const LBLF=(LANG==='en'?'[>=1000000]#,##0.0,,"M";[>=1000]#,##0.0,"K";General':'[>=1000000]#,##0.0,," Mn";[>=1000]#,##0.0," bin";General').replace('0.0,,',OZ.hane===2?'0.00,,':'0.0,,');
   const charts=B.charts.filter(ch=>ch.x.r2>=ch.x.r1).map(ch=>{
     const n=ch.x.r2-ch.x.r1+1,cat=sheetRef(ch.x.c,ch.x.r1,ch.x.r2),cats=[];
     for(let r=ch.x.r1;r<=ch.x.r2;r++){const o=B.W.get(r+','+ch.x.c);cats.push(o&&o.t==='s'?o.v:o&&o.t==='n'?String(o.v):'')}
@@ -12095,7 +12101,8 @@ async function arsSql(){if(!ARSV.SQL)ARSV.SQL=await initSqlJs({wasmBinary:arsWas
 /* IndexedDB: anahtar-değer */
 function arsIdb(){return new Promise((ok,no)=>{const r=indexedDB.open('otopano-arsiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function arsKv(op,key,val){const db=await arsIdb();return new Promise((ok,no)=>{const tx=db.transaction('kv',op==='get'||op==='keys'?'readonly':'readwrite'),s=tx.objectStore('kv');
-  const r=op==='get'?s.get(key):op==='set'?s.put(val,key):op==='del'?s.delete(key):s.getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+  const r=op==='get'?s.get(key):op==='set'?s.put(val,key):op==='del'?s.delete(key):s.getAllKeys();/* Depo dolduysa tarayıcı bunu işlem kapanırken söyler; istek başarısı yetmez */
+  tx.oncomplete=()=>ok(r.result);tx.onerror=tx.onabort=()=>no(tx.error||r.error)})}
 const arsStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
 const arsFileStamp=z=>z.replace(/[-:]/g,'').replace(' ','_');
 

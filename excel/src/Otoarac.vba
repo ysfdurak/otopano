@@ -2991,7 +2991,7 @@ Public Sub G_Iliski()
                     whole = ColumnIsClean(cellK)
                     DataRows cellK, rr1, rr2
                     f = FIndexMatch(RowRef(t, fromCol(k)), SpanRef(w, toCol(k), toCol(k), whole, rr1, rr2, t.outWs), SpanRef(w, kc, kc, whole, rr1, rr2, t.outWs), "")
-                    errs = NewColumn(t, CStr(w.Cells(region.Row, kc).Text), f, "", target)
+                    errs = NewColumn(t, CStr(w.Cells(region.Row, kc).Text), f, LookupFmt(w, kc, rr1, rr2), target)
                     If errs > missed Then missed = errs
                     added = added + 1
                     home.Cells(mPFirst, fromCol(k)).Select
@@ -3530,7 +3530,7 @@ Public Sub F_Caprazara()
     End If
     h = CStr(ws.Cells(cRet.CurrentRegion.Row, cRet.Column).Text)
     If Len(h) = 0 Then h = "Sonuç"
-    Finish NewColumn(t, h, f, "", target), h
+    Finish NewColumn(t, h, f, LookupFmt(ws, cRet.Column, r1, r2), target), h
     Exit Sub
 Fail:
     Oops

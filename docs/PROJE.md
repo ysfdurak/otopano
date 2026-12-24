@@ -1,6 +1,39 @@
 # Otopano: proje dokümanı
 
-Yaşayan belge. Son güncelleme: 22 Aralık 2026. Önceki kararlar: [KULLANICI_GOZUYLE.md](KULLANICI_GOZUYLE.md), küp arşivi: [ARSIV.md](ARSIV.md), Copilot karşılaştırması: [karsilastirma/KARSILASTIRMA.md](karsilastirma/KARSILASTIRMA.md).
+Yaşayan belge: kod değişince aynı commit'te güncellenir. Son güncelleme: 24 Aralık 2026. Önceki kararlar: [KULLANICI_GOZUYLE.md](KULLANICI_GOZUYLE.md), küp arşivi: [ARSIV.md](ARSIV.md), Copilot karşılaştırması: [karsilastirma/KARSILASTIRMA.md](karsilastirma/KARSILASTIRMA.md).
+
+**Nasıl okunur.** 15 dakika: ilk üç bölüm. Bir saat: "İçeride ne oluyor", "Kararlar" ve bulgu tabloları. Mülakattan önce sondaki sorular.
+
+## Bir bakışta
+
+| | |
+| --- | --- |
+| **Ne** | Excel raporunu olduğu gibi okur, tek sayfalık yönetici özetine çevirir, raporda yazan toplamların tutup tutmadığını denetler |
+| **Kimin için** | Her ay rapor hazırlayan ve raporun doğruluğundan sorumlu olan kişi |
+| **İki biçim** | Tarayıcıda tek dosya (`dist/Otopano.html`), Excel'de eklenti (`dist/Otopano.bas`); kurallar iki dilde, sonuç aynı |
+| **Gizlilik** | Dosya bilgisayardan çıkmaz; sayfa dışarıya bağlanamaz (`connect-src 'none'`) |
+| **Yapay zekâ** | Yok. Aynı dosya her zaman aynı sonucu verir, her sayının satırları açılır |
+
+## Sorun ve kararlar
+
+**Sorun.** İnsanların elindeki Excel veri listesi değil rapordur: aylar yan yana, hücreler birleşik, arada toplam satırları var. Hazır araçlar düzgün tablo ister. Raporu elle düzeltmek saat alır, üstelik raporun kendi toplamı yanlışsa kimse fark etmez.
+
+| Karar | Neden | Bedeli |
+| --- | --- | --- |
+| Raporu **olduğu gibi oku** | Düzeltme işi kullanıcıdan alınsın | Her rapor biçimi için ayrı kural ve deneme |
+| Toplamları **satırlardan yeniden hesapla** | Yanlış toplam üst yönetime gitmesin | Emin olunmayan yerde susmak gerekir; yoksa yanlış alarm güveni bitirir |
+| Değişimi **tutara göre** sırala | Yüzde küçük tabanda büyür | Küçük ama hızlı artan grup altta kalır |
+| Kullanıcının sayfasına **yazma** | Rapor bozulmasın | Eklentide ek sayfa açılır |
+| Yakın milyonlar **iki ondalık** (24 Aralık 2026) | 1.028.137 ile 1.147.155 "1 Mn" ve "1,1 Mn" yazıyordu | Yalnız aynı grafikte farklı değer aynı yazıya düşerse; yoksa tek ondalık kalır |
+
+## Teknoloji seçimleri
+
+| Seçim | Neden | Elenen |
+| --- | --- | --- |
+| Tek HTML dosyası | E-postayla gider, çift tıkla açılır | Sunuculu uygulama (dosya dışarı çıkar), masaüstü program (kurulum izni) |
+| Excel eklentisi VBA | Kurum bilgisayarında ek izin istemez, internetsiz | Office eklenti mağazası (yönetici onayı, internet) |
+| Kural tabanlı okuma | Nedeni açıklanır, tekrar edilebilir | Dil modeli: veri dışarı çıkar, aynı dosya iki kez farklı okunabilir |
+| SQLite arşivi (küp arşivi) | Yıllar sonra da açılan tek dosya | Tarayıcı deposu tek başına (silinince gider) |
 
 ## Ne işe yarar
 Excel raporunu, sayılarının nereden geldiği belli olan tek sayfalık yönetici özetine çevirir. Tarayıcıda tek dosya (`dist/Otopano.html`), Excel'de eklenti (`dist/Otopano.bas`). İkisi aynı sonucu verir.
@@ -152,7 +185,54 @@ Portföy denetiminde iki sessiz yanlış çıktı. İki tutarı #YOK ve #BAŞV! 
 - **Sınır:** LibreOffice hata hücresini 0 olarak verdiği için eklentinin hata denetimi testte hücrenin yazısından yapılır. Gerçek Excel'de elle denenmeli.
 - **Test:** `basliksiz.xlsx`, `hata_hucresi.xlsx`, iki sürümde.
 
+## DÜŞEYARA ile gelen tarih ve yakın milyonlar (24 Aralık 2026)
+
+**Belirti.** Formül aracı açılınca ilk önerilen sütun tarihti, önizlemede 45.823 yazıyordu. İnen Excel'de de yeni sütun Genel biçimliydi.
+
+**İçeride ne oluyor?** Excel'de tarih bir sayıdır: 45.823, 1899 sonundan bu yana geçen gün. Onu 15.06.2025 gösteren hücrenin biçimidir. DÜŞEYARA değeri getirir, biçimi getirmez. Depoda benzetmesi: koliyi raftan alıp etiketini rafta bırakmak.
+
+```js
+// Yanlış: yalnız değer
+return { header: p.ret, … }
+// Doğru: biçim kaynağından gelir (html/src/fx.js)
+return { header: p.ret, numFmt: ret.type === 'date' ? 'dd.mm.yyyy' : ret.numFmt || '', … }
+```
+
+Eklentide aynı hata vardı. `LookupFmt` ilk dolu hücreye bakar, tarihse biçimini yeni sütuna verir. Üç komut kullanır: DÜŞEYARA, ÇAPRAZARA ve birden çok sütun getirme.
+
+**Milyonlar.** `ozHane` grafikteki değerleri tek ondalıkla yazar; iki farklı değer aynı yazıya düşüyorsa kart, cümle, grafik ve inen Excel iki ondalığa geçer. Eklentinin özeti hâlâ tek ondalık yazar **(açık fark)**.
+
+**Arşiv.** Tarayıcı deponun dolduğunu işlem kapanırken söyler. `arsKv` isteğin başarısını yeterli sayıyordu; arşiv yazılmadan "yazıldı" sanılıyordu. Artık işlemin kapanması beklenir.
+
+**Kendin dene:**
+
+```
+cd html && node test/tarih_ve_etiket.js          → TAMAM
+/usr/bin/python3 excel/test/ar/duseyara.py       → getirilen tarih tarih görünüyor (02.10.2025)
+```
+
+## "Şunu değiştirmek istersem"
+
+| İstek | Dokunulacak yer, sırasıyla |
+| --- | --- |
+| Yeni rapor biçimi | `html/src/tidy.js` + `excel/src/Otoduz.vba` → örnek dosya `html/test/rapor*/` → beklenen sayı programdan bağımsız |
+| Yeni denetim | `denetim.js` + `Otodenet.vba` → rastgele doğru raporda 0 yanlış alarm |
+| Sayı yazımı | `data.js › fmtCompact`, özet için `ozet.js › ozHane`; inen Excel `ozxl.js` |
+| Yeni formül | `fx.js › FX` ya da `fx2.js`; tarih döndürüyorsa `numFmt` ver |
+| Her değişiklikten sonra | `cd html && python3 build.py`, `cd excel && python3 build_vba.py`; CI derlenen dosya eskiyse durur |
+
+## Sorun giderme
+
+| Belirti | Olası neden | Ne yap |
+| --- | --- | --- |
+| Özet "liste" diyor, eğilim yok | Tarih sütunu metin ya da iki tarih var | "Program bu veriyi şöyle okudu" satırında Düzelt |
+| "2 toplam tutmuyor" ama rapor doğru | Süzülmüş ALTTOPLAM | Bilinen sınır; süzgeci kaldırıp yeniden aç |
+| Toplam eksik | Hücrede #YOK, #BAŞV! | Özetin üstünde hangi satır olduğu yazar |
+| DÜŞEYARA #YOK | Boşluk ya da harf farkı | Veriyi düzelt › Eşleşme kontrolü |
+| Eklenti yavaş | 50 bin satır | Tarayıcı sürümünü kullan |
+
 ## Burada bir test daha yapalım
+Eklentinin yeni tarih biçimi LibreOffice'te sınandı; gerçek Excel'de DÜŞEYARA ve ÇAPRAZARA ile bir kez elle denenmeli.
 Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve aylık veride listenin "Günlük", "Haftalık" ile başlaması karar bekliyor.
 
 ## Mülakat soruları
@@ -162,3 +242,34 @@ Tek grafik eklerken art arda gelen üç soru (tooltip, drillthrough, yer imi) ve
 
 ## Ortak içe aktarma paketi (22 Aralık 2026)
 CSV ve yapıştırma okuması `html/src/ice-aktarma.js`'e geçti (kaynağı `ysfdurak.com/sablonlar/ice-aktarma`; kopya elle değişmez). Düzelen: ilk hücresinde tırnak ya da `12"` geçen dosya tek sütun sanılıyordu; metin olmayan dosya sessizce boş görünüyordu. Test: `html/test/ice_aktarma.js`. Excel eklentisinin (VBA) kendi okuyucusu yok, dosyayı Excel açar.
+
+## Zor sorular ve kendini test et
+
+Cevaplar örnektir; söylemeden önce kendi deneyimine göre düzelt.
+
+- **"Copilot varken neden bu?"** Copilot düzgün tablo ister ve dosyayı buluta alır. Bu araç raporu olduğu gibi okur, dosya bilgisayarda kalır, sayının satırlarını gösterir.
+- **"Kodu yapay zekâ yazdıysa sen ne yaptın?"** Hangi raporun gerçek hayatta nasıl göründüğünü ve hangi sonucun yöneticiyi yanıltacağını ben söyledim. Çıkan özeti elimdeki sayılarla karşılaştırdım.
+- **"Yanlış alarm verirse?"** Emin değilse susar. Gerçek dosyalarla denenince önceki sürümün 256 uyarısının hepsinin yanlış olduğu görüldü; şimdi 5 dosyada 8 uyarı var, hepsi doğru.
+
+<details><summary>Excel hücresinde 45.823 görüyorsun. Veri bozuk mu?</summary>
+Hayır, biçim eksik. Aynı sayı tarih biçimiyle bir güne döner.
+</details>
+<details><summary>Toplam sütunu neden özetten çıkarılıyor?</summary>
+Zaten satırların toplamıdır; sayılırsa sonuç iki katına çıkar.
+</details>
+<details><summary>Kuralı yalnız JavaScript'te değiştirdin. Ne olur?</summary>
+Tarayıcı ile eklenti farklı sonuç verir. Aynı dosyalar iki tarafta denendiği için test kırmızı olur.
+</details>
+
+**5 dakikalık anlatım:** "Toplamı yanlış rapor" örneğini aç → kırmızı kutuda hangi satırın toplama girmediğini oku → özet kartına tıkla, satırları göster → Excel'e aktar.
+
+## Kavram sözlüğü
+
+| Terim | Anlamı |
+| --- | --- |
+| Rol | Sütunun ne işe yaradığı: tarih, ölçü, plan, kırılım |
+| Kırılım | Toplamın bölündüğü başlık (bölge, ürün) |
+| Durum listesi | Bir günün fotoğrafı (stok sayımı); günler toplanmaz |
+| Ara toplam | Raporun içine yazılmış, tekrar sayılmaması gereken satır |
+| VBA | Excel'in içindeki makro dili |
+| Küp arşivi | Şirket küpünden çekilen verinin yıllarca saklanan kopyası |

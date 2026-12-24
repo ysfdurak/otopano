@@ -4,7 +4,7 @@
    tarih türü (olay, ileri tarih, kayıt tarihi), kimlik, toplanan ya da ortalaması alınan ölçü,
    plan çifti (çok yakın ve daha yuvarlak), çarpım ilişkisi (değer = miktar × birim), eşik, alt oran.
    Bir değişimin iyi mi kötü mü olduğu değerlerden bilinemez: renkler nötrdür. */
-const OZ={ov:{},roles:false};
+const OZ={ov:{},roles:false,hane:1};
 const ozIsDim=c=>c&&(c.type==='category'||c.type==='text'||c.type==='id');
 const ozSignPts=d=>d===null||d===undefined||!isFinite(d)?'—':(d>=0?'+':'−')+new Intl.NumberFormat(I18N_LOC(),{maximumFractionDigits:2}).format(Math.abs(d)*100)+tt(' puan',' pts');
 /* Sayı ya da sayısal değerli kategori sütununun sayı dizisi */
@@ -219,10 +219,13 @@ function ozGroup(mask,keyFn,fn,agg){
 const ozCount=m=>{let n=0;for(let i=0;i<m.length;i++)n+=m[i]?1:0;return n};
 const ozAnd=(mask,pred)=>{const m=new Uint8Array(STATE.N);for(let i=0;i<STATE.N;i++) m[i]=mask[i]&&pred(i)?1:0;return m};
 const ozPct=(a,b)=>a===null||b===null||!b?null:a/b-1;
-function ozFmt(v,col){return v===null||v===undefined?'—':fmtCompact(v,col)}
+/* Birbirine yakın milyonlar tek ondalıkla aynı yazılıyordu (1.028.137 "1 Mn", üç ayrı ay "1,3 Mn"; OTO-06). Aynı grafikte farklı
+   değerler aynı yazıya düşüyorsa özetin bütün milyonları iki ondalıkla yazılır; kart, cümle ve grafik aynı kalır. */
+function ozHane(vals){const v=[...new Set(vals.filter(x=>typeof x==='number'&&Math.abs(x)>=1e6))].slice(-13);return new Set(v.map(x=>fmtCompact(x,null))).size<v.length?2:1}
+function ozFmt(v,col){return v===null||v===undefined?'—':fmtCompact(v,col,OZ.hane)}
 function ozPctTxt(v){if(v===null||v===undefined||!isFinite(v))return '—';const t=new Intl.NumberFormat(I18N_LOC(),{maximumFractionDigits:1}).format(v*100);return LANG==='en'?t+'%':'%'+t}
 function ozSignPct(v){if(v===null||v===undefined||!isFinite(v))return '—';const t=new Intl.NumberFormat(I18N_LOC(),{maximumFractionDigits:1}).format(Math.abs(v)*100);return (v>=0?'+':'−')+(LANG==='en'?t+'%':'%'+t)}
-function ozSignVal(v,col){if(v===null||!isFinite(v))return '—';return (v>0?'+':v<0?'−':'')+fmtCompact(Math.abs(v),col)}
+function ozSignVal(v,col){if(v===null||!isFinite(v))return '—';return (v>0?'+':v<0?'−':'')+fmtCompact(Math.abs(v),col,OZ.hane)}
 /* İyi mi: artış iyiyse pozitif değişim iyi */
 /* Değişimin iyi mi kötü mü olduğu değerlerden bilinemez: hep nötr */
 const ozGood=()=>'notr';
@@ -286,6 +289,7 @@ function ozModelZaman(R,mask){
   const pl=p=>g==='week'?tt(periodLabel(p,g)+' haftası','week of '+periodLabel(p,g)):periodLabel(p,g);
   out.period=pl(cur);out.grain=g;out.cmpWord=cmpWord;out.cmpLabel=prev===null?null:pl(prev);
   out.series=ps.slice(0,end+1).map(p=>({p,label:periodLabel(p,g),v:val(p),t:tval(p)}));
+  OZ.hane=ozHane(out.series.map(x=>x.v));
   const aggWord=agg==='mean'?tt('ortalaması','average'):'';
   out.lead=[[tt(`${out.period} için ${name}${aggWord?' '+aggWord:''}: `,`${name}${aggWord?' '+aggWord:''} in ${out.period}: `)],{v:ozFmt(vNow,mcol),strong:1},['. ']];
   if(ch!==null) out.lead.push([tt(`${cap(cmpWord)} göre değişim `,`Change vs ${cmpWord}: `)],{v:ozSignPct(ch),cls:ozGood(ch,R.low),strong:1},['. ']);
@@ -571,7 +575,7 @@ function ozModelListe(R,mask){
 
 function ozModel(){
   if(typeof ozMemApply==='function') ozMemApply();
-  const R=ozCurRoles(),mask=computeMask(null);OZ.tname=R.target?R.target.name:'Plan';
+  const R=ozCurRoles(),mask=computeMask(null);OZ.tname=R.target?R.target.name:'Plan';OZ.hane=1;
   let m=null;
   if(R.profile==='stok') m=ozModelStok(R,mask);
   else if(R.profile==='zaman'&&R.date) m=ozModelZaman(R,mask);
@@ -622,8 +626,8 @@ function ozLine(box,T,mcol){
   if(hasT) svg.append(sv('path',{d:path('t'),class:'oz-tl'}));
   svg.append(sv('path',{d:path('v'),class:'oz-vl'}));
   /* Veri etiketleri: 13 noktaya kadar her noktada (son nokta ayrıca kalın) */
-  const every=rows.length<=13?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>fmtCompact(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
-  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},fmtCompact(r.v,mcol)))});
+  const every=rows.length<=13?Math.max(1,Math.ceil((enBuyuk(rows.map(r=>ozFmt(r.v||0,mcol).length))*6+10)/((w-m.l-m.r-pad)/Math.max(1,rows.length-1)))):1;
+  if(rows.length<=13) rows.forEach((r,i)=>{if(i===rows.length-1||(rows.length-1-i)%every||r.v===null||r.v===undefined)return;svg.append(sv('text',{x:sx(i),y:sy(r.v)-8,'text-anchor':'middle',class:'oz-pl'},ozFmt(r.v,mcol)))});
   const L=rows.length-1;if(rows[L].v!==null){svg.append(sv('circle',{cx:sx(L),cy:sy(rows[L].v),r:4,class:'oz-sd'}),sv('text',{x:sx(L),y:sy(rows[L].v)-10,'text-anchor':pad?'middle':'end',class:'oz-lb'},ozFmt(rows[L].v,mcol)))}
   const tip=ozTip(box);
   const hit=sv('rect',{x:m.l,y:m.t,width:w-m.l-m.r,height:h-m.t-m.b,fill:'transparent'});
