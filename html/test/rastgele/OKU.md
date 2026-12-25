@@ -22,6 +22,8 @@ OTO=file:///yol/eski/Otopano.html python3 kos.py dogrula eski.json   # başka bi
 | Aynı türlerin yeni 80 dosyası | 31 | 7 |
 | Hiç bakılmayan 4 tür, 40 dosya (hastane, filo, kütüphane, spor salonu) | 39 | 16 |
 
+Soran ekran eklenince (`conf`): 280 dosyada sormadan yanlış 4, ilk açılışta soru 108 (77'sinde tahmin zaten doğruydu). `kos.py` her dosya için `conf` yazar.
+
 **Kural yazarken dürüst kalmak için:** `dogrula` kümesine bakarak kural eklenmez. Orada kalan hatalar (oda numarası,
 bekleme süresi) değerden ayırt edilemeyen durumlardır; çözümü kural değil, programın emin olmadığında sormasıdır.
 

@@ -51,6 +51,7 @@ jobs:
           node test/ice_aktarma.js
           node test/tarih_ve_etiket.js
           node test/surum_ve_kart.js
+          node test/soru.js        # emin değilse sorar; değişim olağan oynamaya göre tartılır
           node test/esit_ozet.js   # web–eklenti eşitliğinin web yarısı
       - name: Dosya değiştiyse sürüm de arttı mı
         if: github.event_name == 'pull_request'

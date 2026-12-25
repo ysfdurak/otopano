@@ -1,0 +1,40 @@
+/* Emin değilse sorar, eminse "doğru mu?" der; değişim verinin olağan oynamasına göre tartılır (25 Aralık 2026).
+   Dosyalar burada üretilir; rastgelelik sabit tohumludur. */
+const {chromium}=require('playwright');const path=require('path'),fs=require('fs'),os=require('os');
+let hata=0;const ok=(c,m,x)=>{console.log((c?'ok   ':'HATA ')+m+(c?'':' → '+JSON.stringify(x)));if(!c)hata++};
+let tohum=7;const rnd=()=>{tohum=(tohum*1103515245+12345)%2147483648;return tohum/2147483648};
+const D=fs.mkdtempSync(path.join(os.tmpdir(),'otopano-soru-'));
+const yaz=(ad,bas,satir)=>{fs.writeFileSync(path.join(D,ad),'\ufeff'+[bas,...satir].join('\n'));return path.join(D,ad)};
+const gun=(y,m,d)=>`${String(d).padStart(2,'0')}.${String(m).padStart(2,'0')}.${y}`;
+const para=x=>x.toFixed(2).replace('.',',');
+/* 1. Oda numarası: tekrar eden, sık tam sayı; adı ölçü demiyor */
+const oda=[];for(let i=0;i<600;i++)oda.push(`${gun(2026,1+Math.floor(i/50),1+i%28)};${['Dahiliye','Göz','KBB'][i%3]};${101+Math.floor(rnd()*360)}`);
+const fOda=yaz('oda.csv','Randevu Tarihi;Poliklinik;Oda',oda);
+/* 2. Satış: kuruşlu tutar, adı ölçü diyor */
+const sat=[];for(let i=0;i<1200;i++)sat.push(`${gun(2026,1+Math.floor(i/100),1+i%28)};${['Marmara','Ege','Akdeniz'][i%3]};${para(200+rnd()*900)}`);
+const fSat=yaz('satis.csv','Tarih;Bölge;Tutar',sat);
+/* 3. Az kayıt: 6 günde 14 satır, tutarlar çok dağınık */
+const az=[];[3,2,2,3,2,2].forEach((n,g)=>{for(let k=0;k<n;k++)az.push(`${gun(2026,12,14+g)};${['A','B'][k%2]};${para(50+rnd()*rnd()*9000)}`)});
+const fAz=yaz('az.csv','Tarih;Hat;Tutar',az);
+/* 4. Oynak: 12 ay, ay toplamı ±%25 gidip geliyor; son değişim küçük */
+const oy=[],kat=[1,1.25,.8,1.2,.78,1.22,.8,1.25,.82,1.2,1,1.04];kat.forEach((k,m)=>{for(let i=0;i<60;i++)oy.push(`${gun(2026,m+1,1+i%28)};${['X','Y'][i%2]};${para(1000*k)}`)});
+const fOy=yaz('oynak.csv','Tarih;Kanal;Tutar',oy);
+/* 5. Düzenli büyüme: her ay %5; bu "oynak" sayılmamalı */
+const bu=[];for(let m=0;m<12;m++)for(let i=0;i<60;i++)bu.push(`${gun(2026,m+1,1+i%28)};${['X','Y'][i%2]};${para(1000*Math.pow(1.05,m))}`);
+const fBu=yaz('buyume.csv','Tarih;Kanal;Tutar',bu);
+(async()=>{const b=await chromium.launch(),ctx=await b.newContext({locale:'tr-TR'});const errs=[];
+ const ac=async f=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',f);await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');return p};
+ const gor=p=>p.evaluate(()=>({sor:!!document.querySelector('#ozetPanel .oz-ask'),kart:document.querySelectorAll('#ozetPanel .oz-card').length,onay:!!document.querySelector('#ozetPanel .oz-confirm'),cumle:(document.querySelector('#ozetPanel .oz-lead')||{}).innerText||'',ilk:(document.querySelector('#ozetPanel .oz-card')||{}).innerText||'',soru:(document.querySelector('#ozetPanel .oz-ask')||{}).innerText||''}));
+ let p=await ac(fOda),x=await gor(p);
+ ok(x.sor&&x.kart===0&&/Oda/.test(x.soru)&&/numara da olabilir/.test(x.soru),'oda numarası: özet kurulmadan önce soruluyor, sayı gösterilmiyor',x);
+ await p.click('#ozetPanel .oz-askrow:last-child .btn');await p.waitForSelector('#ozetPanel .oz-card');x=await gor(p);
+ ok(!x.sor&&/Kayıt sayısı/.test(x.cumle)&&!/Oda/.test(x.cumle),'"Kayıtları say" seçilince özet kayıt sayısıyla kuruluyor',x.cumle);await p.close();
+ p=await ac(fOda);x=await gor(p);ok(!x.sor&&x.kart>0,'aynı yapıdaki dosya yeniden açılınca seçim hatırlanıyor, yeniden sorulmuyor',x);await p.close();
+ p=await ac(fSat);x=await gor(p);ok(!x.sor&&x.kart>0&&x.onay&&/Tutar/.test(x.cumle),'satış: özet kuruluyor ve "doğru mu?" satırı var',x);
+ await p.click('#ozetPanel .oz-confirm .btn');await p.waitForFunction(()=>!document.querySelector('#ozetPanel .oz-confirm'));x=await gor(p);ok(!x.onay&&x.kart>0,'"Evet, doğru" denince satır kalkıyor, özet duruyor',x);await p.close();
+ p=await ac(fAz);x=await gor(p);if(x.sor){await p.click('#ozetPanel .oz-askrow .btn:not(.line)');await p.waitForSelector('#ozetPanel .oz-card');x=await gor(p)}
+ ok(/karşılaştırma için az/.test(x.cumle)&&!/[▲▼]/.test(x.ilk)&&!/yüksek|düşük/.test(x.cumle),'6 günde 14 dağınık satır: dönem kıyası kurulmuyor, nedeni yazıyor',x);await p.close();
+ p=await ac(fOy);x=await gor(p);ok(/olağan oynaması içinde/.test(x.cumle)&&/%4/.test(x.cumle),'oynak seride küçük değişim: yüzde yazıyor, "olağan oynama içinde" notuyla',x.cumle);await p.close();
+ p=await ac(fBu);x=await gor(p);ok(!/olağan oynaması/.test(x.cumle)&&/%5 yüksek/.test(x.cumle),'her ay %5 büyüyen seri oynak sayılmıyor',x.cumle);await p.close();
+ ok(!errs.length,'sayfa hatası yok',errs);
+ await b.close();fs.rmSync(D,{recursive:true,force:true});console.log(hata?hata+' HATA':'TAMAM');process.exit(hata?1:0)})();

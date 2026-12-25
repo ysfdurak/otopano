@@ -140,7 +140,8 @@ function ozRoles(){
   /* Ana ölçü */
   const pool=meas.filter(c=>c!==plan&&c!==(minL&&minL.name&&by(minL.name)));
   let main=('main' in ov)?by(ov.main):null,qty=null,value=null,price=null;
-  if(!main){
+  /* Kullanıcı "sayı yok, kayıtları say" dediyse (ov.main boş) otomatik seçime dönülmez */
+  if(!main&&!('main' in ov&&ov.main===null)){
     if(product) main=product.value;
     else if(profile==='stok'&&thr) main=thr.q;
     else{
@@ -194,7 +195,32 @@ function ozRoles(){
   if(expiry) notes.push(tt(`${expiry.name} ileriye uzanan bir tarih; yaklaşan ve geçen tarihler sayıldı.`,`${expiry.name} reaches into the future; upcoming and passed dates were counted.`));
   if(ratios[0]&&!ratios[0].pct) notes.push(tt(`${ratios[0].sm.name} başına ${main.name} gösterildi.`,`${main.name} per ${ratios[0].sm.name} is shown.`));
   else if(ratios[0]) notes.push(tt(`${ratios[0].num.name}, ${main.name} ile birlikte artıyor; oranı gösterildi.`,`${ratios[0].num.name} rises together with ${main.name}; their ratio is shown.`));
-  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity};
+  /* Ana sayıdan emin miyiz? (25 Aralık 2026) Eminse özet kurulur ve "doğru mu?" diye sorulur; değilse özet kurulmadan önce sorulur.
+     Emin olmak için ya ad açıkça ölçü demeli ya da değer kanıt vermeli (çarpım, plan çifti, para birimi). Tam sayı, adı bir şey
+     söylemiyorsa numara da olabilir (oda, dolap, raf); birden çok aday varsa hangisinin rapor sayısı olduğunu dosya söylemez. */
+  let conf={ok:true};
+  if(!('main' in ov)&&!STATE.tidy&&!STATE.ind&&profile!=='stok'&&main){
+    const hint=c=>hasPrefix(tokens(c.name),MEASURE_PREFIX)||ozMoney(c);
+    /* Değerden kanıt: başka bir ölçüyle birlikte artıp azalan sayı numara olamaz (adet ile tutar, toplanan ile süre) */
+    /* Az satırda 0,3'lük ilişki tesadüfen de çıkar; eşik satır sayısına göre yükselir */
+    const rMin=Math.max(0.3,3/Math.sqrt(Math.max(N,1)));
+    const moves=c=>N>=30&&nums.some(o=>o!==c&&!o.cum&&(()=>{const r=ozCorrN(c,o);return r!==null&&Math.abs(r)>=rMin})());
+    const others=nums.filter(c=>c!==main&&c!==plan&&!nonAdd(c)&&!ozRate(c));
+    let why=null;
+    if(main.unsure) why='unsure';
+    else if(!hint(main)&&!product&&!(plan&&actual===main)&&!moves(main)){
+      if(ozStats(main).int>=0.95) why='int';
+      else if(others.length) why='many';
+      else if(N<30) why='small';
+    }
+    /* Süre: toplanır mı (duruş süresi) ortalaması mı alınır (bekleme süresi), sayı söylemez */
+    if(!why&&ozLate(main)===1&&agg==='sum'&&!product) why='sure';
+    if(why){
+      const rest=nums.filter(c=>c!==main).sort((a,b)=>(nonAdd(a)?1:0)-(nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum));
+      conf={ok:false,why,cands:[main,...rest].slice(0,5)};
+    }
+  }
+  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity,conf};
 }
 function ozCorrN(a,b){return pearson(ozNumVals(a),ozNumVals(b)).r}
 
@@ -286,6 +312,30 @@ function ozModelZaman(R,mask){
   if(cmpIdx<0){cmpIdx=null}
   const prev=cmpIdx===null?null:ps[cmpIdx];
   const vNow=val(cur),vPrev=prev===null?null:val(prev),ch=ozPct(vNow,vPrev);
+  const cnt=p=>{let n=0;for(let i=0;i<STATE.N;i++)if(mask[i]&&keyOf(i)===p&&(!M||M.values[i]!==null))n++;return n};
+  const nCurEarly=cnt(cur),nPrvEarly=prev===null?0:cnt(prev);
+  /* Bu değişim verinin kendi olağan oynamasından büyük mü? (25 Aralık 2026)
+     Sabit bir satır eşiği yok: aynı 13 satır bir veride yeter, başkasında gürültüdür. Yeterli dönem varsa oynama dönemlerden
+     ölçülür (değişimlerin kendi ortancasından sapması: düzenli büyüyen seri "oynak" sayılmaz). Dönem azsa satırlardan ölçülür:
+     az ve dağınık satırın toplamı kendiliğinden oynar. Satırı zaten özet olan tabloda (ayın ilk gününe yazılmış) satırdan ölçülmez. */
+  const sig=(()=>{
+    if(ch===null||!isFinite(ch)||prev===null) return null;
+    const idx=ps.indexOf(cur),sv=ps.slice(0,idx+1).map(val),rs=[];
+    for(let k=1;k<sv.length-1;k++){const a=sv[k-1],b=sv[k];if(a&&b!==null&&isFinite(b/a))rs.push(b/a-1)}
+    const med=a=>{const t=[...a].sort((x,y)=>x-y),h=t.length>>1;return t.length%2?t[h]:(t[h-1]+t[h])/2};
+    let per=null;if(rs.length>=4){const m=med(rs);per=1.4826*med(rs.map(x=>Math.abs(x-m)))}
+    let row=null;
+    if(!stamped&&!STATE.tidy&&nCurEarly&&nPrvEarly){
+      let n=0,sm=0,ss=0;for(let i=0;i<STATE.N;i++){if(!mask[i])continue;const k=keyOf(i);if(k!==cur&&k!==prev)continue;const x=M?M.values[i]:1;if(x===null)continue;n++;sm+=x;ss+=x*x}
+      if(n>=2){const mean=sm/n,cv2=mean?Math.max(0,(ss/n-mean*mean))/(mean*mean):0;row=Math.sqrt((agg==='mean'?cv2:1+cv2)*(1/nCurEarly+1/nPrvEarly))}
+    }
+    if(per===null&&row===null) return null;
+    /* Yeterli dönem varsa oynama dönemlerden ölçülür (doğrudan ölçüm); yoksa satırlardan kestirilir. "Az kayıt" kararı her zaman satırdan. */
+    return {by:per!==null?'donem':'satir',band:per!==null?per:row,row,per,n:rs.length};
+  })();
+  /* az: kıyas kurulmaz; sakin: değişim olağan aralıkta, yüzde başlığa çıkmaz */
+  const thin=!!sig&&sig.row!==null&&sig.row>=0.5&&Math.abs(ch)<=2*sig.row,calm=!!sig&&!thin&&sig.band>0&&Math.abs(ch)<=sig.band;
+  out.sig=sig?{...sig,thin,calm,ch}:null;
   /* Plan sütunu yoksa kullanıcının bu dönem için elle girdiği hedef (yalnız toplanan ölçüde) */
   const manOk=!R.target&&!!M&&agg==='sum',manT=manOk?ozManGet(cur):null,tNow=R.target?tval(cur):manT;
   const tName=R.target?R.target.name:tt('Hedef','Target');
@@ -298,9 +348,11 @@ function ozModelZaman(R,mask){
   OZ.hane=ozHane(out.series.map(x=>x.v));
   const aggWord=agg==='mean'?tt('ortalaması','average'):'';
   out.lead=[[tt(`${out.period}: ${name}${aggWord?' '+aggWord:''} `,`${name}${aggWord?' '+aggWord:''} in ${out.period}: `)],{v:ozFmt(vNow,mcol),strong:1},[ch===null?'. ':', ']];
-  if(ch!==null){const yon=ch>0?tt('yüksek','up'):ch<0?tt('düşük','down'):tt('aynı','level'),oran=ozSignPct(Math.abs(ch)).replace(/^\+/,''),c=ozGood(ch,R.low);
+  if(thin){out.lead[out.lead.length-1]=['. '];out.lead.push([tt(`${out.period} döneminde ${fmtInt(nCurEarly)}, ${out.cmpLabel} döneminde ${fmtInt(nPrvEarly)} kayıt var; karşılaştırma için az. `,`There are ${fmtInt(nCurEarly)} records in ${out.period} and ${fmtInt(nPrvEarly)} in ${out.cmpLabel}; too few to compare. `)])}
+  else   if(ch!==null){const yon=ch>0?tt('yüksek','up'):ch<0?tt('düşük','down'):tt('aynı','level'),oran=ozSignPct(Math.abs(ch)).replace(/^\+/,''),c=calm?'notr':ozGood(ch,R.low);
     if(LANG==='en') out.lead.push({v:ch?`${yon} ${oran}`:yon,cls:c,strong:1},[` vs ${cmpWord}. `]);
     else out.lead.push([`${cmpWord} göre `],{v:ch?`${oran} ${yon}`:yon,cls:c,strong:1},['. ']);}
+  if(calm) out.lead.push([tt(`Bu, verinin olağan oynaması içinde (dönemden döneme ±${ozPctTxt(sig.band)}${sig.by==='satir'?', dönem başına kayıt az':''}). `,`This is within the data's usual swing (±${ozPctTxt(sig.band)} from period to period${sig.by==='satir'?', few records per period':''}). `)]);
   if(tNow&&R.target) out.lead.push([`${name} / ${R.target.name}${tt(' ',': ')}`],{v:ozPctTxt(vNow/tNow),strong:1},['. ']);
   else if(tNow) out.lead.push([tt(`Hedef ${ozFmt(tNow,mcol)}; ulaşılan `,`Target ${ozFmt(tNow,mcol)}; reached `)],{v:ozPctTxt(vNow/tNow),strong:1},[vNow<tNow?tt(`, kalan ${ozFmt(tNow-vNow,mcol)}. `,`, ${ozFmt(tNow-vNow,mcol)} to go. `):tt(', hedef aşıldı. ',', target exceeded. ')]);
   /* Kartlar */
@@ -308,7 +360,7 @@ function ozModelZaman(R,mask){
   const aggW=agg==='mean'?tt('ortalaması','Average'):tt('toplamı','Sum'),rowsIn=(n,p)=>tt(`${p} dönemindeki ${fmtInt(n)} satırın`,`over ${fmtInt(n)} rows in ${p}`);
   const calcMain=M?[tt(`${rowsIn(nCur,out.period)} ${name} ${aggW}: ${ozFmt(vNow,mcol)}.`,`${aggW} of ${name} ${rowsIn(nCur,out.period)}: ${ozFmt(vNow,mcol)}.`)]:[tt(`${out.period} döneminde ${fmtInt(nCur)} satır var.`,`${fmtInt(nCur)} rows in ${out.period}.`)];
   if(prev!==null) calcMain.push(tt(`Kıyas: ${out.cmpLabel} dönemindeki ${fmtInt(nPrv)} satır, ${ozFmt(vPrev,mcol)}. Değişim = ${ozFmt(vNow,mcol)} ÷ ${ozFmt(vPrev,mcol)} − 1 = ${ozSignPct(ch)}.`,`Comparison: ${fmtInt(nPrv)} rows in ${out.cmpLabel}, ${ozFmt(vPrev,mcol)}. Change = ${ozFmt(vNow,mcol)} ÷ ${ozFmt(vPrev,mcol)} − 1 = ${ozSignPct(ch)}.`));
-  out.cards.push({l:cap(name),w:out.period,v:ozFmt(vNow,mcol),d:ch===null?null:[vs(cmpWord),ozSignPct(ch),ozGood(ch,R.low)],spark,rows:mCur,calc:calcMain,cols:[M,R.target],sort:M});
+  out.cards.push({l:cap(name),w:out.period,v:ozFmt(vNow,mcol),d:ch===null||thin?null:[vs(cmpWord),ozSignPct(ch),calm?'notr':ozGood(ch,R.low)],spark,rows:mCur,calc:calcMain,cols:[M,R.target],sort:M});
   (R.ratios||[]).forEach(q=>{
     const gn=ozGroup(mask,keyOf,i=>q.num.values[i],'sum'),gd=ozGroup(mask,keyOf,i=>q.den.values[i],'sum');
     const rv=p=>{const a=gn.get(p),b=gd.get(p),x=a?finish(a,'sum'):null,y=b?finish(b,'sum'):null;return x===null||!y?null:x/y};
@@ -361,7 +413,7 @@ function ozModelZaman(R,mask){
     out.change={rows:top,cols:K.cols,additive:agg==='sum',title:tt(`${out.period} ile ${out.cmpLabel} arasındaki fark, ${K.cols.map(c=>c.name).join(' ve ')} kırılımında`,`difference between ${out.period} and ${out.cmpLabel}, by ${K.cols.map(c=>c.name).join(' and ')}`)};
     /* Toplam artarken "en büyük kaynak" düşen bir grup olamaz: değişimle aynı yöndeki en büyük katkı yazılır */
     const dir=agg==='sum'?Math.sign(rows.reduce((s,x)=>s+x.d,0)):0,src=(dir&&rows.find(x=>x.d&&Math.sign(x.d)===dir))||top[0];
-    if(src&&!src.other&&src.d) out.lead.push([agg==='sum'?tt('Değişimin en büyük kaynağı ','Biggest source of change: '):tt('En çok değişen ','Changed most: ')],{v:src.k,strong:1},[' ('],{v:ozSignVal(src.d,mcol),cls:ozGood(src.d,R.low)},[').']);
+    if(src&&!src.other&&src.d&&!thin) out.lead.push([agg==='sum'?tt('Değişimin en büyük kaynağı ','Biggest source of change: '):tt('En çok değişen ','Changed most: ')],{v:src.k,strong:1},[' ('],{v:ozSignVal(src.d,mcol),cls:ozGood(src.d,R.low)},[').']);
     /* Dikkat: "Ne değişti" grafiğinin söylemediğini söyler. Her grup kendi geçmişiyle karşılaştırılır (eklentideki OzWatch ile aynı kural). */
     if(agg==='sum') out.alerts.push(...ozWatch(ps.slice(Math.max(0,end-11),end+1),keyOf,mask,K.fn,fn,g,mcol,pl));
     const told=new Set(out.alerts.map(a=>a.k));
@@ -388,6 +440,7 @@ function ozModelZaman(R,mask){
         if(q<0.9||q>1.1) out.alerts.push({k,s:'uyari',t:tt(`Son üç dönemde ${R.target.name} ile arada fark`,`Gap to ${R.target.name} over the last three periods`),m:`${R.main.name} / ${R.target.name}: `,v:ozPctTxt(q),w:3+Math.min(.9,Math.abs(1-q))});}
     }
   }
+  if(thin){out.alerts=[];out.change=null}
   out.alerts.sort((a,b)=>b.w-a.w);out.alerts=out.alerts.slice(0,6);
   out.trend={title:`${GRAIN_LABEL[g]} ${name}${R.target?' ve '+R.target.name:''}`,rows:out.series};
   out.breaks=ozBreaks(R,ozAnd(mask,i=>keyOf(i)===cur),fn,agg,mcol,prev===null?null:ozAnd(mask,i=>keyOf(i)===prev));
@@ -734,6 +787,32 @@ function ozRolesSummary(R){
   return p.join(' · ')+'.';
 }
 
+
+/* ---------- Emin değilse sor, eminse "doğru mu?" de ---------- */
+const OZ_WHY={int:['Sayılar tam sayı ve adı bir ölçü söylemiyor; numara da olabilir.','The values are whole numbers and the name does not say what they measure; they could be codes.'],
+  many:['Birden çok sayı sütunu var; hangisinin bu raporun sayısı olduğunu dosya söylemiyor.','There are several number columns; the file does not say which one this report is about.'],
+  small:['Dosyada az satır var; sayının ne olduğuna karar vermek için kanıt az.','The file has few rows; there is little evidence to decide what the number is.'],
+  sure:['Bu bir süre; toplamı mı (duruş süresi gibi) ortalaması mı (bekleme süresi gibi) anlamlı, sayının kendisi söylemiyor.','This is a duration; whether its total or its average is meaningful cannot be told from the numbers.'],
+  unsure:['Bu sütun bir puan ya da kod gibi duruyor; toplanıp toplanmayacağı belli değil.','This column looks like a score or a code; it is unclear whether it should be summed.']};
+function ozAskMain(R){
+  const pick=(c,agg)=>{if(c){OZ.ov.main=c.name;OZ.ov.agg=agg}else{OZ.ov.main=null}renderOzet()};
+  const ex=c=>{const o=[];for(const v of c.values){if(v!==null&&!o.includes(v))o.push(v);if(o.length>=3)break}return o.map(v=>fmtNum(v)).join(', ')};
+  const rows=R.conf.cands.map(c=>{const mean=ozMeanLike(c),s=ozStats(c);
+    const b=(agg,t)=>el('button',{class:'btn '+((agg==='mean')===mean?'main':'line'),type:'button',text:t,onclick:()=>pick(c,agg)});
+    return el('div',{class:'oz-askrow'},el('div',null,el('b',{translate:'no',text:c.name}),el('span',{class:'caption',text:' '+tt('örnek','e.g.')+': '+ex(c)+' · '+tt('toplam','sum')+' '+ozFmt(s.sum,c)+' · '+tt('ortalama','average')+' '+ozFmt(s.mean,c)})),
+      el('div',{class:'oz-askbtn'},b('sum',tt('Topla','Sum it')),b('mean',tt('Ortalamasını al','Average it'))))});
+  rows.push(el('div',{class:'oz-askrow'},el('div',null,el('b',{text:tt('Hiçbiri','None of these')}),el('span',{class:'caption',text:' '+tt('yalnız kayıtları say','just count the records')})),el('div',{class:'oz-askbtn'},el('button',{class:'btn line',type:'button',text:tt('Kayıtları say','Count records'),onclick:()=>pick(null)}))));
+  return el('section',{class:'oz-ask',role:'group','aria-label':tt('Ana sayı seçimi','Main number')},
+    el('h2',{class:'oz-title',text:tt('Bu raporun ana sayısı hangisi?','Which number is this report about?')}),
+    el('p',{class:'caption',text:tt(OZ_WHY[R.conf.why][0]+' Özeti yanlış sayıyla kurmamak için soruyorum; seçimin aynı yapıdaki dosyada hatırlanır.',OZ_WHY[R.conf.why][1]+' I am asking so the summary is not built on the wrong number; your choice is remembered for files with the same layout.')}),
+    rows);
+}
+function ozConfirmLine(R){
+  if(!R.conf||!R.conf.ok||R.tpl||R.profile==='stok'||!R.main||('main' in OZ.ov)||STATE.tidy||STATE.ind) return null;
+  return el('p',{class:'caption oz-np oz-confirm'},tt(`Ana sayı olarak ${R.main.name} ${R.agg==='mean'?'ortalamasını':'toplamını'} aldım. Doğru mu? `,`I used the ${R.agg==='mean'?'average':'sum'} of ${R.main.name} as the main number. Is that right? `),
+    el('button',{class:'btn line',type:'button',text:tt('Evet, doğru','Yes'),onclick:()=>{OZ.ov.main=R.main.name;OZ.ov.agg=R.agg;renderOzet()}}),' ',
+    el('button',{class:'btn line',type:'button',text:tt('Değiştir','Change'),onclick:()=>{OZ.roles=true;renderOzet();const d=document.querySelector('.oz-roles');if(d)d.scrollIntoView({block:'nearest'})}}));
+}
 /* ---------- Sayfa ---------- */
 function ozLead(parts){
   parts=parts.filter(x=>!(Array.isArray(x)&&!x[0]));
@@ -752,11 +831,13 @@ function renderOzet(){
   const pngBtn=el('button',{class:'btn line oz-png',type:'button',text:tt('Görsel indir','Download image'),title:tt('Özeti PNG resmi olarak indirir (e-postaya ya da sunuma yapıştırmak için).','Downloads the summary as a PNG image (to paste into an e-mail or slide).'),onclick:ev=>ozPng(ev.currentTarget)});
   const cpBtn=el('button',{class:'btn line oz-copy',type:'button',text:tt('Metni kopyala','Copy text'),title:tt('Özeti e-postaya ya da Teams mesajına yapıştırılacak düz metin olarak kopyalar.','Copies the summary as plain text to paste into an e-mail or Teams message.'),onclick:ev=>ozCopy(m,R,ev.currentTarget)});
   const edBtn=el('button',{class:'btn line oz-edit',type:'button','aria-expanded':OZ.meta?'true':'false',text:tt('Başlık ve yorum','Title and note'),title:tt('Başlığı değiştir, altına kendi yorumunu yaz; Excel, PDF, görsel ve metin çıktısına girer.','Change the title and add your own note; both go into the Excel, PDF, image and text output.'),onclick:()=>{OZ.meta=!OZ.meta;renderOzet();if(OZ.meta){const t=$('ozTitleInp');if(t)t.focus()}}});
+  if(R.conf&&!R.conf.ok&&!R.tpl){kids.pop();/* "şöyle okudu" satırı soru sorulurken gösterilmez: henüz okumadı */kids.push(ozAskMain(R));box.replaceChildren(el('div',{class:'oz'},kids));return}
   OZ.cur=m.cur||0;const note=ozNoteGet();
   kids.push(el('header',{class:'oz-head'},el('div',{class:'oz-titlebar'},el('h2',{class:'oz-title',translate:'no',text:ozTitle(R)}),el('div',{class:'oz-acts oz-np'},xlBtn,pdfBtn,pngBtn,cpBtn,edBtn)),OZ.meta?ozMetaForm(R):null,ozLead(m.lead||[]),note?el('p',{class:'oz-note',translate:'no',text:note}):null));
   {const er=(STATE.notes||[]).filter(n=>n.err);if(er.length) kids.push(el('div',{class:'oz-audit',role:'note'},el('b',{text:tt('Toplam eksik olabilir. ','The total may be incomplete. ')}),er.map(n=>`${n.k} ${n.t}`).join(' ')))}
   const aud=auditEl(),curE=currencyEl(),prt=partsEl();if(prt) kids.push(prt);if(curE) kids.push(curE);if(aud) kids.push(aud);
   const hist=ozHistNote(m);if(hist) kids.push(hist);
+  {const ok=ozConfirmLine(R);if(ok) kids.push(ok)}
   /* Sonuç cümlesinden hemen sonra sayılar gelir; açıklamalar tek satırda kartların altındadır */
   const altNot=[...m.notes,...(R.notes&&R.notes.length?[tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')]:[])];
   if(STATE.outDropped) kids.push(el('p',{class:'caption oz-out',text:ozOutNote()}));

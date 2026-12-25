@@ -275,7 +275,40 @@ Her karar "Veriyi düzelt › Veri kontrolü"nde nedeniyle yazılır ("Sicil: he
 
 **Düşünülüp seçilmeyenler:** sözcük listesini uzatmak (başlıksız dosyada işlemez); her dosyada sormak ("birkaç dakikada özet" sözünü bozar); yapay zekâya sordurmak (veri dışarı çıkar, sonuç her seferinde aynı olmaz).
 
-**Sırada:** (1) emin değilken soran ekran, (2) aynı kuralların eklentiye (`Otoduz.vba`) taşınması ve gerçek Excel denemesi, (3) denemenin CI'ya bağlanması, (4) anket dosyasında puan sütunlarının yalnız ikisinin satıra çevrilmesi. Eklenti taşınana kadar sürüm artmaz: iki ürün aynı davranmalı.
+### Emin değilse sorar, eminse "doğru mu?" der (aynı gün, ikinci tur)
+
+Kullanıcının kararı koda şöyle girdi (`html/src/ozet.js › ozRoles` içindeki `conf`, `ozAskMain`, `ozConfirmLine`):
+
+| Durum | Program ne yapar |
+|---|---|
+| Ad açıkça ölçü diyor (tutar, adet, ciro) ya da değer kanıt veriyor (tutar = adet × fiyat, plan çifti, başka bir ölçüyle birlikte artıp azalıyor) | Özeti kurar; altında "Ana sayı olarak Tutar toplamını aldım. Doğru mu?" satırı durur |
+| Tam sayı ve adı bir şey söylemiyor (oda, sprint) | Özeti kurmadan sorar: adaylar, örnek değerleri, toplamı ve ortalaması; "Topla", "Ortalamasını al", "Kayıtları say" |
+| Birden çok aday var, ad ipucu vermiyor | Sorar |
+| Süre (bekleme, duruş) | Toplam mı ortalama mı diye sorar |
+
+Seçim aynı sütun yapısındaki dosyada hatırlanır (özetteki öteki düzeltmelerle aynı kayıt), bir daha sorulmaz.
+
+**Bedeli:** 280 deneme dosyasının 108'inde ilk açılışta soru çıkıyor; bunların 77'sinde programın tahmini zaten doğruydu. Karşılığında sormadan yanlış sayı gösterdiği dosya 131'den 4'e indi. Deponun kendi 72 test dosyasında (gerçek raporlara daha yakın) 10'unda soruyor.
+
+| | 1.2.0 | Değerden sınama | + soru |
+|---|---|---|---|
+| Sormadan yanlış ana sayı (280 dosya) | 131 | 35 | 4 |
+| İlk açılışta soru | 0 | 0 | 108 |
+
+### Değişim verinin kendi oynamasına göre tartılır
+
+Sabit satır eşiği yok (kullanıcı: "verinin niteliğine ve hacmine göre değişir"). `ozModelZaman › sig`:
+
+- **Yeterli dönem varsa** oynama dönemlerden ölçülür: önceki değişimlerin kendi ortancasından sapması. Her ay %5 büyüyen seri oynak sayılmaz; ±%25 gidip gelen seri sayılır.
+- **Dönem azsa** satırlardan kestirilir: az ve dağınık satırın toplamı kendiliğinden oynar. Satırı zaten özet olan tabloda (ayın ilk gününe yazılmış) bu yapılmaz.
+- **Değişim olağan oynamanın içindeyse** yüzde yazılır ama renksizdir ve yanında "Bu, verinin olağan oynaması içinde (±%18)" notu durur. İlk tasarımda yüzde hiç yazılmayacaktı; vazgeçildi, çünkü toplam bir tahmin değil gerçektir ve eklentiyle aynı sayıyı göstermek gerekir.
+- **Dönem başına kayıt çok azsa** kıyas hiç kurulmaz: "19.12.2026 döneminde 2, 18.12.2026 döneminde 3 kayıt var; karşılaştırma için az." "Ne değişti" ve "Dikkat edilecekler" de boş kalır.
+
+**Sınırı:** oynaklık yalnız geçmişe bakar; bayram haftası gibi beklenen sıçramayı bilemez.
+
+**Test:** `html/test/soru.js` (9 denetim; dosyaları kendisi üretir). İlk koşusunda iki hata yakaladı: "Kayıtları say" denince program yine kendi seçtiği sütunu topluyordu; 6 günde 14 satırlık dosyada kıyas kurulmaya devam ediyordu.
+
+**Sırada:** (1) aynı kuralların ve sorunun eklentiye (`Otoduz.vba`) taşınması ve gerçek Excel denemesi, (2) rastgele denemenin küçültülüp CI'ya bağlanması, (3) az değerli sayıların (ücret: 0, 350, 600, 950) kırılım okunup aday listesine girmemesi, (4) yazım hatalı ileri tarih, (5) anket dosyasında puan sütunlarının yalnız ikisinin satıra çevrilmesi. Eklenti taşınana kadar sürüm artmaz: iki ürün aynı davranmalı.
 
 **Burada bir test daha yapalım:** Deneme dosyaları üretilmiş veridir. Aynı ölçüm, doğrusu elle işaretlenmiş 20-30 gerçek dosyayla tekrarlanmalı.
 

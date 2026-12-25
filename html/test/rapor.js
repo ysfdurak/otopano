@@ -7,9 +7,11 @@ let bad=0;const ok=(c,t,x)=>{if(!c)bad++;console.log((c?'ok   ':'HATA ')+t+(c||x
 const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-9+1e-6;
 (async()=>{
  const b=await chromium.launch();const errs=[];
+ /* Program emin değilse ana sayıyı sorar (25 Aralık 2026); test programın tahminini onaylar */
+ const sor=async p=>{await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');if(await p.$('#ozetPanel .oz-ask'))await p.click('#ozetPanel .oz-askrow .btn:not(.line)');await p.waitForSelector('#ozetPanel .oz-card')};
  const open=async(f,loc='tr-TR')=>{const p=await (await b.newContext({locale:loc,viewport:{width:1280,height:800},permissions:['clipboard-read','clipboard-write']})).newPage();
   p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));await p.goto(URL);
-  if(f){await p.setInputFiles('#file',path.join(D,f));await p.waitForSelector('#ozetPanel .oz-card')}return p};
+  if(f){await p.setInputFiles('#file',path.join(D,f));await sor(p)}return p};
  const sum=(p,n)=>p.evaluate(n=>STATE.byName.get(n).values.reduce((a,x)=>a+(x||0),0),n);
  const head=p=>p.evaluate(()=>{const m=ozModel();return {v:m.headV,period:m.period,cards:m.cards.map(c=>c.l+'|'+c.v),alerts:m.alerts.map(a=>a.k+': '+a.t),n:STATE.N,cols:STATE.columns.map(c=>c.name+':'+c.type),ch:(m.cards[0].d||[])[1],R:{main:m.R.main&&m.R.main.name,agg:m.R.agg,target:m.R.target&&m.R.target.name}}});
  let p=await open('genis_aylar.xlsx'),h=await head(p);

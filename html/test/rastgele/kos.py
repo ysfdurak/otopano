@@ -5,7 +5,7 @@ HTML=os.environ.get("OTO","file://"+os.path.abspath(os.path.join(os.path.dirname
 JS="""()=>{const R=ozRoles();const s=o=>o&&o.name?{name:o.name,agg:o.agg||null,type:o.type}:null;
  const sums={};for(const c of STATE.columns){if(c.type==='number'){let t=0,n=0;for(const v of c.values){if(typeof v==='number'&&isFinite(v)){t+=v;n++}}sums[c.name]=[t,n]}}
  let lead='';try{const m=document.body.innerText.split('\\n').filter(x=>x.trim());const i=m.findIndex(x=>/Başlık ve yorum|Title and note/.test(x));lead=(m[i+1]||'').slice(0,220)}catch(e){}
- return {profile:R.profile,date:s(R.date),main:s(R.main),agg:R.agg,extra:(R.extra||[]).map(s),dims:(R.dims||[]).map(s),N:STATE.N,cols:STATE.columns.map(c=>[c.name,c.type]),sums,lead,
+ return {conf:R.conf?{ok:R.conf.ok,why:R.conf.why||null}:{ok:true},profile:R.profile,date:s(R.date),main:s(R.main),agg:R.agg,extra:(R.extra||[]).map(s),dims:(R.dims||[]).map(s),N:STATE.N,cols:STATE.columns.map(c=>[c.name,c.type]),sums,lead,
   kontrol:(document.body.innerText.match(/Veri kontrolü\\n([^\\n]+)/)||[])[1]||''}}"""
 def degerlendir(m,o):
     ad2k={v["ad"]:k for k,v in m["kol"].items()}; rol=lambda name:m["kol"][ad2k[name]]["role"] if name in ad2k else "?"
@@ -58,7 +58,7 @@ def main(klasor,cikti):
                 try: pg.get_by_text("Özet",exact=True).first.click(timeout=3000); pg.wait_for_timeout(300)
                 except Exception: pass
                 kay["sure_ozet"]=round(time.time()-t0,2)
-                o=pg.evaluate(JS); kay["o"]={k:o[k] for k in("profile","date","main","agg","extra","N","lead","kontrol")}
+                o=pg.evaluate(JS); kay["o"]={k:o[k] for k in("conf","profile","date","main","agg","extra","N","lead","kontrol")}
                 kay["hata"]=degerlendir(m,o)
             except Exception as e:
                 kay["hata"]=[("cokme",str(e).split("\n")[0][:160])]
