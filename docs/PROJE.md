@@ -232,6 +232,55 @@ cd html && node test/tarih_ve_etiket.js          → TAMAM
 - **Telefonda menü.** Diğer ve Dışa aktar menüleri düğmenin yerine göre ekranın solundan taşıyordu; artık satırın içinde açılır.
 - **Test:** `html/test/surum_ve_kart.js`, `html/test/esit_ozet.js`, `excel/test/ar/esit_ozet.py`, `serit_kontrol.py`, `runlam.py`.
 
+## "Bu sayı toplanır mı?" (25 Aralık 2026, taslak: yalnız tarayıcı)
+
+**Ne oldu:** Programın görmediği dosyalarda özetin başlığı sicil numaralarının, banka bakiyesinin, sayaç endeksinin, sınav notlarının toplamı oldu. 280 üretilmiş dosyanın 131'inde ana sayı yanlıştı; çoğunda veri kontrolü "Sorun bulunmadı" diyordu.
+
+**İlk bakışta** sorun "kimlik sütununu tanımıyor" gibi duruyordu. **Gerçekte** üç karar aynı yere çıkıyordu:
+
+| Karar | Eski hâli | Neden yanlış |
+|---|---|---|
+| Ana sayı | Toplamı en büyük olan sütun | Bakiye, endeks, posta kodu ve sicil doğası gereği en büyük sayılardır |
+| Toplanmaz mı | Başlıktaki sözcük (`NONADD_PREFIX`) | "Not", "Bakiye", "Endeks" listede yoktu; liste hiç bitmez, "Sütun 1" başlığında işe yaramaz |
+| Kimlik mi | 8+ haneli ya da sıralı ve tekrarsız numara | Her satırda tekrar eden 5 haneli sicil ölçü sayılıyordu |
+
+Dördüncüsü test: 621 gerçek dosya "okuyabiliyor mu" diye denenmişti. Dosyaların doğrusu elde olmadığı için "doğru sayıyı mı seçti" hiç ölçülmemişti.
+
+**Ne değişti:** `html/src/data.js › meaningPass`. Sütunlar tek tek okunduktan sonra birbirine bakılarak sınanır. Başlık yalnız veto eder (adı açıkça ölçü diyen sütun numara sayılmaz), kararı değer verir:
+
+| Soru | Değerdeki işaret | Sonuç | Örnek |
+|---|---|---|---|
+| Kimlik mi? | Tam sayı, bir metin sütunuyla birebir eşleşiyor | kimlik | her sicil tek operatör |
+| Kod mu? | Tekrar eden, aralıklı, hep aynı uzunlukta tam sayı | kimlik ya da kırılım | müşteri no, arıza kodu, posta kodu |
+| Yıl mı? | Bütün değerler 1900 ile 2100 arasında | kırılım | doğum yılı, basım yılı |
+| Birikimli mi? | Satır = önceki satır + başka sütun; ya da aynı sayaçta hep artıyor | ortalama, ana sayı olmaz | bakiye, endeks, km sayacı |
+| Kırılımın özelliği mi? | Bir kırılımın her değerinde hep aynı | ortalama | her sürecin hedef hızı |
+| Puan mı? | 0 ile 10 arası tam sayı, adı adet demiyor | ortalama (emin değil) | memnuniyet, değerlendirme |
+
+Her karar "Veriyi düzelt › Veri kontrolü"nde nedeniyle yazılır ("Sicil: her değeri tek bir Operatör değerine karşılık geliyor; numara sayıldı, toplanmadı"). Pano ile özet arasındaki bir tutarsızlık da kapandı: pano boy, kilo ve fiyatın ortalamasını alırken özet topluyordu.
+
+**Ölçüm** (`html/test/rastgele`, ana sayısı yanlış olan dosya):
+
+| Küme | 1.2.0 | Sonra |
+|---|---|---|
+| 160 dosya, 16 tür (kurallar bunlara bakılarak yazıldı) | 61 | 12 |
+| Aynı türlerin yeni 80 dosyası | 31 | 7 |
+| Hiç bakılmayan 4 tür, 40 dosya | 39 | 16 |
+
+Önce doğru olup sonra yanlışa dönen dosya yok. Deponun 13 ekran testi geçiyor. 190 bin satırda açılış 15 saniyeden 19 saniyeye çıktı.
+
+**Neden sıfır değil:** Kalan 35 dosyanın 17'si 60 satırdan küçük (kanıt az). Gerisi değerden ayırt edilemeyen sayılar: oda, dolap ve raf numarası (1 ile 400 arası, tekrar eden tam sayı) bir adet sütunundan farksız görünür; bekleme süresi toplanır mı ortalaması mı alınır, sayının kendisi söylemez. Bunların çözümü yeni kural değil sorudur.
+
+**Karar (kullanıcı, 25 Aralık 2026):** Program eminse yapar ve "doğru mu?" diye sorar; emin değilse özeti kurmadan önce sorar. Sözcük listesini uzatmak yol değildir.
+
+**Düşünülüp seçilmeyenler:** sözcük listesini uzatmak (başlıksız dosyada işlemez); her dosyada sormak ("birkaç dakikada özet" sözünü bozar); yapay zekâya sordurmak (veri dışarı çıkar, sonuç her seferinde aynı olmaz).
+
+**Sırada:** (1) emin değilken soran ekran, (2) aynı kuralların eklentiye (`Otoduz.vba`) taşınması ve gerçek Excel denemesi, (3) denemenin CI'ya bağlanması, (4) anket dosyasında puan sütunlarının yalnız ikisinin satıra çevrilmesi. Eklenti taşınana kadar sürüm artmaz: iki ürün aynı davranmalı.
+
+**Burada bir test daha yapalım:** Deneme dosyaları üretilmiş veridir. Aynı ölçüm, doğrusu elle işaretlenmiş 20-30 gerçek dosyayla tekrarlanmalı.
+
+**Mülakat sorusu:** "Testlerin hepsi geçerken ürün neden yanlış sayı gösterdi?" Çünkü testler çıktının biçimini ve okunabilirliği ölçüyordu, anlamını değil. Anlamı ölçmek için doğrusu bilinen veri gerekir; o yüzden dosyalar doğrusuyla birlikte üretildi ve kurallar bir kümeye bakılarak yazılıp bakılmayan ikinci kümede ölçüldü.
+
 ## "Şunu değiştirmek istersem"
 
 | İstek | Dokunulacak yer, sırasıyla |

@@ -16,3 +16,6 @@ html/test/oz/messy/
 html/test/oz/messy_cafe.csv
 yayin/
 paket/
+html/test/rastgele/dosyalar/
+html/test/rastgele/dogrula/
+html/test/rastgele/*.json

@@ -239,7 +239,10 @@ const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','
 /* Toplanınca anlamı kalmayan ölçüler: başlık bunu söylüyorsa ortalama alınır (eklentideki OzNonAdd ile aynı liste) */
 const NONADD_PREFIX=['oran','rate','ratio','yuzde','percent','puan','skor','score','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','nps','kidem','tenure','doluluk','verim'];
 const unitPrice=t=>hasPrefix(t,['birim','unit'])&&hasPrefix(t,['fiyat','price','maliyet','cost']); /* birim fiyat toplanmaz */
-const nonAdd=c=>c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age')||unitPrice(tokens(c.name));
+const NONADD_TOK=new Set(['not','notu','grade','csat','memnuniyet','ilerleme','progress','tamamlanma','oee','bounce']);
+/* Panonun ortalamasını aldığı ölçü özette de toplanmaz (boy, kilo, fiyat, maaş). Süre ayrı: duruş süresi toplanabilir, ona ozLate bakar. */
+const MEAN_NOSUM=['fiyat','price','maas','salary','kilo','agirlik','weight','boy','height'];
+const nonAdd=c=>!!c.na||hasPrefix(tokens(c.name),MEAN_NOSUM)||tokens(c.name).some(t=>NONADD_TOK.has(t))||c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age')||unitPrice(tokens(c.name));
 const SUM_RANK=['ciro','gelir','revenue','satis','sales','tutar','amount','kar','profit','toplam','total','adet','miktar','quantity','qty'];
 const EXACT=new Set(['kar','yas','age','boy']);
 const hasPrefix=(toks,list)=>toks.some(t=>list.some(p=>EXACT.has(p)?t===p:t.startsWith(p)));
@@ -307,6 +310,16 @@ function buildDataset(){
     /* İkinci geçişte yeni aykırı aranmaz: yalnız ilk bulunanlar çıkarılır */
     columns.forEach((col,k)=>{col.outliers=0;col.outRows=null;col.mojibake=first[k].mojibake;col.mojEx=first[k].mojEx});
   }
+  /* Sayının anlamı: sütunlar birbirine bakılarak sınanır; karar sütunun yanına ve bildirimlere yazılır */
+  if(opts.meaning!==false){
+    const mean=meaningPass(columns,N,overrides);
+    if(mean.size) columns=columns.map((col,k)=>{const m=mean.get(col.name);if(!m) return col;
+      let nc=col;
+      if(m.type){nc=buildColumn(col.name,k,working,fileVote,m.type);nc.autoType=m.type;nc.outliers=0;nc.outRows=null;nc.mojibake=col.mojibake;nc.mojEx=col.mojEx;if(m.type==='category')nc.ordered=true}
+      if(m.na){nc.na=true;nc.cum=!!m.cum;if(!STATE.aggOverride[col.name])nc.agg='mean'}
+      nc.sem=m.why;nc.unsure=!!m.unsure;
+      return nc});
+  }
   /* Bildirimler */
   if(outDropped){
     const ex=outList.slice(0,2).map(o=>`${o.name} ${fmtNum(o.v)}`).join(', ');
@@ -322,6 +335,7 @@ function buildDataset(){
       notes.push({k:col.name+':',t:`${col.merged.length} değerin farklı yazımları birleşti. Örnek: ${m.variants.slice(0,3).join(', ')} → ${m.to}`});
     }
     if(col.ambig) notes.push({k:col.name+':',t:col.ambig});
+    if(col.sem) notes.push({k:col.name+':',t:tt(col.sem[0].charAt(0).toUpperCase()+col.sem[0].slice(1)+'. Yanlışsa sütun tipini değiştir.',col.sem[1].charAt(0).toUpperCase()+col.sem[1].slice(1)+'. Change the column type if this is wrong.'),sem:1});
     if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
   });
   const monthish=columns.filter(c=>c.type==='number'&&MONTH_LOOKUP.has(fold(c.name))).length;
@@ -346,6 +360,75 @@ function dimFits(toks,nums,u){
   if(has(['hafta','week'])) return mn>=1&&mx<=53;
   if(has(['gun','day'])) return mn>=1&&mx<=31;
   return u<=20;
+}
+
+/* ---------- Sayının anlamı: "bu sayı toplanır mı?" (25 Aralık 2026) ----------
+   Sütun tek tek okunurken yalnız "sayı mı" sorusu cevaplanıyordu; toplamı en büyük olan sütun ana sayı olduğu için
+   sicil, posta kodu, bakiye ve sayaç endeksi özetin başlığına çıkıyordu. Burada sütunlar birbirine bakılarak sınanır.
+   Başlık yalnız veto eder (adı açıkça ölçü diyen sütun numara sayılmaz); kararı değer verir.
+   Dönen: ad -> {type?:'id'|'category', na?:true, cum?:true, why:[tr,en]} */
+function meaningPass(columns,N,overrides){
+  const out=new Map();if(N<8) return out;
+  const nums=columns.filter(c=>c.type==='number'&&!overrides[c.name]&&c.uniq>1&&!(STATE.forceNum||[]).includes(c.name));
+  if(!nums.length) return out;
+  const cats=columns.filter(c=>(c.type==='category'||c.type==='text'||c.type==='id')&&!c.source&&c.uniq>1);
+  const mh=c=>hasPrefix(tokens(c.name),MEASURE_PREFIX);
+  const key=(c,i)=>{const v=c.values[i];return v===null||v===undefined||v===''?null:(typeof v==='string'?fold(v).trim():String(v))};
+  /* A her değerinde B hep aynı mı? (tutan satır payı) */
+  const fd=(A,B)=>{const m=new Map();let n=0,bad=0;for(let i=0;i<N;i++){const a=key(A,i),b=key(B,i);if(a===null||b===null)continue;n++;const o=m.get(a);if(o===undefined)m.set(a,b);else if(o!==b)bad++}return n?1-bad/n:0};
+  for(const c of nums){
+    const v=c.values;let n=0,ints=true,mn=Infinity,mx=-Infinity;
+    for(const x of v){if(x===null)continue;n++;if(!Number.isInteger(x))ints=false;if(x<mn)mn=x;if(x>mx)mx=x}
+    if(n<8) continue;
+    const u=c.uniq,hint=mh(c);
+    /* 1. Kimlik: tekrar eden tam sayı, bir metin sütunuyla birebir eşleşiyor (her sicil tek kişi, her kişi tek sicil) */
+    if(ints&&!hint&&u>=3&&u<=n*0.5){
+      const p=cats.find(d=>d.type!=='id'&&d.uniq>=u*0.8&&d.uniq<=u*1.25&&fd(c,d)>=0.97&&fd(d,c)>=0.8); /* ters yön gevşek: iki kişi aynı adı taşıyabilir */
+      if(p){out.set(c.name,{type:'id',why:[`her değeri tek bir ${p.name} değerine karşılık geliyor; numara sayıldı, toplanmadı`,`each value maps to a single ${p.name}; read as a code, not summed`]});continue}
+      /* 2. Kod: tekrar eden, seyrek dağılmış tam sayı (5 haneli sicil, müşteri no, arıza kodu). Adet gibi sayımlar sık ve bitişiktir (1..40). */
+      const lenAll=(()=>{const L=new Set();for(const x of v)if(x!==null)L.add(String(x).length);return L.size===1?[...L][0]:0})();
+      /* Küçük dosyada da: 5+ haneli, hep aynı uzunlukta, aralıklı ve en az bir kez tekrar eden numara */
+      if(lenAll>=5&&u<n&&(mx-mn+1)>=20*u){out.set(c.name,{type:'id',why:['hep aynı uzunlukta, tekrar eden ve aralıklı numara; kod sayıldı, toplanmadı','same-length, repeating, widely spaced numbers; read as a code, not summed']});continue}
+      if(mn>=100&&(mx-mn+1)>=20*u&&n>=5*u){
+        const lens=new Set();for(const x of v)if(x!==null)lens.add(String(x).length);
+        if(lens.size===1){out.set(c.name,{type:'id',why:['hep aynı uzunlukta, tekrar eden ve aralıklı numara; kod sayıldı, toplanmadı','same-length, repeating, widely spaced numbers; read as a code, not summed']});continue}
+        if(u<=12){out.set(c.name,{type:'category',why:['az sayıda, tekrar eden ve aralıklı numara; kırılım sayıldı, toplanmadı','a few repeating, widely spaced numbers; read as a category, not summed']});continue}
+        out.set(c.name,{na:true,unsure:true,why:['tekrar eden ve aralıklı numara; toplanmadı','repeating, widely spaced numbers; not summed']});continue
+      }
+    }
+    /* 3. Yıl: bütün değerler 1900-2100 arasında tam sayı */
+    if(ints&&!hint&&mn>=1900&&mx<=2100&&u>=2){out.set(c.name,{type:'category',why:['değerler yıl gibi duruyor; kırılım sayıldı, toplanmadı','values look like years; read as a category, not summed']});continue}
+    /* 4. Birikimli: satır = önceki satır + başka bir sütun (banka bakiyesi) */
+    let cum=null;
+    for(const t of columns){ if(cum||t===c||t.type!=='number') continue;
+      let m=0,f=0,b=0,pi=-1;
+      for(let i=0;i<N;i++){const x=v[i];if(x===null)continue;
+        if(pi>=0){const d=x-v[pi],tol=Math.abs(x)*1e-9+0.011;m++;
+          if(t.values[i]!==null&&Math.abs(d-t.values[i])<=tol)f++;
+          if(t.values[pi]!==null&&Math.abs(-d-t.values[pi])<=tol)b++}
+        pi=i}
+      if(m>=8&&Math.max(f,b)/m>=0.85) cum=t;
+    }
+    if(cum){out.set(c.name,{na:true,cum:true,why:[`her satır bir öncekine ${cum.name} eklenerek oluşuyor; birikimli sayıldı, toplanmadı`,`each row is the previous one plus ${cum.name}; read as a running balance, not summed`]});continue}
+    /* 4b. Birikimli: aynı sayaçta ya da hesapta hep artıyor (endeks). Dosya bu sütuna göre sıralıysa sayılmaz. */
+    if(u>=n*0.5){
+      let gu=0,gm=0,pp=null;for(const x of v){if(x===null)continue;if(pp!==null){gm++;if(x>=pp)gu++}pp=x}
+      if(gm&&gu/gm<0.9&&gu/gm>0.1){
+        const e=columns.find(d=>(d.type==='category'||d.type==='id')&&d!==c&&d.uniq>=2&&d.uniq<=n/3&&(()=>{
+          const last=new Map();let m=0,up=0,st=0;
+          for(let i=0;i<N;i++){const x=v[i],k=key(d,i);if(x===null||k===null)continue;const o=last.get(k);if(o!==undefined){m++;if(x>=o)up++;if(x>o)st++}last.set(k,x)}
+          return m>=Math.max(8,n*0.5)&&up/m>=0.98&&st/m>=0.8})());
+        if(e){out.set(c.name,{na:true,cum:true,why:[`her ${e.name} için hep artıyor; birikimli (endeks) sayıldı, toplanmadı`,`always rising within each ${e.name}; read as a cumulative reading, not summed`]});continue}
+      }
+    }
+    /* 5. Kırılımın özelliği: bir kırılımın her değerinde hep aynı sayı (her sürecin hedef hızı) */
+    const d5=cats.find(d=>d.type==='category'&&d.uniq>=2&&d.uniq<=50&&u<=d.uniq&&n>=5*d.uniq&&fd(d,c)>=0.995);
+    if(d5){out.set(c.name,{na:true,why:[`her ${d5.name} değerinde hep aynı; o kırılımın özelliği sayıldı, toplanmadı`,`constant within each ${d5.name}; read as an attribute, not summed`]});continue}
+    /* 6. Puan ölçeği: 0-10 arası tam sayılar. Adı adet demiyorsa ortalaması alınır; emin değiliz. */
+    if(ints&&mn>=0&&mx<=10&&u>=3&&n>=30&&!hasPrefix(tokens(c.name),['adet','aded','miktar','qty','quant','palet','koli','sayi','count','gun','day','saat','hour'])){
+      out.set(c.name,{na:true,unsure:true,why:['0-10 arası puan gibi duruyor; ortalaması alındı','looks like a 0-10 score; averaged']});continue}
+  }
+  return out;
 }
 function buildColumn(name,c,rows,fileVote,override){
   const N=rows.length,raw=new Array(N);
