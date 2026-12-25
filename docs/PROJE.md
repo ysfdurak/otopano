@@ -306,7 +306,7 @@ Seçim aynı sütun yapısındaki dosyada hatırlanır (özetteki öteki düzelt
 
 **Pano adı:** "Pano A … Pano G45" yerine sayfa adı ("Randevu · A"); liste dosyadaki sayfa sırasıyla gelir. Birleşik grupta "12 tablo: Ocak – Aralık". **Açık kalan:** kenar çubuğunda her tablonun yanındaki harf kutusu duruyor (60 tabloda 71 açılır kutu); aranabilir tek liste yapılmadı. Toplu cevap ekranı düşünüldü, yapılmadı: kimse 60 satırlık formu doldurmaz.
 
-**Bedeli:** 280 deneme dosyasının 108'inde ilk açılışta soru çıkıyor; bunların 77'sinde programın tahmini zaten doğruydu. Karşılığında sormadan yanlış sayı gösterdiği dosya 131'den 4'e indi. Deponun kendi 72 test dosyasında (gerçek raporlara daha yakın) 10'unda soruyor.
+**Bedeli:** 280 deneme dosyasının 108'inde ilk açılışta soru çıkıyor; bunların 77'sinde programın tahmini zaten doğruydu. Karşılığında sormadan yanlış sayı gösterdiği dosya 131'den 4'e indi. (Bu dosyaları biz ürettik; gerçek açık veride oran çok daha yüksek çıktı, aşağıdaki "Gerçek açık veriyle ölçüm" bölümüne bak.) Deponun kendi 72 test dosyasında (gerçek raporlara daha yakın) 10'unda soruyor.
 
 | | 1.2.0 | Değerden sınama | + soru |
 |---|---|---|---|
@@ -356,6 +356,25 @@ Kullanıcının kuralı: iki ürün aynı davranır. Taşınanlar (`excel/src/Ot
 **Burada bir test daha yapalım:** Deneme dosyaları üretilmiş veridir. Aynı ölçüm, doğrusu elle işaretlenmiş 20-30 gerçek dosyayla tekrarlanmalı.
 
 **Mülakat sorusu:** "Testlerin hepsi geçerken ürün neden yanlış sayı gösterdi?" Çünkü testler çıktının biçimini ve okunabilirliği ölçüyordu, anlamını değil. Anlamı ölçmek için doğrusu bilinen veri gerekir; o yüzden dosyalar doğrusuyla birlikte üretildi ve kurallar bir kümeye bakılarak yazılıp bakılmayan ikinci kümede ölçüldü.
+
+## Gerçek açık veriyle ölçüm: 98 dosya, sekiz alan (25 Aralık 2026)
+
+**Neden yapıldı.** Aynı gün "280 dosyada sormadan yanlış 4" demiştik; o dosyaları biz üretmiştik. Kullanıcı önden hazırlık istedi: fazla büyük, fazla karmaşık, farklı türde gerçek dosyalar (banka, sigorta, istihdam, hastane, depo, üretim, kalite ve akla gelmeyecek alanlar).
+
+**Sonuç.** 98 gerçek dosyada program 25'inde sormadan yanlış sayı gösterdi (%26), 25'inde sordu, 18'i tartışılır, 30'u doğru. Üretilmiş dosyalardaki %1,4 gerçek veride %26 oldu. Ayrıntı, neden dökümü ve yeniden koşma: `html/test/acik_veri/OKU.md`; dosya dosya karar: `hakem.tsv`.
+
+| Ne sağlam çıktı | Ne çıkmadı |
+|---|---|
+| 98 dosyanın hepsi açıldı, çökme yok; 2,5 milyon satır 74 sn | Ölçüm ve oranların toplanması (basınç, ücret, yüzdelik) |
+| 1.147 sütunluk dosya 7 sn | Başlıksız dosyada numara sütunları |
+| 129 sıra dışı Excel: 116 açıldı, 13 açık iletiyle reddedildi | Birikimli ve stok değerler ("2,42 milyar vaka") |
+| Emin olmadığında sorma: 25 dosyada sordu | Koordinat, `1982 Apr` / `930101` tarihleri, tarih adlı başlık satırı |
+
+**Ders (22 Aralık'takinin aynısı, bir kez daha).** Kendi ürettiğimiz test kendi varsayımımızı taşır. Üretici her sütuna temiz bir rol veriyordu: "toplanan ölçü", "kimlik", "oran". Gerçek veride sütunların çoğu ölçümdür (sıcaklık, basınç, yaş, puan, fiyat) ve *hiçbiri* toplanmaz; program ise sayı gördüğünde önce toplamayı dener.
+
+**Buradan çıkan tasarım sorusu.** Bugünkü mantık "toplanmayacağına dair kanıt yoksa topla". Gerçek veri tersini söylüyor olabilir: "toplanacağına dair kanıt yoksa sor ya da kayıt say". Toplanacağının kanıtı ne olabilir? Tutar ve adet gibi davranan sütunlar: çoğu satırda küçük, birkaç satırda çok büyük (sağa çarpık), sıfırın altına nadiren iner, satır sayısı arttıkça toplamı büyür. Ölçümler ise bir merkezin iki yanına dağılır. Bu kural yazılmadı; önce kullanıcıyla konuşulacak, çünkü soru sayısını artırır.
+
+**Sence neden?** Uçuş numarası sütununu (1'den 8.500'e kadar tamsayılar, sık tekrar eden) program neden "adet" sandı ve hangi tek bilgi onu ele verirdi? (İpucu: aynı uçuş numarası her gün aynı kalkış ve varış noktasıyla tekrar ediyor; bir adet sütunu başka bir sütunu bu kadar iyi belirlemez.)
 
 ## Hazır eklenti dosyası: çift tıkla kurulum (25 Aralık 2026)
 
