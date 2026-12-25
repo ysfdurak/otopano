@@ -357,6 +357,37 @@ Kullanıcının kuralı: iki ürün aynı davranır. Taşınanlar (`excel/src/Ot
 
 **Mülakat sorusu:** "Testlerin hepsi geçerken ürün neden yanlış sayı gösterdi?" Çünkü testler çıktının biçimini ve okunabilirliği ölçüyordu, anlamını değil. Anlamı ölçmek için doğrusu bilinen veri gerekir; o yüzden dosyalar doğrusuyla birlikte üretildi ve kurallar bir kümeye bakılarak yazılıp bakılmayan ikinci kümede ölçüldü.
 
+## Hazır eklenti dosyası: çift tıkla kurulum (25 Aralık 2026)
+
+**Sorun.** Pakette `Kur.cmd` vardı ama yanında kuracağı dosya yoktu. İlk kullanıcı Alt+F11 ile makro düzenleyicisini açıp `Otopano.bas` dosyasını içe aktarmak ve `Otopano_Kur` çalıştırmak zorundaydı; `Otopano.xlam` ancak o zaman oluşuyordu. Bir yöneticiden ya da BT'den istenecek ilk adım buydu ve çoğu kişi orada bırakır.
+
+**Neden öyleydi.** `.xlam` dosyasını Excel yazar; derleme sunucusunda (Linux) Excel yoktur. Bu yüzden "bir kere Excel'de üret, sonra dağıt" denmişti.
+
+**Çözüm.** `.xlam` bir zip'tir. Makrolar içindeki `xl/vbaProject.bin` dosyasında durur. `excel/build_xlam.py` bu dosyayı kaynaktan kendisi yazar:
+
+| Katman | Ne | Belirtim |
+|---|---|---|
+| Zip | Çalışma kitabı parçaları, şerit (`customUI/customUI.xml`), makro dosyası | OOXML |
+| Bileşik dosya | `vbaProject.bin`: içinde klasör ve "akış" tutan küçük bir dosya sistemi (512 baytlık dilimler, dilim tablosu, ad sırasına göre ağaç) | MS-CFB |
+| Makro projesi | `PROJECT` (modül listesi), `VBA/dir` (ad, kod sayfası, başvurular), `VBA/Otopano` (kod metni) | MS-OVBA |
+| Sıkıştırma | Kod metni 4096 baytlık parçalarda "şu kadar geriden şu kadar bayt kopyala" belirteçleriyle sıkışır | MS-OVBA 2.4.1 |
+
+Derlenmiş kod yazılmaz. Excel normalde kaynağın yanına derlenmiş hâlini (p-code) de koyar; `_VBA_PROJECT` akışına sürüm olarak `0xFFFF` yazınca Excel "bu benim sürümümle derlenmemiş" der ve açılışta kaynaktan kendisi derler. İmzasız makro üreten her araç (ör. XlsxWriter'ın `vbaProject.bin` eklemesi tersini yapar: hazır dosyayı taşır) bu ikisinden birini seçer; biz kaynağı seçtik çünkü derlenmiş biçim belgelenmemiştir.
+
+Şerit tanımı VBA'daki `RibbonXml()` işlevinden gelir; o işlev derleme sırasında LibreOffice'te çalıştırılır (`excel/test/ar/serit_xml.py`) ve çıktısı dosyaya konur. `Otopano_Kur` da aynı işlevin çıktısını koyuyordu; iki yol aynı şeridi verir.
+
+**Nasıl doğrulanıyor.** Dosya üç bağımsız okuyucuyla geri okunur ve modül metni `Otopano.bas` ile bayt bayt karşılaştırılır: `olefile` + `oletools` (`excel/test/xlam_kontrol.py`), LibreOffice (`excel/test/xlam_ac.py`). Şeritteki her düğmenin çağırdığı yordamın kodda bulunduğu da denetlenir. İki kez üretilen dosya aynıdır (içine tarih yazılmaz), böylece SHA256 karşılaştırılabilir.
+
+**Doğrulanmayan.** Gerçek Excel'in dosyayı açıp açmadığı. Okuyucuların üçü de Excel'den hoşgörülüdür; Excel dilim tablosunda ya da `dir` akışında küçük bir uyumsuzlukta "okunamayan içerik" der ve makroyu atar. Bu yüzden: (1) eski yol pakette durur (OKU-BENI, B adımı), (2) 1.3.0 paketi gerçek Excel'de `Kur.cmd` denenmeden yayımlanmaz.
+
+**Alternatifler ve neden seçilmedi.**
+- *Windows'lu CI'da Excel çalıştırmak:* GitHub'ın Windows makinesinde Office yok; lisanslı kendi makinemiz gerekir.
+- *Dosyayı bir kere elle üretip depoya koymak:* her sürümde elle iş, unutulur; içindeki kodun depodaki kaynakla aynı olduğu kanıtlanamaz.
+- *Office eklentisi (web tabanlı, mağazadan):* makro gerekmez ama sunucu, kimlik ve mağaza onayı ister; "tek dosya, internet yok" sözünü bozar.
+- *İmzalamak:* kod imzalama sertifikası yıllık ücretlidir; kurum kendi sertifikasıyla imzalayabilir (KURULUM.md).
+
+**Sence neden?** Paketteki dosyanın içindeki kodun `Otopano.bas` ile aynı olduğunu her sürümde otomatik denetliyoruz. Kod zaten aynı kaynaktan üretiliyorsa bu denetim neyi yakalar? (İpucu: sıkıştırıcıdaki bir hata derlemeyi bozmaz, kodu sessizce bozar.)
+
 ## "Şunu değiştirmek istersem"
 
 | İstek | Dokunulacak yer, sırasıyla |

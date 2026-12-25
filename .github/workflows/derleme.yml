@@ -100,3 +100,11 @@ jobs:
         run: /usr/bin/python3 excel/test/ar/runlam.py
       - name: Şerit
         run: /usr/bin/python3 excel/test/ar/serit_kontrol.py
+      - name: Hazır eklenti dosyası (Otopano.xlam) kaynaktan üretilir ve geri okunur
+        # Paket iş akışı aynı adımlarla üretir; burada her PR'da denenir. Gerçek Excel'de açılış elle denenir (DURUM.md).
+        run: |
+          pip install -q --break-system-packages olefile==0.47 oletools==0.60.2
+          /usr/bin/python3 excel/test/ar/serit_xml.py /tmp/serit.xml
+          python3 excel/build_xlam.py /tmp/serit.xml
+          python3 excel/test/xlam_kontrol.py /tmp/serit.xml
+          /usr/bin/python3 excel/test/xlam_ac.py

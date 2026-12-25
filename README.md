@@ -18,7 +18,7 @@ Elindeki tablodan (Excel ya da CSV) hazır pano ve tek sayfalık yönetici özet
 | | Ne | Nasıl açılır |
 | --- | --- | --- |
 | **Tarayıcı** | `dist/Otopano.html`, tek dosya | Çift tıkla, dosyanı sürükle. Kurulum ve internet gerekmez. |
-| **Excel eklentisi** | `dist/Otopano.bas` → `Otopano.xlam` | Kurulum: `excel/kurulum/OKU-BENI.txt` |
+| **Excel eklentisi** | `dist/Otopano.bas` → `Otopano.xlam` | Kurulum: paketteki `Kur.cmd` (çift tıkla); ayrıntı `excel/kurulum/OKU-BENI.txt` |
 
 Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliğinden, elle de değiştirilebilir).
 
