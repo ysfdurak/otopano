@@ -286,6 +286,8 @@ Kullanıcının kararı koda şöyle girdi (`html/src/ozet.js › ozRoles` için
 | Birden çok aday var, ad ipucu vermiyor | Sorar |
 | Süre (bekleme, duruş) | Toplam mı ortalama mı diye sorar |
 
+**Önizleme (kullanıcının fikri):** her adayın altında "Özet şöyle başlar: …" cümlesi durur. Kullanıcı soyut bir soruya cevap vermez; "Oda 78,2 bin, önceki haftaya göre %0,2 düşük" cümlesini görüp yanlış olduğunu tanır. Önizleme için seçim geçici yazılır, model kurulur, geri alınır (`ozAskMain › prev`); 60 bin satırın üstünde yalnız ilk iki aday önizlenir (187 bin satırda soru ekranı 8,8 sn). Seçimden sonra "Ana sayı senin seçimin: … Başka sayı seç" satırı adaylara geri döndürür.
+
 Seçim aynı sütun yapısındaki dosyada hatırlanır (özetteki öteki düzeltmelerle aynı kayıt), bir daha sorulmaz.
 
 **Bedeli:** 280 deneme dosyasının 108'inde ilk açılışta soru çıkıyor; bunların 77'sinde programın tahmini zaten doğruydu. Karşılığında sormadan yanlış sayı gösterdiği dosya 131'den 4'e indi. Deponun kendi 72 test dosyasında (gerçek raporlara daha yakın) 10'unda soruyor.

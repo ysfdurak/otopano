@@ -793,21 +793,35 @@ const OZ_WHY={int:['Sayılar tam sayı ve adı bir ölçü söylemiyor; numara d
   many:['Birden çok sayı sütunu var; hangisinin bu raporun sayısı olduğunu dosya söylemiyor.','There are several number columns; the file does not say which one this report is about.'],
   small:['Dosyada az satır var; sayının ne olduğuna karar vermek için kanıt az.','The file has few rows; there is little evidence to decide what the number is.'],
   sure:['Bu bir süre; toplamı mı (duruş süresi gibi) ortalaması mı (bekleme süresi gibi) anlamlı, sayının kendisi söylemiyor.','This is a duration; whether its total or its average is meaningful cannot be told from the numbers.'],
+  again:['Adayların her biriyle özetin nasıl başlayacağı aşağıda.','Below is how the summary would start with each candidate.'],
   unsure:['Bu sütun bir puan ya da kod gibi duruyor; toplanıp toplanmayacağı belli değil.','This column looks like a score or a code; it is unclear whether it should be summed.']};
 function ozAskMain(R){
   const pick=(c,agg)=>{if(c){OZ.ov.main=c.name;OZ.ov.agg=agg}else{OZ.ov.main=null}renderOzet()};
   const ex=c=>{const o=[];for(const v of c.values){if(v!==null&&!o.includes(v))o.push(v);if(o.length>=3)break}return o.map(v=>fmtNum(v)).join(', ')};
-  const rows=R.conf.cands.map(c=>{const mean=ozMeanLike(c),s=ozStats(c);
+  /* Önizleme: her aday seçilseydi özetin ilk cümlesi ne olurdu? Kullanıcı soyut bir soruya cevap vermez, yanlış cümleyi görüp tanır
+     ("Oda 13,9 bin, önceki aya göre %5 yüksek"). Seçim geçici yazılır, model kurulur, seçim geri alınır; hiçbir şey saklanmaz. */
+  const prev=(c,agg)=>{const keep=OZ.ov,hane=OZ.hane;let t='';
+    try{OZ.ov={...keep,main:c?c.name:null};if(c)OZ.ov.agg=agg;else delete OZ.ov.agg;const m=ozModel();t=ozLead(m.lead||[]).textContent.trim().split(/(?<=\.)\s/)[0]/* yalnız ilk cümle: telefonda beş aday alt alta okunur */}catch(e){t=''}
+    OZ.ov=keep;OZ.hane=hane;return t};
+  const lim=STATE.N>60000?2:5;
+  const pv=(c,agg,k)=>{if(k>=lim) return null;const t=prev(c,agg);return t?el('p',{class:'oz-askpv',translate:'no'},el('span',{class:'caption',text:tt('Özet şöyle başlar: ','The summary would start: ')}),t):null};
+  const rows=R.conf.cands.map((c,k)=>{const mean=ozMeanLike(c),s=ozStats(c);
     const b=(agg,t)=>el('button',{class:'btn '+((agg==='mean')===mean?'main':'line'),type:'button',text:t,onclick:()=>pick(c,agg)});
-    return el('div',{class:'oz-askrow'},el('div',null,el('b',{translate:'no',text:c.name}),el('span',{class:'caption',text:' '+tt('örnek','e.g.')+': '+ex(c)+' · '+tt('toplam','sum')+' '+ozFmt(s.sum,c)+' · '+tt('ortalama','average')+' '+ozFmt(s.mean,c)})),
+    return el('div',{class:'oz-askrow'},el('div',{class:'oz-askinfo'},el('b',{translate:'no',text:c.name}),el('span',{class:'caption',text:' '+tt('örnek','e.g.')+': '+ex(c)+' · '+tt('toplam','sum')+' '+ozFmt(s.sum,c)+' · '+tt('ortalama','average')+' '+ozFmt(s.mean,c)}),pv(c,mean?'mean':'sum',k)),
       el('div',{class:'oz-askbtn'},b('sum',tt('Topla','Sum it')),b('mean',tt('Ortalamasını al','Average it'))))});
-  rows.push(el('div',{class:'oz-askrow'},el('div',null,el('b',{text:tt('Hiçbiri','None of these')}),el('span',{class:'caption',text:' '+tt('yalnız kayıtları say','just count the records')})),el('div',{class:'oz-askbtn'},el('button',{class:'btn line',type:'button',text:tt('Kayıtları say','Count records'),onclick:()=>pick(null)}))));
+  rows.push(el('div',{class:'oz-askrow'},el('div',{class:'oz-askinfo'},el('b',{text:tt('Hiçbiri','None of these')}),el('span',{class:'caption',text:' '+tt('yalnız kayıtları say','just count the records')}),pv(null,null,0)),el('div',{class:'oz-askbtn'},el('button',{class:'btn line',type:'button',text:tt('Kayıtları say','Count records'),onclick:()=>pick(null)}))));
   return el('section',{class:'oz-ask',role:'group','aria-label':tt('Ana sayı seçimi','Main number')},
     el('h2',{class:'oz-title',text:tt('Bu raporun ana sayısı hangisi?','Which number is this report about?')}),
     el('p',{class:'caption',text:tt(OZ_WHY[R.conf.why][0]+' Özeti yanlış sayıyla kurmamak için soruyorum; seçimin aynı yapıdaki dosyada hatırlanır.',OZ_WHY[R.conf.why][1]+' I am asking so the summary is not built on the wrong number; your choice is remembered for files with the same layout.')}),
     rows);
 }
 function ozConfirmLine(R){
+  /* Ana sayıyı kullanıcı seçtiyse: neyi seçtiği yazar, tek tıkla öteki adaylara dönülür */
+  if(!R.tpl&&R.profile!=='stok'&&!STATE.tidy&&!STATE.ind&&('main' in OZ.ov)){
+    const ad=R.main?`${R.main.name} ${R.agg==='mean'?tt('ortalaması','average'):tt('toplamı','sum')}`:tt('kayıt sayısı','record count');
+    return el('p',{class:'caption oz-np oz-confirm oz-chosen'},tt(`Ana sayı senin seçimin: ${ad}. `,`Main number is your choice: ${ad}. `),
+      el('button',{class:'btn line',type:'button',text:tt('Başka sayı seç','Pick another'),onclick:()=>{delete OZ.ov.main;delete OZ.ov.agg;OZ.pickAgain=true;renderOzet()}}));
+  }
   if(!R.conf||!R.conf.ok||R.tpl||R.profile==='stok'||!R.main||('main' in OZ.ov)||STATE.tidy||STATE.ind) return null;
   return el('p',{class:'caption oz-np oz-confirm'},tt(`Ana sayı olarak ${R.main.name} ${R.agg==='mean'?'ortalamasını':'toplamını'} aldım. Doğru mu? `,`I used the ${R.agg==='mean'?'average':'sum'} of ${R.main.name} as the main number. Is that right? `),
     el('button',{class:'btn line',type:'button',text:tt('Evet, doğru','Yes'),onclick:()=>{OZ.ov.main=R.main.name;OZ.ov.agg=R.agg;renderOzet()}}),' ',
@@ -831,6 +845,11 @@ function renderOzet(){
   const pngBtn=el('button',{class:'btn line oz-png',type:'button',text:tt('Görsel indir','Download image'),title:tt('Özeti PNG resmi olarak indirir (e-postaya ya da sunuma yapıştırmak için).','Downloads the summary as a PNG image (to paste into an e-mail or slide).'),onclick:ev=>ozPng(ev.currentTarget)});
   const cpBtn=el('button',{class:'btn line oz-copy',type:'button',text:tt('Metni kopyala','Copy text'),title:tt('Özeti e-postaya ya da Teams mesajına yapıştırılacak düz metin olarak kopyalar.','Copies the summary as plain text to paste into an e-mail or Teams message.'),onclick:ev=>ozCopy(m,R,ev.currentTarget)});
   const edBtn=el('button',{class:'btn line oz-edit',type:'button','aria-expanded':OZ.meta?'true':'false',text:tt('Başlık ve yorum','Title and note'),title:tt('Başlığı değiştir, altına kendi yorumunu yaz; Excel, PDF, görsel ve metin çıktısına girer.','Change the title and add your own note; both go into the Excel, PDF, image and text output.'),onclick:()=>{OZ.meta=!OZ.meta;renderOzet();if(OZ.meta){const t=$('ozTitleInp');if(t)t.focus()}}});
+  if(OZ.pickAgain&&R.conf&&R.conf.ok&&R.main&&!('main' in OZ.ov)&&!R.tpl&&R.profile!=='stok'){
+    const nums=STATE.columns.filter(c=>c.type==='number'&&c.uniq>1&&c!==R.main).sort((a,b)=>(nonAdd(a)?1:0)-(nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum));
+    R.conf={ok:false,why:'again',cands:[R.main,...nums].slice(0,5)};
+  }
+  OZ.pickAgain=false;
   if(R.conf&&!R.conf.ok&&!R.tpl){kids.pop();/* "şöyle okudu" satırı soru sorulurken gösterilmez: henüz okumadı */kids.push(ozAskMain(R));box.replaceChildren(el('div',{class:'oz'},kids));return}
   OZ.cur=m.cur||0;const note=ozNoteGet();
   kids.push(el('header',{class:'oz-head'},el('div',{class:'oz-titlebar'},el('h2',{class:'oz-title',translate:'no',text:ozTitle(R)}),el('div',{class:'oz-acts oz-np'},xlBtn,pdfBtn,pngBtn,cpBtn,edBtn)),OZ.meta?ozMetaForm(R):null,ozLead(m.lead||[]),note?el('p',{class:'oz-note',translate:'no',text:note}):null));

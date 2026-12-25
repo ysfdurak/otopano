@@ -27,11 +27,15 @@ const fBu=yaz('buyume.csv','Tarih;Kanal;Tutar',bu);
  const gor=p=>p.evaluate(()=>({sor:!!document.querySelector('#ozetPanel .oz-ask'),kart:document.querySelectorAll('#ozetPanel .oz-card').length,onay:!!document.querySelector('#ozetPanel .oz-confirm'),cumle:(document.querySelector('#ozetPanel .oz-lead')||{}).innerText||'',ilk:(document.querySelector('#ozetPanel .oz-card')||{}).innerText||'',soru:(document.querySelector('#ozetPanel .oz-ask')||{}).innerText||''}));
  let p=await ac(fOda),x=await gor(p);
  ok(x.sor&&x.kart===0&&/Oda/.test(x.soru)&&/numara da olabilir/.test(x.soru),'oda numarası: özet kurulmadan önce soruluyor, sayı gösterilmiyor',x);
+ const pv=await p.$$eval('#ozetPanel .oz-askpv',e=>e.map(x=>x.innerText));
+ ok(pv.length===2&&/Oda [\d.,]+ ?(bin|Mn)?/.test(pv[0])&&/Kayıt sayısı/.test(pv[1]),'her adayın yanında özetin nasıl başlayacağı yazıyor (önizleme)',pv);
+ ok(await p.evaluate(()=>!('main' in OZ.ov)),'önizleme seçimi kalıcı yapmıyor');
  await p.click('#ozetPanel .oz-askrow:last-child .btn');await p.waitForSelector('#ozetPanel .oz-card');x=await gor(p);
  ok(!x.sor&&/Kayıt sayısı/.test(x.cumle)&&!/Oda/.test(x.cumle),'"Kayıtları say" seçilince özet kayıt sayısıyla kuruluyor',x.cumle);await p.close();
- p=await ac(fOda);x=await gor(p);ok(!x.sor&&x.kart>0,'aynı yapıdaki dosya yeniden açılınca seçim hatırlanıyor, yeniden sorulmuyor',x);await p.close();
+ p=await ac(fOda);x=await gor(p);ok(!x.sor&&x.kart>0,'aynı yapıdaki dosya yeniden açılınca seçim hatırlanıyor, yeniden sorulmuyor',x);
+ await p.click('#ozetPanel .oz-chosen .btn');await p.waitForSelector('#ozetPanel .oz-ask');x=await gor(p);ok(x.sor&&x.kart===0,'"Başka sayı seç" adayları ve önizlemeleri geri getiriyor',x);await p.close();
  p=await ac(fSat);x=await gor(p);ok(!x.sor&&x.kart>0&&x.onay&&/Tutar/.test(x.cumle),'satış: özet kuruluyor ve "doğru mu?" satırı var',x);
- await p.click('#ozetPanel .oz-confirm .btn');await p.waitForFunction(()=>!document.querySelector('#ozetPanel .oz-confirm'));x=await gor(p);ok(!x.onay&&x.kart>0,'"Evet, doğru" denince satır kalkıyor, özet duruyor',x);await p.close();
+ await p.click('#ozetPanel .oz-confirm .btn');await p.waitForSelector('#ozetPanel .oz-chosen');x=await gor(p);const sec=await p.textContent('#ozetPanel .oz-chosen');ok(/senin seçimin: Tutar toplamı/.test(sec)&&x.kart>0,'"Evet, doğru" denince soru kalkıyor, seçim yazıyor, özet duruyor',sec);await p.close();
  p=await ac(fAz);x=await gor(p);if(x.sor){await p.click('#ozetPanel .oz-askrow .btn:not(.line)');await p.waitForSelector('#ozetPanel .oz-card');x=await gor(p)}
  ok(/karşılaştırma için az/.test(x.cumle)&&!/[▲▼]/.test(x.ilk)&&!/yüksek|düşük/.test(x.cumle),'6 günde 14 dağınık satır: dönem kıyası kurulmuyor, nedeni yazıyor',x);await p.close();
  p=await ac(fOy);x=await gor(p);ok(/olağan oynaması içinde/.test(x.cumle)&&/%4/.test(x.cumle),'oynak seride küçük değişim: yüzde yazıyor, "olağan oynama içinde" notuyla',x.cumle);await p.close();
