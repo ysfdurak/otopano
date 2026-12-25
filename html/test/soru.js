@@ -22,6 +22,9 @@ const fOy=yaz('oynak.csv','Tarih;Kanal;Tutar',oy);
 /* 5. Düzenli büyüme: her ay %5; bu "oynak" sayılmamalı */
 const bu=[];for(let m=0;m<12;m++)for(let i=0;i<60;i++)bu.push(`${gun(2026,m+1,1+i%28)};${['X','Y'][i%2]};${para(1000*Math.pow(1.05,m))}`);
 const fBu=yaz('buyume.csv','Tarih;Kanal;Tutar',bu);
+/* 6. Çok aday: altı tam sayı sütunu, adları bir şey söylemiyor */
+const cok=[];for(let i=0;i<400;i++)cok.push(`${gun(2026,1+Math.floor(i/40),1+i%28)};${['K1','K2','K3'][i%3]};${[1,2,3,4,5,6].map(k=>Math.floor(10+rnd()*k*300)).join(';')}`);
+const fCok=yaz('cok.csv','Tarih;Grup;A1;B2;C3;D4;E5;F6',cok);
 (async()=>{const b=await chromium.launch(),ctx=await b.newContext({locale:'tr-TR'});const errs=[];
  const ac=async f=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',f);await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');return p};
  const gor=p=>p.evaluate(()=>({sor:!!document.querySelector('#ozetPanel .oz-ask'),kart:document.querySelectorAll('#ozetPanel .oz-card').length,onay:!!document.querySelector('#ozetPanel .oz-confirm'),cumle:(document.querySelector('#ozetPanel .oz-lead')||{}).innerText||'',ilk:(document.querySelector('#ozetPanel .oz-card')||{}).innerText||'',soru:(document.querySelector('#ozetPanel .oz-ask')||{}).innerText||''}));
@@ -30,6 +33,8 @@ const fBu=yaz('buyume.csv','Tarih;Kanal;Tutar',bu);
  const pv=await p.$$eval('#ozetPanel .oz-askpv',e=>e.map(x=>x.innerText));
  ok(pv.length===2&&/Oda [\d.,]+ ?(bin|Mn)?/.test(pv[0])&&/Kayıt sayısı/.test(pv[1]),'her adayın yanında özetin nasıl başlayacağı yazıyor (önizleme)',pv);
  ok(await p.evaluate(()=>!('main' in OZ.ov)),'önizleme seçimi kalıcı yapmıyor');
+ const smp=await p.evaluate(()=>({satir:document.querySelectorAll('#ozetPanel .oz-asktbl tbody tr').length,bas:[...document.querySelectorAll('#ozetPanel .oz-asktbl th')].map(x=>x.innerText),koyu:[...document.querySelectorAll('#ozetPanel .oz-asktbl th.oz-askc')].map(x=>x.innerText)}));
+ ok(smp.satir===3&&smp.koyu.join()==='Oda'&&smp.bas.includes('Poliklinik'),'dosyadan üç satır gösteriliyor, aday sütun vurgulu',smp);
  await p.click('#ozetPanel .oz-askrow:last-child .btn');await p.waitForSelector('#ozetPanel .oz-card');x=await gor(p);
  ok(!x.sor&&/Kayıt sayısı/.test(x.cumle)&&!/Oda/.test(x.cumle),'"Kayıtları say" seçilince özet kayıt sayısıyla kuruluyor',x.cumle);await p.close();
  p=await ac(fOda);x=await gor(p);ok(!x.sor&&x.kart>0,'aynı yapıdaki dosya yeniden açılınca seçim hatırlanıyor, yeniden sorulmuyor',x);
@@ -40,5 +45,7 @@ const fBu=yaz('buyume.csv','Tarih;Kanal;Tutar',bu);
  ok(/karşılaştırma için az/.test(x.cumle)&&!/[▲▼]/.test(x.ilk)&&!/yüksek|düşük/.test(x.cumle),'6 günde 14 dağınık satır: dönem kıyası kurulmuyor, nedeni yazıyor',x);await p.close();
  p=await ac(fOy);x=await gor(p);ok(/olağan oynaması içinde/.test(x.cumle)&&/%4/.test(x.cumle),'oynak seride küçük değişim: yüzde yazıyor, "olağan oynama içinde" notuyla',x.cumle);await p.close();
  p=await ac(fBu);x=await gor(p);ok(!/olağan oynaması/.test(x.cumle)&&/%5 yüksek/.test(x.cumle),'her ay %5 büyüyen seri oynak sayılmıyor',x.cumle);await p.close();
+ p=await ac(fCok);const kal=await p.evaluate(()=>({acik:[...document.querySelectorAll('#ozetPanel .oz-ask > .oz-askrow')].length,gizli:document.querySelectorAll('#ozetPanel .oz-askmore .oz-askrow').length,kapali:!document.querySelector('#ozetPanel .oz-askmore').open,sut:document.querySelectorAll('#ozetPanel .oz-asktbl th').length,tasma:document.documentElement.scrollWidth>window.innerWidth}));
+ ok(kal.acik===3&&kal.gizli===3&&kal.kapali&&kal.sut<=6&&!kal.tasma,'çok adayda ilk ikisi ve "Hiçbiri" açık, gerisi "Öteki adaylar" altında kapalı',kal);await p.close();
  ok(!errs.length,'sayfa hatası yok',errs);
  await b.close();fs.rmSync(D,{recursive:true,force:true});console.log(hata?hata+' HATA':'TAMAM');process.exit(hata?1:0)})();

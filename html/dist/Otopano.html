@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-2LuWbQdaYkxXSvqRMxXeNEUoZfA2OySN3Z8gH55vDjE=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-hbYcZ3mme2+pnow3zV31HeoRBI3Q04mEcPCAOaIUk6I=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-2LuWbQdaYkxXSvqRMxXeNEUoZfA2OySN3Z8gH55vDjE=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-cXe8JG3HMhQdxv36fjyhEnPGGVpGmCl1l0RFaOdu8g4=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -664,8 +664,16 @@ table.t th.n{text-align:right}
 .oz-askrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#e6e3dc);flex-wrap:wrap}
 .oz-askbtn{display:flex;gap:8px;flex-wrap:wrap}
 .oz-confirm .btn{padding:2px 10px;font-size:inherit}
-.oz-askinfo{flex:1 1 320px;min-width:0}
+.oz-askinfo{flex:1 1 260px;min-width:0}
 .oz-askpv{margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--axis,#b9b5ab);font-size:.95em}
+.oz-asksmp{margin:10px 0 4px}
+.oz-ask{min-width:0;max-width:100%;overflow:hidden}
+.oz-asksc{overflow-x:auto;max-width:100%}
+.oz-asktbl{width:auto;font-size:.92em}
+.oz-asktbl th,.oz-asktbl td{white-space:nowrap}
+.oz-asktbl .oz-askc{font-weight:700;background:var(--soft,rgba(0,0,0,.05))}
+.oz-askmore{border-top:1px solid var(--line,#e6e3dc);padding:8px 0}
+.oz-askmore>summary{cursor:pointer;font-weight:600;padding:4px 0}
 </style>
 </head>
 <body>
@@ -10711,15 +10719,28 @@ function ozAskMain(R){
     OZ.ov=keep;OZ.hane=hane;return t};
   const lim=STATE.N>60000?2:5;
   const pv=(c,agg,k)=>{if(k>=lim) return null;const t=prev(c,agg);return t?el('p',{class:'oz-askpv',translate:'no'},el('span',{class:'caption',text:tt('Özet şöyle başlar: ','The summary would start: ')}),t):null};
+  /* Dosyadan üç gerçek satır, aday sütunlar vurgulu. Sayının ne olduğunu en hızlı anlatan şey satırın içindeki yeridir:
+     tarih, poliklinik ve hekimin yanında duran 368'i gören "bu oda numarası" der. Seyir çizgisi denendi, adayları ayırmadı
+     (hepsinin toplamı kayıt sayısıyla birlikte inip çıkıyor). Tek tablo: aday başına ayrı tablo ekranı kalabalıklaştırır. */
+  const sample=(()=>{const cc=R.conf.cands.slice(0,4),ctx=[R.date,...R.dims.slice(0,2)].filter(Boolean).filter(c=>!cc.includes(c)).slice(0,cc.length>2?2:3);
+    const idx=[];for(const at of [0,.5,.999]){let i=Math.floor(STATE.N*at);while(i<STATE.N&&(idx.includes(i)||cc.every(c=>c.values[i]===null)))i++;if(i<STATE.N)idx.push(i)}
+    if(!idx.length) return null;
+    const cell=(c,i)=>{const v=c.values[i];return v===null||v===undefined?'':c.type==='date'?fmtDate(v):c.type==='number'?fmtNum(v):String(v)};
+    return el('div',{class:'oz-asksmp'},el('p',{class:'caption',text:tt('Dosyandan üç satır; koyu sütunlar adaylar:','Three rows from your file; the bold columns are the candidates:')}),
+      el('div',{class:'oz-asksc'},el('table',{class:'t oz-asktbl',translate:'no'},el('thead',null,el('tr',null,[...ctx.map(c=>el('th',{text:c.name})),...cc.map(c=>el('th',{class:'n oz-askc',text:c.name}))])),
+        el('tbody',null,idx.map(i=>el('tr',null,[...ctx.map(c=>el('td',{text:cell(c,i)})),...cc.map(c=>el('td',{class:'n oz-askc',text:cell(c,i)}))]))))))})();
   const rows=R.conf.cands.map((c,k)=>{const mean=ozMeanLike(c),s=ozStats(c);
     const b=(agg,t)=>el('button',{class:'btn '+((agg==='mean')===mean?'main':'line'),type:'button',text:t,onclick:()=>pick(c,agg)});
     return el('div',{class:'oz-askrow'},el('div',{class:'oz-askinfo'},el('b',{translate:'no',text:c.name}),el('span',{class:'caption',text:' '+tt('örnek','e.g.')+': '+ex(c)+' · '+tt('toplam','sum')+' '+ozFmt(s.sum,c)+' · '+tt('ortalama','average')+' '+ozFmt(s.mean,c)}),pv(c,mean?'mean':'sum',k)),
       el('div',{class:'oz-askbtn'},b('sum',tt('Topla','Sum it')),b('mean',tt('Ortalamasını al','Average it'))))});
   rows.push(el('div',{class:'oz-askrow'},el('div',{class:'oz-askinfo'},el('b',{text:tt('Hiçbiri','None of these')}),el('span',{class:'caption',text:' '+tt('yalnız kayıtları say','just count the records')}),pv(null,null,0)),el('div',{class:'oz-askbtn'},el('button',{class:'btn line',type:'button',text:tt('Kayıtları say','Count records'),onclick:()=>pick(null)}))));
+  /* Aday çoksa ekran dolmasın: en olası iki aday açık, gerisi "Öteki adaylar" altında; "Hiçbiri" hep görünür */
+  const none=rows.pop(),ac=rows.length>3?2:rows.length,first=rows.slice(0,ac),more=rows.slice(ac); /* tek aday için "Öteki adaylar (1)" açtırmak boşa tıktır */
+  const body=[sample,...first,more.length?el('details',{class:'oz-askmore',open:OZ.askMore||null,ontoggle:e=>{OZ.askMore=e.target.open}},el('summary',{text:tt(`Öteki adaylar (${more.length})`,`Other candidates (${more.length})`)}),more):null,none];
   return el('section',{class:'oz-ask',role:'group','aria-label':tt('Ana sayı seçimi','Main number')},
     el('h2',{class:'oz-title',text:tt('Bu raporun ana sayısı hangisi?','Which number is this report about?')}),
     el('p',{class:'caption',text:tt(OZ_WHY[R.conf.why][0]+' Özeti yanlış sayıyla kurmamak için soruyorum; seçimin aynı yapıdaki dosyada hatırlanır.',OZ_WHY[R.conf.why][1]+' I am asking so the summary is not built on the wrong number; your choice is remembered for files with the same layout.')}),
-    rows);
+    body);
 }
 function ozConfirmLine(R){
   /* Ana sayıyı kullanıcı seçtiyse: neyi seçtiği yazar, tek tıkla öteki adaylara dönülür */

@@ -288,6 +288,8 @@ Kullanıcının kararı koda şöyle girdi (`html/src/ozet.js › ozRoles` için
 
 **Önizleme (kullanıcının fikri):** her adayın altında "Özet şöyle başlar: …" cümlesi durur. Kullanıcı soyut bir soruya cevap vermez; "Oda 78,2 bin, önceki haftaya göre %0,2 düşük" cümlesini görüp yanlış olduğunu tanır. Önizleme için seçim geçici yazılır, model kurulur, geri alınır (`ozAskMain › prev`); 60 bin satırın üstünde yalnız ilk iki aday önizlenir (187 bin satırda soru ekranı 8,8 sn). Seçimden sonra "Ana sayı senin seçimin: … Başka sayı seç" satırı adaylara geri döndürür.
 
+**Satır örneği:** sorunun başında dosyadan üç gerçek satır durur, aday sütunlar koyu. Sayının ne olduğunu en hızlı anlatan şey satırın içindeki yeridir: tarih ve hekimin yanında duran 368'i gören "bu oda numarası" der. Önce küçük seyir çizgisi denendi ve bırakıldı: bütün adayların çizgisi aynı çıktı, çünkü haftalık toplamı kayıt sayısı sürüklüyor; çizgi yanlış adayı doğrusundan ayırmıyordu. **Kalabalık:** aday üçten çoksa ilk ikisi açık gelir, gerisi "Öteki adaylar (n)" altında kapalıdır; "Hiçbiri" hep görünür. Telefonda ekran aday sayısından bağımsız yaklaşık 850 piksel.
+
 Seçim aynı sütun yapısındaki dosyada hatırlanır (özetteki öteki düzeltmelerle aynı kayıt), bir daha sorulmaz.
 
 **Bedeli:** 280 deneme dosyasının 108'inde ilk açılışta soru çıkıyor; bunların 77'sinde programın tahmini zaten doğruydu. Karşılığında sormadan yanlış sayı gösterdiği dosya 131'den 4'e indi. Deponun kendi 72 test dosyasında (gerçek raporlara daha yakın) 10'unda soruyor.

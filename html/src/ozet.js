@@ -805,15 +805,28 @@ function ozAskMain(R){
     OZ.ov=keep;OZ.hane=hane;return t};
   const lim=STATE.N>60000?2:5;
   const pv=(c,agg,k)=>{if(k>=lim) return null;const t=prev(c,agg);return t?el('p',{class:'oz-askpv',translate:'no'},el('span',{class:'caption',text:tt('Özet şöyle başlar: ','The summary would start: ')}),t):null};
+  /* Dosyadan üç gerçek satır, aday sütunlar vurgulu. Sayının ne olduğunu en hızlı anlatan şey satırın içindeki yeridir:
+     tarih, poliklinik ve hekimin yanında duran 368'i gören "bu oda numarası" der. Seyir çizgisi denendi, adayları ayırmadı
+     (hepsinin toplamı kayıt sayısıyla birlikte inip çıkıyor). Tek tablo: aday başına ayrı tablo ekranı kalabalıklaştırır. */
+  const sample=(()=>{const cc=R.conf.cands.slice(0,4),ctx=[R.date,...R.dims.slice(0,2)].filter(Boolean).filter(c=>!cc.includes(c)).slice(0,cc.length>2?2:3);
+    const idx=[];for(const at of [0,.5,.999]){let i=Math.floor(STATE.N*at);while(i<STATE.N&&(idx.includes(i)||cc.every(c=>c.values[i]===null)))i++;if(i<STATE.N)idx.push(i)}
+    if(!idx.length) return null;
+    const cell=(c,i)=>{const v=c.values[i];return v===null||v===undefined?'':c.type==='date'?fmtDate(v):c.type==='number'?fmtNum(v):String(v)};
+    return el('div',{class:'oz-asksmp'},el('p',{class:'caption',text:tt('Dosyandan üç satır; koyu sütunlar adaylar:','Three rows from your file; the bold columns are the candidates:')}),
+      el('div',{class:'oz-asksc'},el('table',{class:'t oz-asktbl',translate:'no'},el('thead',null,el('tr',null,[...ctx.map(c=>el('th',{text:c.name})),...cc.map(c=>el('th',{class:'n oz-askc',text:c.name}))])),
+        el('tbody',null,idx.map(i=>el('tr',null,[...ctx.map(c=>el('td',{text:cell(c,i)})),...cc.map(c=>el('td',{class:'n oz-askc',text:cell(c,i)}))]))))))})();
   const rows=R.conf.cands.map((c,k)=>{const mean=ozMeanLike(c),s=ozStats(c);
     const b=(agg,t)=>el('button',{class:'btn '+((agg==='mean')===mean?'main':'line'),type:'button',text:t,onclick:()=>pick(c,agg)});
     return el('div',{class:'oz-askrow'},el('div',{class:'oz-askinfo'},el('b',{translate:'no',text:c.name}),el('span',{class:'caption',text:' '+tt('örnek','e.g.')+': '+ex(c)+' · '+tt('toplam','sum')+' '+ozFmt(s.sum,c)+' · '+tt('ortalama','average')+' '+ozFmt(s.mean,c)}),pv(c,mean?'mean':'sum',k)),
       el('div',{class:'oz-askbtn'},b('sum',tt('Topla','Sum it')),b('mean',tt('Ortalamasını al','Average it'))))});
   rows.push(el('div',{class:'oz-askrow'},el('div',{class:'oz-askinfo'},el('b',{text:tt('Hiçbiri','None of these')}),el('span',{class:'caption',text:' '+tt('yalnız kayıtları say','just count the records')}),pv(null,null,0)),el('div',{class:'oz-askbtn'},el('button',{class:'btn line',type:'button',text:tt('Kayıtları say','Count records'),onclick:()=>pick(null)}))));
+  /* Aday çoksa ekran dolmasın: en olası iki aday açık, gerisi "Öteki adaylar" altında; "Hiçbiri" hep görünür */
+  const none=rows.pop(),ac=rows.length>3?2:rows.length,first=rows.slice(0,ac),more=rows.slice(ac); /* tek aday için "Öteki adaylar (1)" açtırmak boşa tıktır */
+  const body=[sample,...first,more.length?el('details',{class:'oz-askmore',open:OZ.askMore||null,ontoggle:e=>{OZ.askMore=e.target.open}},el('summary',{text:tt(`Öteki adaylar (${more.length})`,`Other candidates (${more.length})`)}),more):null,none];
   return el('section',{class:'oz-ask',role:'group','aria-label':tt('Ana sayı seçimi','Main number')},
     el('h2',{class:'oz-title',text:tt('Bu raporun ana sayısı hangisi?','Which number is this report about?')}),
     el('p',{class:'caption',text:tt(OZ_WHY[R.conf.why][0]+' Özeti yanlış sayıyla kurmamak için soruyorum; seçimin aynı yapıdaki dosyada hatırlanır.',OZ_WHY[R.conf.why][1]+' I am asking so the summary is not built on the wrong number; your choice is remembered for files with the same layout.')}),
-    rows);
+    body);
 }
 function ozConfirmLine(R){
   /* Ana sayıyı kullanıcı seçtiyse: neyi seçtiği yazar, tek tıkla öteki adaylara dönülür */
