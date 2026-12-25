@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-2LuWbQdaYkxXSvqRMxXeNEUoZfA2OySN3Z8gH55vDjE=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-cXe8JG3HMhQdxv36fjyhEnPGGVpGmCl1l0RFaOdu8g4=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-oC6J78kflnMkXeqbvKUAA7NiGWRlUAMALQeDO69PDaY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-2LuWbQdaYkxXSvqRMxXeNEUoZfA2OySN3Z8gH55vDjE=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-E5RPgwZ4qRRlM12AkHZd+51znlN2aFOriCVuXHHVtFE=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-JMzsywk1mJzl/sqlJ1OcazFfxJvQG5mGMiO9mHMwTZU='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -10073,8 +10073,15 @@ function ozRoles(){
     }
     if(value) main=value;
   }
+  /* Bu tabloda, kullanıcının daha önce (başka tabloda ya da dosyada) ana sayı seçtiği adı taşıyan sütun varsa o alınır, sorulmaz */
+  let knownAgg=null;
+  if(!('main' in ov)&&profile!=='stok'&&!STATE.tidy&&!STATE.ind&&typeof ozColMem==='function'){
+    const km=ozColMem(),has=c=>km[fold(c.name)];
+    const pk=main&&has(main)?main:pool.filter(has).sort((a,b)=>Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0];
+    if(pk){main=pk;knownAgg=has(pk)}
+  }
   const target=main&&plan&&(actual===main||('target' in ov))?plan:null;
-  const agg=('agg' in ov)?ov.agg:(main?(ozMeanLike(main)?'mean':'sum'):'count');
+  const agg=('agg' in ov)?ov.agg:knownAgg||(main?(ozMeanLike(main)?'mean':'sum'):'count');
   /* Alt oran: küçük bir sayım ana ölçüyle birlikte artıyorsa (hata / işlem gibi) */
   const ratios=[];
   /* Para tutarı kuruşlu olur; tam sayı koşulu yalnız iki sayımın oranında aranır. Birim fiyat sütunu varsa kartı zaten var. */
@@ -10113,7 +10120,7 @@ function ozRoles(){
      Emin olmak için ya ad açıkça ölçü demeli ya da değer kanıt vermeli (çarpım, plan çifti, para birimi). Tam sayı, adı bir şey
      söylemiyorsa numara da olabilir (oda, dolap, raf); birden çok aday varsa hangisinin rapor sayısı olduğunu dosya söylemez. */
   let conf={ok:true};
-  if(!('main' in ov)&&!STATE.tidy&&!STATE.ind&&profile!=='stok'&&main){
+  if(!('main' in ov)&&!STATE.tidy&&!STATE.ind&&profile!=='stok'&&main&&!knownAgg){
     const hint=c=>hasPrefix(tokens(c.name),MEASURE_PREFIX)||ozMoney(c);
     /* Değerden kanıt: başka bir ölçüyle birlikte artıp azalan sayı numara olamaz (adet ile tutar, toplanan ile süre) */
     /* Az satırda 0,3'lük ilişki tesadüfen de çıkar; eşik satır sayısına göre yükselir */
@@ -10134,7 +10141,7 @@ function ozRoles(){
       conf={ok:false,why,cands:[main,...rest].slice(0,5)};
     }
   }
-  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity,conf};
+  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity,conf,known:!!knownAgg};
 }
 function ozCorrN(a,b){return pearson(ozNumVals(a),ozNumVals(b)).r}
 
@@ -10710,7 +10717,7 @@ const OZ_WHY={int:['Sayılar tam sayı ve adı bir ölçü söylemiyor; numara d
   again:['Adayların her biriyle özetin nasıl başlayacağı aşağıda.','Below is how the summary would start with each candidate.'],
   unsure:['Bu sütun bir puan ya da kod gibi duruyor; toplanıp toplanmayacağı belli değil.','This column looks like a score or a code; it is unclear whether it should be summed.']};
 function ozAskMain(R){
-  const pick=(c,agg)=>{if(c){OZ.ov.main=c.name;OZ.ov.agg=agg}else{OZ.ov.main=null}renderOzet()};
+  const pick=(c,agg)=>{if(c){OZ.ov.main=c.name;OZ.ov.agg=agg;ozColLearn(c.name,agg)}else{OZ.ov.main=null}renderOzet()};
   const ex=c=>{const o=[];for(const v of c.values){if(v!==null&&!o.includes(v))o.push(v);if(o.length>=3)break}return o.map(v=>fmtNum(v)).join(', ')};
   /* Önizleme: her aday seçilseydi özetin ilk cümlesi ne olurdu? Kullanıcı soyut bir soruya cevap vermez, yanlış cümleyi görüp tanır
      ("Oda 13,9 bin, önceki aya göre %5 yüksek"). Seçim geçici yazılır, model kurulur, seçim geri alınır; hiçbir şey saklanmaz. */
@@ -10750,8 +10757,12 @@ function ozConfirmLine(R){
       el('button',{class:'btn line',type:'button',text:tt('Başka sayı seç','Pick another'),onclick:()=>{delete OZ.ov.main;delete OZ.ov.agg;OZ.pickAgain=true;renderOzet()}}));
   }
   if(!R.conf||!R.conf.ok||R.tpl||R.profile==='stok'||!R.main||('main' in OZ.ov)||STATE.tidy||STATE.ind) return null;
+  /* Sütun adından hatırlandıysa yeniden sorulmaz; neden bu sayının geldiği yazar, tek tıkla değiştirilir */
+  if(R.known) return el('p',{class:'caption oz-np oz-confirm oz-known'},tt(`Ana sayı: ${R.main.name} ${R.agg==='mean'?'ortalaması':'toplamı'}. Bu sütun adı için daha önce böyle seçmiştin. `,`Main number: ${R.agg==='mean'?'average':'sum'} of ${R.main.name}. You chose this for this column name before. `),
+    el('button',{class:'btn line',type:'button',text:tt('Başka sayı seç','Pick another'),onclick:()=>{OZ.pickAgain=true;renderOzet()}}),' ',
+    el('button',{class:'btn line',type:'button',text:tt('Hatırlananları unut','Forget remembered columns'),onclick:()=>{ozColForget();renderOzet()}}));
   return el('p',{class:'caption oz-np oz-confirm'},tt(`Ana sayı olarak ${R.main.name} ${R.agg==='mean'?'ortalamasını':'toplamını'} aldım. Doğru mu? `,`I used the ${R.agg==='mean'?'average':'sum'} of ${R.main.name} as the main number. Is that right? `),
-    el('button',{class:'btn line',type:'button',text:tt('Evet, doğru','Yes'),onclick:()=>{OZ.ov.main=R.main.name;OZ.ov.agg=R.agg;renderOzet()}}),' ',
+    el('button',{class:'btn line',type:'button',text:tt('Evet, doğru','Yes'),onclick:()=>{OZ.ov.main=R.main.name;OZ.ov.agg=R.agg;ozColLearn(R.main.name,R.agg);renderOzet()}}),' ',
     el('button',{class:'btn line',type:'button',text:tt('Değiştir','Change'),onclick:()=>{OZ.roles=true;renderOzet();const d=document.querySelector('.oz-roles');if(d)d.scrollIntoView({block:'nearest'})}}));
 }
 /* ---------- Sayfa ---------- */
@@ -11662,6 +11673,14 @@ function ozSigHash(){
 }
 const ozLsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const ozLsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* Sütun adına göre hatırlama (25 Aralık 2026): kullanıcı bir sütunu ana sayı seçince "bu ad toplanır / ortalaması alınır" bilgisi
+   saklanır; aynı adı taşıyan sütun başka tabloda ya da dosyada yeniden sorulmaz. Yalnız olumlu seçim genellenir: "Kayıtları say"
+   o sütunların hiçbir yerde ölçü olmadığı anlamına gelmez, o yüzden yalnız o tablonun kaydında kalır. Satır değil, yalnız ad saklanır. */
+const OZ_COL_KEY='otopano.sutun';
+const ozColMem=()=>{const m=ozLsGet(OZ_COL_KEY);return m&&typeof m==='object'&&!Array.isArray(m)?m:{}};
+function ozColLearn(name,agg){if(!name||(agg!=='sum'&&agg!=='mean'))return;const m=ozColMem(),k=Object.keys(m);if(k.length>=500)delete m[k[0]];m[fold(name)]=agg;ozLsSet(OZ_COL_KEY,m)}
+function ozColForget(){try{localStorage.removeItem(OZ_COL_KEY)}catch(e){}}
 
 /* Elle hedef: dönem başına (dönemin başlangıç günü) */
 const ozManKey=()=>'otopano.ozhedef.'+ozSigHash();
@@ -13386,9 +13405,14 @@ function tablesSection(){
   const groups=groupList();
   if(groups.length>1){
     const sel=el('select',{'aria-label':'Gösterilen pano',onchange:e=>{MODEL.active=e.target.value;activate()}},
-      groups.map(g=>{
+      /* Liste dosyadaki sayfa sırasıyla: harf sırası 26'dan sonra "G27"yi G ile H arasına sokuyordu */
+      groups.slice().sort((x,y)=>MODEL.tables.findIndex(t=>t.group===x)-MODEL.tables.findIndex(t=>t.group===y)).map(g=>{
         const on=MODEL.tables.filter(t=>t.group===g&&t.on);
-        return el('option',{value:g,text:`Pano ${g}: ${on.length} tablo`,disabled:on.length===0});
+        /* Ad kullanıcının tanıdığı addan gelir (sayfa ya da dosya adı), harf yalnız gruplama içindir (25 Aralık 2026: 60 tabloda
+           "Pano G45" hangi tablo olduğunu söylemiyordu) */
+        const ad=t=>t.sheet||String(tableLabel(t)).replace(/^.* \/ /,'');
+        const isim=!on.length?tt('boş','empty'):on.length===1?ad(on[0]):tt(`${on.length} tablo: ${ad(on[0])} – ${ad(on[on.length-1])}`,`${on.length} tables: ${ad(on[0])} – ${ad(on[on.length-1])}`);
+        return el('option',{value:g,text:`${isim} · ${g}`,disabled:on.length===0});
       }));
     sel.value=MODEL.active;
     box.append(el('label',{class:'colrow'},'Gösterilen pano',sel));

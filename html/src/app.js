@@ -332,9 +332,14 @@ function tablesSection(){
   const groups=groupList();
   if(groups.length>1){
     const sel=el('select',{'aria-label':'Gösterilen pano',onchange:e=>{MODEL.active=e.target.value;activate()}},
-      groups.map(g=>{
+      /* Liste dosyadaki sayfa sırasıyla: harf sırası 26'dan sonra "G27"yi G ile H arasına sokuyordu */
+      groups.slice().sort((x,y)=>MODEL.tables.findIndex(t=>t.group===x)-MODEL.tables.findIndex(t=>t.group===y)).map(g=>{
         const on=MODEL.tables.filter(t=>t.group===g&&t.on);
-        return el('option',{value:g,text:`Pano ${g}: ${on.length} tablo`,disabled:on.length===0});
+        /* Ad kullanıcının tanıdığı addan gelir (sayfa ya da dosya adı), harf yalnız gruplama içindir (25 Aralık 2026: 60 tabloda
+           "Pano G45" hangi tablo olduğunu söylemiyordu) */
+        const ad=t=>t.sheet||String(tableLabel(t)).replace(/^.* \/ /,'');
+        const isim=!on.length?tt('boş','empty'):on.length===1?ad(on[0]):tt(`${on.length} tablo: ${ad(on[0])} – ${ad(on[on.length-1])}`,`${on.length} tables: ${ad(on[0])} – ${ad(on[on.length-1])}`);
+        return el('option',{value:g,text:`${isim} · ${g}`,disabled:on.length===0});
       }));
     sel.value=MODEL.active;
     box.append(el('label',{class:'colrow'},'Gösterilen pano',sel));

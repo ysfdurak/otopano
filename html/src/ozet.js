@@ -159,8 +159,15 @@ function ozRoles(){
     }
     if(value) main=value;
   }
+  /* Bu tabloda, kullanıcının daha önce (başka tabloda ya da dosyada) ana sayı seçtiği adı taşıyan sütun varsa o alınır, sorulmaz */
+  let knownAgg=null;
+  if(!('main' in ov)&&profile!=='stok'&&!STATE.tidy&&!STATE.ind&&typeof ozColMem==='function'){
+    const km=ozColMem(),has=c=>km[fold(c.name)];
+    const pk=main&&has(main)?main:pool.filter(has).sort((a,b)=>Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0];
+    if(pk){main=pk;knownAgg=has(pk)}
+  }
   const target=main&&plan&&(actual===main||('target' in ov))?plan:null;
-  const agg=('agg' in ov)?ov.agg:(main?(ozMeanLike(main)?'mean':'sum'):'count');
+  const agg=('agg' in ov)?ov.agg:knownAgg||(main?(ozMeanLike(main)?'mean':'sum'):'count');
   /* Alt oran: küçük bir sayım ana ölçüyle birlikte artıyorsa (hata / işlem gibi) */
   const ratios=[];
   /* Para tutarı kuruşlu olur; tam sayı koşulu yalnız iki sayımın oranında aranır. Birim fiyat sütunu varsa kartı zaten var. */
@@ -199,7 +206,7 @@ function ozRoles(){
      Emin olmak için ya ad açıkça ölçü demeli ya da değer kanıt vermeli (çarpım, plan çifti, para birimi). Tam sayı, adı bir şey
      söylemiyorsa numara da olabilir (oda, dolap, raf); birden çok aday varsa hangisinin rapor sayısı olduğunu dosya söylemez. */
   let conf={ok:true};
-  if(!('main' in ov)&&!STATE.tidy&&!STATE.ind&&profile!=='stok'&&main){
+  if(!('main' in ov)&&!STATE.tidy&&!STATE.ind&&profile!=='stok'&&main&&!knownAgg){
     const hint=c=>hasPrefix(tokens(c.name),MEASURE_PREFIX)||ozMoney(c);
     /* Değerden kanıt: başka bir ölçüyle birlikte artıp azalan sayı numara olamaz (adet ile tutar, toplanan ile süre) */
     /* Az satırda 0,3'lük ilişki tesadüfen de çıkar; eşik satır sayısına göre yükselir */
@@ -220,7 +227,7 @@ function ozRoles(){
       conf={ok:false,why,cands:[main,...rest].slice(0,5)};
     }
   }
-  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity,conf};
+  return {profile,date,expiry,move,target,minL,maxL:null,price,qty,value,main,agg,low:false,item,closed,dims:dims.slice(0,4),series:!!series,second:extra[0]||null,extra,ratios,notes,entity,conf,known:!!knownAgg};
 }
 function ozCorrN(a,b){return pearson(ozNumVals(a),ozNumVals(b)).r}
 
@@ -796,7 +803,7 @@ const OZ_WHY={int:['Sayılar tam sayı ve adı bir ölçü söylemiyor; numara d
   again:['Adayların her biriyle özetin nasıl başlayacağı aşağıda.','Below is how the summary would start with each candidate.'],
   unsure:['Bu sütun bir puan ya da kod gibi duruyor; toplanıp toplanmayacağı belli değil.','This column looks like a score or a code; it is unclear whether it should be summed.']};
 function ozAskMain(R){
-  const pick=(c,agg)=>{if(c){OZ.ov.main=c.name;OZ.ov.agg=agg}else{OZ.ov.main=null}renderOzet()};
+  const pick=(c,agg)=>{if(c){OZ.ov.main=c.name;OZ.ov.agg=agg;ozColLearn(c.name,agg)}else{OZ.ov.main=null}renderOzet()};
   const ex=c=>{const o=[];for(const v of c.values){if(v!==null&&!o.includes(v))o.push(v);if(o.length>=3)break}return o.map(v=>fmtNum(v)).join(', ')};
   /* Önizleme: her aday seçilseydi özetin ilk cümlesi ne olurdu? Kullanıcı soyut bir soruya cevap vermez, yanlış cümleyi görüp tanır
      ("Oda 13,9 bin, önceki aya göre %5 yüksek"). Seçim geçici yazılır, model kurulur, seçim geri alınır; hiçbir şey saklanmaz. */
@@ -836,8 +843,12 @@ function ozConfirmLine(R){
       el('button',{class:'btn line',type:'button',text:tt('Başka sayı seç','Pick another'),onclick:()=>{delete OZ.ov.main;delete OZ.ov.agg;OZ.pickAgain=true;renderOzet()}}));
   }
   if(!R.conf||!R.conf.ok||R.tpl||R.profile==='stok'||!R.main||('main' in OZ.ov)||STATE.tidy||STATE.ind) return null;
+  /* Sütun adından hatırlandıysa yeniden sorulmaz; neden bu sayının geldiği yazar, tek tıkla değiştirilir */
+  if(R.known) return el('p',{class:'caption oz-np oz-confirm oz-known'},tt(`Ana sayı: ${R.main.name} ${R.agg==='mean'?'ortalaması':'toplamı'}. Bu sütun adı için daha önce böyle seçmiştin. `,`Main number: ${R.agg==='mean'?'average':'sum'} of ${R.main.name}. You chose this for this column name before. `),
+    el('button',{class:'btn line',type:'button',text:tt('Başka sayı seç','Pick another'),onclick:()=>{OZ.pickAgain=true;renderOzet()}}),' ',
+    el('button',{class:'btn line',type:'button',text:tt('Hatırlananları unut','Forget remembered columns'),onclick:()=>{ozColForget();renderOzet()}}));
   return el('p',{class:'caption oz-np oz-confirm'},tt(`Ana sayı olarak ${R.main.name} ${R.agg==='mean'?'ortalamasını':'toplamını'} aldım. Doğru mu? `,`I used the ${R.agg==='mean'?'average':'sum'} of ${R.main.name} as the main number. Is that right? `),
-    el('button',{class:'btn line',type:'button',text:tt('Evet, doğru','Yes'),onclick:()=>{OZ.ov.main=R.main.name;OZ.ov.agg=R.agg;renderOzet()}}),' ',
+    el('button',{class:'btn line',type:'button',text:tt('Evet, doğru','Yes'),onclick:()=>{OZ.ov.main=R.main.name;OZ.ov.agg=R.agg;ozColLearn(R.main.name,R.agg);renderOzet()}}),' ',
     el('button',{class:'btn line',type:'button',text:tt('Değiştir','Change'),onclick:()=>{OZ.roles=true;renderOzet();const d=document.querySelector('.oz-roles');if(d)d.scrollIntoView({block:'nearest'})}}));
 }
 /* ---------- Sayfa ---------- */

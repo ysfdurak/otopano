@@ -25,6 +25,13 @@ const fBu=yaz('buyume.csv','Tarih;Kanal;Tutar',bu);
 /* 6. Çok aday: altı tam sayı sütunu, adları bir şey söylemiyor */
 const cok=[];for(let i=0;i<400;i++)cok.push(`${gun(2026,1+Math.floor(i/40),1+i%28)};${['K1','K2','K3'][i%3]};${[1,2,3,4,5,6].map(k=>Math.floor(10+rnd()*k*300)).join(';')}`);
 const fCok=yaz('cok.csv','Tarih;Grup;A1;B2;C3;D4;E5;F6',cok);
+/* 7. Aynı adlı sütun, farklı yapıda iki tablo: karar sütun adına göre hatırlanmalı */
+const g1=[],g2=[];for(let i=0;i<300;i++){g1.push(`${gun(2026,1+Math.floor(i/30),1+i%28)};${['A','B'][i%2]};${Math.floor(rnd()*400)}`);g2.push(`${gun(2026,1+Math.floor(i/30),1+i%28)};${['X','Y','Z'][i%3]};${1+Math.floor(rnd()*12)};${Math.floor(rnd()*400)}`)}
+const fG1=yaz('giris1.csv','Tarih;Grup;Giriş',g1),fG2=yaz('giris2.csv','Gün;Şube;Kasa;Giriş',g2);
+/* 8. Farklı yapıda üç sayfa: pano adı sayfa adından gelmeli */
+const XL=require('@e965/xlsx');const wb=XL.utils.book_new();
+[['Randevu',['Tarih','Poliklinik','Oda']],['Dolaplar',['Tarih','Şube','Dolap']],['Raflar',['Tarih','Depo','Raf']]].forEach(([ad,bas])=>{const r=[bas];for(let i=0;i<60;i++)r.push([gun(2026,1+Math.floor(i/10),1+i%28),['A','B'][i%2],101+Math.floor(rnd()*300)]);XL.utils.book_append_sheet(wb,XL.utils.aoa_to_sheet(r),ad)});
+const fUc=path.join(D,'uc_sayfa.xlsx');XL.writeFile(wb,fUc);
 (async()=>{const b=await chromium.launch(),ctx=await b.newContext({locale:'tr-TR'});const errs=[];
  const ac=async f=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',f);await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');return p};
  const gor=p=>p.evaluate(()=>({sor:!!document.querySelector('#ozetPanel .oz-ask'),kart:document.querySelectorAll('#ozetPanel .oz-card').length,onay:!!document.querySelector('#ozetPanel .oz-confirm'),cumle:(document.querySelector('#ozetPanel .oz-lead')||{}).innerText||'',ilk:(document.querySelector('#ozetPanel .oz-card')||{}).innerText||'',soru:(document.querySelector('#ozetPanel .oz-ask')||{}).innerText||''}));
@@ -47,5 +54,13 @@ const fCok=yaz('cok.csv','Tarih;Grup;A1;B2;C3;D4;E5;F6',cok);
  p=await ac(fBu);x=await gor(p);ok(!/olağan oynaması/.test(x.cumle)&&/%5 yüksek/.test(x.cumle),'her ay %5 büyüyen seri oynak sayılmıyor',x.cumle);await p.close();
  p=await ac(fCok);const kal=await p.evaluate(()=>({acik:[...document.querySelectorAll('#ozetPanel .oz-ask > .oz-askrow')].length,gizli:document.querySelectorAll('#ozetPanel .oz-askmore .oz-askrow').length,kapali:!document.querySelector('#ozetPanel .oz-askmore').open,sut:document.querySelectorAll('#ozetPanel .oz-asktbl th').length,tasma:document.documentElement.scrollWidth>window.innerWidth}));
  ok(kal.acik===3&&kal.gizli===3&&kal.kapali&&kal.sut<=6&&!kal.tasma,'çok adayda ilk ikisi ve "Hiçbiri" açık, gerisi "Öteki adaylar" altında kapalı',kal);await p.close();
+ p=await ac(fG1);x=await gor(p);ok(x.sor,'Giriş: ilk tabloda soruluyor',x);await p.click('#ozetPanel .oz-askrow .btn.main');await p.waitForSelector('#ozetPanel .oz-card');await p.close();
+ p=await ac(fG2);x=await gor(p);const bil=await p.evaluate(()=>({ana:OZ.lastR.main&&OZ.lastR.main.name,not:(document.querySelector('#ozetPanel .oz-known')||{}).innerText||''}));
+ ok(!x.sor&&x.kart>0&&bil.ana==='Giriş'&&/daha önce böyle seçmiştin/.test(bil.not),'farklı yapıdaki ikinci tabloda aynı adlı sütun yeniden sorulmuyor, nedeni yazıyor',bil);
+ await p.click('#ozetPanel .oz-known .btn:last-child');await p.waitForSelector('#ozetPanel .oz-ask');ok(true,'"Hatırlananları unut" denince yeniden soruluyor');await p.close();
+ p=await ctx.newPage();await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',fUc);await p.waitForSelector('#sheetPick');
+ await p.evaluate(()=>[...document.querySelectorAll('#sheetPick button')].find(b=>/Tümünü seç|Select all/.test(b.innerText)).click());await p.click('#sheetPick .btn.main');await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');
+ const pano=await p.evaluate(()=>{const s=[...document.querySelectorAll('select')].find(e=>e.getAttribute('aria-label')==='Gösterilen pano');return s?[...s.options].map(o=>o.text):[]});
+ ok(pano.length===3&&/^Randevu · A$/.test(pano[0])&&/^Dolaplar · B$/.test(pano[1])&&/^Raflar · C$/.test(pano[2]),'pano adı sayfa adından geliyor',pano);await p.close();
  ok(!errs.length,'sayfa hatası yok',errs);
  await b.close();fs.rmSync(D,{recursive:true,force:true});console.log(hata?hata+' HATA':'TAMAM');process.exit(hata?1:0)})();

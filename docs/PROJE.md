@@ -292,6 +292,20 @@ Kullanıcının kararı koda şöyle girdi (`html/src/ozet.js › ozRoles` için
 
 Seçim aynı sütun yapısındaki dosyada hatırlanır (özetteki öteki düzeltmelerle aynı kayıt), bir daha sorulmaz.
 
+### Çok tablo (kullanıcının sorusu: "onlarca tablo olan yerde nasıl olacak?")
+
+12 aynı yapıda, 12 farklı yapıda ve 60 farklı yapıda sayfası olan üç dosyayla denendi:
+
+| Durum | Ne oluyor |
+|---|---|
+| Aynı yapıda sayfalar (her ay bir sayfa) | Tek tabloya birleşir, soru bir kez sorulur |
+| Farklı yapıda tablolar | Her biri ayrı pano; soru yalnız o tabloya bakılınca çıkar, seçim öteki tabloya taşınmaz, geri dönünce hatırlanır |
+| Aynı adlı sütun başka tabloda ya da dosyada | Sorulmaz: karar sütun adına göre de saklanır (`ozplus.js › ozColLearn`, `ozRoles › knownAgg`) |
+
+**Sütun adına göre hatırlama neden yalnız olumlu seçimde:** "Tutar toplanır" her yerde doğrudur. "Kayıtları say" ise o sütunların hiçbir yerde ölçü olmadığını söylemez, yalnız bu raporda sayı istenmediğini söyler; o yüzden yalnız o tablonun kaydında kalır. Hatırlanan sütunla kurulan özetin altında "Bu sütun adı için daha önce böyle seçmiştin" yazar; "Başka sayı seç" ve "Hatırlananları unut" yanındadır. Saklanan şey yalnız sütun adı ve hesap türüdür, satır değil; en çok 500 ad tutulur.
+
+**Pano adı:** "Pano A … Pano G45" yerine sayfa adı ("Randevu · A"); liste dosyadaki sayfa sırasıyla gelir. Birleşik grupta "12 tablo: Ocak – Aralık". **Açık kalan:** kenar çubuğunda her tablonun yanındaki harf kutusu duruyor (60 tabloda 71 açılır kutu); aranabilir tek liste yapılmadı. Toplu cevap ekranı düşünüldü, yapılmadı: kimse 60 satırlık formu doldurmaz.
+
 **Bedeli:** 280 deneme dosyasının 108'inde ilk açılışta soru çıkıyor; bunların 77'sinde programın tahmini zaten doğruydu. Karşılığında sormadan yanlış sayı gösterdiği dosya 131'den 4'e indi. Deponun kendi 72 test dosyasında (gerçek raporlara daha yakın) 10'unda soruyor.
 
 | | 1.2.0 | Değerden sınama | + soru |
