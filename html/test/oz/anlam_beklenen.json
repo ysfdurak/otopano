@@ -1,0 +1,84 @@
+{
+ "anlam_depo.csv": {
+  "ana": "Toplanan Adet",
+  "agg": "sum",
+  "deger": 42495,
+  "sorar": false,
+  "olcu_degil": [
+   "Sicil"
+  ],
+  "toplanmaz": [
+   "Hedef Adet/Saat"
+  ]
+ },
+ "anlam_banka.csv": {
+  "ana": "Tutar",
+  "agg": "sum",
+  "deger": -138744,
+  "sorar": false,
+  "olcu_degil": [],
+  "toplanmaz": [
+   "Bakiye"
+  ]
+ },
+ "anlam_enerji.csv": {
+  "ana": "Tüketim",
+  "agg": "sum",
+  "deger": 45789,
+  "sorar": true,
+  "olcu_degil": [
+   "Sayaç No"
+  ],
+  "toplanmaz": [
+   "Endeks"
+  ]
+ },
+ "anlam_oda.csv": {
+  "ana": "Oda",
+  "agg": "sum",
+  "deger": 11299,
+  "sorar": true,
+  "olcu_degil": [],
+  "toplanmaz": [],
+  "kayit_son_ay": 40
+ },
+ "anlam_personel.csv": {
+  "ana": "Eğitim Saati",
+  "agg": "sum",
+  "deger": 4720,
+  "sorar": true,
+  "olcu_degil": [
+   "Sicil No",
+   "Doğum Yılı"
+  ],
+  "toplanmaz": []
+ },
+ "anlam_az.csv": {
+  "ana": "Tutar",
+  "agg": "sum",
+  "deger": 1402,
+  "sorar": false,
+  "olcu_degil": [],
+  "toplanmaz": [],
+  "oynama": "az"
+ },
+ "anlam_oynak.csv": {
+  "ana": "Tutar",
+  "agg": "sum",
+  "deger": 62400,
+  "sorar": false,
+  "olcu_degil": [],
+  "toplanmaz": [],
+  "oynama": "sakin",
+  "bant": 58.8
+ },
+ "anlam_buyume.csv": {
+  "ana": "Tutar",
+  "agg": "sum",
+  "deger": 102600,
+  "sorar": false,
+  "olcu_degil": [],
+  "toplanmaz": [],
+  "oynama": "belirgin"
+ }
+}

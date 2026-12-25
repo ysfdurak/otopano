@@ -232,7 +232,7 @@ cd html && node test/tarih_ve_etiket.js          → TAMAM
 - **Telefonda menü.** Diğer ve Dışa aktar menüleri düğmenin yerine göre ekranın solundan taşıyordu; artık satırın içinde açılır.
 - **Test:** `html/test/surum_ve_kart.js`, `html/test/esit_ozet.js`, `excel/test/ar/esit_ozet.py`, `serit_kontrol.py`, `runlam.py`.
 
-## "Bu sayı toplanır mı?" (25 Aralık 2026, taslak: yalnız tarayıcı)
+## "Bu sayı toplanır mı?" (25 Aralık 2026, 1.3.0)
 
 **Ne oldu:** Programın görmediği dosyalarda özetin başlığı sicil numaralarının, banka bakiyesinin, sayaç endeksinin, sınav notlarının toplamı oldu. 280 üretilmiş dosyanın 131'inde ana sayı yanlıştı; çoğunda veri kontrolü "Sorun bulunmadı" diyordu.
 
@@ -326,7 +326,32 @@ Sabit satır eşiği yok (kullanıcı: "verinin niteliğine ve hacmine göre de�
 
 **Test:** `html/test/soru.js` (9 denetim; dosyaları kendisi üretir). İlk koşusunda iki hata yakaladı: "Kayıtları say" denince program yine kendi seçtiği sütunu topluyordu; 6 günde 14 satırlık dosyada kıyas kurulmaya devam ediyordu.
 
-**Sırada:** (1) aynı kuralların ve sorunun eklentiye (`Otoduz.vba`) taşınması ve gerçek Excel denemesi, (2) rastgele denemenin küçültülüp CI'ya bağlanması, (3) az değerli sayıların (ücret: 0, 350, 600, 950) kırılım okunup aday listesine girmemesi, (4) yazım hatalı ileri tarih, (5) anket dosyasında puan sütunlarının yalnız ikisinin satıra çevrilmesi. Eklenti taşınana kadar sürüm artmaz: iki ürün aynı davranmalı.
+### Eklentiye taşıma (aynı gün, 1.3.0)
+
+Kullanıcının kuralı: iki ürün aynı davranır. Taşınanlar (`excel/src/Otooz.vba`):
+
+| Tarayıcı | Eklenti | Not |
+|---|---|---|
+| `meaningPass` | `OzMeaning`, `OzDep`, `OzChain`, `OzRising`, `OzLenAll` | Kurallar ve eşikler birebir; kararlar önce toplanır sonra uygulanır |
+| `conf` | `OzRoles` sonunda `oConfWhy` | Aynı dört neden (tam sayı, çok aday, az satır, süre) |
+| `ozAskMain` | `OzAskMain` | Excel'in metin kutusu: her aday iki satır (tahmin edilen hesap önce), 0 = kayıtları say. "Şöyle okudu" onayının yerine geçer, iki pencere üst üste açılmaz |
+| `ozColLearn` | `OzColLearn`, `OzColMem` | Kayıt defterinde `sutun.<ad>` |
+| `sig` (olağan oynama, az kayıt) | `OzSwing`, `OzMedian` | Az kayıtta kıyas kurulmaz; oynama notu cümleye eklenir |
+
+**Bilinen farklar (platformdan):**
+- Eklentide soru bir metin kutusudur: önizleme cümlesi ve üç satırlık örnek tablo yok, adayların örnek değerleri, toplamı ve ortalaması var; en çok üç aday.
+- Eklentide "kayıtları say" seçimi hatırlanmaz (tarayıcıda aynı yapıdaki dosyada hatırlanır); olumlu seçim iki üründe de sütun adıyla hatırlanır.
+- Ölçüsüz tabloda eklenti dönem kıyası kurmaz, liste özeti verir (1.2.0'da da böyleydi).
+- Eklentide oynama notu ve "az kayıt" kararı özet kurulduğu andaki veriyle yazılır; sarı süzgeç değişince yeniden hesaplanmaz. Tarayıcıda her süzgeçte yeniden hesaplanır.
+- Eklentide kartın rengi olağan oynamada nötrleşmez.
+
+**Taşırken bulunan hata:** "Kayıtları say" denince ana sayı kalkıyor ama Oda yan kartta yine toplanıyordu; iki üründe de düzeltildi (`noNum`, `oForceCount`). Yalnız bu daldaydı, yayımlanmamıştı.
+
+**Ortak test:** `html/test/oz/anlam_uret.py` sekiz dosya ve `anlam_beklenen.json` üretir; beklenen sayılar (son ayın toplamı, olağan oynama bandı ±%58,8) programdan bağımsız hesaplanır. Tarayıcıyı `html/test/anlam_esit.js`, eklentiyi `excel/test/ar/anlam.py` (LibreOffice) aynı dosyaya karşı sınar; biri değişip öteki unutulursa biri kırmızı olur. İkisi de CI'da.
+
+**Doğrulanmadı:** gerçek Excel. Soru kutusunun görünüşü, uzun metnin kutuya sığması, kayıt defterine yazma ve büyük dosyada `OzMeaning`'in süresi yalnız Windows'ta görülür (LibreOffice'te kayıt defteri yoktur, oturum içi yedeğe düşer).
+
+**Sırada:** (1) gerçek Excel denemesi, (2) rastgele denemenin küçültülüp CI'ya bağlanması, (3) az değerli sayıların (ücret: 0, 350, 600, 950) kırılım okunup aday listesine girmemesi, (4) yazım hatalı ileri tarih, (5) anket dosyasında puan sütunlarının yalnız ikisinin satıra çevrilmesi, (6) kenar çubuğundaki harf kutuları.
 
 **Burada bir test daha yapalım:** Deneme dosyaları üretilmiş veridir. Aynı ölçüm, doğrusu elle işaretlenmiş 20-30 gerçek dosyayla tekrarlanmalı.
 

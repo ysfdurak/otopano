@@ -52,6 +52,7 @@ jobs:
           node test/tarih_ve_etiket.js
           node test/surum_ve_kart.js
           node test/soru.js        # emin değilse sorar; değişim olağan oynamaya göre tartılır
+          node test/anlam_esit.js  # sayının anlamı: bağımsız hesaplanmış sayılar; eklenti yarısı excel/test/ar/anlam.py
           node test/esit_ozet.js   # web–eklenti eşitliğinin web yarısı
       - name: Dosya değiştiyse sürüm de arttı mı
         if: github.event_name == 'pull_request'
@@ -93,6 +94,8 @@ jobs:
           sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno python3-openpyxl python3-pandas
       - name: Özet web ile aynı
         run: /usr/bin/python3 excel/test/ar/esit_ozet.py
+      - name: Sayının anlamı, ana sayı sorusu ve olağan oynama web ile aynı
+        run: /usr/bin/python3 excel/test/ar/anlam.py
       - name: Formül paketi tanımları
         run: /usr/bin/python3 excel/test/ar/runlam.py
       - name: Şerit

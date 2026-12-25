@@ -191,7 +191,9 @@ function ozRoles(){
   if('dims' in ov) dims=ov.dims.map(by).filter(Boolean);
   const used=new Set([main,target,qty,value,minL&&by(minL.name),...ratios.map(q=>q.sm||q.num)].filter(Boolean));
   /* Birim fiyat (değer = miktar × birim) toplanmaz, ortalaması alınır */
-  const extra=nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
+  /* Kullanıcı "hiçbiri, yalnız kayıtları say" dediyse (ov.main boş) sayı sütunları yan kart olarak da toplanmaz (eklentideki oForceCount) */
+  const noNum=('main' in ov)&&ov.main===null;
+  const extra=noNum?[]:nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
   if(plan&&target) notes.push(tt(`${target.name}, ${main.name} ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.`,`${target.name} moves very closely with ${main.name} and uses rounder numbers; it was read as plan or target.`));
   if(product) notes.push(tt(`${product.value.name} = ${product.qty.name} × ${product.price.name} ilişkisi bulundu.`,`Found the relation ${product.value.name} = ${product.qty.name} × ${product.price.name}.`));
   /* Kapanmış işler (Bitti, Teslim edildi, İptal) geciken ya da yaklaşan sayılmaz */

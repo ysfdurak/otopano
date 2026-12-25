@@ -24,6 +24,8 @@ Türkçe ve İngilizce çalışır (tarayıcı ve Office diline göre kendiliği
 
 **Nerede ne var:** Tarayıcıda ve Excel şeridinde aynı beş başlık: **Pano**, **Özet**, **Veriyi düzelt** (veri kontrolü, eşleşme kontrolü, tekrarlar ve farklar), **Formül ve araçlar** (formüller, araçlar, senaryolar, enflasyon ve bütçe) ve **Küp arşivi**. Aradığını bulamazsan **"Ne yapmak istiyorsun?"** kutusuna yaz (ör. düşeyara, yinelenen). Ayrıntı: [docs/KULLANICI_GOZUYLE.md](docs/KULLANICI_GOZUYLE.md).
 
+**Sayının ne olduğuna değerden bakar, emin değilse sorar.** Sicil, müşteri numarası, posta kodu ve doğum yılı toplanmaz; banka bakiyesi ve sayaç endeksi gibi birikimli sayılar ana sayı olmaz. Program ana sayıdan emin değilse özeti kurmadan önce adayları gösterip sorar (tarayıcıda her adayın özeti nasıl başlatacağı ve dosyadan üç satır da görünür); seçimin o sütun adı için hatırlanır. Dönemler arası değişim verinin kendi olağan oynamasına göre tartılır; dönem başına kayıt çok azsa karşılaştırma kurulmaz.
+
 **Rapor biçimindeki tabloyu da okur.** İnsanların elindeki Excel çoğu zaman veri listesi değil rapordur. Şunlar kendiliğinden düzeltilir ve ne yapıldığı söylenir (tarayıcıda *Veriyi düzelt > Veri kontrolü*, eklentide onay penceresi):
 
 - ayları, çeyrekleri ya da yılları **yan yana** duran tablo (altında Plan/Fiili gibi ikinci başlık olsa da) satırlara çevrilir,
@@ -62,7 +64,7 @@ Tarayıcıda dosya açmadan da başlanır: Excel'de tabloyu kopyala, Otopano'da 
 - Kullanım ölçümü, analitik ya da telemetri **yoktur**.
 - **Küp arşivi:** Tarayıcıda arşiv bu tarayıcıda (IndexedDB) ya da senin bağladığın klasörde `otopano_arsiv.sqlite` olarak durur; yedekler `Yedek/` altına yazılır. Eklentide arşiv `Belgeler\Otopano Arşiv` klasöründedir (SQLite, sürücü yoksa Access), yedekler `Yedek\` altına yazılır (son 20). Arşivde küpten çekilen alanlar ve değerler bulunur; bu klasörü şirket verisi gibi koru.
 - Tarayıcıda yalnız ayarlar saklanır (`localStorage`, aynı bilgisayarda): pano düzeni, yer imleri, senaryolar, dil ve tema; özet için elle girdiğin hedefler, yazdığın başlık ve yorumlar, önceki özetin ana sayısı (tarih, dönem, tek bir toplam, dosya adı), ana sayı olarak seçtiğin sütunların adı ve nasıl hesaplanacağı (toplam ya da ortalama). Veri satırları saklanmaz; ayarlarda sütun adları ve seçtiğin süzgeç değerleri (ör. bir şehir adı) bulunabilir.
-- Excel eklentisi internete bağlanmaz. Windows kayıt defterinde (`HKCU\Software\VB and VBA Program Settings\Otopano`) yalnız dil, eski Excel modu, şablon eşleştirmesi ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, kitap adı) tutulur; kaydettiğin senaryolar eklentinin yanındaki `%APPDATA%\Microsoft\AddIns\Otopano_Senaryolar` klasörüne dosya olarak yazılır.
+- Excel eklentisi internete bağlanmaz. Windows kayıt defterinde (`HKCU\Software\VB and VBA Program Settings\Otopano`) yalnız dil, eski Excel modu, şablon eşleştirmesi ve önceki özetin ana sayısı (tarih, dönem, tek bir toplam, kitap adı) tutulur ayrıca ana sayı olarak seçtiğin sütunların adı ve hesap türü; kaydettiğin senaryolar eklentinin yanındaki `%APPDATA%\Microsoft\AddIns\Otopano_Senaryolar` klasörüne dosya olarak yazılır.
 
 | Konu | Tarayıcı | Excel eklentisi |
 | --- | --- | --- |

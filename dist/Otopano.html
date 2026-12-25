@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-2LuWbQdaYkxXSvqRMxXeNEUoZfA2OySN3Z8gH55vDjE=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-E5RPgwZ4qRRlM12AkHZd+51znlN2aFOriCVuXHHVtFE=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-JMzsywk1mJzl/sqlJ1OcazFfxJvQG5mGMiO9mHMwTZU='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-2LuWbQdaYkxXSvqRMxXeNEUoZfA2OySN3Z8gH55vDjE=' 'sha256-dE05+9N/6+v62K8KTOe9vbABSfdO4gw5Xq5aBcgXVPo=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-vgN5RpxSOes/IZCHChbgnbX7bqWrbgr+OBTDyS8R/lU=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-JMzsywk1mJzl/sqlJ1OcazFfxJvQG5mGMiO9mHMwTZU='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -752,7 +752,7 @@ table.t th.n{text-align:right}
         <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
           <button class="btn" id="themeBtn" type="button">Koyu tema</button>
           <button class="btn" id="newFile" type="button">Yeni dosya</button>
-          <div class="surum" id="surum" translate="no" data-no="1.2.0" data-tarih="2026-12-24"></div>
+          <div class="surum" id="surum" translate="no" data-no="1.3.0" data-tarih="2026-12-25"></div>
         </div></details>
       </div>
     </div>
@@ -10105,7 +10105,9 @@ function ozRoles(){
   if('dims' in ov) dims=ov.dims.map(by).filter(Boolean);
   const used=new Set([main,target,qty,value,minL&&by(minL.name),...ratios.map(q=>q.sm||q.num)].filter(Boolean));
   /* Birim fiyat (değer = miktar × birim) toplanmaz, ortalaması alınır */
-  const extra=nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
+  /* Kullanıcı "hiçbiri, yalnız kayıtları say" dediyse (ov.main boş) sayı sütunları yan kart olarak da toplanmaz (eklentideki oForceCount) */
+  const noNum=('main' in ov)&&ov.main===null;
+  const extra=noNum?[]:nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
   if(plan&&target) notes.push(tt(`${target.name}, ${main.name} ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.`,`${target.name} moves very closely with ${main.name} and uses rounder numbers; it was read as plan or target.`));
   if(product) notes.push(tt(`${product.value.name} = ${product.qty.name} × ${product.price.name} ilişkisi bulundu.`,`Found the relation ${product.value.name} = ${product.qty.name} × ${product.price.name}.`));
   /* Kapanmış işler (Bitti, Teslim edildi, İptal) geciken ya da yaklaşan sayılmaz */
