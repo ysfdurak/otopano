@@ -58,8 +58,12 @@ başına öğrenim ücreti (`cost_tuition_out`) toplanıyor.
 enlem ya da boylam diyen koordinat çifti, bir kırılımı tek başına belirleyen numara, hesap başına bakiye, `930101` ve `1982 Apr`
 tarihleri, yıl/ay/gün ayrı sütunlar, dönem olan yıl sütunu, tarih adlı başlık satırı, uzak düşen birkaç tarih.
 
-**Eklenti.** Bu kurallar Excel eklentisine taşınmadı; eklenti 25 Aralık'taki gibi davranır (emin değilse metin kutusuyla sorar).
-Ortak sekiz dosyada iki ürün hâlâ aynı sonucu verir (`anlam_esit.js`, `anlam.py`).
+**Eklenti (aynı gün taşındı).** Kanıt kuralı, aday sırası, yan kartlar ve üç sınama (tarihle ya da birim başına hiç azalmayan sayı,
+adı enlem/boylam diyen koordinat) Excel eklentisinde de var (`excel/src/Otooz.vba`). Eklentide seçenek satırı yok: emin değilse
+özeti kurmadan önce metin kutusuyla sorar. Excel biçimine çevrilmiş 23 gerçek dosyada iki ürünün "emin mi" kararı 23'ünde aynı
+(LibreOffice'te; üçünde deneme düzeneği özet sayfasını kuramadı, karar yine aynıydı). **Eklentide henüz olmayanlar:** `930101` ve
+`1982 Apr` tarihleri, yıl/ay/gün sütunları, dönem olan yıl sütunu, tarih adlı başlık satırı, uzak tarihlerin ayıklanması, bir kırılımı
+belirleyen numara ve hesap başına bakiye sınaması. Bu dosyalarda iki ürün farklı davranabilir. Gerçek Excel'de denenmedi.
 
 ## 25 Aralık 2026 ölçümü (1.3.0 dalı)
 

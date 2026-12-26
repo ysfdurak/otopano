@@ -254,6 +254,10 @@ Private oConfWhy As String
 Private oForceCount As Boolean
 Private oSemNote As String
 Private oAsked As Boolean
+' Kanit kurali ve kapi (26 Aralik 2026, tarayicidaki ozRoles ile ayni): koordinat isareti, dagilim onbellegi, hangi kanitla emin olundu
+Private oGeo() As Boolean
+Private oShp() As Integer
+Private oConfBy As String
 Private oTplName As String
 Private oTplInfo As String
 Private tA(1 To 13) As Long
@@ -13727,6 +13731,8 @@ Private Sub OzPrep()
     ReDim oNa(1 To mPN)
     ReDim oCum(1 To mPN)
     ReDim oUns(1 To mPN)
+    ReDim oGeo(1 To mPN)
+    ReDim oShp(1 To mPN)
     oNaN = mPN
     For c = 1 To mPN
         If mPKind(c) = K_NUM Or mPKind(c) = K_CAT Or mPKind(c) = K_DATE Then OzPrepCol c
@@ -14290,6 +14296,283 @@ End Function
 
 
 ' Ayni sayacta ya da hesapta hep artiyor (endeks). Dosya bu sutuna gore siraliysa sayilmaz. Donen: o kirilim, yoksa 0
+' ---------- Kanit kurali yardimcilari (tarayicidaki named, rateNamed, shape, shapeOk, idLike ile ayni) ----------
+' Yer ve donem adi olcu kaniti degildir: "count" oneki county ve country adlarini da tutar
+Private Function OzNotMeas(ByVal c As Long) As Boolean
+    Dim t As String, w As Variant
+    t = " " & Trim$(DzWords(SplitCamel(mPNames(c)))) & " "
+    For Each w In Array("county", "counties", "country", "countries", "counter")
+        If InStr(t, " " & w & " ") > 0 Then OzNotMeas = True
+    Next w
+    If IsDimName(NameTokens(SplitCamel(mPNames(c)))) Then OzNotMeas = True
+End Function
+
+
+' Duzey bildiren ad (stok, bakiye): kalemler arasinda toplanir, gunler boyunca toplanmaz
+Private Function OzLevelName(ByVal c As Long) As Boolean
+    Dim t As String, w As Variant
+    t = DzWords(SplitCamel(mPNames(c)))
+    For Each w In Array("stok", "stock", "mevcut", "eldeki", "envanter", "inventory", "bakiye", "balance")
+        If InStr(t, " " & w) > 0 Then OzLevelName = True
+    Next w
+End Function
+
+
+' Adi toplanan bir olcu diyor (aday sirasi icin; duzey adlari dahil)
+Private Function OzNamedRank(ByVal c As Long) As Boolean
+    If OzNonAdd(c) Then Exit Function
+    If OzNotMeas(c) Then Exit Function
+    OzNamedRank = (IsMeasureName(NameTokens(SplitCamel(mPNames(c)))) Or OzMoney(c))
+End Function
+
+
+' Ad kaniti: tarihli tabloda duzey adi tek basina emin kilmaz
+Private Function OzNamedSum(ByVal c As Long) As Boolean
+    If Not OzNamedRank(c) Then Exit Function
+    If oDate > 0 And oProf <> "stok" Then
+        If OzLevelName(c) Then Exit Function
+    End If
+    OzNamedSum = True
+End Function
+
+
+' Adi oran, fiyat ya da puan diyor (ortalama kaniti)
+Private Function OzRateNamed(ByVal c As Long) As Boolean
+    Dim t As String, w As Variant
+    t = DzWords(SplitCamel(mPNames(c))) & " "
+    For Each w In Array("oran", "rate", "ratio", "yuzde", "percent", LX("puan"), "skor", "score", "marj", "margin", "ortalama", "avg", "average", "mean", "sicaklik", "temp", "derece", "nps", "kidem", "tenure", "doluluk", "verim", "fiyat", "price", "maas", "salary", "kilo", "agirlik", "weight", "boy", "height")
+        If InStr(t, " " & w) > 0 Then OzRateNamed = True
+    Next w
+    For Each w In Array("not", "notu", "grade", "csat", "memnuniyet", "ilerleme", "progress", "tamamlanma", "oee", "bounce")
+        If InStr(t, " " & w & " ") > 0 Then OzRateNamed = True
+    Next w
+End Function
+
+
+' Tutar ve adet gibi dagiliyor: eksiye inmiyor, cogu satirda kucuk, birkac satirda cok buyuk (ortalama medyanin belirgin ustunde)
+Private Function OzShape(ByVal c As Long) As Boolean
+    Dim v As Variant, a() As Double, n As Long, i As Long, stp As Long, med As Double
+    If c < 1 Or c > mPN Then Exit Function
+    If oShp(c) > 0 Then
+        OzShape = (oShp(c) = 1)
+        Exit Function
+    End If
+    oShp(c) = 2
+    If Not OzOk(c) Then Exit Function
+    If oSt(c, 1) < 20 Or oSt(c, 4) < 0 Or oSt(c, 9) < 0.6 Or oSt(c, 3) <= 0 Then Exit Function
+    v = oNV(c)
+    stp = oRows \ 2000
+    If stp < 1 Then stp = 1
+    ReDim a(1 To oRows \ stp + 1)
+    For i = 1 To oRows Step stp
+        If Not IsEmpty(v(i)) Then
+            n = n + 1
+            a(n) = v(i)
+        End If
+    Next i
+    If n = 0 Then Exit Function
+    med = OzMedian(a, n)
+    If oSt(c, 3) >= Abs(med) * 1.25 Then oShp(c) = 1
+    OzShape = (oShp(c) = 1)
+End Function
+
+
+Private Function OzShapeOk(ByVal c As Long) As Boolean
+    If oNa(c) Then Exit Function
+    If OzNotMeas(c) Then Exit Function
+    If oSt(c, 6) >= 0.95 And mPUniq(c) > oSt(c, 1) * 0.5 Then Exit Function
+    OzShapeOk = OzShape(c)
+End Function
+
+
+' Cogu satirda ayri deger alan, adi bir sey soylemeyen tam sayi: numara gibi
+Private Function OzIdLike(ByVal c As Long) As Boolean
+    If Not OzOk(c) Then Exit Function
+    If OzNamedSum(c) Or OzNonAdd(c) Or OzRate(c) Then Exit Function
+    If oSt(c, 6) < 0.95 Or oSt(c, 1) < 20 Or mPUniq(c) <= oSt(c, 1) * 0.9 Then Exit Function
+    OzIdLike = Not OzShape(c)
+End Function
+
+
+' Adi enlem ya da boylam diyor
+Private Function OzGeoName(ByVal c As Long) As Boolean
+    Dim t As String, w As Variant
+    t = " " & Trim$(DzWords(SplitCamel(mPNames(c)))) & " "
+    For Each w In Array("lat", "latitude", "enlem", "lon", "long", "lng", "longitude", "boylam")
+        If InStr(t, " " & w & " ") > 0 Then OzGeoName = True
+    Next w
+End Function
+
+
+' Degerler lim araliginda ve cogu kesirli mi (koordinat adayi)
+Private Function OzCoordLike(ByVal c As Long, ByVal lim As Double) As Boolean
+    If Not OzOk(c) Then Exit Function
+    If oSt(c, 1) < 8 Then Exit Function
+    If oSt(c, 4) < -lim Or oSt(c, 5) > lim Then Exit Function
+    OzCoordLike = (oSt(c, 6) <= 0.3)
+End Function
+
+
+' Birikimli: satirlar tarihe gore siraliyken hic azalmiyor (donus -1) ya da her birimin kendi icinde hic azalmiyor (donus: birim sutunu)
+Private Function OzCumGroup(ByVal c As Long, ByVal hint As Boolean) As Long
+    Dim v As Variant, dv As Variant, d As Long, bd As Long, i As Long, n As Long, m As Long, up As Long, st As Long, pp As Double, hasP As Boolean, x As Double
+    Dim e As Long, kv As Variant, st2 As Object, ix As Long, last() As Double, k As Long, key As String, lim As Double, tried As Long, best As Long, usedE() As Boolean, thr As Double
+    Dim gS As Boolean, nb As Long, db As Long, pk As Long, pv As Double, skipE As Boolean
+    If oSt(c, 4) < 0 Then Exit Function
+    v = oNV(c)
+    n = oSt(c, 1)
+    ' Tarihe gore sirali mi (artan)?
+    For d = 1 To mPN
+        If mPKind(d) = K_DATE And mPUniq(d) > 1 Then
+            If bd = 0 Then
+                bd = d
+            ElseIf mPUniq(d) > mPUniq(bd) Then
+                bd = d
+            End If
+        End If
+    Next d
+    ' Her tarihte tek satir olmali: ayni ayda uc bolge yazan, duzenli buyuyen satis tablosu da "hic azalmiyor" gorunur
+    If bd > 0 Then
+        If mPUniq(bd) < n * 0.9 Then bd = 0
+    End If
+    If bd > 0 And n >= 20 Then
+        dv = OzCol(bd)
+        hasP = False
+        For i = 1 To oRows
+            If IsDate(dv(i)) Or IsNumeric(dv(i)) Then
+                If Not IsEmpty(dv(i)) Then
+                    x = CDbl(dv(i))
+                    If hasP Then
+                        m = m + 1
+                        If x >= pp Then up = up + 1
+                    End If
+                    pp = x
+                    hasP = True
+                End If
+            End If
+        Next i
+        If m >= 8 Then
+            If up / m >= 0.98 Then
+                m = 0
+                up = 0
+                st = 0
+                hasP = False
+                For i = 1 To oRows
+                    If Not IsEmpty(v(i)) Then
+                        If hasP Then
+                            m = m + 1
+                            If v(i) >= pp Then up = up + 1
+                            If v(i) > pp Then st = st + 1
+                        End If
+                        pp = v(i)
+                        hasP = True
+                    End If
+                Next i
+                If hint Then thr = 0.985 Else thr = 0.97
+                If m >= 19 Then
+                    If up / m >= thr And st / m >= 0.5 Then
+                        OzCumGroup = -1
+                        Exit Function
+                    End If
+                End If
+            End If
+        End If
+    End If
+    If n < 40 Then Exit Function
+    ' Dosya bu sutuna gore siraliysa her kirilimda da artar; birikimli sayilmaz
+    m = 0
+    up = 0
+    hasP = False
+    For i = 1 To oRows
+        If Not IsEmpty(v(i)) Then
+            If hasP Then
+                m = m + 1
+                If v(i) >= pp Then up = up + 1
+            End If
+            pp = v(i)
+            hasP = True
+        End If
+    Next i
+    gS = False
+    If m > 0 Then
+        If up / m >= 0.98 Then gS = True
+    End If
+    lim = n * 0.5
+    If lim < 30 Then lim = 30
+    ReDim usedE(1 To mPN)
+    For tried = 1 To 4
+        ' Birim adaylari: en cok degerli olandan baslayarak dort sutun
+        best = 0
+        For e = 1 To mPN
+            If e <> c And Not usedE(e) And (mPKind(e) = K_CAT Or mPKind(e) = K_ID Or mPKind(e) = K_TEXT) And mPUniq(e) >= 2 And mPUniq(e) <= n / 5 Then
+                If best = 0 Then
+                    best = e
+                ElseIf mPUniq(e) > mPUniq(best) Then
+                    best = e
+                End If
+            End If
+        Next e
+        If best = 0 Then Exit Function
+        usedE(best) = True
+        kv = OzCol(best)
+        Set st2 = NewSet()
+        ReDim last(1 To oRows)
+        k = 0
+        m = 0
+        up = 0
+        st = 0
+        nb = 0
+        db = 0
+        pk = 0
+        For i = 1 To oRows
+            If Not IsEmpty(v(i)) Then
+                key = Trim$(Fold(OzKey(kv(i))))
+                If Len(key) > 0 Then
+                    ix = IndexGet(st2, key)
+                    If ix = 0 Then
+                        k = k + 1
+                        IndexPut st2, key, k
+                        ix = k
+                    Else
+                        m = m + 1
+                        If v(i) >= last(ix) Then up = up + 1
+                        If v(i) > last(ix) Then st = st + 1
+                    End If
+                    last(ix) = v(i)
+                    If pk > 0 And ix <> pk Then
+                        nb = nb + 1
+                        If v(i) < pv Then db = db + 1
+                    End If
+                    pk = ix
+                    pv = v(i)
+                End If
+            End If
+        Next i
+        ' Sirali dosya: birim degisirken de dusmuyorsa sutun sira numarasidir; alt alta dizilmis birikimli sayi her birimde bastan baslar
+        skipE = False
+        If gS Then
+            If nb = 0 Then
+                skipE = True
+            ElseIf db / nb < 0.3 Then
+                skipE = True
+            End If
+        End If
+        If m >= lim And Not skipE Then
+            If hint Then thr = 0.995 Else thr = 0.97
+            If up / m >= thr And st / m >= 0.4 Then
+                OzCumGroup = best
+                Exit Function
+            End If
+            If hint Then thr = 0.997 Else thr = 0.985
+            If m >= 200 And up / m >= thr And st / m >= 0.1 Then
+                OzCumGroup = best
+                Exit Function
+            End If
+        End If
+    Next tried
+End Function
+
+
 Private Function OzRising(ByVal c As Long) As Long
     Dim v As Variant, e As Long, kv As Variant, i As Long, gu As Long, gm As Long, pp As Double, hasP As Boolean, n As Long
     Dim m As Object, ix As Long, last() As Double, k As Long, cnt As Long, up As Long, st As Long, key As String, lim As Double
@@ -14370,7 +14653,23 @@ Private Sub OzMeaning()
                 toks = NameTokens(SplitCamel(mPNames(c)))
                 hint = IsMeasureName(toks)
                 done = False
-                If ints And Not hint And u >= 3 And u <= n * 0.5 Then
+                ' 0a. Koordinat: adi enlem ya da boylam diyen sutun ve yanindaki esi (tarayicidaki gibi yalniz komsu sutuna bakilir)
+                If Not ints And Not hint Then
+                    For d = c - 1 To c + 1 Step 2
+                        If Not done And d >= 1 And d <= mPN Then
+                            If mPKind(d) = K_NUM And OzOk(d) Then
+                                If (OzCoordLike(c, 90) And OzCoordLike(d, 180)) Or (OzCoordLike(c, 180) And OzCoordLike(d, 90)) Then
+                                    If OzGeoName(c) Or OzGeoName(d) Then
+                                        dec(c) = 6
+                                        why(c) = T2(mPNames(d) & TX(" ile birlikte koordinat gibi duruyor (enlem ve boylam); toplanmad\u0131"), "together with " & mPNames(d) & " it looks like coordinates (latitude and longitude); not summed")
+                                        done = True
+                                    End If
+                                End If
+                            End If
+                        End If
+                    Next d
+                End If
+                If Not done And ints And Not hint And u >= 3 And u <= n * 0.5 Then
                     ' 1. Kimlik: tekrar eden tam sayi, bir metin sutunuyla birebir eslesiyor
                     For d = 1 To mPN
                         If Not done And (mPKind(d) = K_CAT Or mPKind(d) = K_TEXT) And mPUniq(d) > 1 And mPUniq(d) >= u * 0.8 And mPUniq(d) <= u * 1.25 Then
@@ -14426,6 +14725,19 @@ Private Sub OzMeaning()
                         done = True
                     End If
                 End If
+                ' 4a/4c. Birikimli: tarihle birlikte ya da her birimin kendi icinde hic azalmiyor
+                If Not done Then
+                    t = OzCumGroup(c, hint)
+                    If t = -1 Then
+                        dec(c) = 5
+                        why(c) = T2(TX("tarih ilerledik\u00E7e hi\u00E7 azalm\u0131yor; birikimli say\u0131ld\u0131, toplanmad\u0131"), "never falls as the date advances; read as a running total, not summed")
+                        done = True
+                    ElseIf t > 0 Then
+                        dec(c) = 5
+                        why(c) = T2("her " & mPNames(t) & TX(" i\u00E7in hi\u00E7 azalm\u0131yor; birikimli say\u0131ld\u0131, toplanmad\u0131"), "never falls within each " & mPNames(t) & "; read as a cumulative figure, not summed")
+                        done = True
+                    End If
+                End If
                 ' 4b. Birikimli: ayni sayacta hep artiyor
                 If Not done And u >= n * 0.5 Then
                     t = OzRising(c)
@@ -14468,6 +14780,9 @@ Private Sub OzMeaning()
             Case 5
                 oNa(c) = True
                 oCum(c) = True
+            Case 6
+                oNa(c) = True
+                oGeo(c) = True
         End Select
         If dec(c) > 0 Then
             If Len(txt) > 0 Then txt = txt & " "
@@ -14503,6 +14818,7 @@ Private Sub OzRoles(ByVal keepProf As String)
     Dim cand As Long, bestC As Long, used As String, sel(1 To 4) As Long, sco() As Double
     Dim srt() As Double, kid() As Boolean, tdy As Boolean, stky As Boolean, plainH As Boolean
     Dim knownAgg As String, hintM As Boolean, movesM As Boolean, rMin As Double, nOth As Long
+    Dim xOk As Boolean, rkC As Long, rkM As Long, aloneM As Boolean, planNm As Boolean, ser1 As Boolean, dvS As Variant, nD As Long, uD As Object, keyD As String
     OzPrep
     DnFindCur
     oNotes = ""
@@ -14776,12 +15092,17 @@ Private Sub OzRoles(ByVal keepProf As String)
             If oMain = 0 Then
                 For i = 1 To nM
                     c = meas(i)
-                    If c <> plan And c <> thT Then
+                    If c <> plan And c <> thT And Not oGeo(c) Then
                         If k = 2 Or oProf <> "stok" Or oSt(c, 6) >= 0.95 Then
+                            ' Sira: sure ve oranlar sonda; adi olcu diyen, sonra tutar gibi dagilan, sonra toplami buyuk olan
                             If oMain = 0 Then
                                 oMain = c
-                            ElseIf OzLate(c) < OzLate(oMain) Or (OzLate(c) = OzLate(oMain) And Abs(oSt(c, 2)) > Abs(oSt(oMain, 2))) Then
+                            ElseIf OzLate(c) < OzLate(oMain) Then
                                 oMain = c
+                            ElseIf OzLate(c) = OzLate(oMain) Then
+                                rkC = IIf(OzNamedRank(c), 2, IIf(OzShapeOk(c), 1, 0))
+                                rkM = IIf(OzNamedRank(oMain), 2, IIf(OzShapeOk(oMain), 1, 0))
+                                If rkC > rkM Or (rkC = rkM And Abs(oSt(c, 2)) > Abs(oSt(oMain, 2))) Then oMain = c
                             End If
                         End If
                     End If
@@ -14859,41 +15180,91 @@ Private Sub OzRoles(ByVal keepProf As String)
     Else
         oAgg = OzAggOf(oMain)
     End If
-    ' Ana sayidan emin miyiz? (tarayicidaki conf) Eminse ozet kurulur; degilse kurulmadan once sorulur.
-    If oMain > 0 And Not oKnown And oProf <> "stok" And Not tdy And Not oInd Then
-        hintM = (IsMeasureName(NameTokens(SplitCamel(mPNames(oMain)))) Or OzMoney(oMain))
-        If oUns(oMain) Then
-            oConfWhy = "unsure"
-        ElseIf Not hintM And prV = 0 And Not (plan > 0 And act = oMain) Then
-            ' Degerden kanit: baska bir olcuyle birlikte artip azalan sayi numara olamaz; az satirda iliski tesadufen de cikar
-            movesM = False
-            If oRows >= 30 Then
-                rMin = 3 / Sqr(oRows)
-                If rMin < 0.3 Then rMin = 0.3
-                For c = 1 To mPN
-                    If Not movesM And c <> oMain And mPKind(c) = K_NUM And mPUniq(c) > 1 And Not oCum(c) Then
-                        If OzCorr(oMain, c, r) Then
-                            If Abs(r) >= rMin Then movesM = True
-                        End If
+    ' Ana sayidan emin miyiz? (tarayicidaki conf, 26 Aralik 2026) Emin olmak icin kanit gerekir: adi toplanan olcu diyor, carpim ya da plan
+    ' iliskisi var, dosyadaki tek tutar benzeri sutun o, ya da tablo duz bir zaman serisi. Kanit yoksa ozet kurulmadan once sorulur.
+    oConfBy = ""
+    hintM = False
+    If oMain > 0 Then hintM = OzNamedSum(oMain)
+    If oMain > 0 And Not oKnown And Not tdy And Not oInd And (oProf <> "stok" Or (Not oSeries And prV = 0 And Not hintM)) Then
+        nOth = 0
+        aloneM = True
+        For c = 1 To mPN
+            If c <> oMain And c <> plan And mPKind(c) = K_NUM And mPUniq(c) > 1 And OzOk(c) Then
+                If Not oGeo(c) Then
+                    If Not OzNonAdd(c) And Not OzRate(c) Then nOth = nOth + 1
+                    If Not oNa(c) And Not OzRateNamed(c) And InStr(DzWords(SplitCamel(mPNames(c))) & " ", " yas ") = 0 And InStr(DzWords(SplitCamel(mPNames(c))) & " ", " age ") = 0 Then
+                        If Not OzIdLike(c) Then aloneM = False
                     End If
-                Next c
+                End If
             End If
-            If Not movesM Then
-                nOth = 0
+        Next c
+        planNm = False
+        If plan > 0 Then
+            If InStr(DzWords(SplitCamel(mPNames(plan))), " plan") > 0 Or InStr(DzWords(SplitCamel(mPNames(plan))), " hedef") > 0 Or InStr(DzWords(SplitCamel(mPNames(plan))), " butce") > 0 Or InStr(DzWords(SplitCamel(mPNames(plan))), " target") > 0 Or InStr(DzWords(SplitCamel(mPNames(plan))), " budget") > 0 Then planNm = True
+        End If
+        ' Duz zaman serisi: salt sayi tablosu, her satir ayri bir tarih (donemin degeri satirin kendisidir)
+        ser1 = False
+        If oProf = "zaman" And oDate > 0 And Not oNa(oMain) Then
+            If Not OzNotMeas(oMain) And Not OzIdLike(oMain) Then
+                ser1 = True
                 For c = 1 To mPN
-                    If c <> oMain And c <> plan And mPKind(c) = K_NUM And mPUniq(c) > 1 And OzOk(c) Then
-                        If Not OzNonAdd(c) And Not OzRate(c) Then nOth = nOth + 1
-                    End If
+                    If (mPKind(c) = K_CAT Or mPKind(c) = K_TEXT) And mPUniq(c) > 1 Then ser1 = False
                 Next c
-                If oSt(oMain, 6) >= 0.95 Then
-                    oConfWhy = "int"
-                ElseIf nOth > 0 Then
-                    oConfWhy = "many"
-                ElseIf oRows < 30 Then
-                    oConfWhy = "small"
+                If ser1 And oSt(oMain, 6) >= 0.95 And mPUniq(oMain) = oSt(oMain, 1) And oSt(oMain, 5) - oSt(oMain, 4) + 1 = oSt(oMain, 1) Then ser1 = False
+                If ser1 Then
+                    dvS = OzCol(oDate)
+                    nD = 0
+                    rkC = 0
+                    Set uD = NewSet()
+                    For i = 1 To oRows
+                        If Not IsEmpty(dvS(i)) Then
+                            nD = nD + 1
+                            keyD = CStr(dvS(i))
+                            If IndexGet(uD, keyD) = 0 Then
+                                IndexPut uD, keyD, nD
+                                rkC = rkC + 1
+                            End If
+                        End If
+                    Next i
+                    If nD < 8 Or nD < oRows * 0.98 Or rkC <> nD Then ser1 = False
                 End If
             End If
         End If
+        If oAgg <> "sum" Then
+            If OzRateNamed(oMain) Then
+                oConfBy = "rate"
+            ElseIf ser1 Then
+                oConfBy = "series"
+            End If
+        ElseIf oNa(oMain) Then
+        ElseIf hintM Then
+            oConfBy = "named"
+        ElseIf prV > 0 And prV = oMain Then
+            oConfBy = "product"
+        ElseIf plan > 0 And act = oMain And (planNm Or OzShapeOk(oMain)) Then
+            oConfBy = "plan"
+        ElseIf aloneM And OzShapeOk(oMain) Then
+            oConfBy = "single"
+        ElseIf ser1 Then
+            oConfBy = "series"
+        End If
+        If oUns(oMain) Then
+            oConfWhy = "unsure"
+        ElseIf Len(oConfBy) = 0 Then
+            If oNa(oMain) Or oAgg = "mean" Then
+                oConfWhy = "meas"
+            ElseIf oSt(oMain, 6) >= 0.95 Then
+                oConfWhy = "int"
+            ElseIf nOth > 0 Then
+                oConfWhy = "many"
+            ElseIf oRows < 30 Then
+                oConfWhy = "small"
+            Else
+                oConfWhy = "meas"
+            End If
+        End If
+        ' Her donemde tek satir varsa "ortalamasi" demek yaniltir: donemin degeri odur
+        If oConfBy = "series" And Len(knownAgg) = 0 Then oAgg = "sum"
         ' Sure: toplanir mi (durus) ortalamasi mi alinir (bekleme), sayi soylemez
         If Len(oConfWhy) = 0 And oAgg = "sum" And prV = 0 Then
             If OzLate(oMain) = 1 Then oConfWhy = "sure"
@@ -14991,7 +15362,12 @@ Private Sub OzRoles(ByVal keepProf As String)
     For k = 1 To 2
         bestC = 0
         For c = 1 To mPN
+            ' Koordinat ve numara benzeri tam sayi yan kart olmaz (tarayicidaki idLike)
+            xOk = False
             If mPKind(c) = K_NUM And mPUniq(c) > 1 And OzOk(c) And InStr(used, "," & c & ",") = 0 Then
+                If Not oGeo(c) Then xOk = Not OzIdLike(c)
+            End If
+            If xOk Then
                 If bestC = 0 Then
                     bestC = c
                 ElseIf ((OzRate(c) Or OzNonAdd(c)) And Not (OzRate(bestC) Or OzNonAdd(bestC))) Then
@@ -15004,6 +15380,8 @@ Private Sub OzRoles(ByVal keepProf As String)
         oNX = oNX + 1
         oExtra(oNX) = bestC
         oXAgg(oNX) = OzAggOf(bestC)
+        ' Adi toplanan olcu demeyen sutunun toplami yazilmaz, ortalamasi yazilir (carpimin miktari ve degeri disinda)
+        If Not OzNamedSum(bestC) And Not (prV > 0 And (bestC = prQ Or bestC = prV)) Then oXAgg(oNX) = "mean"
         ' Birim fiyat (deger = miktar  birim) toplanmaz, ortalamasi alinir
         If bestC = prP And prV > 0 Then oXAgg(oNX) = "mean"
         used = used & bestC & ","
@@ -15122,6 +15500,7 @@ Private Function OzAskMain() As Boolean
         Case "int": why = T2(TX("Say\u0131lar tam say\u0131 ve ad\u0131 bir \u00F6l\u00E7\u00FC s\u00F6ylemiyor; numara da olabilir."), "The values are whole numbers and the name does not say what they measure; they could be codes.")
         Case "many": why = T2(TX("Birden \u00E7ok say\u0131 s\u00FCtunu var; hangisinin bu raporun say\u0131s\u0131 oldu\u011Funu dosya s\u00F6ylemiyor."), "There are several number columns; the file does not say which one this report is about.")
         Case "small": why = T2(TX("Dosyada az sat\u0131r var; say\u0131n\u0131n ne oldu\u011Funa karar vermek i\u00E7in kan\u0131t az."), "The file has few rows; there is little evidence to decide what the number is.")
+        Case "meas": why = T2(TX("Say\u0131 s\u00FCtunlar\u0131 \u00F6l\u00E7\u00FCm gibi duruyor (bir de\u011Ferin \u00E7evresinde da\u011F\u0131l\u0131yor); toplam\u0131 anlaml\u0131 olmayabilir."), "The number columns look like measurements (spread around a typical value); their total may not mean anything.")
         Case "sure": why = T2(TX("Bu bir s\u00FCre; toplam\u0131 m\u0131 ortalamas\u0131 m\u0131 anlaml\u0131, say\u0131n\u0131n kendisi s\u00F6ylemiyor."), "This is a duration; whether its total or its average is meaningful cannot be told from the numbers.")
         Case Else: why = T2(TX("Bu s\u00FCtun bir puan ya da kod gibi duruyor; toplan\u0131p toplanmayaca\u011F\u0131 belli de\u011Fil."), "This column looks like a score or a code; it is unclear whether it should be summed.")
     End Select

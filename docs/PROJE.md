@@ -392,7 +392,9 @@ Kullanıcının kuralı: iki ürün aynı davranır. Taşınanlar (`excel/src/Ot
 
 **Ölçümde dürüstlük.** Kurallar 98 dosyaya bakılarak yazıldı; o kümede iyi çıkması kanıt değildir. Bu yüzden ikinci bir küme toplandı ve kabul edilen cevapları program çalıştırılmadan önce yazıldı. Bir sonraki kural değişikliğinde yine yeni bir küme gerekir; bu ikisi artık "görülmüş" sayılır.
 
-**Eklentiye taşınmadı.** VBA tarafı eski mantıkla çalışıyor. Taşıma, gerçek Excel denemesinden sonra yapılacak; o zamana kadar iki ürün ortak sekiz dosyada aynı, başka dosyalarda farklı davranabilir.
+**Eklentiye taşıma (aynı gün).** Kanıt kuralı ve üç sınama `Otooz.vba`'ya taşındı (`OzNamedSum`, `OzShapeOk`, `OzIdLike`, `OzCumGroup`, `OzRoles` içindeki güven bloğu). Eklentinin seçenek satırı yok; emin değilse eskisi gibi metin kutusuyla sorar, yani "kanıt yoksa sayı yazma" ilkesi aynı, arayüz farklı. 23 gerçek dosyada iki ürünün kararı aynı çıktı. Okuma tarafındaki yenilikler (bitişik tarih, yıl sütunu, uzak tarih, tarih adlı başlık) ve iki sınama (belirleyen numara, hesap başına bakiye) eklentide yok; taşıma listesi `html/test/acik_veri/OKU.md`'de.
+
+**Taşırken çıkan iki ders.** (1) "Tarihle hiç azalmıyor" sınaması, aynı ayda üç bölge yazan ve düzenli büyüyen bir satış tablosunu birikimli saydı (`abd_aylik.xlsx`, eklenti testi yakaladı); şimdi her tarihte tek satır şartı var. (2) "Dosya bu sütuna göre sıralıysa birikimli sayma" koruması, ülkeleri alt alta dizilmiş toplam vaka tablosunu da dışarıda bıraktı; şimdi birim değişirken değerin baştan başlayıp başlamadığına bakılıyor.
 
 **Sence neden?** Program "Tutar" adlı sütunu görünce emin oluyor, "Sales" görünce de; ama "Arrivals" ya da "Öğrenci" görünce olmuyor. Listeye bu sözcükleri eklemek neden çözüm değil ve sütun hafızası bu boşluğu nasıl kapatıyor?
 

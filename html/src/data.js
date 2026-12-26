@@ -433,14 +433,18 @@ function meaningPass(columns,N,overrides){
     const u=c.uniq,hint=mh(c);
     const cumOf=()=>{
     /* 4a. Birikimli: satırlar tarihe göre sıralı ve sayı tarihle birlikte hiç azalmıyor (toplam hasta, kümülatif satış) */
-    if(dateSorted&&mn>=0&&n>=20){let m=0,up=0,st=0,pp=null;for(let i=0;i<M;i++){const x=v[i];if(x===null)continue;if(pp!==null){m++;if(x>=pp)up++;if(x>pp)st++}pp=x}
+    /* Her tarihte tek satır olmalı: aynı ayda üç bölge yazan, düzenli büyüyen bir satış tablosu da "hiç azalmıyor" görünür */
+    if(dateSorted&&dateCol.uniq>=n*0.9&&mn>=0&&n>=20){let m=0,up=0,st=0,pp=null;for(let i=0;i<M;i++){const x=v[i];if(x===null)continue;if(pp!==null){m++;if(x>=pp)up++;if(x>pp)st++}pp=x}
       if(m>=19&&up/m>=(hint?0.985:0.97)&&st/m>=0.5){return ({na:true,cum:true,why:[`${dateCol.name} ilerledikçe hiç azalmıyor; birikimli sayıldı, toplanmadı`,`never falls as ${dateCol.name} advances; read as a running total, not summed`]})}}
     /* 4c. Birikimli: her birimin (ilçe, hesap, sayaç) kendi içinde hiç azalmıyor. Birimler iç içe sıralı olsa da yakalanır. */
     /* Dosya bu sütuna göre sıralıysa (sıra numarası, küçükten büyüğe dizilmiş tutar) her kırılımda da artar; birikimli sayılmaz */
     const gSorted=(()=>{let m=0,up=0,pp=null;for(let i=0;i<M;i++){const x=v[i];if(x===null)continue;if(pp!==null){m++;if(x>=pp)up++}pp=x}return m>0&&up/m>=0.98})();
-    if(mn>=0&&n>=40&&!gSorted){
-      const e=cats.filter(d=>(d.type==='category'||d.type==='id'||d.type==='text')&&d.uniq>=2&&d.uniq<=n/5).sort((a,b)=>b.uniq-a.uniq).slice(0,4).find(d=>{const cd=code(d),last=new Float64Array(cd.k).fill(NaN);let m=0,up=0,st=0;
-        for(let i=0;i<M;i++){const x=v[i],k=cd[i];if(x===null||k<0)continue;const o=last[k];if(o===o){m++;if(x>=o)up++;if(x>o)st++}last[k]=x}
+    if(mn>=0&&n>=40){
+      const e=cats.filter(d=>(d.type==='category'||d.type==='id'||d.type==='text')&&d.uniq>=2&&d.uniq<=n/5).sort((a,b)=>b.uniq-a.uniq).slice(0,4).find(d=>{const cd=code(d),last=new Float64Array(cd.k).fill(NaN);let m=0,up=0,st=0,nb=0,db=0,pk=-1,pv=0;
+        for(let i=0;i<M;i++){const x=v[i],k=cd[i];if(x===null||k<0)continue;const o=last[k];if(o===o){m++;if(x>=o)up++;if(x>o)st++}last[k]=x;if(pk>=0&&k!==pk){nb++;if(x<pv)db++}pk=k;pv=x}
+        /* Sıralı dosya: birim değişirken de düşmüyorsa sütun sıra numarasıdır. Birimler alt alta dizilmiş birikimli sayı ise her birim başında
+           baştan başlar (ülke ülke toplam vaka); o birikimlidir. */
+        if(gSorted&&(nb===0||db/nb<0.3)) return false;
         /* Uzun süre sabit kalan birikimli sayı da (salgının başı ve sonu) birikimlidir: neredeyse hiç azalmıyorsa artış payı düşük olabilir */
         return m>=Math.max(30,Math.min(n,M)*0.5)&&((up/m>=(hint?0.995:0.97)&&st/m>=0.4)||(m>=200&&up/m>=(hint?0.997:0.985)&&st/m>=0.1))});
       if(e){return ({na:true,cum:true,why:[`her ${e.name} için hiç azalmıyor; birikimli sayıldı, toplanmadı`,`never falls within each ${e.name}; read as a cumulative figure, not summed`]})}

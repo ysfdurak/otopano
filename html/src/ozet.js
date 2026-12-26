@@ -218,7 +218,7 @@ function ozRoles(){
   const noNum=('main' in ov)&&ov.main===null;
   /* Yan kartlar: adı toplanan ölçü demeyen sütunun toplamı yazılmaz, ortalaması yazılır (ortalama her sütun için doğru bir cümledir);
      koordinat ve çoğu satırda ayrı değer alan numara benzeri tam sayı hiç gösterilmez */
-  const idLike=c=>!named(c)&&!nonAdd(c)&&!ozRate(c)&&ozStats(c).int>=0.95&&ozStats(c).n>=20&&c.uniq>ozStats(c).n*0.5&&!shape(c);
+  const idLike=c=>!named(c)&&!nonAdd(c)&&!ozRate(c)&&ozStats(c).int>=0.95&&ozStats(c).n>=20&&c.uniq>ozStats(c).n*0.9&&!shape(c); /* neredeyse her satırda ayrı değer; dakika cinsinden süreler %50'yi geçer, numara değildir */
   const extra=noNum?[]:nums.filter(c=>!used.has(c)&&c!==plan&&!c.geo&&!idLike(c)).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)||!(named(c)||(product&&(c===product.qty||c===product.value))||(STATE.aggOverride&&STATE.aggOverride[c.name]==='sum'))?'mean':'sum'}));
   if(plan&&target) notes.push(tt(`${target.name}, ${main.name} ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.`,`${target.name} moves very closely with ${main.name} and uses rounder numbers; it was read as plan or target.`));
   if(product) notes.push(tt(`${product.value.name} = ${product.qty.name} × ${product.price.name} ilişkisi bulundu.`,`Found the relation ${product.value.name} = ${product.qty.name} × ${product.price.name}.`));
