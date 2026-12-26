@@ -40,7 +40,9 @@ function wsToRaw(w){
 const ERR={NA:{err:'#YOK',code:42},VAL:{err:'#DEĞER!',code:15},DIV:{err:'#BÖL/0!',code:7},NUM:{err:'#SAYI!',code:36}};
 const isErr=v=>v&&typeof v==='object'&&'err' in v;
 const cellVal=(c,i)=>{const v=c.values[i];if(v===undefined) return null;return c.type==='date'&&typeof v==='number'?v/864e5+25569:v};
-const excelStr=v=>v===null?'':typeof v==='number'?String(Math.round(v*1e12)/1e12):String(v);
+/* 9000'in üstünde v*1e12 tam sayı sınırını (2^53) aşar: 8690696831125 "8690696831125.001" çıkıyordu (26 Aralık 2026).
+   Tam sayı olduğu gibi yazılır; büyük ondalıklı sayı Excel gibi 15 anlamlı basamakla. */
+const excelStr=v=>v===null?'':typeof v==='number'?(Number.isInteger(v)?String(v):Math.abs(v)<9000?String(Math.round(v*1e12)/1e12):String(parseFloat(v.toPrecision(15)))):String(v);
 function toNum(v){
   if(isErr(v)) return v;
   if(v===null||v==='') return v===null?0:ERR.VAL;
@@ -806,8 +808,71 @@ function spaceProblem(s){
   return 'görünmez karakter var';
 }
 const plainOf=(c,i)=>{const v=cellVal(c,i);if(v===null||v===''||isErr(v))return null;return v};
+/* ---- Tarih, baştaki sıfır, ek ve kısaltma (eklentide aynı kurallar: Otoformul.vba ClassifyOne; ortak sınama html/test/eslesme) ---- */
+const ES_SON=new Set(ESLESME_SOZLUK.son),ES_BAG=new Set(ESLESME_SOZLUK.bag),ES_GENEL=new Set(ESLESME_SOZLUK.genel),ES_KIS=ESLESME_SOZLUK.kisaltma;
+const dateTxt=n=>{const d=new Date(Math.round((n-25569)*864e5));return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear()};
+const DATE_RE=/^(\d{1,4})([./-])(\d{1,2})\2(\d{1,4})$/;
+/* Metin olarak yazılmış tarih: 1.1.2026, 01.01.2026, 1/1/26, 2026-01-01. Noktalı yazım gün-ay'dır; eğik çizgi ve tirede
+   sıra sütundan anlaşılır (order), anlaşılamıyorsa gün-ay denenir ve amb=true döner (1/2/2026: 1 Şubat mı, 2 Ocak mı). */
+function parseDateText(s,order){
+  const m=DATE_RE.exec(cleanInvisible(s).replace(/ 0?0:00(:00)?$/,''));
+  if(!m) return null;
+  let a=+m[1],b=+m[3],y=+m[4],d,mo,amb=false;
+  if(m[1].length>2){if(m[1].length!==4||m[4].length>2) return null;y=a;mo=b;d=+m[4]}
+  else{
+    if(m[4].length!==2&&m[4].length!==4) return null;
+    if(m[4].length===2) y+=y<30?2000:1900;
+    d=a;mo=b;
+    if(m[2]!=='.'){
+      if(order==='mdy'||(order!=='dmy'&&b>12&&a<=12)){mo=a;d=b}
+      else if(order!=='dmy'&&a<=12&&b<=12&&a!==b) amb=true;
+    }
+  }
+  if(y<1900||y>9999||mo<1||mo>12||d<1||d>new Date(Date.UTC(y,mo,0)).getUTCDate()) return null;
+  return {serial:Date.UTC(y,mo-1,d)/864e5+25569,amb};
+}
+function esDateOrder(col){
+  let dmy=false,mdy=false;
+  for(let i=0;i<col.values.length;i++){
+    const v=col.values[i];if(typeof v!=='string') continue;
+    const m=DATE_RE.exec(cleanInvisible(v).replace(/ 0?0:00(:00)?$/,''));
+    if(!m||m[2]==='.'||m[1].length>2) continue;
+    if(+m[1]>12) dmy=true;
+    if(+m[3]>12) mdy=true;
+  }
+  return dmy===mdy?'?':dmy?'dmy':'mdy';
+}
+const dateOf=(v,isD,order)=>typeof v==='number'?(isD&&Math.abs(v-Math.round(v))<1e-9?{serial:Math.round(v),amb:false}:null):parseDateText(v,order);
+const stripZeros=c=>/^\d+$/.test(c)?(c.replace(/^0+/,'')||'0'):'';
+/* Ad belirteçleri: harf ve rakam öbekleri, noktayla bitenler işaretli; tek harfler birleşir (A.Ş. → as);
+   bağlaçlar atılır, sondaki şirket türü ekleri atılır. */
+function nameTokens(s){
+  const f=foldKey(s),raw=[];let cur='';
+  for(const ch of f){
+    if((ch>='a'&&ch<='z')||(ch>='0'&&ch<='9')) cur+=ch;
+    else if(cur){raw.push({t:cur,dot:ch==='.'});cur=''}
+  }
+  if(cur) raw.push({t:cur,dot:false});
+  const out=[];
+  for(const x of raw){
+    const p=out[out.length-1];
+    if(p&&p.one&&x.t.length===1&&x.t>='a'){p.t+=x.t;p.dot=true}
+    else out.push({t:x.t,dot:x.dot,one:x.t.length===1&&x.t>='a'});
+  }
+  let T=out.filter((x,i)=>i===0||!ES_BAG.has(x.t));
+  while(T.length>1&&ES_SON.has(T[T.length-1].t)) T.pop();
+  return T;
+}
+const softTokens=T=>T.filter((x,i)=>i===0||!ES_GENEL.has(x.t));
+function isSubseq(x,y){let j=0;for(let i=0;i<y.length&&j<x.length;i++) if(y[i]===x[j]) j++;return j===x.length}
+/* Kısaltma mı: noktayla bitiyorsa harfleri sırayla karşı sözcükte geçmeli (Müh. → Mühendislik, Ürn. → Ürünleri);
+   noktasızsa sözlükte olmalı ve karşı sözcük sözlükteki karşılığıyla başlamalı (TIC → Ticaret; TEL → Tekstil olmaz). */
+const abbrevOf=(x,y)=>x.t.length>=2&&x.t.length<y.t.length&&x.t[0]===y.t[0]&&/^[a-z]+$/.test(x.t)&&(x.dot?isSubseq(x.t,y.t):Object.prototype.hasOwnProperty.call(ES_KIS,x.t)&&ES_KIS[x.t].some(k=>y.t.startsWith(k)));
+const tokensMatch=(A,B)=>A.length===B.length&&A.length>0&&A.reduce((n,x)=>n+x.t.length,0)>=2&&A.every((a,i)=>a.t===B[i].t||(i>0&&(abbrevOf(a,B[i])||abbrevOf(B[i],a))));
 function diagnose(keyCol,listCol){
   const list=[],exact=new Set(),clean=new Map(),other=new Map(),byFold=new Map(),byAl=new Map();
+  const kD=keyCol.type==='date',lD=listCol.type==='date',kOrd=esDateOrder(keyCol),lOrd=esDateOrder(listCol);
+  const X={dates:new Map(),zeros:new Map(),zeroN:new Map(),names:null,list,kD,kOrd};
   for(let i=0;i<listCol.values.length;i++){
     const v=plainOf(listCol,i);if(v===null) continue;
     const isN=typeof v==='number',s=isN?excelStr(v):String(v),tag=(isN?'n:':'s:')+lowerTr(s);
@@ -819,6 +884,10 @@ function diagnose(keyCol,listCol){
     other.set((isN?'n:':'s:')+cleanInvisible(s),other.get((isN?'n:':'s:')+cleanInvisible(s))||o);
     if(!byFold.has(o.fold)) byFold.set(o.fold,o);
     const al=alnumOnly(o.fold);if(al&&!byAl.has(al)) byAl.set(al,o);
+    const dt=dateOf(v,lD,lOrd);
+    if(dt){o.isD=isN;o.amb=dt.amb;if(isN) o.raw=dateTxt(dt.serial);if(!X.dates.has(dt.serial)) X.dates.set(dt.serial,o)}
+    const z=stripZeros(cleanInvisible(s));
+    if(z){X.zeroN.set(z,(X.zeroN.get(z)||0)+1);if(!X.zeros.has(z)) X.zeros.set(z,o)}
   }
   const seen=new Map(),items=[];
   for(let i=0;i<keyCol.values.length;i++){
@@ -828,19 +897,71 @@ function diagnose(keyCol,listCol){
     const id=(isN?'n:':'s:')+s;
     if(seen.has(id)){seen.get(id).cnt++;continue}
     const it={id:items.length,keyRaw:s,keyVal:v,keyIsNum:isN,listRaw:'',listVal:null,cnt:1,reason:'Listede yok',detail:'Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer alanına yaz.',safe:false,fixKey:true};
-    classifyMis(it,s,isN,list,clean,other,byFold,byAl);
+    classifyMis(it,s,isN,list,clean,other,byFold,byAl,X);
     it.apply=it.safe;
     it.side=it.fixKey?'key':'list';
     it.newVal=it.fixKey?it.listVal:it.keyVal;
-    it.newText=it.reason==='Listede yok'?'':excelStr(it.newVal);
+    it.newText=it.reason==='Listede yok'?'':it.dateFix&&typeof it.newVal==='number'?dateTxt(it.newVal):excelStr(it.newVal);
+    it.newShown=it.newText;
     seen.set(id,it);items.push(it);
   }
   return items;
 }
-function classifyMis(it,s,isN,list,clean,other,byFold,byAl){
+function classifyExtra(it,s,isN,X){
+  const hit=o=>{it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN};
+  /* Tarih: aynı gün, biri metin ya da yazımı farklı */
+  const kd=dateOf(isN?it.keyVal:s,X.kD,X.kOrd);
+  if(kd){
+    if(isN) it.keyRaw=dateTxt(kd.serial);
+    const o=X.dates.get(kd.serial);
+    if(o){
+      hit(o);it.reason='Tarih farklı yazılmış';it.dateFix=true;it.safe=!(kd.amb||o.amb);
+      if(isN){it.fixKey=false;it.detail='Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih.'}
+      else if(o.isD){it.fixKey=true;it.detail='Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih.'}
+      else{it.fixKey=true;it.detail='Aynı gün, yazımı farklı.'}
+      if(!it.safe) it.detail+=' Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.';
+      return true;
+    }
+    if(isN) return false;
+  }
+  /* Baştaki sıfır: iki taraf da yalnız rakam, sıfırlar atılınca aynı */
+  const c=cleanInvisible(s),z=stripZeros(c);
+  if(z){
+    const o=X.zeros.get(z);
+    if(o&&cleanInvisible(o.raw)!==c){
+      hit(o);it.reason='Baştaki sıfır eksik';it.safe=X.zeroN.get(z)===1;
+      it.fixKey=c.length<cleanInvisible(o.raw).length;
+      it.detail=(it.fixKey?'Bu tablodaki değerde baştaki sıfır yok.':'Listedeki değerde baştaki sıfır yok.')+(it.safe?'':' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
+      return true;
+    }
+  }
+  return false;
+}
+/* Ek ve kısaltma: şirket türü eki (A.Ş., Ltd. Şti., Inc.), noktalı ya da bilinen kısaltma (San., Tic., Müh., Intl) dışında aynı ad */
+function classifyNames(it,s,X){
+  if(!X.names){
+    X.names=new Map();
+    for(const o of X.list){if(o.isN) continue;o.tok=nameTokens(o.raw);if(!o.tok.length) continue;
+      const k=o.tok[0].t;if(!X.names.has(k)) X.names.set(k,[]);X.names.get(k).push(o)}
+  }
+  const K=nameTokens(s);if(!K.length) return false;
+  const cand=X.names.get(K[0].t);if(!cand) return false;
+  const K2=softTokens(K);let l1=[],l2=[];
+  for(const o of cand){
+    if(tokensMatch(K,o.tok)) l1.push(o);
+    else if(tokensMatch(K2,softTokens(o.tok))) l2.push(o);
+  }
+  const best=l1.length?l1:l2;if(!best.length) return false;
+  const o=best[0];it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN;
+  it.reason='Ek veya kısaltma farkı';it.safe=false;it.fixKey=true;
+  it.detail=best.length>1?'Birden fazla benzer değer var. Önerileni kontrol et.':l1.length?'Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.':'Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.';
+  return true;
+}
+function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
   const hit=o=>{it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN};
   let o=other.get((isN?'s:':'n:')+cleanInvisible(s));
   if(o){hit(o);it.reason='Sayı metin olarak kayıtlı';it.fixKey=!isN;it.safe=true;it.detail=it.fixKey?'Bu tablodaki değer metin, listedeki sayı.':'Listedeki değer metin, bu tablodaki sayı.';if(!isN) it.listVal=o.val;else it.toNumList=true;return}
+  if(classifyExtra(it,s,isN,X)) return;
   if(isN) return;
   o=clean.get(lowerTr(cleanInvisible(s)));
   if(o){
@@ -864,6 +985,7 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl){
     hit(byAl.get(fa));it.reason='Noktalama farkı';it.safe=true;it.fixKey=true;it.detail='Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
+  if(classifyNames(it,s,X)) return;
   if(fa.length>=4){
     const limit=fa.length>=8?2:1;
     let best=limit+1,bo=null,ties=0;
@@ -899,10 +1021,10 @@ function applyMatch(onlySafe){
     const txt=it.newText;
     if(txt===''||txt===undefined) return;
     if(it.side==='list'){
-      const nv=it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
+      const nv=it.dateFix&&txt===it.newShown?it.keyVal:it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
       total+=replaceIn(lc,it.listVal,nv,log);
     }else{
-      const nv=(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
+      const nv=it.dateFix&&txt===it.newShown?it.listVal:(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
       total+=replaceIn(kc,it.keyVal,nv,log);
     }
   });

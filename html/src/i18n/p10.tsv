@@ -9,3 +9,18 @@ Ara toplamlar ve genel toplam	Subtotals and grand totals
 Her ayı ya da şubesi ayrı sayfada olan dosya	A file with each month or branch on its own sheet
 Bir sayfada birden çok tablo	Several tables on one sheet
 Karışık para birimi: ayrı ayrı toplar	Mixed currencies, totalled separately
+Tarih farklı yazılmış	Date written differently
+Baştaki sıfır eksik	Missing leading zero
+Ek veya kısaltma farkı	Suffix or abbreviation difference
+Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih.	The date in the list is typed as text, the one in this table is a real date.
+Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih.	The date in this table is typed as text, the one in the list is a real date.
+Aynı gün, yazımı farklı.	Same day, written differently.
+Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih. Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.	The date in the list is typed as text, the one in this table is a real date. Day and month may be swapped. Check the suggestion.
+Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih. Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.	The date in this table is typed as text, the one in the list is a real date. Day and month may be swapped. Check the suggestion.
+Aynı gün, yazımı farklı. Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.	Same day, written differently. Day and month may be swapped. Check the suggestion.
+Bu tablodaki değerde baştaki sıfır yok.	The value in this table has no leading zero.
+Listedeki değerde baştaki sıfır yok.	The value in the list has no leading zero.
+Bu tablodaki değerde baştaki sıfır yok. Listede buna uyan birden fazla değer var. Önerileni kontrol et.	The value in this table has no leading zero. More than one value in the list fits. Check the suggestion.
+Listedeki değerde baştaki sıfır yok. Listede buna uyan birden fazla değer var. Önerileni kontrol et.	The value in the list has no leading zero. More than one value in the list fits. Check the suggestion.
+Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.	Same apart from the company suffix or an abbreviation. Check the suggestion.
+Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.	Same apart from generic words such as Industry and Trade. Check the suggestion.

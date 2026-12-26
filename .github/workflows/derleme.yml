@@ -54,6 +54,7 @@ jobs:
           node test/soru.js        # emin değilse sorar; değişim olağan oynamaya göre tartılır
           node test/anlam_esit.js  # sayının anlamı: bağımsız hesaplanmış sayılar; eklenti yarısı excel/test/ar/anlam.py
           node test/esit_ozet.js   # web–eklenti eşitliğinin web yarısı
+          node test/eslesme.js     # eşleşme kontrolü: tarih, baştaki sıfır, ek ve kısaltma; eklenti yarısı excel/test/ar/eslesme.py
       - name: Dosya değiştiyse sürüm de arttı mı
         if: github.event_name == 'pull_request'
         run: |
@@ -82,6 +83,8 @@ jobs:
         run: /usr/bin/python3 excel/test/ar/runduz.py
       - name: DÜŞEYARA ile getirilen tarih tarih görünür
         run: /usr/bin/python3 excel/test/ar/duseyara.py
+      - name: Eşleşme kontrolü web ile aynı (tarih, baştaki sıfır, ek ve kısaltma)
+        run: /usr/bin/python3 excel/test/ar/eslesme.py
   eklenti_esit:
     # Eklentinin özeti web'le aynı sayıyı verir (OTO-04); formül paketi tanımları ve şerit de burada sınanır.
     runs-on: ubuntu-24.04

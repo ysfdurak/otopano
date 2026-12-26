@@ -1749,5 +1749,18 @@
 "Kaynak sayfa bulunamadı: ": "Otooz_tpl",
 "Eşleştirme kurulamadı.": "Otooz_tpl",
 "Eksik: ": "Otooz_tpl",
-"Türü uymayan: ": "Otooz_tpl"
+"Türü uymayan: ": "Otooz_tpl",
+" Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.": "Otoformul",
+" Listede buna uyan birden fazla değer var. Önerileni kontrol et.": "Otoformul",
+"- Baştaki sıfır eksik: ": "Otoformul",
+"- Ek veya kısaltma farkı (kontrol et): ": "Otoformul",
+"- Tarih farklı yazılmış: ": "Otoformul",
+"- Tarih veya sıfır farkı (kontrol et): ": "Otoformul",
+"Aynı gün, yazımı farklı.": "Otoformul",
+"Bu tablodaki değerde baştaki sıfır yok.": "Otoformul",
+"Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih.": "Otoformul",
+"Listedeki değerde baştaki sıfır yok.": "Otoformul",
+"Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih.": "Otoformul",
+"Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.": "Otoformul",
+"Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.": "Otoformul"
 }

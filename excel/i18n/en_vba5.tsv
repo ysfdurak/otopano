@@ -22,3 +22,19 @@ Temizle ve karşılaştır	Clean and compare
 Toplamları denetle	Check totals
 Rapordaki toplamları denetle (tutuyor mu)	Check the totals in the report (do they add up)
 Yeni sürüm var mı?	Check for updates
+Tarih farklı yazılmış	Date written differently
+Baştaki sıfır eksik	Missing leading zero
+Ek veya kısaltma farkı	Suffix or abbreviation difference
+Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih.	The date in the list is typed as text, the one in this table is a real date.
+Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih.	The date in this table is typed as text, the one in the list is a real date.
+Aynı gün, yazımı farklı.	Same day, written differently.
+Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.	Day and month may be swapped. Check the suggestion.
+Bu tablodaki değerde baştaki sıfır yok.	The value in this table has no leading zero.
+Listedeki değerde baştaki sıfır yok.	The value in the list has no leading zero.
+Listede buna uyan birden fazla değer var. Önerileni kontrol et.	More than one value in the list fits. Check the suggestion.
+Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.	Same apart from the company suffix or an abbreviation. Check the suggestion.
+Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.	Same apart from generic words such as Industry and Trade. Check the suggestion.
+- Tarih farklı yazılmış:	- Date written differently:
+- Baştaki sıfır eksik:	- Missing leading zero:
+- Ek veya kısaltma farkı (kontrol et):	- Suffix or abbreviation difference (check):
+- Tarih veya sıfır farkı (kontrol et):	- Date or zero difference (check):

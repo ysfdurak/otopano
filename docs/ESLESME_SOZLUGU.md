@@ -1,0 +1,77 @@
+# Eşleşme kontrolü: tarih, baştaki sıfır, ek ve kısaltma
+
+İki liste eşleşmediğinde (DÜŞEYARA #YOK) program her farklı değer için nedeni ve öneriyi söyler. Bu belge 26 Aralık 2026'da eklenen
+dört kuralı, sözlüğün nereden geldiğini ve gerçek veride ne ölçüldüğünü anlatır. Kurallar tarayıcıda `html/src/fx.js`
+(`classifyExtra`, `classifyNames`), eklentide `excel/src/Otoformul.vba` (`ClassifyExtra`, `ClassifyNames`) içindedir; ikisi aynı sözlükten
+(`html/src/eslesme_sozluk.json`) ve aynı sınama durumlarından (`html/test/eslesme/durumlar.json`) beslenir.
+
+## Kurallar ve sırası
+
+| Sıra | Neden | Ne zaman | Kendiliğinden düzeltilir mi |
+|---|---|---|---|
+| 1 | Sayı metin olarak kayıtlı | Biri sayı, öbürü aynı sayının metni (sonda boşluk olabilir) | Evet |
+| 2 | Tarih farklı yazılmış | İki değer aynı gün: `1.1.2026`, `1.01.2026`, `01.01.2026`, `2026-01-01`, `1.1.26` ya da gerçek tarih hücresi | Evet; gün ile ay karışabiliyorsa hayır |
+| 3 | Baştaki sıfır eksik | İki taraf da yalnız rakam, baştaki sıfırlar atılınca aynı | Evet; listede buna uyan iki değer varsa hayır |
+| 4 | Boşluk, Türkçe harf, büyük/küçük harf, noktalama | Önceki kurallar | Evet |
+| 5 | Ek veya kısaltma farkı | Şirket türü eki, kısaltma ya da genel sözcük dışında aynı ad | Hayır, öneri olarak çıkar |
+| 6 | Olası yazım hatası | Bir iki harf farklı | Hayır |
+
+**Tarihte gün mü ay mı:** Noktalı yazım (`1.2.2026`) gün-ay okunur. Eğik çizgi ve tirede (`1/2/2026`) sıra sütunun bütününden anlaşılır:
+sütunda ilk parçası 12'den büyük bir değer varsa gün-ay, ikinci parçası 12'den büyük bir değer varsa ay-gün. Hiçbiri yoksa gün-ay denenir,
+öneri "kontrol et" olarak çıkar ve kendiliğinden uygulanmaz. İki haneli yıl Excel gibi okunur (00-29: 2000'ler, 30-99: 1900'ler).
+
+**Düzeltme hangi tarafa yazılır:** Tarihte metin olan taraf gerçek tarihe döner ve karşı taraftaki tarihlerin biçimini alır. Baştaki sıfırda
+sıfırı eksik olan taraf, öbür taraftaki gibi metin olarak yazılır.
+
+**Ek ve kısaltma nasıl karşılaştırılır:** Ad, harf ve rakam öbeklerine ayrılır; tek harfler birleşir (`A.Ş.` → `as`). Bağlaçlar atılır,
+adın sonundaki şirket türü ekleri atılır. Kalan öbekler sırayla karşılaştırılır: ilk öbek aynı olmalı; sonrakiler ya aynı ya da biri
+öbürünün kısaltması olmalı. Kısaltma iki yoldan tanınır:
+
+- **Noktayla bitiyorsa** harfleri sırayla karşı sözcükte geçmeli: `Müh.` → Mühendislik, `Ürn.` → Ürünleri, `Elkt.` → Elektronik. Sözlük gerekmez.
+- **Noktasızsa** sözlükte olmalı ve karşı sözcük sözlükteki karşılığıyla başlamalı: `TIC` → Ticaret, `INTL` → International.
+  Bu yüzden `Ege Tel Ltd.` ile `Ege Tekstil Ltd.` eşleşmez (`tel` yalnız telephone ile başlayan sözcüğün kısaltmasıdır).
+
+Bu tutmazsa ikinci deneme yapılır: Sanayi, Ticaret, İthalat, İhracat, Pazarlama, Grup, Holding gibi genel sözcükler de atılır
+(`Yıldız Tekstil San. ve Tic. A.Ş.` ile `Yıldız Tekstil`). Listede buna uyan birden fazla ad varsa ilki önerilir ve "birden fazla benzer değer var" denir.
+
+## Sözlük (`html/src/eslesme_sozluk.json`)
+
+| Alan | İçerik | Kaynak |
+|---|---|---|
+| `son` (76) | Adın sonundan atılan şirket türü ekleri: A.Ş., Ltd. Şti., Inc, Corp, LLC, GmbH, S.A., B.V., S.p.A. ... | Türkçe ekler elle; dünya ekleri [cleanco](https://github.com/psolin/cleanco) paketinin 60'tan fazla ülkeyi kapsayan listesiyle karşılaştırıldı (mbh, pao, sdn, pty, pvt o listede yok, elle eklendi) |
+| `bag` (3) | ve, and, und | Elle |
+| `genel` (20) | İkinci denemede atılan genel sözcükler | Elle |
+| `kisaltma` (185 kısaltma, 298 karşılık) | Noktasız da tanınan kısaltma ve karşılığının başlangıcı | Türkçe 99 kısaltma elle, gerçek unvanlarda görülenlerle karşılaştırıldı (Haziran 2019 yabancı sermayeli firmalar listesinden 96 unvan: `ŞTİ` 45, `LTD` 44, `TİC` 37, `SAN` 22 kez). İngilizce 86 kısaltma [USPS Publication 28, Appendix G](https://pe.usps.com/text/pub28/28apg.htm) iş sözcükleri listesinden (2.327 sözcük) alındı; aday 108 kısaltmanın o listede bulunmayan 18'i eklenmedi (bros ayrıca eklendi) |
+
+Sözlüğe sözcük eklemek: JSON'a küçük harf ve Türkçe harfsiz yaz (`müh` değil `muh`), sonra `python3 html/build.py` ve
+`cd excel && python3 build_vba.py`. Eklentideki kopyayı `excel/gen_es.py` üretir (`excel/src/Otoes_gen.vba`, elle değiştirilmez).
+
+## Gerçek veride ölçüm (26 Aralık 2026)
+
+Tarayıcı işlev düzeyinde (eklentinin hücrede gördüğü ham değerlerle), eklenti LibreOffice'te çalıştırıldı.
+
+| Küme | Önce | Sonra | Yanlış öneri |
+|---|---|---|---|
+| S&P 500 şirketleri: Wikipedia adı ↔ SEC'deki adı (iki bağımsız kaynak, 484 farklı yazım) | 39 | 376 | 0 |
+| Gerçek Türk unvanı: kısaltmalı yazım → açık yazım (55) | 0 | 55 | 0 |
+| Gerçek Türk unvanı: açık yazım → kısaltmalı yazım (39) | 0 | 39 | 0 |
+| Gerçek Türk unvanı: kısa ad → tam unvan (95) | 3 | 93 | 0 |
+| Listede olmayan 48 Türk firması (tuzak) | | | 0 |
+| Listede olmayan 250 S&P şirketi (tuzak) | | | 4, hepsi eski yazım hatası kuralından (`HP Inc.` → `XP Inc.`), hiçbiri kendiliğinden uygulanmıyor |
+| 13 haneli barkod: metin ve sonda boşluk ↔ sayı (120) | tarayıcı 111, eklenti 120 | 120 | 0 |
+| Baştaki sıfır kaybolmuş (40) | 0 | 40 | 0 |
+| Tarih, beş yazım birleşimi (150) | 0 | 150 | 0 |
+
+S&P kümesinde bulunamayan 108 ad gerçekten başka yazılmış: `Amazon` ile `AMAZON COM INC`, `A. O. Smith` ile `SMITH A O CORP`,
+`Bank of America` ile `BANK OF AMERICA CORP /DE/`. Bunları kural bulamaz; eş adlar listesi gerekir.
+
+## Bilinen sınır
+
+- Tarayıcı dosyayı okurken metin yazılmış tarihi tarihe, metin yazılmış sayıyı sayıya çevirir. Bu yüzden tarayıcıda tarih ve barkod farkı
+  eşleşme ekranına hiç gelmez, okurken eşleşir; eklenti hücreye dokunmadığı için aynı farkı bulur ve düzeltmeyi önerir. Sonuç aynıdır
+  (satırlar eşleşir), yol farklıdır. Tarayıcı bu durumda "Excel'deki dosyada DÜŞEYARA #YOK verir" demiyor; boşluk farkında diyor.
+- `VISA INC.` ile `Visa Inc.`: tarayıcı "Türkçe karakter farkı" der (I ve İ ayrımı yüzünden), eklenti Excel'in bunları zaten eşleştirdiğini
+  söyler. S&P kümesinde 484 adın 10'u. Gerçek Excel'de denenmedi.
+- Ay adıyla yazılmış tarih (`1 Ocak 2026`) tanınmaz.
+- Baş harflerden oluşan kısaltma (`OSB` ile Organize Sanayi Bölgesi) tanınmaz.
+- Eklentide 500 anahtar, 2.000 satırlık listede yazım hatası araması LibreOffice'te iki dakika sürdü; gerçek Excel'de süre ölçülmedi.
