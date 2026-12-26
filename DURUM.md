@@ -14,3 +14,12 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | **Sonraki adım** | Hazır `Otopano.xlam` (Excel olmadan üretilen) gerçek Excel'de açılıyor mu: `Kur.cmd` ile kur, şerit ve bir düğme çalışsın; olmadan 1.3.0 paketi yayımlanmaz. Sayıya dönen 13 haneli barkodun bütün haneleriyle görünmesi (düzeltildi, LibreOffice'te sınandı) gerçek Excel'de yeniden bakılacak. Değişenler sayfası (`Eslesme_Degisenler`) ve Eşleşme düzeltmelerini geri al komutu gerçek Excel'de denenecek. 1.3.0 eklentisini gerçek Excel'de dene: ana sayı sorusunun kutusu, kayıt defterine yazılan sütun kararı ve büyük dosyada süre (kullanıcının bilgisayarı gerekir). |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.
+
+## 26 Aralık 2026: şerit sadeleşti (be6c93c, taslak #33)
+- Aynı komut artık şeritte tek yerde: büyük düğmesi olan 8 komut menülerden çıktı (245 düğme → 239).
+- Eşleşmenin üç komutu tek düğmede: "Eşleşme kontrolü" (ok: düzeltmeleri uygula, düzeltmeleri geri al).
+- Pano bölümü 5 menüden 3'e indi: Pano kur, Grafik ve şablon ekle, Etkileşimler.
+- Geri al komutu soruyor: yalnız son düzeltme / dosyadaki bütün düzeltmeler / iptal.
+- Düzeltilen hata: "geri al" komutu listenin ortasına eklendiği için menü grupları bir sıra kaymıştı. `serit_kontrol.py` artık grup üyeliğini `serit_gruplar.json` ile denetliyor (bilerek değişirse `SERIT_YAZ=1`).
+- Gerçek Excel'de (Microsoft 365) denendi: yeni şerit, 40 barkod düzeltmesi (tam sayı görünüyor, E+12 yok), Eslesme_Degisenler sayfası, "hepsini geri al" (40 hücre eski değerine döndü), Mantık menüsü.
+- Gerçek Excel'de denenmeyen: tek satır geri alma (Evet yazarak), yeni kurallar (lokasyon, telefon, ad sırası), İngilizce arayüz, büyük listede hız.
