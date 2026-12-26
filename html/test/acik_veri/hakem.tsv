@@ -1,0 +1,99 @@
+# dosya	karar	neden    (D doğru/kabul, T tartışılır, Y sormadan yanlış, S sordu). Hakem: Claude, 25 Aralık 2026; kullanıcı onayından geçmedi.
+sig_isvec_basliksiz.csv	D	ödenen toplam
+sig_surucu_primleri.csv	D	prim ortalaması
+bnk_berka_district.csv	D	nüfus toplamı
+kal_cam_basliksiz.csv	Y	bileşim yüzdesi toplandı
+bek_havalimani.csv	S	
+sig_is_kazasi.csv	D	
+bnk_kredi_karti.csv	T	limit toplamı
+has_at_kolik_basliksiz.csv	Y	hastane numarası toplandı
+bnk_berka_loan.csv	D	kartta YYAAGG tarih sayı diye toplandı
+ist_mezun_bolum.csv	Y	75. yüzdelik maaş toplandı; Total vardı
+bnk_berka_card.csv	D	
+sig_bedeni_hasar.csv	S	
+dep_northwind_kalem.csv	D	
+bek_tr_covid.csv	Y	birikimli toplam (totalPatients) toplandı
+bnk_alman_kredi_basliksiz.csv	D	
+dep_stok.csv	Y	ürün numarası toplandı
+bnk_berka_client.csv	D	
+bnk_berka_disp.csv	D	
+dep_supermarket.csv	D	
+dep_northwind_siparis.csv	D	
+has_kalp_yetmezligi.csv	T	
+bnk_berka_account.csv	D	
+bnk_sp500_finansal.csv	T	
+urt_urun_agaci.csv	D	kartlarda numara toplandı
+sig_oto_hasar.csv	D	
+bnk_hmda.csv	D	
+kal_sarap.csv	Y	ölçüm (kükürt) toplandı
+bnk_berka_order.csv	S	
+bnk_kredi_verisi.csv	S	
+has_sf_kapasite.csv	T	günlük yatan hasta günler boyunca toplandı
+ist_issizlik_odenegi.csv	Y	eyalet azami ödeneği toplandı
+bnk_kredi_basvuru.csv	Y	kod sütununun ortalaması
+sig_singapur.csv	Y	log ağırlık toplandı; hasar adedi vardı
+bnk_temerrut.csv	D	
+ist_issizlik_suresi.csv	S	
+bek_nufus.csv	S	
+bek_gsyh.csv	Y	bütün yıllar ve ülke grupları üst üste toplandı (yıl sütunu dönem sayılmadı)
+bnk_tayvan_kart.csv	D	
+dep_teslimat.csv	D	
+bek_deprem.csv	S	
+bnk_cagri_merkezi.csv	S	
+dep_satinalma_kalem.csv	D	kartlarda numara toplandı
+bnk_telco_abone.csv	D	
+bnk_lending_club.csv	T	
+sig_karavan_86sutun.csv	Y	kategori kodu toplandı
+ist_ucret_cps.csv	T	ücret toplamı (ortalama beklenir)
+bek_firtina.csv	Y	basınç toplandı
+has_vietnam_harcama.csv	S	
+dep_chicago_yolcu_50sutun.csv	Y	nem toplandı; yolcu sayısı vardı
+has_covid_test.csv	Y	gün sırası toplandı
+bek_covid_genis_1100sutun.csv	Y	tarih adlı başlık satırı kayboldu; boş il hücreleri üstteki değerle dolduruldu
+sig_motosiklet.csv	S	
+kal_pekin_hava.csv	Y	birikimli kar saati; pm2.5 vardı; yıl/ay/gün/saat ayrı sütunlarda, tarih okunmadı
+bek_secim_tahmin.csv	D	
+bek_hava_saatlik.csv	S	
+bek_kaza_hava_yastigi.csv	T	örnekleme ağırlığı
+bek_polis_olum.csv	S	
+bnk_lending_55sutun.csv	T	
+sig_hasar_boylamsal.csv	S	
+bek_kemirgen_sayim.csv	Y	ayak uzunluğu toplandı
+urt_elmas.csv	S	
+ist_kadin_calisan_panel.csv	S	
+ist_isgucu_arzi.csv	T	
+urt_pizza_siparis.csv	T	fiyat ortalaması; ciro (toplam) beklenir
+bek_evcil_hayvan_adlari.csv	D	
+sig_arac_police.csv	D	
+dep_yaya_sayim.csv	D	
+bnk_sikayet_26bin.csv	D	
+ist_ucret_farki.csv	S	
+dep_perakende_ciro.csv	T	doğru sütun; "1982 Apr" tarih okunmadı, 36 yıl tek toplam
+ist_nufus_sayimi_basliksiz.csv	S	
+bek_film.csv	T	
+bek_polis_durdurma.csv	Y	boylam toplandı
+bnk_konut_kredisi.csv	S	
+sig_saglik_deneyi_45sutun.csv	T	
+urt_araba_ihracat_kalite.csv	D	
+has_recete_aylik.csv	T	doğru sütun; "1991 Jul" tarih okunmadı
+urt_is_emri.csv	S	
+bek_beyzbol_vurus.csv	D	
+dep_stok_hareket.csv	Y	sipariş numarası toplandı
+has_lab_ham.csv	Y	sıra numarası toplandı
+has_karaciger_400bin.csv	S	
+urt_is_emri_rota.csv	S	
+ist_abd_aylik_143bin.csv	Y	istihdam (stok) aylar ve iç içe seriler boyunca toplandı; "1939 Jan" tarih okunmadı
+bek_universite_183bin.csv	Y	öğrenim ücreti toplandı
+dep_satis_kalem_121bin.csv	D	son ay yarım: "%99,1 düşük"
+dep_olist_kalem.csv	T	navlun seçildi; fiyat vardı
+dep_olist_siparis.csv	T	dönem teslim tarihinden alındı
+bek_dogumlar_372bin.csv	S	
+bek_nba_126bin.csv	T	
+dep_ucus_336bin.csv	Y	uçuş numarası toplandı (54 milyon)
+has_yasam_bulgulari_105sutun.csv	S	
+dep_uber.csv	Y	boylam toplandı
+ist_asker_1_4milyon.csv	D	
+has_laboratuvar_115sutun.csv	S	
+bnk_berka_trans.csv	S	YYAAGG tarih okunmadı
+bek_covid_owid_67sutun.csv	T	
+bek_covid_ilce_2_5milyon.csv	Y	ilçe başına birikimli vaka toplandı (2,42 milyar)

@@ -1,0 +1,108 @@
+"""Eklentide eşleşme kontrolü: tarih yazımı, baştaki sıfır, şirket eki ve kısaltma (26 Aralık 2026).
+Durumlar tarayıcı sürümüyle ortak: html/test/eslesme/durumlar.json (tarayıcı yarısı html/test/eslesme.js).
+İkinci bölüm güvenli düzeltmeyi uygular ve hücreye ne yazıldığına bakar.
+Çalıştırma: /usr/bin/python3 excel/test/ar/eslesme.py   (LibreOffice ve openpyxl gerekir; PORT ile başka port verilebilir)"""
+import uno,subprocess,time,os,pathlib,re,sys,tempfile,json,datetime as dt
+from openpyxl import Workbook
+root=pathlib.Path(__file__).resolve().parents[2];scr=tempfile.mkdtemp();port=os.environ.get('PORT','2004')
+sys.path.insert(0,str(root/'test'))
+from shake import shake
+D=json.loads((root.parent/'html/test/eslesme/durumlar.json').read_text(encoding='utf-8'))
+def hucre(ws,r,c,v):
+    if isinstance(v,dict): h=ws.cell(r,c,dt.datetime.fromisoformat(v['d']));h.number_format='DD.MM.YYYY'
+    elif isinstance(v,str): h=ws.cell(r,c,v);h.number_format='@'
+    else: ws.cell(r,c,v)
+wb=Workbook();wb.remove(wb.active)
+for i,d in enumerate(D):
+    ws=wb.create_sheet(f'S{i+1}');ws.append(['Anahtar','Liste'])
+    for r,v in enumerate(d['anahtar']): hucre(ws,r+2,1,v)
+    for r,v in enumerate(d['liste']): hucre(ws,r+2,2,v)
+G=[dt.date(2026,8,6),dt.date(2026,1,3),dt.date(2026,12,9),dt.date(2026,3,14),dt.date(2026,7,1)]
+kisa=lambda g:f'{g.day}.{g.month}.{g.year}';uzun=lambda g:g.strftime('%d.%m.%Y');ger=lambda g:{'d':g.isoformat()}
+U=[('U1',[kisa(g) for g in G],[ger(g) for g in G]),('U2',[ger(g) for g in G],[kisa(g) for g in G]),
+   ('U5',['8690696831125 ','8690438248859 '],[8690696831125,8690438248859,8690931427111]),
+   ('U3',[4711,90210,668835601],['0000000004711','0000000090210','0000668835601','0000000000007']),('U4',[kisa(g) for g in G],[uzun(g) for g in G])]
+for ad,k,l in U:
+    ws=wb.create_sheet(ad);ws.append(['Anahtar','Liste'])
+    for r,v in enumerate(k): hucre(ws,r+2,1,v)
+    for r,v in enumerate(l): hucre(ws,r+2,2,v)
+ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
+for r,(k,l) in enumerate([(4711,'0000004711'),(90210,'0000090210'),(668835601,'0668835601'),(12,'0000000012')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
+yol=os.path.join(scr,'eslesme.xlsx');wb.save(yol)
+proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','-env:UserInstallation=file://'+scr+'/profil',f'--accept=socket,host=localhost,port={port};urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ctx=None
+for i in range(60):
+    try:
+        local=uno.getComponentContext();res=local.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver',local)
+        ctx=res.resolve(f'uno:socket,host=localhost,port={port};urp;StarOffice.ComponentContext');break
+    except Exception: time.sleep(1)
+desk=ctx.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop',ctx)
+bad=0
+def ok(c,t,x=None):
+    global bad
+    if not c: bad+=1
+    print(('ok   ' if c else 'HATA ')+t+('' if c else ' -> '+repr(x)[:600]))
+try:
+    code=(root/'dist/Otopano.bas').read_text().replace('\r\n','\n').replace('Attribute VB_Name = "Otopano"\n','')
+    for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFolder','ReadCellRef','LogBookName','LogCell','BookOf']:
+        code=re.sub(r'Private Function %s\('%n,'Private Function %s_P('%n,code)
+    code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
+    code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
+    # LibreOffice'te Worksheet.Parent.Name yok; tek kitapla denendiği için sabit yazılır
+    code=code.replace('rng.Worksheet.Parent.Name','"x"')
+    code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
+    t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar/eslesme.bas').read_text()
+    mod='Option VBASupport 1\n'+shake(code,t)+t
+    mod=re.sub(r'(?ms)^(Private Sub LxLoad\d+\(\)\n).*?^(End Sub)',r'\1\2',mod)
+    def kos(sub):
+        doc=desk.loadComponentFromURL(pathlib.Path(yol).as_uri(),'_blank',0,())
+        libs=doc.BasicLibraries
+        if not libs.hasByName('Standard'): libs.createLibrary('Standard')
+        libs.getByName('Standard').insertByName('Of',mod);out=os.path.join(scr,sub+'.txt')
+        try: doc.getScriptProvider().getScript(f'vnd.sun.star.script:Standard.Of.{sub}?language=Basic&location=document').invoke((out,),(),())
+        except Exception as e: print('EXC',str(e)[:600])
+        txt=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
+        doc.close(True)
+        if os.environ.get('AYRINTI'): print(txt)
+        return txt
+    txt=kos('RunEsl');ok('BITTI' in txt,'teşhis bitti',txt[-400:])
+    blok={};cur=None
+    for l in txt.split('\n'):
+        p=l.split('|')
+        if p[0]=='DURUM': cur=blok.setdefault(p[1],[])
+        elif p[0]=='ESL' and cur is not None: cur.append(p)
+    for i,d in enumerate(D):
+        r=blok.get(f'S{i+1}',[]);by={x[1]:x for x in r}
+        yanlis=[(k,l,by.get(k)) for k,l in d['cift'] if not by.get(k) or by[k][2]!=d['neden'] or by[k][3]!=l or (by[k][4]=='1')!=d['guvenli'] or by[k][5]!=d['taraf'] or (d.get('ayrinti') and by[k][6]!=d['ayrinti'])]
+        yok=[(k,by.get(k)) for k in d['yok'] if not by.get(k) or by[k][2]!='Listede yok']
+        ok(not yanlis and not yok and len(r)==len(d['cift'])+len(d['yok']),f"{d['ad']}: {len(d['cift'])+len(d['yok'])} anahtar",dict(yanlis=yanlis[:3],yok=yok[:3],sayi=len(r)))
+    txt=kos('RunUygula');ok('BITTI' in txt and 'OOPS' not in txt,'düzeltme bitti',txt[-600:])
+    blok={};cur=None
+    for l in txt.split('\n'):
+        p=l.split('|')
+        if p[0]=='DURUM': cur=blok.setdefault(p[1],dict(A=[],B=[],say=[]))
+        elif p[0]=='HUCRE' and cur is not None: cur[p[1]].append((p[2],p[3]))
+        elif l.startswith('SAY: ') and cur is not None: cur['say'].append(l)
+        elif p[0]=='BICIM' and cur is not None: cur.setdefault('bicim',[]).append(p[1])
+    tar=[uzun(g) for g in G];trh=lambda x:re.sub(r'\b(\d)\b',r'0\1',x.replace('/','.'))
+    for ad,sut,ne in (('U1','A','tablodaki metin tarih gerçek tarihe döndü'),('U2','B','listedeki metin tarih gerçek tarihe döndü')):
+        b=blok.get(ad,dict(A=[],B=[],say=[]))
+        ok(len(b[sut])==5 and all(v=='7' for v,_ in b[sut]) and [trh(x) for _,x in b[sut]]==tar and any('5 hücre düzeltildi. Tüm satırlar eşleşti' in s for s in b['say']),f'{ad}: {ne}, kalan yok',b)
+    b=blok.get('U3',dict(A=[],B=[],say=[]))
+    ok([x for _,x in b['A']]==['0000000004711','0000000090210','0000668835601'] and all(v=='8' for v,_ in b['A']) and any('3 hücre düzeltildi. Tüm satırlar eşleşti' in s for s in b['say']),'U3: sayı, listedeki sıfırlı metne döndü, kalan yok',b)
+    b=blok.get('U5',dict(A=[],B=[],say=[]))
+    ok([x for _,x in b['A']]==['8690696831125','8690438248859'] and all(v=='5' for v,_ in b['A']) and b.get('bicim')==['0','0'],'U5: sayıya dönen 13 haneli barkod bütün haneleriyle görünüyor (8,69E+12 değil)',b)
+    b=blok.get('U4',dict(A=[],B=[],say=[]))
+    ok([x for _,x in b['A']]==tar and all(v=='8' for v,_ in b['A']) and any('Tüm satırlar eşleşti' in s for s in b['say']),'U4: kısa yazılmış tarih listedeki yazıma döndü, kalan yok',b)
+    # Değişenler listesi ve satır satır geri alma
+    txt=kos('RunGeriAl');ok('BITTI' in txt and 'OOPS' not in txt,'geri alma bitti',txt[-600:])
+    L=[l.split('|') for l in txt.split('\n')];log=[p for p in L if p[0]=='LOG'];tek=[p for p in L if p[0]=='TEK'];son=[p for p in L if p[0]=='SON'];d2=[p[1] for p in L if p[0]=='DURUM2'];say=[l for l in txt.split('\n') if l.startswith('SAY: ')]
+    ok(len(log)==4 and log[0][1:]==['G1','A2','4711','0000004711','Baştaki sıfır eksik','Hayır'],'değişenler sayfası: dört hücre, eski ve yeni değer, neden',log)
+    ok(len(tek)==1 and tek[0][1:]==['5','4711','8','0000090210','Geri alındı'],'Geri al = Evet olan tek satır eski sayıya döndü, öteki satır yerinde',tek)
+    ok([p[1:] for p in son]==[['5','4711'],['8','ELLE'],['5','668835601'],['5','12']] and d2==['Geri alındı','Hücre sonradan değişmiş, dokunulmadı','Geri alındı','Geri alındı'],'kalanlar toplu geri alındı; sonradan elle değişen hücreye dokunulmadı',dict(son=son,durum=d2))
+    ok(any('2 hücre eski değerine döndü. 1 hücre düzeltmeden sonra değiştiği için dokunulmadı' in s for s in say),'geri alma iletisi sayıları söylüyor',say)
+finally:
+    try: desk.terminate()
+    except Exception: pass
+    proc.terminate()
+print(f'{bad} HATA' if bad else 'TAMAM');sys.exit(1 if bad else 0)

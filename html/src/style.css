@@ -647,3 +647,25 @@ table.t th.n{text-align:right}
 .oz-sdot{stroke:var(--focus);stroke-width:6;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
 .oz-ind .oz-spark{width:120px;height:26px;display:block}
 .oz-cur select{margin-left:8px;max-width:100%}
+
+/* Ana sayı sorusu ve onay satırı (25 Aralık 2026) */
+.oz-ask{border:1px solid var(--line,#d9d6cf);border-radius:10px;padding:16px 18px;margin:14px 0}
+.oz-askrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#e6e3dc);flex-wrap:wrap}
+.oz-askbtn{display:flex;gap:8px;flex-wrap:wrap}
+.oz-confirm .btn{padding:2px 10px;font-size:inherit}
+.oz-askinfo{flex:1 1 260px;min-width:0}
+.oz-askpv{margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--axis,#b9b5ab);font-size:.95em}
+.oz-asksmp{margin:10px 0 4px}
+.oz-ask{min-width:0;max-width:100%;overflow:hidden}
+.oz-asksc{overflow-x:auto;max-width:100%}
+.oz-asktbl{width:auto;font-size:.92em}
+.oz-asktbl th,.oz-asktbl td{white-space:nowrap}
+.oz-asktbl .oz-askc{font-weight:700;background:var(--soft,rgba(0,0,0,.05))}
+.oz-askmore{border-top:1px solid var(--line,#e6e3dc);padding:8px 0}
+.oz-askmore>summary{cursor:pointer;font-weight:600;padding:4px 0}
+
+/* Güvenli açılış: özet kayıt sayısıyla açıldığında adaylar tek satırda */
+.oz-safe{border:1px solid var(--line,#d9dee5);border-left:4px solid var(--oz-accent);border-radius:8px;padding:10px 12px;margin:10px 0}
+.oz-safe .caption{margin:0 0 8px}
+.oz-safebtn{display:flex;flex-wrap:wrap;gap:8px}
+.oz-safec{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

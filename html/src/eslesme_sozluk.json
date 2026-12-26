@@ -1,0 +1,778 @@
+{
+ "aciklama": "Eşleşme kontrolünün ek ve kısaltma sözlüğü. Belirteçler küçük harf ve Türkçe harfsizdir (FoldTr). son: adın sonundan atılan şirket türü ekleri; bag: bağlaçlar; genel: ikinci denemede atılan genel sözcükler; kisaltma: noktasız da tanınan kısaltma ve karşılığı olan sözcüklerin başlangıcı. Kaynaklar: docs/ESLESME_SOZLUGU.md",
+ "son": [
+  "ab",
+  "ag",
+  "anonim",
+  "aps",
+  "as",
+  "asa",
+  "bhd",
+  "bv",
+  "bvba",
+  "co",
+  "company",
+  "corp",
+  "corporation",
+  "doo",
+  "ead",
+  "ehf",
+  "eurl",
+  "gbr",
+  "gmbh",
+  "hf",
+  "inc",
+  "incorporated",
+  "kft",
+  "kg",
+  "kgaa",
+  "kk",
+  "koll",
+  "kollektif",
+  "kom",
+  "komandit",
+  "lda",
+  "limited",
+  "llc",
+  "llp",
+  "lp",
+  "ls",
+  "ltd",
+  "ltda",
+  "mbh",
+  "nv",
+  "nyrt",
+  "oao",
+  "ohg",
+  "ood",
+  "ooo",
+  "oy",
+  "oyj",
+  "pao",
+  "plc",
+  "pllc",
+  "pte",
+  "pty",
+  "pvt",
+  "sa",
+  "sae",
+  "sarl",
+  "sas",
+  "sasu",
+  "sca",
+  "scs",
+  "sdn",
+  "sirket",
+  "sirketi",
+  "sl",
+  "snc",
+  "spa",
+  "sprl",
+  "srl",
+  "sro",
+  "sti",
+  "uab",
+  "unlimited",
+  "unltd",
+  "vof",
+  "zao",
+  "zrt"
+ ],
+ "bag": [
+  "ve",
+  "and",
+  "und"
+ ],
+ "genel": [
+  "sanayi",
+  "sanayii",
+  "san",
+  "ticaret",
+  "ticareti",
+  "tic",
+  "ithalat",
+  "ihracat",
+  "ith",
+  "ihr",
+  "pazarlama",
+  "paz",
+  "pzr",
+  "dis",
+  "ic",
+  "dahili",
+  "grup",
+  "group",
+  "holding",
+  "holdings"
+ ],
+ "kisaltma": {
+  "amb": [
+   "ambalaj",
+   "ambassador",
+   "ambulance"
+  ],
+  "amer": [
+   "america",
+   "american"
+  ],
+  "apt": [
+   "apartman",
+   "apartment"
+  ],
+  "assn": [
+   "association"
+  ],
+  "assoc": [
+   "associate",
+   "associated",
+   "association"
+  ],
+  "bas": [
+   "basim"
+  ],
+  "bil": [
+   "bilisim",
+   "bilgisayar"
+  ],
+  "bilg": [
+   "bilgisayar"
+  ],
+  "bld": [
+   "belediye",
+   "building"
+  ],
+  "bldg": [
+   "building"
+  ],
+  "blg": [
+   "bolge",
+   "bailing"
+  ],
+  "blv": [
+   "bulvar"
+  ],
+  "bol": [
+   "bolge"
+  ],
+  "bros": [
+   "brothers"
+  ],
+  "bsk": [
+   "baskanli",
+   "basket"
+  ],
+  "bul": [
+   "bulvar"
+  ],
+  "cad": [
+   "cadde"
+  ],
+  "cd": [
+   "cadde"
+  ],
+  "chem": [
+   "chemical",
+   "chemist"
+  ],
+  "co": [
+   "company",
+   "cooperative",
+   "country",
+   "county"
+  ],
+  "comm": [
+   "commander",
+   "commerce",
+   "commission",
+   "committee",
+   "communicate",
+   "communication",
+   "community"
+  ],
+  "cons": [
+   "consolidated",
+   "consultant",
+   "consumer"
+  ],
+  "constr": [
+   "construction",
+   "constructor"
+  ],
+  "corp": [
+   "corporal",
+   "corporate",
+   "corporation"
+  ],
+  "ctr": [
+   "center",
+   "centre"
+  ],
+  "ctrl": [
+   "central",
+   "control"
+  ],
+  "dag": [
+   "dagitim"
+  ],
+  "dagt": [
+   "dagitim"
+  ],
+  "dan": [
+   "danismanlik"
+  ],
+  "den": [
+   "denizcilik"
+  ],
+  "dept": [
+   "department",
+   "deputy"
+  ],
+  "dev": [
+   "development"
+  ],
+  "dist": [
+   "distiller",
+   "distillery",
+   "distribution",
+   "district"
+  ],
+  "distr": [
+   "distributing",
+   "distribution",
+   "distributor"
+  ],
+  "div": [
+   "divide",
+   "division",
+   "divisional"
+  ],
+  "dp": [
+   "depo"
+  ],
+  "egt": [
+   "egitim"
+  ],
+  "elec": [
+   "elect",
+   "electric",
+   "electrical",
+   "electrician",
+   "electricity",
+   "electronic"
+  ],
+  "elect": [
+   "elected",
+   "electric",
+   "electrical",
+   "electrician",
+   "electricity",
+   "electronic"
+  ],
+  "elek": [
+   "elektr"
+  ],
+  "elk": [
+   "elektr"
+  ],
+  "elkt": [
+   "elektr"
+  ],
+  "end": [
+   "endustri"
+  ],
+  "engr": [
+   "engineer",
+   "engineering"
+  ],
+  "engrg": [
+   "engineering"
+  ],
+  "enj": [
+   "enerji"
+  ],
+  "ent": [
+   "enterprise",
+   "entry"
+  ],
+  "envir": [
+   "environment"
+  ],
+  "equip": [
+   "equipment"
+  ],
+  "exch": [
+   "exchange"
+  ],
+  "fak": [
+   "fakulte"
+  ],
+  "fdn": [
+   "foundation"
+  ],
+  "fed": [
+   "federal"
+  ],
+  "fin": [
+   "finans",
+   "finance",
+   "financier"
+  ],
+  "finl": [
+   "financial"
+  ],
+  "gay": [
+   "gayrimenkul"
+  ],
+  "gd": [
+   "gida"
+  ],
+  "gen": [
+   "general"
+  ],
+  "gn": [
+   "genel",
+   "general"
+  ],
+  "govt": [
+   "government"
+  ],
+  "grp": [
+   "grup",
+   "group"
+  ],
+  "guv": [
+   "guvenlik"
+  ],
+  "hast": [
+   "hastane"
+  ],
+  "hay": [
+   "hayvancilik"
+  ],
+  "hiz": [
+   "hizmet"
+  ],
+  "hizm": [
+   "hizmet"
+  ],
+  "hlth": [
+   "health"
+  ],
+  "hold": [
+   "holding"
+  ],
+  "hosp": [
+   "hospice",
+   "hospital"
+  ],
+  "hst": [
+   "hastane"
+  ],
+  "ihr": [
+   "ihracat"
+  ],
+  "imal": [
+   "imalat"
+  ],
+  "iml": [
+   "imalat"
+  ],
+  "inc": [
+   "incorporated"
+  ],
+  "ind": [
+   "independent",
+   "industrial",
+   "industry"
+  ],
+  "indl": [
+   "industrial"
+  ],
+  "inds": [
+   "industry"
+  ],
+  "info": [
+   "information"
+  ],
+  "ins": [
+   "insaat",
+   "inspector",
+   "insurance"
+  ],
+  "inst": [
+   "institute",
+   "instructor"
+  ],
+  "intl": [
+   "initial",
+   "international"
+  ],
+  "inv": [
+   "investment",
+   "invoice"
+  ],
+  "ith": [
+   "ithalat"
+  ],
+  "kim": [
+   "kimya"
+  ],
+  "kir": [
+   "kiralama"
+  ],
+  "konf": [
+   "konfeksiyon"
+  ],
+  "lab": [
+   "label",
+   "laboratory"
+  ],
+  "log": [
+   "logging"
+  ],
+  "loj": [
+   "lojistik"
+  ],
+  "ltd": [
+   "limited"
+  ],
+  "mach": [
+   "machine",
+   "machiner",
+   "machinery",
+   "machining",
+   "machinist"
+  ],
+  "mad": [
+   "madencilik"
+  ],
+  "mag": [
+   "magaza",
+   "magazine"
+  ],
+  "mah": [
+   "mahalle"
+  ],
+  "mak": [
+   "makine",
+   "makina"
+  ],
+  "mal": [
+   "malzeme"
+  ],
+  "malz": [
+   "malzeme"
+  ],
+  "mar": [
+   "marine"
+  ],
+  "mat": [
+   "mattress"
+  ],
+  "matl": [
+   "material",
+   "materiel"
+  ],
+  "md": [
+   "mudur"
+  ],
+  "mech": [
+   "mechanic",
+   "mechanical"
+  ],
+  "med": [
+   "medikal",
+   "media",
+   "medical",
+   "medicine",
+   "medium"
+  ],
+  "mer": [
+   "merkez"
+  ],
+  "met": [
+   "metal",
+   "metallurgical",
+   "metallurgist",
+   "meteorologist"
+  ],
+  "mfg": [
+   "manufacturing"
+  ],
+  "mfr": [
+   "manufacture",
+   "manufacturer"
+  ],
+  "mgmt": [
+   "management"
+  ],
+  "mim": [
+   "mimarlik"
+  ],
+  "mktg": [
+   "marketing"
+  ],
+  "mlz": [
+   "malzeme"
+  ],
+  "mob": [
+   "mobilya",
+   "mobile"
+  ],
+  "mrk": [
+   "merkez"
+  ],
+  "mtr": [
+   "motor"
+  ],
+  "mud": [
+   "mudurlu"
+  ],
+  "muh": [
+   "muhendis"
+  ],
+  "mus": [
+   "musavir",
+   "museum",
+   "music"
+  ],
+  "nak": [
+   "nakliyat",
+   "nakliye"
+  ],
+  "natl": [
+   "national"
+  ],
+  "org": [
+   "organizasyon",
+   "organize"
+  ],
+  "oto": [
+   "otomotiv",
+   "otology"
+  ],
+  "otom": [
+   "otomotiv",
+   "otomasyon"
+  ],
+  "paz": [
+   "pazarlama"
+  ],
+  "petro": [
+   "petroleum"
+  ],
+  "pharm": [
+   "pharmacist",
+   "pharmacy"
+  ],
+  "pkg": [
+   "package",
+   "packaging",
+   "packing"
+  ],
+  "plas": [
+   "plastik",
+   "plastic"
+  ],
+  "prod": [
+   "produce",
+   "producer",
+   "product",
+   "production"
+  ],
+  "prop": [
+   "property"
+  ],
+  "pub": [
+   "public",
+   "publisher",
+   "publishing"
+  ],
+  "pwr": [
+   "power"
+  ],
+  "pzr": [
+   "pazarlama"
+  ],
+  "rek": [
+   "reklam"
+  ],
+  "res": [
+   "research",
+   "resident",
+   "resource"
+  ],
+  "rlty": [
+   "realty"
+  ],
+  "rr": [
+   "railroad"
+  ],
+  "rsch": [
+   "research"
+  ],
+  "sag": [
+   "saglik"
+  ],
+  "san": [
+   "sanayi"
+  ],
+  "sb": [
+   "sube"
+  ],
+  "sch": [
+   "school"
+  ],
+  "sci": [
+   "science",
+   "scientific"
+  ],
+  "sec": [
+   "second",
+   "secretarial",
+   "secretary",
+   "security"
+  ],
+  "sig": [
+   "sigorta"
+  ],
+  "sis": [
+   "sistem",
+   "sister"
+  ],
+  "sit": [
+   "sitesi"
+  ],
+  "sk": [
+   "sokak",
+   "sokag"
+  ],
+  "sok": [
+   "sokak",
+   "sokag"
+  ],
+  "std": [
+   "standard",
+   "studio"
+  ],
+  "sti": [
+   "sirket"
+  ],
+  "stl": [
+   "steel"
+  ],
+  "str": [
+   "stereo",
+   "store"
+  ],
+  "sup": [
+   "superior",
+   "supply"
+  ],
+  "supl": [
+   "supply"
+  ],
+  "svc": [
+   "service"
+  ],
+  "sys": [
+   "system"
+  ],
+  "taah": [
+   "taahhut"
+  ],
+  "tar": [
+   "tarim"
+  ],
+  "tas": [
+   "tasimacilik"
+  ],
+  "tech": [
+   "technical",
+   "technician",
+   "technologist",
+   "technology"
+  ],
+  "tek": [
+   "teknik",
+   "teknoloji",
+   "tekstil"
+  ],
+  "teks": [
+   "tekstil"
+  ],
+  "tel": [
+   "telephone"
+  ],
+  "telecom": [
+   "telecommunication"
+  ],
+  "telecomm": [
+   "telecommunication"
+  ],
+  "tem": [
+   "temizlik"
+  ],
+  "tic": [
+   "ticaret"
+  ],
+  "tks": [
+   "tekstil"
+  ],
+  "trans": [
+   "transformer",
+   "transmission",
+   "transport"
+  ],
+  "transp": [
+   "transportation"
+  ],
+  "trd": [
+   "trade"
+  ],
+  "trdg": [
+   "trading"
+  ],
+  "trz": [
+   "turizm"
+  ],
+  "tur": [
+   "turizm"
+  ],
+  "uni": [
+   "universite"
+  ],
+  "univ": [
+   "universal",
+   "university"
+  ],
+  "unv": [
+   "universite"
+  ],
+  "uret": [
+   "uretim"
+  ],
+  "urn": [
+   "urun"
+  ],
+  "whse": [
+   "warehouse",
+   "wholesale"
+  ],
+  "whsl": [
+   "wholesale"
+  ],
+  "yat": [
+   "yatirim"
+  ],
+  "yay": [
+   "yayin"
+  ],
+  "yaz": [
+   "yazilim"
+  ],
+  "yon": [
+   "yonetim"
+  ]
+ }
+}

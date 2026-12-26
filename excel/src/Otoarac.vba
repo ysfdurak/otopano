@@ -4378,12 +4378,14 @@ End Sub
 ' ---------- Sık kullanılan ek formüller ----------
 
 Private Function ExtraCommands() As Variant
+    ' Menü grupları (MenuGroupsBase) bu listelerdeki sıra numarasıyla tanımlı: araya komut eklenirse sonraki bütün komutlar
+    ' yanlış gruba kayar (26 Aralık 2026). Yeni komut yalnız bu listenin sonuna eklenir.
     ExtraCommands = Array("F_Bul|BUL: metnin konumu", "F_Oncesi|İşaretten öncesi", "F_Sonrasi|İşaretten sonrası", "F_IlkKelime|İlk kelime", "F_SonKelime|Son kelime", "F_KelimeSay|Kelime sayısı", _
         "F_BosMu|Boş mu", "F_SayiMi|Sayı mı (ESAYIYSA)", "F_Arada|İki değer arasında mı", "F_Esle|Değerleri eşle (iç içe EĞER)", _
         "F_IkiSutun|İki sütun: topla, çıkar, çarp, böl", "F_SatirHesap|Satır hesabı: topla, ortalama, en büyük, en küçük", "F_Karekok|KAREKÖK", "F_Kuvvet|KUVVET", "F_Tavan|TAVANAYUVARLA", "F_Taban|TABANAYUVARLA", _
         "F_AyAdi|Ay adı", "F_GunAdi|Gün adı", "F_YilAy|Yıl ve ay", "F_IsGunuEkle|İŞGÜNÜ: iş günü ekle", "F_TarihYap|TARİH: yıl, ay, günden tarih", "F_Yas|Yaş veya kıdem (yıl)", _
         "F_Kur|Kurla çevir (kuru sen yazarsın)", "F_KdvDahil|KDV dahil tutar", "F_KdvHaric|KDV hariç tutar", "F_Taksit|DEVRESEL_ÖDEME: aylık taksit", _
-        "F_EnCok|ENÇOK_OLAN", "F_Varyans|VAR: varyans", "F_Ceyrek1|DÖRTTEBİRLİK: birinci çeyrek", "F_Ceyrek3|DÖRTTEBİRLİK: üçüncü çeyrek", "G_Analiz|Enflasyon, ciro ve bütçe analizi", "G_KupPanel|Filtre panelini kur veya yenile", "G_KupUygula|Filtreleri uygula ve güncelle", "G_KupDegerler|Seçili alanın değerlerini getir", "G_ArsYil|Yılı arşivle", "G_ArsRapor|Arşiv raporu", "G_ArsAnaliz|Arşiv analizi", "G_ArsKlasor|Arşiv klasörü", "G_ArsDemo|Arşiv demosu")
+        "F_EnCok|ENÇOK_OLAN", "F_Varyans|VAR: varyans", "F_Ceyrek1|DÖRTTEBİRLİK: birinci çeyrek", "F_Ceyrek3|DÖRTTEBİRLİK: üçüncü çeyrek", "G_Analiz|Enflasyon, ciro ve bütçe analizi", "G_KupPanel|Filtre panelini kur veya yenile", "G_KupUygula|Filtreleri uygula ve güncelle", "G_KupDegerler|Seçili alanın değerlerini getir", "G_ArsYil|Yılı arşivle", "G_ArsRapor|Arşiv raporu", "G_ArsAnaliz|Arşiv analizi", "G_ArsKlasor|Arşiv klasörü", "G_ArsDemo|Arşiv demosu", "F_EslesmeGeriAl|Eşleşme düzeltmelerini geri al")
 End Function
 
 Public Function PairsFormula(ByVal ref As String, ByVal rule As String, ByVal other As String) As String

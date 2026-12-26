@@ -1,0 +1,55 @@
+/* Eşleşme kontrolü: tarih yazımı, baştaki sıfır, şirket eki ve kısaltma, 13 haneli sayı (26 Aralık 2026).
+   Durumlar html/test/eslesme/durumlar.json'da; eklenti aynı dosyayı excel/test/ar/eslesme.py ile sınar, beklenen sonuç ortaktır.
+   İkinci bölüm aynı işi gerçek dosya yükleyerek yapar: tarayıcı dosyayı okurken tarih ve sayıları kendisi çevirdiği için
+   işlevi doğrudan çağıran sınama tek başına yetmez (ilk ölçüm bu yüzden yanıltıcıydı). */
+const {chromium}=require('playwright');const path=require('path'),fs=require('fs'),os=require('os');let bad=0;
+const ok=(c,t,x)=>{if(!c)bad++;console.log((c?'ok   ':'HATA ')+t+(c?'':' → '+JSON.stringify(x).slice(0,500)))};
+const D=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','durumlar.json'),'utf8'));
+const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
+(async()=>{const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
+ const p=await b.newPage({locale:'tr-TR'});const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto(HTML);await p.waitForFunction(()=>typeof diagnose==='function');
+ /* 1. İşlev düzeyi: eklentinin hücrede gördüğü ham değerlerle (metin metin, sayı sayı, tarih tarih) */
+ for(const d of D){
+  const r=await p.evaluate(([k,l])=>{const col=v=>{const dt=v.some(x=>x&&typeof x==='object');return {name:'x',type:dt?'date':'category',values:v.map(x=>x&&typeof x==='object'?Date.parse(x.d+'T00:00:00Z'):x)}};
+   return diagnose(col(k),col(l)).map(it=>({k:String(it.keyRaw),n:it.reason,l:String(it.listRaw),g:it.safe,t:it.side==='key'?'tablo':'liste',a:it.detail,y:it.newText}))},[d.anahtar,d.liste]);
+  const by=new Map(r.map(x=>[x.k,x]));
+  const yanlis=d.cift.filter(([k,l])=>{const x=by.get(k);return !x||x.n!==d.neden||x.l!==l||x.g!==d.guvenli||x.t!==d.taraf||(d.ayrinti&&x.a!==d.ayrinti)}).map(([k,l])=>[k,l,by.get(k)]);
+  const yok=d.yok.filter(k=>!by.get(k)||by.get(k).n!=='Listede yok').map(k=>[k,by.get(k)]);
+  ok(!yanlis.length&&!yok.length&&r.length===d.cift.length+d.yok.length,`${d.ad}: ${d.cift.length+d.yok.length} anahtar`,{yanlis:yanlis.slice(0,3),yok:yok.slice(0,3),sayi:r.length});
+ }
+ /* 13 haneli sayı yazıya çevrilirken bozulmaz; küçük ondalıklı sayılarda eski sonuç aynı */
+ const es=await p.evaluate(()=>[excelStr(8690696831125),excelStr(8690438248859),excelStr(0.1+0.2),excelStr(1234.5),excelStr(8690696831125.5),excelStr(-12345678901234)]);
+ ok(JSON.stringify(es)===JSON.stringify(['8690696831125','8690438248859','0.3','1234.5','8690696831125.5','-12345678901234']),'büyük sayı yazıya çevrilirken bozulmuyor',es);
+ await p.close();
+ /* 2. Gerçek akış: iki dosya yüklenir, sonuç yüklenen modelden okunur, güvenli düzeltme uygulanır */
+ const XLSX=require('@e965/xlsx'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'esl'));
+ const hucre=v=>v&&typeof v==='object'?{t:'n',v:Date.parse(v.d+'T00:00:00Z')/864e5+25569,z:'dd.mm.yyyy'}:typeof v==='number'?{t:'n',v}:{t:'s',v:String(v),z:'@'};
+ const yaz=(f,bas,col)=>{const ws={};ws.A1={t:'s',v:bas};ws.B1={t:'s',v:'Sıra'};col.forEach((v,i)=>{ws['A'+(i+2)]=hucre(v);ws['B'+(i+2)]={t:'n',v:i+1}});ws['!ref']='A1:B'+(col.length+1);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sayfa1');XLSX.writeFile(wb,path.join(tmp,f));return path.join(tmp,f)};
+ const akis=async(d)=>{const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
+  await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',d.anahtar),yaz('liste.xlsx','Kod',d.liste)]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
+  const r=await q.evaluate(()=>{let k,l,gk,gl;for(const g of groupsOn()){const w=getWS(g);if(wsOf(w,'Anahtar')){k=wsOf(w,'Anahtar');gk=g}if(wsOf(w,'Kod')){l=wsOf(w,'Kod');gl=g}}
+   const once=diagnose(k,l);MODEL.active=gk;setMode('fx');MATCH.key='Anahtar';MATCH.g=gl;MATCH.list='Kod';MATCH.items=once;applyMatch(true);
+   return {tur:[k.type,l.type],once:once.map(it=>({k:String(it.keyRaw),n:it.reason,l:String(it.listRaw),g:it.safe})),sonra:diagnose(wsOf(getWS(gk),'Anahtar'),wsOf(getWS(gl),'Kod')).reduce((a,x)=>a+x.cnt,0),ileti:MATCH.msg}});
+  await q.close();return r};
+ const bul=ad=>D.find(x=>x.ad.startsWith(ad));
+ for(const ad of ['barkod: tabloda metin ve sonda boşluk','barkod: tabloda sayı, listede metin','tarih: 1.1.2026 ile 01.01.2026','tarih: tabloda 1.1.2026 metin, listede gerçek','tarih: tabloda gerçek tarih, listede 1.1.2026']){
+  const r=await akis(bul(ad));ok(r.once.length===0,`gerçek akış · ${ad}: okurken eşleşiyor, kalan yok`,r)}
+ for(const ad of ['baştaki sıfır: tabloda sayı','baştaki sıfır: tabloda sıfırsız metin','baştaki sıfır: tabloda sıfırlı metin']){const d=bul(ad),r=await akis(d);
+  ok(r.once.length===d.cift.length&&r.once.every(x=>x.n==='Baştaki sıfır eksik'&&x.g)&&r.sonra===0,`gerçek akış · ${ad}: ${d.cift.length} satır bulunuyor, güvenli düzeltmeden sonra kalan yok`,{once:r.once.slice(0,2),sonra:r.sonra,ileti:r.ileti,tur:r.tur})}
+ {const d=bul('ad: şirket türü eki'),r=await akis(d),by=new Map(r.once.map(x=>[x.k,x]));
+  ok(d.cift.every(([k,l])=>by.get(k)&&by.get(k).l===l&&by.get(k).n==='Ek veya kısaltma farkı'&&!by.get(k).g)&&r.sonra===d.cift.length,`gerçek akış · ad: ${d.cift.length} öneri doğru hedefe, hiçbiri kendiliğinden uygulanmıyor`,{once:r.once.slice(0,3),sonra:r.sonra})}
+ /* Değişenler listesi: düzeltme satır satır geri alınır; düzeltmeden sonra elle değişen hücreye dokunulmaz */
+ {const d=bul('baştaki sıfır: tabloda sayı'),q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
+  await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',d.anahtar),yaz('liste.xlsx','Kod',d.liste)]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
+  const r=await q.evaluate(()=>{let gk,gl;for(const g of groupsOn()){const w=getWS(g);if(wsOf(w,'Anahtar'))gk=g;if(wsOf(w,'Kod'))gl=g}
+   const K=()=>wsOf(getWS(gk),'Anahtar'),say=()=>diagnose(K(),wsOf(getWS(gl),'Kod')).reduce((a,x)=>a+x.cnt,0);
+   MODEL.active=gk;setMode('fx');MATCH.key='Anahtar';MATCH.g=gl;MATCH.list='Kod';const ilk=K().values.slice();MATCH.items=diagnose(K(),wsOf(getWS(gl),'Kod'));applyMatch(true);
+   const o={once:ilk.length,degisen:MATCH.changes.length,tablo:!!document.querySelector('#matchChanges tbody tr'),dugme:document.querySelectorAll('#matchChanges button').length,sonra:say()};
+   const c0=MATCH.changes[0],[col,row,eski]=c0.cells[0];undoChanges([c0.id]);o.tek={kalan:say(),deger:col.values[row]===eski,liste:MATCH.changes.length,ileti:MATCH.msg};
+   const c1=MATCH.changes[0];c1.cells[0][0].values[c1.cells[0][1]]='ELLE';undoChanges(MATCH.changes.map(c=>c.id));
+   o.hepsi={liste:MATCH.changes.length,elle:K().values.filter(v=>v==='ELLE').length,ayni:K().values.filter((v,i)=>v===ilk[i]).length,ileti:MATCH.msg,gunluk:(getWS(gk).log||[]).length};return o});
+  ok(r.degisen===d.cift.length&&r.tablo&&r.dugme===d.cift.length&&r.sonra===0,`değişenler listesi: ${d.cift.length} düzeltme listede, her birinin Geri al düğmesi var`,r);
+  ok(r.tek.kalan===1&&r.tek.deger&&r.tek.liste===d.cift.length-1,'tek satır geri alınınca yalnız o değer eski hâline dönüyor',r.tek);
+  ok(r.hepsi.liste===0&&r.hepsi.elle===1&&r.hepsi.ayni===r.once-1&&/dokunulmadı/.test(r.hepsi.ileti)&&r.hepsi.gunluk===0,'tümü geri alınıyor; sonradan elle değişen hücreye dokunulmuyor ve söyleniyor',r.hepsi);await q.close()}
+ ok(!e.length,'sayfa hatası yok',e);
+ await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

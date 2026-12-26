@@ -22,3 +22,46 @@ Temizle ve karşılaştır	Clean and compare
 Toplamları denetle	Check totals
 Rapordaki toplamları denetle (tutuyor mu)	Check the totals in the report (do they add up)
 Yeni sürüm var mı?	Check for updates
+Tarih farklı yazılmış	Date written differently
+Baştaki sıfır eksik	Missing leading zero
+Ek veya kısaltma farkı	Suffix or abbreviation difference
+Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih.	The date in the list is typed as text, the one in this table is a real date.
+Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih.	The date in this table is typed as text, the one in the list is a real date.
+Aynı gün, yazımı farklı.	Same day, written differently.
+Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.	Day and month may be swapped. Check the suggestion.
+Bu tablodaki değerde baştaki sıfır yok.	The value in this table has no leading zero.
+Listedeki değerde baştaki sıfır yok.	The value in the list has no leading zero.
+Listede buna uyan birden fazla değer var. Önerileni kontrol et.	More than one value in the list fits. Check the suggestion.
+Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.	Same apart from the company suffix or an abbreviation. Check the suggestion.
+Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.	Same apart from generic words such as Industry and Trade. Check the suggestion.
+- Tarih farklı yazılmış:	- Date written differently:
+- Baştaki sıfır eksik:	- Missing leading zero:
+- Ek veya kısaltma farkı (kontrol et):	- Suffix or abbreviation difference (check):
+- Tarih veya sıfır farkı (kontrol et):	- Date or zero difference (check):
+Telefon farklı yazılmış	Phone number written differently
+Sözcük sırası farklı	Different word order
+Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.	Same digits but split at different places; it may be another code. Check the suggestion.
+Sayının yazımı farklı; ondalık yerini kontrol et.	The number is written differently; check the decimal place.
+Kodun parçalarında baştaki sıfır farklı.	Leading zeros differ inside the parts of the code.
+Aynı numara, yazımı farklı.	Same number, written differently.
+Ülke kodu farklı olabilir. Önerileni kontrol et.	The country code may differ. Check the suggestion.
+Aynı sözcükler, sırası farklı. Önerileni kontrol et.	Same words in a different order. Check the suggestion.
+- Telefon farklı yazılmış:	- Phone number written differently:
+- Ek, kısaltma veya sözcük sırası farkı (kontrol et):	- Suffix, abbreviation or word order difference (check):
+- Kendiliğinden düzeltilmeyecek fark (kontrol et):	- Difference that will not be fixed automatically (check):
+Eşleşme düzeltmelerini geri al	Undo match fixes
+Bu dosyada geri alınacak eşleşme düzeltmesi yok.	There is no match fix to undo in this file.
+Geri alınacak düzeltme kalmadı.	No fix left to undo.
+Değişen her hücre Eslesme_Degisenler sayfasında; oradan tek tek de geri alınır.	Every changed cell is on the Eslesme_Degisenler sheet; you can undo them one by one from there.
+hücre eski değerine döndü.	cells restored to their old value.
+hücre düzeltmeden sonra değiştiği için dokunulmadı.	cells were left alone because they changed after the fix.
+Hücre sonradan değişmiş, dokunulmadı	Cell changed later, left alone
+Geri alındı	Undone
+Geri al sütununda Evet yazan satır yok.	No row says Yes in the Undo column.
+Evet: Yalnız son düzeltmeyi (	Yes: Undo only the last fix (
+) geri al.	).
+Hayır: Bu dosyadaki bütün eşleşme düzeltmelerini geri al.	No: Undo every match fix in this file.
+İptal: Hiçbir şeyi değiştirme.	Cancel: Change nothing.
+Tek tek geri almak için İptal de, Eslesme_Degisenler sayfasında Geri al sütununu Evet yap ve bu komutu yeniden çalıştır.	To undo one by one, choose Cancel, set the Undo column to Yes on the Eslesme_Degisenler sheet and run this command again.
+Grafik ve şablon ekle	Add chart or template
+Eşleşme kontrolü: neden eşleşmiyor?	Match check: why no match?

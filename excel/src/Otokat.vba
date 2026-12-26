@@ -3019,6 +3019,11 @@ End Sub
 
 ' ---------- Otopano sekmesi ----------
 
+' Şeritte büyük düğmesi olan komutlar: menülerde ikinci kez gösterilmez (RibbonGroupButtons)
+Private Function RibTek() As String
+    RibTek = "|X_KomutAra|X_YoneticiOzeti|X_SablondanKur|X_ToplamDenetle|Otopano_Tara|G_Onerilen|G_Yaz|F_EslesmeKontrol|F_EslesmeUygula|F_EslesmeGeriAl|"
+End Function
+
 Public Sub RibbonRun(control As Object)
     RunCommand CStr(control.Tag)
 End Sub
@@ -3057,7 +3062,7 @@ End Function
 ' Bölüm tanımı: menü adı ve "Grup1;Grup2" çiftleri (menü adı ayrı metin: çeviri sözlüğü onu bulsun). Hiçbir menüye yazılmamış grup "Formül yaz" menüsüne düşer.
 Private Function RibbonPlan(ByVal k As Long) As Variant
     Select Case k
-        Case 0: RibbonPlan = Array("Pano kur", "Pano kur (dosyalardan);Grafik ve pano", "Grafik ekle", "Temel grafikler;Sütun ve çubuk;Çizgi ve alan;Pay ve parça;İlişki;Hedef ve kıyas;Tablo;Proje ve süreç;İnsan kaynakları", "KPI ve harita", "KPI;Harita", "Şablon ve rapor", "Dashboard şablonları;Raporlar", "Etkileşimler", "Etkileşimler")
+        Case 0: RibbonPlan = Array("Pano kur", "Pano kur (dosyalardan);Grafik ve pano", "Grafik ve şablon ekle", "Temel grafikler;Sütun ve çubuk;Çizgi ve alan;Pay ve parça;İlişki;Hedef ve kıyas;Tablo;Proje ve süreç;İnsan kaynakları;KPI;Harita;Dashboard şablonları;Raporlar", "Etkileşimler", "Etkileşimler")
         Case 1: RibbonPlan = Array("Temizle ve karşılaştır", "Temizleme;Karşılaştır", "Ayıkla ve maskele", "Ayıkla ve maskele")
         Case 2: RibbonPlan = Array("Formül yaz", "*", "Birleştir ve özetle", "Birleştir ve özetle", "Denetim", "Denetim araçları;Vurgula;Listele ve özetle", "Enflasyon ve bütçe", "Analiz", "Sırayla ekle ve senaryo", "Sırayla ekle ve senaryo")
         Case 3: RibbonPlan = Array("Küp ve arşiv", "Küp ve arşiv")
@@ -3088,12 +3093,16 @@ Private Function RibbonPlanned(ByVal grp As String) As Boolean
 End Function
 
 Private Function RibbonGroupButtons(ByVal grpIdx As Long, ByRef gr As Variant, ByRef items As Variant, ByRef bn As Long) As String
-    Dim ids As Variant, j As Long, p As Variant, b As String
+    Dim ids As Variant, j As Long, p As Variant, b As String, tek As String
+    tek = RibTek()
     ids = Split(Split(gr(grpIdx), "|")(1), ",")
     For j = 0 To UBound(ids)
         p = Split(items(CLng(ids(j))), "|")
+        ' Büyük düğmesi olan ya da başka bir düğmenin altında toplanan komut menüde ikinci kez gösterilmez
+        If InStr(tek, "|" & CStr(p(0)) & "|") = 0 Then
         bn = bn + 1
         b = b & "<button " & RibLab("otoB" & bn, CStr(p(UBound(p)))) & " tag=""" & XmlEsc(CStr(p(0))) & """ onAction=""RibbonRun""/>"
+        End If
     Next j
     RibbonGroupButtons = b
 End Function
@@ -3122,7 +3131,8 @@ Public Function RibbonXml() As String
         ' Şerit daralınca grup tek düğmeye iner: grubun kendi simgesi görünür
         b = "<group " & RibLab("otoG" & k, CStr(sec(k))) & " imageMso=""" & ico(k) & """>"
         If k = 0 Then b = b & RibbonBig("otoPano", "Dosyalardan pano kur", "Otopano_Tara", "ChartInsert") & RibbonBig("otoListe", "Tüm grafikler", "G_Onerilen", "ChartTypeAllInsertDialog") & RibbonBig("otoYaz", "Yazarak grafik iste", "G_Yaz", "AutoSum")
-        If k = 1 Then b = b & RibbonBig("otoEsl", "Eşleşme kontrolü", "F_EslesmeKontrol", "FindDialog")
+        ' Eşleşmenin üç komutu tek düğmede: düğmeye basınca kontrol, okundan uygula ve geri al
+        If k = 1 Then b = b & "<splitButton id=""otoEslS"" size=""large""><button " & RibLab("otoEsl", "Eşleşme kontrolü") & " tag=""F_EslesmeKontrol"" onAction=""RibbonRun"" imageMso=""FindDialog""/><menu id=""otoEslM"" itemSize=""normal""><button " & RibLab("otoEsl1", "Eşleşme kontrolü: neden eşleşmiyor?") & " tag=""F_EslesmeKontrol"" onAction=""RibbonRun""/><button " & RibLab("otoEsl2", "Eşleşme düzeltmelerini uygula") & " tag=""F_EslesmeUygula"" onAction=""RibbonRun""/><button " & RibLab("otoEsl3", "Eşleşme düzeltmelerini geri al") & " tag=""F_EslesmeGeriAl"" onAction=""RibbonRun""/></menu></splitButton>"
         menus = RibbonPlan(k)
         big = (UBound(menus) = 1)
         For i = 0 To UBound(menus) Step 2

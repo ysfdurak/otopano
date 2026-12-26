@@ -101,10 +101,11 @@ def merged():
     d6,p6=_load('Otokat2')
     d7,p7=_load('Otolam','Otolam_gen')
     d8,p8=_load('Otooz','Otooz_tdef','Otooz_tpl','Otorol','Otoduz','Otodenet')
+    d11,p11=_load('Otoes_gen')
     d9,p9=_load('Otodil','Otodil_gen')
     d10,p10=_load('Otoarsiv')
-    p2=p2+p4+p5+p6+p7+p8+p9+p10
-    d2=d2+d4+d5+d6+d7+d8+d9+d10
+    p2=p2+p4+p5+p6+p7+p8+p9+p10+p11
+    d2=d2+d4+d5+d6+d7+d8+d9+d10+d11
     d1=[l for l in d1 if 'MENU_TAG' not in l]
     d2=[l for l in d2 if not l.startswith('Attribute') and not l.startswith('Option Explicit') and 'MENU_TAG' not in l]
     drop1={'Auto_Open','Auto_Close','RemoveMenu','BuildMenu','Otopano_Kur'}
@@ -136,7 +137,7 @@ def merged():
     text=text.replace('TX("Kurulum bitti. D\\u00FC\\u011Fmeler Eklentiler sekmesinde, Otopano men\\u00FCs\\u00FCnde.")','TX("Kurulum bitti. D\\u00FC\\u011Fmeler Eklentiler sekmesinde, Otopano men\\u00FCs\\u00FCnde. H\\u0131zl\\u0131 liste: Ctrl+Shift+Q.")')
     return text
 if __name__=='__main__':
-    import subprocess;subprocess.run(['python3','gen_tpl.py'],check=True);subprocess.run(['python3','i18n/gen_dil.py'],check=True);load_wrap()
+    import subprocess;subprocess.run(['python3','gen_tpl.py'],check=True);subprocess.run(['python3','gen_es.py'],check=True);subprocess.run(['python3','i18n/gen_dil.py'],check=True);load_wrap()
     pathlib.Path('dist').mkdir(exist_ok=True)
     t=merged()
     # Sürüm tek yerde: html/package.json (web de oradan okur)

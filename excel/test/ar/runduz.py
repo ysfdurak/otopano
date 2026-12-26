@@ -110,7 +110,7 @@ for f,want in T:
         ok(abs(oz.getCellRangeByName('AB5').Value-g['Kâr marjı (%)'][1])<1e-9,'süzgeçten başka gösterge seçiliyor',oz.getCellRangeByName('AB5').Value)
         ok('Tümü' not in [oz.getCellByPosition(c,r).String for r in range(5,12) for c in range(29,33)],'göstergelerde "Tümü" seçilemiyor')
     if f.startswith('sureler'):
-        ok(not any('saati' in x[1] for x in k) and 'kırılım: Hat' in t and '0.8' not in t and any(x[1].startswith('Mesai') for x in k),f+': günün saati ölçü sanılmıyor',k)
+        ok(not any('saati' in x[1] for x in k) and 'kırılım: Hat' in t and '0.8' not in t and any(x[1].startswith(('Mesai','Duruş')) for x in k),f+': günün saati ölçü sanılmıyor',k)  # ana sayı iki süreden biri: adı "süre" diyen öne geçer (26 Aralık 2026)
         ok(any(x[1]=='Yılbaşından beri' and x[2].startswith('Eylül') for x in k),f+': yılbaşından beri, verinin başladığı aydan yazılır',k)
         d=doc.Sheets.getByIndex(1);bas=[d.getCellByPosition(c,0).String for c in range(5)];top={b:sum(d.getCellByPosition(c,r).Value for r in range(1,61) if d.getCellByPosition(0,r).String[3:5] in('10',) or d.getCellByPosition(0,r).Value and dt.date(1899,12,30)+dt.timedelta(days=int(d.getCellByPosition(0,r).Value))>=dt.date(2026,10,1)) for c,b in enumerate(bas) if '(dk)' in b}
         ok(len(top)==2 and abs(top['Duruş süresi (dk)']-B3['sure']['durus_ekim'])<.01 and abs(top['Mesai (dk)']-B3['sure']['mesai_ekim'])<.01 and 'Başlangıç saati' in bas,'süreler dakika, başlangıç saati olduğu gibi',(bas,top,B3['sure']))

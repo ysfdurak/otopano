@@ -31,7 +31,7 @@ Her alt bölümde     → "Ne yapmak istiyorsun?" araması (formül, araç ve b�
 Excel şeridi aynı başlıklara indi:
 
 - **Özet:** Ne yapmak istiyorsun? (ilk sırada) · Otomatik tasarla · Şablondan kur · PDF · Satırları göster · Dil
-- **Pano:** Dosyalardan pano kur · Tüm grafikler · Yazarak grafik iste · menüler: Pano kur, Grafik ekle, KPI ve harita, Şablon ve rapor, Etkileşimler
+- **Pano:** Dosyalardan pano kur · Tüm grafikler · Yazarak grafik iste · menüler: Pano kur, Grafik ve şablon ekle, Etkileşimler
 - **Veriyi düzelt:** Eşleşme kontrolü · menüler: Temizle ve karşılaştır, Ayıkla ve maskele
 - **Formül ve araçlar:** menüler: Formül yaz (Arama, Mantık, Sayı ve istatistik, Metin, Tarih, Finans alt menüleri), Birleştir ve özetle, Denetim, Sırayla ekle ve senaryo · Enflasyon ve bütçe düğmesi
 - **Küp ve arşiv:** filtre paneli, uygula ve güncelle, yılı arşivle, rapor, analiz, klasör, demo

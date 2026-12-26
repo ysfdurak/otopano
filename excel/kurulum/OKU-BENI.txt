@@ -1,36 +1,43 @@
 ﻿OTOPANO - EXCEL EKLENTİSİ KURULUMU
 
-A) İlk kez (eklenti dosyasını kendin üretirsin, bir kere yapılır)
+A) Kurulum (çift tıkla, makro düzenleyicisi gerekmez)
+ 1. Zip'i bir klasöre çıkar (zip'in içinden çalıştırma).
+ 2. Excel'i kapat.
+ 3. Bu klasördeki Kur.cmd dosyasına çift tıkla.
+    Kur.cmd: Otopano.xlam dosyasının internet işaretini kaldırır, eklenti klasörüne
+    (%APPDATA%\Microsoft\AddIns) kopyalar ve Excel her açıldığında yüklenmesini ayarlar.
+    Yönetici yetkisi istemez. Excel 2016 ve sonrası (Microsoft 365 dahil) içindir.
+ 4. Excel'i aç: şeritte "Otopano" sekmesi görünür (en başta "Özet" grubu).
+ Kaldırmak için Kaldir.cmd. Güncellemek için yeni paketin Kur.cmd'sini çalıştırmak yeter.
+ Başka bilgisayarlara dağıtmak için bu klasörü olduğu gibi vermek yeter.
+
+B) A olmazsa: eklenti dosyasını Excel'in içinde kendin üret (bir kere yapılır)
+ Ne zaman: Excel açılışta "An error occurred while loading 'Otopano'" derse, sekme
+ görünmezse ya da Excel 2010/2013 kullanıyorsan.
  1. Excel'de boş bir çalışma kitabı aç.
  2. Alt+F11 ile VBA düzenleyicisini aç.
  3. File > Import File... ile Otopano.bas dosyasını seç.
  4. Alt+F8 > Otopano_Kur > Run.
     Eklenti şuraya kaydedilir: %APPDATA%\Microsoft\AddIns\Otopano.xlam
-    Excel'in şeridinde "Otopano" sekmesi açılır (en başta "Özet" grubu).
-
-B) Başka bilgisayarlara dağıtmak (makro düzenleyicisine gerek yok)
- 1. A adımında oluşan Otopano.xlam dosyasını bu klasöre (Kur.cmd'nin yanına) koy.
- 2. Klasörü karşı tarafa ver; o da Excel kapalıyken Kur.cmd'ye çift tıklar.
-    Kur.cmd: dosyanın internet işaretini kaldırır, eklenti klasörüne kopyalar,
-    Excel her açıldığında yüklenmesini ayarlar. Yönetici yetkisi istemez.
- 3. Kaldırmak için Kaldir.cmd.
+ Paketteki Otopano.xlam Excel olmadan, kaynaktan üretilir (içindeki kod Otopano.bas ile
+ aynıdır); B yolunda dosyayı Excel'in kendisi yazar.
 
 C) Makro tamamen yasaksa
  - Otopano.html'yi tarayıcıda aç, veriyi yükle, Özet sekmesinde "Excel'e aktar"a bas.
    İnen .xlsx dosyasında aynı özet sayfası canlı formüllerle gelir; makro gerekmez.
 
 Not: Şirket politikası PowerShell betiklerini engelliyorsa Kur.cmd çalışmaz;
-o durumda A adımı ya da BT'nin eklentiyi dağıtması gerekir.
+o durumda B adımı ya da BT'nin eklentiyi dağıtması gerekir.
 
 Excel açılışta "An error occurred while loading 'Otopano'" derse
- - Eski bir sürümün dosyası bozuk kaydedilmiştir. Hayır'a bas, Excel'i kapat.
+ - Eklenti dosyası açılamamıştır. Hayır'a bas, Excel'i kapat.
  - %APPDATA%\Microsoft\AddIns klasöründe Otopano.xlam'ın adını Otopano_eski.xlam yap.
- - Bu klasördeki güncel Otopano.bas ile A adımlarını yeniden yap, Excel'i kapatıp aç.
+ - Bu klasördeki Otopano.bas ile B adımlarını yap, Excel'i kapatıp aç.
 
 If Excel says "An error occurred while loading 'Otopano'" at startup
- - An older version was saved damaged. Click No and close Excel.
+ - The add-in file could not be opened. Click No and close Excel.
  - In %APPDATA%\Microsoft\AddIns rename Otopano.xlam to Otopano_eski.xlam.
- - Repeat step A with the current Otopano.bas from this folder, then restart Excel.
+ - Do step B with the Otopano.bas from this folder, then restart Excel.
 
 Özet sayfasında
  - "Toplamları denetle" (şerit): sayfadaki genel toplam, ara toplam ve satır
@@ -54,20 +61,27 @@ Dil / Language
 ----------------------------------------------------------------------
 OTOPANO - EXCEL ADD-IN SETUP (English)
 
-A) First time (you build the add-in file once)
+A) Install (double-click, no VBA editor needed)
+ 1. Extract the zip to a folder (do not run it from inside the zip).
+ 2. Close Excel.
+ 3. Double-click Kur.cmd in this folder.
+    It unblocks Otopano.xlam, copies it to the add-ins folder
+    (%APPDATA%\Microsoft\AddIns) and sets Excel to load it on every start.
+    No admin rights needed. For Excel 2016 and later (including Microsoft 365).
+ 4. Open Excel: an "Otopano" tab appears on the ribbon ("Summary" group first).
+ To remove it, run Kaldir.cmd. To update, run Kur.cmd from the new package.
+ To give it to other computers, hand over this folder as it is.
+
+B) If A does not work: build the add-in file inside Excel (once)
+ When: Excel says "An error occurred while loading 'Otopano'" at startup, the tab
+ does not appear, or you use Excel 2010/2013.
  1. Open a blank workbook in Excel.
  2. Press Alt+F11 to open the VBA editor.
  3. File > Import File... and choose Otopano.bas.
  4. Alt+F8 > Otopano_Kur > Run.
     The add-in is saved to %APPDATA%\Microsoft\AddIns\Otopano.xlam
-    and an "Otopano" tab appears on the ribbon ("Summary" group first).
-
-B) Giving it to other computers (no VBA editor needed)
- 1. Put the Otopano.xlam from step A in this folder, next to Kur.cmd.
- 2. On the other computer, close Excel and double-click Kur.cmd.
-    It unblocks the file, copies it to the add-ins folder and sets Excel
-    to load it on every start. No admin rights needed.
- 3. To remove it, run Kaldir.cmd.
+ The Otopano.xlam in the package is generated from source without Excel (its code is
+ the same as Otopano.bas); in path B Excel writes the file itself.
 
 C) If macros are not allowed at all
  - Open Otopano.html in a browser, load the data and press "Export to Excel"
