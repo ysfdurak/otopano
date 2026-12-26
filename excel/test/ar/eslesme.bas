@@ -51,6 +51,7 @@ Public Sub RunUygula(ByVal outPath As String)
         MismatchFlow ws.Range(ws.Cells(2, 1), ws.Cells(nK, 1)), ws.Range(ws.Cells(2, 2), ws.Cells(nL, 2)), ""
         For r = 2 To nK
             Print #1, "HUCRE|A|" & VarType(ws.Cells(r, 1).Value) & "|" & ws.Cells(r, 1).Text
+            If ws.Name = "U5" Then Print #1, "BICIM|" & ws.Cells(r, 1).NumberFormat
         Next r
         For r = 2 To nL
             Print #1, "HUCRE|B|" & VarType(ws.Cells(r, 2).Value) & "|" & ws.Cells(r, 2).Text

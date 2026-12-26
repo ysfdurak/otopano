@@ -20,6 +20,7 @@ for i,d in enumerate(D):
 G=[dt.date(2026,8,6),dt.date(2026,1,3),dt.date(2026,12,9),dt.date(2026,3,14),dt.date(2026,7,1)]
 kisa=lambda g:f'{g.day}.{g.month}.{g.year}';uzun=lambda g:g.strftime('%d.%m.%Y');ger=lambda g:{'d':g.isoformat()}
 U=[('U1',[kisa(g) for g in G],[ger(g) for g in G]),('U2',[ger(g) for g in G],[kisa(g) for g in G]),
+   ('U5',['8690696831125 ','8690438248859 '],[8690696831125,8690438248859,8690931427111]),
    ('U3',[4711,90210,668835601],['0000000004711','0000000090210','0000668835601','0000000000007']),('U4',[kisa(g) for g in G],[uzun(g) for g in G])]
 for ad,k,l in U:
     ws=wb.create_sheet(ad);ws.append(['Anahtar','Liste'])
@@ -80,12 +81,15 @@ try:
         if p[0]=='DURUM': cur=blok.setdefault(p[1],dict(A=[],B=[],say=[]))
         elif p[0]=='HUCRE' and cur is not None: cur[p[1]].append((p[2],p[3]))
         elif l.startswith('SAY: ') and cur is not None: cur['say'].append(l)
+        elif p[0]=='BICIM' and cur is not None: cur.setdefault('bicim',[]).append(p[1])
     tar=[uzun(g) for g in G];trh=lambda x:re.sub(r'\b(\d)\b',r'0\1',x.replace('/','.'))
     for ad,sut,ne in (('U1','A','tablodaki metin tarih gerçek tarihe döndü'),('U2','B','listedeki metin tarih gerçek tarihe döndü')):
         b=blok.get(ad,dict(A=[],B=[],say=[]))
         ok(len(b[sut])==5 and all(v=='7' for v,_ in b[sut]) and [trh(x) for _,x in b[sut]]==tar and any('5 hücre düzeltildi. Tüm satırlar eşleşti' in s for s in b['say']),f'{ad}: {ne}, kalan yok',b)
     b=blok.get('U3',dict(A=[],B=[],say=[]))
     ok([x for _,x in b['A']]==['0000000004711','0000000090210','0000668835601'] and all(v=='8' for v,_ in b['A']) and any('3 hücre düzeltildi. Tüm satırlar eşleşti' in s for s in b['say']),'U3: sayı, listedeki sıfırlı metne döndü, kalan yok',b)
+    b=blok.get('U5',dict(A=[],B=[],say=[]))
+    ok([x for _,x in b['A']]==['8690696831125','8690438248859'] and all(v=='5' for v,_ in b['A']) and b.get('bicim')==['0','0'],'U5: sayıya dönen 13 haneli barkod bütün haneleriyle görünüyor (8,69E+12 değil)',b)
     b=blok.get('U4',dict(A=[],B=[],say=[]))
     ok([x for _,x in b['A']]==tar and all(v=='8' for v,_ in b['A']) and any('Tüm satırlar eşleşti' in s for s in b['say']),'U4: kısa yazılmış tarih listedeki yazıma döndü, kalan yok',b)
 finally:

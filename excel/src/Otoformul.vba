@@ -2008,7 +2008,12 @@ Private Sub ReplaceIn(ByVal rng As Object, ByVal oldText As String, ByVal oldIsN
                     cellX.NumberFormat = dateFmt
                     cellX.Value = CDbl(newText)
                 ElseIf newIsNum Then
-                    cellX.NumberFormat = "General"
+                    ' Genel biçim 11 haneden uzun tam sayıyı 8,6907E+12 diye gösterir (13 haneli barkod, gerçek Excel, 26 Aralık 2026)
+                    If Abs(CDbl(newText)) >= 100000000000# And CDbl(newText) = Int(CDbl(newText)) Then
+                        cellX.NumberFormat = "0"
+                    Else
+                        cellX.NumberFormat = "General"
+                    End If
                     cellX.Value = CDbl(newText)
                 Else
                     If oldIsNum Then cellX.NumberFormat = "@"

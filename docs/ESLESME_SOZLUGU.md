@@ -65,13 +65,27 @@ Tarayıcı işlev düzeyinde (eklentinin hücrede gördüğü ham değerlerle), 
 S&P kümesinde bulunamayan 108 ad gerçekten başka yazılmış: `Amazon` ile `AMAZON COM INC`, `A. O. Smith` ile `SMITH A O CORP`,
 `Bank of America` ile `BANK OF AMERICA CORP /DE/`. Bunları kural bulamaz; eş adlar listesi gerekir.
 
+## Gerçek Excel denemesi (26 Aralık 2026, Microsoft 365, Windows 11)
+
+İki sayfalı, 40 satırlık dosya (`Siparis` ve `Liste`), dört sütun sırayla denendi:
+
+| Sütun | Sonuç |
+|---|---|
+| Barkod (metin ve sonda boşluk ↔ sayı) | 40 satır bulundu, "Metin olarak kayıtlı sayı: 40"; düzeltince "40 hücre düzeltildi. Tüm satırlar eşleşti." |
+| Kod (sayı ↔ sıfırla başlayan metin) | 40 satır, "Baştaki sıfır eksik: 40"; hücreler `0099499140` gibi metne döndü |
+| Tarih (`4.10.2026` metin ↔ gerçek tarih) | 40 satır, "Tarih farklı yazılmış: 40"; hücreler gerçek tarihe döndü (`04.10.2026`) |
+| Firma (kısaltmalı ↔ açık unvan) | 10 farklı ad, 40 satır, "Ek veya kısaltma farkı (kontrol et)"; rapor sayfasında 10 öneri doğru hedefte, Düzelt sütunu Hayır |
+
+Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel biçim). Düzeltildi: 11 haneden uzun tam sayı `0` biçimiyle yazılıyor;
+`excel/test/ar/eslesme.py` U5 durumu. Düzeltme gerçek Excel'de yeniden denenmedi.
+
 ## Bilinen sınır
 
 - Tarayıcı dosyayı okurken metin yazılmış tarihi tarihe, metin yazılmış sayıyı sayıya çevirir. Bu yüzden tarayıcıda tarih ve barkod farkı
   eşleşme ekranına hiç gelmez, okurken eşleşir; eklenti hücreye dokunmadığı için aynı farkı bulur ve düzeltmeyi önerir. Sonuç aynıdır
   (satırlar eşleşir), yol farklıdır. Tarayıcı bu durumda "Excel'deki dosyada DÜŞEYARA #YOK verir" demiyor; boşluk farkında diyor.
 - `VISA INC.` ile `Visa Inc.`: tarayıcı "Türkçe karakter farkı" der (I ve İ ayrımı yüzünden), eklenti Excel'in bunları zaten eşleştirdiğini
-  söyler. S&P kümesinde 484 adın 10'u. Gerçek Excel'de denenmedi.
+  söyler. S&P kümesinde 484 adın 10'u. Bu durum gerçek Excel'de denenmedi.
 - Ay adıyla yazılmış tarih (`1 Ocak 2026`) tanınmaz.
 - Baş harflerden oluşan kısaltma (`OSB` ile Organize Sanayi Bölgesi) tanınmaz.
 - Eklentide 500 anahtar, 2.000 satırlık listede yazım hatası araması LibreOffice'te iki dakika sürdü; gerçek Excel'de süre ölçülmedi.
