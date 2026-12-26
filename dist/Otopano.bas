@@ -4612,6 +4612,32 @@ Public Function AlnumOnly(ByVal s As String) As String
 End Function
 
 
+' Eksi yazilmis sayi: "-250", "250", "250-", "(250)" (muhasebe yazimi). Isaret ve parantez anlam tasir: "-250" ile 250
+' ayni deger degildir, noktalama farki diye kendiliginden duzeltilmez (27 Aralik 2026). Web'deki esi: signNeg (fx.js).
+Public Function SignNeg(ByVal v As String) As Boolean
+    Dim t As String, ch As String, i As Long
+    SignNeg = False
+    t = Trim$(v)
+    If Len(t) < 2 Then Exit Function
+    If Left$(t, 1) = "-" Or Left$(t, 1) = ChrW$(8722) Then
+        t = Trim$(Mid$(t, 2))
+    ElseIf Right$(t, 1) = "-" Then
+        t = Trim$(Left$(t, Len(t) - 1))
+    ElseIf Left$(t, 1) = "(" And Right$(t, 1) = ")" Then
+        t = Trim$(Mid$(t, 2, Len(t) - 2))
+    Else
+        Exit Function
+    End If
+    If Len(t) = 0 Then Exit Function
+    If InStr("0123456789", Left$(t, 1)) = 0 Then Exit Function
+    For i = 1 To Len(t)
+        ch = Mid$(t, i, 1)
+        If InStr("0123456789., ", ch) = 0 Then Exit Function
+    Next i
+    SignNeg = True
+End Function
+
+
 Public Function DigitsIn(ByVal s As String) As String
     Dim i As Long, ch As String, r As String
     For i = 1 To Len(s)
@@ -5515,7 +5541,10 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             cutA = DigitCuts(f)
             cutB = DigitCuts(lFold(idx))
-            If Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then
+            If SignNeg(s) <> SignNeg(CStr(it.ListRaw)) Then
+                it.Safe = False
+                it.Detail = TX("Eksi i\u015Fareti ya da parantez farkl\u0131; eksi bir de\u011Fer olabilir. \u00D6nerileni kontrol et.")
+            ElseIf Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then
                 it.Safe = False
                 it.Detail = LX(TX("Rakamlar ayn\u0131 ama ayr\u0131ld\u0131klar\u0131 yer farkl\u0131; ba\u015Fka bir kod olabilir. \u00D6nerileni kontrol et."))
             ElseIf lNum(idx) And (InStr(s, ".") > 0 Or InStr(s, ",") > 0) Then

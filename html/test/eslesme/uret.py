@@ -74,6 +74,10 @@ ekle('kişi adı: Yılmaz Ayşe ile Ayşe Yılmaz',[v2(a) for a in KS],KS,[(v2(a
 # Eski kurallar yerinde mi (iki sürümde aynı sonuç)
 ekle('eski kural: boşluk',['AY-101 ','  KL 20','PR\u00a07'],['AY-101','KL 20','PR 7','ZZ 9'],[('AY-101 ','AY-101'),('  KL 20','KL 20'),('PR\u00a07','PR 7')],'Boşluk veya görünmez karakter',True,'tablo')
 ekle('eski kural: Türkçe harf',['Cagdas Yapi','Gunes Insaat','Ozgur Sut'],['Çağdaş Yapı','Güneş İnşaat','Özgür Süt'],[('Cagdas Yapi','Çağdaş Yapı'),('Gunes Insaat','Güneş İnşaat'),('Ozgur Sut','Özgür Süt')],'Türkçe karakter farkı',True,'tablo')
+# İşaret ve parantez anlam taşır (27 Aralık 2026, zor veri turu): metin "-250", "(250)", "250-" listedeki 250 değildir; öneri çıkar ama uygulanmaz
+ekle('işaret tuzağı: metin -250, (250), 250- ve −61 ile sayı 250, 61',['-250','(250)','250-','\u221261'],[250,61,999],[('-250','250'),('(250)','250'),('250-','250'),('\u221261','61')],'Noktalama farkı',False,'tablo',ayrinti='Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.')
+ekle('işaret tuzağı: metin -123 ile metin 123',['-123','(77)'],['123','77','999'],[('-123','123'),('(77)','77')],'Noktalama farkı',False,'tablo',ayrinti='Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.')
+ekle('işaret: iki tarafta da eksi varsa noktalama farkı güvenli kalır',['-1 250','A-01-03'],['-1250','A0103','999'],[('-1 250','-1250'),('A-01-03','A0103')],'Noktalama farkı',True,'tablo')
 ekle('eski kural: noktalama',['AY101','KL.20-B','P/R 7'],['AY-101','KL20B','PR7'],[('AY101','AY-101'),('KL.20-B','KL20B'),('P/R 7','PR7')],'Noktalama farkı',True,'tablo')
 ekle('eski kural: yazım hatası',['Kadıköy Şubesi Depo','Bornova Aktarma Merkezi'],['Kadıkyö Şubesi Depo','Bornova Aktarma Merkzi','Karşıyaka Depo'],[('Kadıköy Şubesi Depo','Kadıkyö Şubesi Depo'),('Bornova Aktarma Merkezi','Bornova Aktarma Merkzi')],'Olası yazım hatası',False,'tablo')
 pathlib.Path(__file__).with_name('durumlar.json').write_text(json.dumps(D,ensure_ascii=False,indent=0)+'\n',encoding='utf-8')

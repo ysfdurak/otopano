@@ -57,6 +57,8 @@ function makeTables(file,sheet,rows){
   if(out.length>1){const nm=t=>t.names.slice(0,3).join(', ');
     out.forEach((t,i)=>{const n=parts.find(p=>p.rows&&p.title&&makeTitle(p,t));t.partName=n?n.title:nm(t);t.split=file+'|'+(sheet||'');t.sheet=(sheet?sheet+' · ':'')+t.partName;
       t.notes.unshift({k:tt(`Bu sayfada ${out.length} ayrı tablo var.`,`This sheet holds ${out.length} separate tables.`),t:tt(`Gösterilen: ${nm(t)}. Ötekine Özet sayfasının üstünden geçilir.`,`Showing: ${nm(t)}. Switch to the others at the top of the Summary.`)})});}
+  /* CSV'de alan sayısı tutmayan satırların uyarısı (parseDelimited) her tablonun notlarının başına gelir */
+  if(rows.csvNotes&&rows.csvNotes.length) out.forEach(t=>t.notes.unshift(...rows.csvNotes));
   return out;
 }
 const makeTitle=(p,t)=>{const h=p.rows.find(r=>rowFill(r)>=2);return !!h&&t.names.length&&fold(h.find(v=>!isBlank(v)))===fold(t.names[0])};
@@ -1352,7 +1354,7 @@ $('sampleBad').addEventListener('click',()=>openRows(tt('Örnek sevkiyat raporu 
 /* Excel'den kopyala, buraya yapıştır */
 function pasteText(text,append){
   if(!text||!/[\t\n]/.test(text.trim())) return false;
-  const rows=parseDelimited(text,text.includes('\t')?'\t':null).rows;
+  let rows;try{rows=parseDelimited(text,text.includes('\t')?'\t':null).rows}catch(x){showError(x.message);return false}
   if(rows.filter(r=>r.some(v=>!isBlank(v))).length<2) return false;
   const n=MODEL.tables.filter(t=>/^(Yapıştırılan tablo|Pasted table)/.test(t.file)).length+1;
   return openRows(tt('Yapıştırılan tablo ','Pasted table ')+(append?n:1),rows,append);

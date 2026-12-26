@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-N4p/IY8RVLsa+d8dQo41AgYZxRuKIZIRSxQaqNo7HEg=' 'sha256-9LnypvhT566KwMspZoNoBNRuXwixpPVM0TBrsm0oyWQ=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-JMzsywk1mJzl/sqlJ1OcazFfxJvQG5mGMiO9mHMwTZU='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-LdUseD96rYBOqfq12bmsPCEc8TL2h4Os0kQNoDCdo3Y=' 'sha256-+sk260V1UbkNCnOTAxR3gTREfQ8VmDtuxJbIF7gukcs=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-7hZkh7ldB2WMX12FyiytgYFPU9KGXv5oKgoNs1T0CzA='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -1492,7 +1492,47 @@ function decodeText(buf){
 }
 function parseDelimited(text,sep){
   const t=IceAktarma.satirlaraAyir(text,sep);
-  return {rows:t.satirlar,delimiter:t.ayrac};
+  const k=unclosedQuoteLine(text,t.ayrac);
+  if(k) throw new Error(tt(`Satır ${k}: açılan tırnak kapanmamış; dosyanın kalanı tek hücre olarak okunurdu. Tırnağı kapatıp ya da silip yeniden deneyin.`,`Row ${k}: a quotation mark is opened but never closed; the rest of the file would be read as one cell. Close or remove the quotation mark and try again.`));
+  return {rows:fieldCountCheck(t.satirlar),delimiter:t.ayrac};
+}
+/* Bozuk dosya sessizce okunmaz (ortak kural K4, 27 Aralık 2026). Kural ve üç metin ShiftFlow'dakiyle (shiftflow/engine/io.py) sözcüğü sözcüğüne aynıdır. */
+function unclosedQuoteLine(text,sep){
+  /* Hücre başında açılıp kapanmayan tırnağın dosya satırı (yoksa 0): okuyucu böyle bir tırnakta dosyanın kalanını tek hücreye toplar */
+  if(!text.includes('"')) return 0;
+  const start=new RegExp('(?:^|[\\r\\n'+sep.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'])"','g'),close=/(?:[^"]|"")*"/y;
+  start.lastIndex=text.charCodeAt(0)===0xFEFF?1:0;
+  for(;;){
+    const m=start.exec(text);
+    if(!m) return 0;
+    close.lastIndex=start.lastIndex;
+    if(!close.test(text)){const head=text.slice(0,start.lastIndex).replace(/\r\n/g,'\n');return head.split(/[\r\n]/).length}
+    start.lastIndex=close.lastIndex;
+  }
+}
+function fieldCountCheck(rows){
+  /* Alan sayısı başlıkla tutmayan satırlar: fazla alanlı satır alınmaz (sütunlar kaydırılmaz), eksik alanlı satır sonu boş alınır;
+     ikisi de satır sayısı ve ilk örnek satır numarasıyla bildirilir. Başlık ilk dolu satırdır; satırların yarısından çoğu ondan
+     genişse (üstte rapor adı satırı var) en sık görülen alan sayısı ölçü olur. Sondaki boş alanlar fazla sayılmaz. */
+  const filled=r=>{let k=r.length;while(k&&!String(r[k-1]).trim())k--;return k};
+  const nl=c=>{let n=0;for(let i=0;i<c.length;i++){const ch=c.charCodeAt(i);if(ch===10||(ch===13&&c.charCodeAt(i+1)!==10))n++}return n};
+  const body=[];let line=1;
+  rows.forEach(r=>{const here=line;line+=1+r.reduce((a,c)=>a+nl(String(c)),0);const n=filled(r);if(n){r.no=here;body.push({here,n,r})}});
+  if(!body.length){const out=[];out.csvNotes=[];return out}
+  let wide=body[0].r.length,least=body[0].n;
+  if(body.filter(b=>b.n>wide).length*2>body.length){
+    const lens=new Map();body.forEach(b=>lens.set(b.r.length,(lens.get(b.r.length)||0)+1));
+    let best=0;lens.forEach((c,k)=>{if(c>(lens.get(best)||0)||(c===lens.get(best)&&k>best))best=k});
+    wide=least=best;
+  }
+  const kept=[],extra=[],missing=[];
+  body.forEach(b=>{if(b.n>wide){extra.push(b.here);return}if(b.r.length<least)missing.push(b.here);kept.push(b.r)});
+  kept.csvNotes=[];
+  if(extra.length){const n=fmtInt(extra.length),o=fmtInt(Math.max(kept.length-1,0));
+    kept.csvNotes.push({k:tt('Bozuk satır:','Broken rows:'),csv:'fazla',err:true,n:extra.length,t:tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${extra[0]}. Başlıkta ${wide} alan var, bu satırlarda daha fazla. Fazla alanın hangi sütuna ait olduğu bilinemediği için bu satırlar alınmadı: okunan ${o}, atlanan ${n}.`,`The field count of ${n} rows does not match the header; first example: row ${extra[0]}. The header has ${wide} fields, these rows have more. It cannot be known which column the extra field belongs to, so these rows were not loaded: read ${o}, skipped ${n}.`)})}
+  if(missing.length){const n=fmtInt(missing.length);
+    kept.csvNotes.push({k:tt('Bozuk satır:','Broken rows:'),csv:'eksik',n:missing.length,t:tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${missing[0]}. Başlıkta ${least} alan var, bu satırlarda daha az. Bu satırlar alındı, eksik alanlar satır sonunda boş bırakıldı.`,`The field count of ${n} rows does not match the header; first example: row ${missing[0]}. The header has ${least} fields, these rows have fewer. These rows were loaded, the missing fields at the end of the row were left empty.`)})}
+  return kept;
 }
 /* Excel hata kodları; adlar Türkçe Excel'de göründüğü gibi */
 const XL_ERR={0:'#BOŞ!',7:'#SAYI/0!',15:'#DEĞER!',23:'#BAŞV!',29:'#AD?',36:'#SAYI!',42:'#YOK'};
@@ -3826,6 +3866,17 @@ const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,c
 const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
 const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
 const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
+/* Eksi yazılmış sayı: "-250", "−250", "250-", "(250)" (muhasebe yazımı). İşaret ve parantez anlam taşır: "-250" ile 250
+   aynı değer değildir, noktalama farkı diye kendiliğinden düzeltilmez (27 Aralık 2026, ortak kural K3). Eklentideki eşi: SignNeg. */
+function signNeg(v){
+  let t=String(v==null?'':v).trim();
+  if(t.length<2) return false;
+  if(t[0]==='-'||t[0]==='\u2212') t=t.slice(1).trim();
+  else if(t[t.length-1]==='-') t=t.slice(0,-1).trim();
+  else if(t[0]==='('&&t[t.length-1]===')') t=t.slice(1,-1).trim();
+  else return false;
+  return /^[0-9][0-9., ]*$/.test(t);
+}
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
   if(Math.abs(a.length-b.length)>limit) return limit+1;
@@ -4094,9 +4145,9 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     /* İşaretler atılınca aynı kalan iki kod aynı kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralık 2026).
        Rakamların ayrıldığı yer çelişiyorsa, karşı taraf sayıysa ya da listede iki aday varsa öneri kendiliğinden uygulanmaz. */
     const o2=byAl.get(fa);hit(o2);it.reason='Noktalama farkı';it.fixKey=true;
-    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1;
-    it.safe=!(cut||num||dup);
-    it.detail=cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':'Harfler aynı, nokta veya işaretler farklı.';
+    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw);
+    it.safe=!(sgn||cut||num||dup);
+    it.detail=sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
   const pk=partKey(s);
@@ -13562,6 +13613,8 @@ function makeTables(file,sheet,rows){
   if(out.length>1){const nm=t=>t.names.slice(0,3).join(', ');
     out.forEach((t,i)=>{const n=parts.find(p=>p.rows&&p.title&&makeTitle(p,t));t.partName=n?n.title:nm(t);t.split=file+'|'+(sheet||'');t.sheet=(sheet?sheet+' · ':'')+t.partName;
       t.notes.unshift({k:tt(`Bu sayfada ${out.length} ayrı tablo var.`,`This sheet holds ${out.length} separate tables.`),t:tt(`Gösterilen: ${nm(t)}. Ötekine Özet sayfasının üstünden geçilir.`,`Showing: ${nm(t)}. Switch to the others at the top of the Summary.`)})});}
+  /* CSV'de alan sayısı tutmayan satırların uyarısı (parseDelimited) her tablonun notlarının başına gelir */
+  if(rows.csvNotes&&rows.csvNotes.length) out.forEach(t=>t.notes.unshift(...rows.csvNotes));
   return out;
 }
 const makeTitle=(p,t)=>{const h=p.rows.find(r=>rowFill(r)>=2);return !!h&&t.names.length&&fold(h.find(v=>!isBlank(v)))===fold(t.names[0])};
@@ -14857,7 +14910,7 @@ $('sampleBad').addEventListener('click',()=>openRows(tt('Örnek sevkiyat raporu 
 /* Excel'den kopyala, buraya yapıştır */
 function pasteText(text,append){
   if(!text||!/[\t\n]/.test(text.trim())) return false;
-  const rows=parseDelimited(text,text.includes('\t')?'\t':null).rows;
+  let rows;try{rows=parseDelimited(text,text.includes('\t')?'\t':null).rows}catch(x){showError(x.message);return false}
   if(rows.filter(r=>r.some(v=>!isBlank(v))).length<2) return false;
   const n=MODEL.tables.filter(t=>/^(Yapıştırılan tablo|Pasted table)/.test(t.file)).length+1;
   return openRows(tt('Yapıştırılan tablo ','Pasted table ')+(append?n:1),rows,append);

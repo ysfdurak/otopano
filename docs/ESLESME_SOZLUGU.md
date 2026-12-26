@@ -14,7 +14,7 @@ dört kuralı, sözlüğün nereden geldiğini ve gerçek veride ne ölçüldü�
 | 3 | Baştaki sıfır eksik | İki taraf da yalnız rakam, baştaki sıfırlar atılınca aynı | Evet; listede buna uyan iki değer varsa hayır |
 | 4 | Telefon farklı yazılmış | Son 10 hane aynı; baştaki 0, ülke kodu ya da işaretler farklı (`0532 123 45 67`, `+90 (532) 123-4567`, `5321234567`) | Evet; sütunda birden fazla ülke kodu varsa hayır |
 | 5 | Boşluk, Türkçe harf, büyük/küçük harf | Önceki kurallar | Evet |
-| 6 | Noktalama farkı | İşaretler atılınca aynı (`A0103` ile `A-01-03`, `34ABC123` ile `34 ABC 123`) | Evet; aşağıdaki üç durumda hayır |
+| 6 | Noktalama farkı | İşaretler atılınca aynı (`A0103` ile `A-01-03`, `34ABC123` ile `34 ABC 123`) | Evet; aşağıdaki dört durumda hayır |
 | 7 | Baştaki sıfır eksik (kod parçasında) | Harf ve rakam öbekleri aynı, rakam öbeklerinde yalnız baştaki sıfır farklı (`A-1-3` ile `A-01-03`) | Evet; listede iki aday varsa hayır |
 | 8 | Ek veya kısaltma farkı | Şirket türü eki, kısaltma ya da genel sözcük dışında aynı ad | Hayır, öneri olarak çıkar |
 | 9 | Sözcük sırası farklı | Yalnız harften oluşan aynı sözcükler başka sırada (`Yılmaz, Ayşe` ile `Ayşe Yılmaz`) | Hayır |
@@ -24,6 +24,9 @@ dört kuralı, sözlüğün nereden geldiğini ve gerçek veride ne ölçüldü�
 Eskiden `A-1-23` ile `A-12-3`, `TS12-345` ile `TS123-45`, metin `12.505` ile sayı `125,05` "kesin" sayılıp düzeltiliyordu. Artık öneri çıkar ama
 uygulanmaz, eğer: (1) iki tarafta rakamların arasına işaret düşen yerler çelişiyorsa (biri öbürünün alt kümesi değilse),
 (2) karşı taraf sayıysa ve metinde nokta ya da virgül varsa (ondalık yeri belirsiz), (3) listede aynı harf ve rakamla iki aday varsa.
+(4) **İşaret ve parantez (27 Aralık 2026):** bir taraf eksi yazılmış sayıysa (`-250`, `−250`, `250-`, muhasebe yazımıyla `(250)`) ve öbür taraf
+değilse. Eskiden metin `-250` ve `(250)` listedeki 250'ye "kesin" düzeltiliyordu; eksi işareti noktalama değildir, değerin kendisidir.
+Artı işareti (`+45`) değeri değiştirmediği için bu kurala girmez.
 
 **Telefonda ülke kodu:** yalnız `+` ya da `00` ile yazılmışsa tanınır; `869 532 123 45 67` gibi 13 haneli bir kod telefon sayılmaz.
 

@@ -777,6 +777,17 @@ const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,c
 const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
 const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
 const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
+/* Eksi yazılmış sayı: "-250", "−250", "250-", "(250)" (muhasebe yazımı). İşaret ve parantez anlam taşır: "-250" ile 250
+   aynı değer değildir, noktalama farkı diye kendiliğinden düzeltilmez (27 Aralık 2026, ortak kural K3). Eklentideki eşi: SignNeg. */
+function signNeg(v){
+  let t=String(v==null?'':v).trim();
+  if(t.length<2) return false;
+  if(t[0]==='-'||t[0]==='\u2212') t=t.slice(1).trim();
+  else if(t[t.length-1]==='-') t=t.slice(0,-1).trim();
+  else if(t[0]==='('&&t[t.length-1]===')') t=t.slice(1,-1).trim();
+  else return false;
+  return /^[0-9][0-9., ]*$/.test(t);
+}
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
   if(Math.abs(a.length-b.length)>limit) return limit+1;
@@ -1045,9 +1056,9 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     /* İşaretler atılınca aynı kalan iki kod aynı kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralık 2026).
        Rakamların ayrıldığı yer çelişiyorsa, karşı taraf sayıysa ya da listede iki aday varsa öneri kendiliğinden uygulanmaz. */
     const o2=byAl.get(fa);hit(o2);it.reason='Noktalama farkı';it.fixKey=true;
-    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1;
-    it.safe=!(cut||num||dup);
-    it.detail=cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':'Harfler aynı, nokta veya işaretler farklı.';
+    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw);
+    it.safe=!(sgn||cut||num||dup);
+    it.detail=sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
   const pk=partKey(s);

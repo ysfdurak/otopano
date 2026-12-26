@@ -1027,6 +1027,31 @@ Public Function AlnumOnly(ByVal s As String) As String
     AlnumOnly = r
 End Function
 
+' Eksi yazılmış sayı: "-250", "−250", "250-", "(250)" (muhasebe yazımı). İşaret ve parantez anlam taşır: "-250" ile 250
+' aynı değer değildir, noktalama farkı diye kendiliğinden düzeltilmez (27 Aralık 2026). Web'deki eşi: signNeg (fx.js).
+Public Function SignNeg(ByVal v As String) As Boolean
+    Dim t As String, ch As String, i As Long
+    SignNeg = False
+    t = Trim$(v)
+    If Len(t) < 2 Then Exit Function
+    If Left$(t, 1) = "-" Or Left$(t, 1) = ChrW$(8722) Then
+        t = Trim$(Mid$(t, 2))
+    ElseIf Right$(t, 1) = "-" Then
+        t = Trim$(Left$(t, Len(t) - 1))
+    ElseIf Left$(t, 1) = "(" And Right$(t, 1) = ")" Then
+        t = Trim$(Mid$(t, 2, Len(t) - 2))
+    Else
+        Exit Function
+    End If
+    If Len(t) = 0 Then Exit Function
+    If InStr("0123456789", Left$(t, 1)) = 0 Then Exit Function
+    For i = 1 To Len(t)
+        ch = Mid$(t, i, 1)
+        If InStr("0123456789., ", ch) = 0 Then Exit Function
+    Next i
+    SignNeg = True
+End Function
+
 Public Function DigitsIn(ByVal s As String) As String
     Dim i As Long, ch As String, r As String
     For i = 1 To Len(s)
@@ -1899,7 +1924,10 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             cutA = DigitCuts(f)
             cutB = DigitCuts(lFold(idx))
-            If Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then
+            If SignNeg(s) <> SignNeg(CStr(it.ListRaw)) Then
+                it.Safe = False
+                it.Detail = "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et."
+            ElseIf Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then
                 it.Safe = False
                 it.Detail = "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
             ElseIf lNum(idx) And (InStr(s, ".") > 0 Or InStr(s, ",") > 0) Then

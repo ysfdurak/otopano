@@ -35,7 +35,47 @@ function decodeText(buf){
 }
 function parseDelimited(text,sep){
   const t=IceAktarma.satirlaraAyir(text,sep);
-  return {rows:t.satirlar,delimiter:t.ayrac};
+  const k=unclosedQuoteLine(text,t.ayrac);
+  if(k) throw new Error(tt(`Satır ${k}: açılan tırnak kapanmamış; dosyanın kalanı tek hücre olarak okunurdu. Tırnağı kapatıp ya da silip yeniden deneyin.`,`Row ${k}: a quotation mark is opened but never closed; the rest of the file would be read as one cell. Close or remove the quotation mark and try again.`));
+  return {rows:fieldCountCheck(t.satirlar),delimiter:t.ayrac};
+}
+/* Bozuk dosya sessizce okunmaz (ortak kural K4, 27 Aralık 2026). Kural ve üç metin ShiftFlow'dakiyle (shiftflow/engine/io.py) sözcüğü sözcüğüne aynıdır. */
+function unclosedQuoteLine(text,sep){
+  /* Hücre başında açılıp kapanmayan tırnağın dosya satırı (yoksa 0): okuyucu böyle bir tırnakta dosyanın kalanını tek hücreye toplar */
+  if(!text.includes('"')) return 0;
+  const start=new RegExp('(?:^|[\\r\\n'+sep.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'])"','g'),close=/(?:[^"]|"")*"/y;
+  start.lastIndex=text.charCodeAt(0)===0xFEFF?1:0;
+  for(;;){
+    const m=start.exec(text);
+    if(!m) return 0;
+    close.lastIndex=start.lastIndex;
+    if(!close.test(text)){const head=text.slice(0,start.lastIndex).replace(/\r\n/g,'\n');return head.split(/[\r\n]/).length}
+    start.lastIndex=close.lastIndex;
+  }
+}
+function fieldCountCheck(rows){
+  /* Alan sayısı başlıkla tutmayan satırlar: fazla alanlı satır alınmaz (sütunlar kaydırılmaz), eksik alanlı satır sonu boş alınır;
+     ikisi de satır sayısı ve ilk örnek satır numarasıyla bildirilir. Başlık ilk dolu satırdır; satırların yarısından çoğu ondan
+     genişse (üstte rapor adı satırı var) en sık görülen alan sayısı ölçü olur. Sondaki boş alanlar fazla sayılmaz. */
+  const filled=r=>{let k=r.length;while(k&&!String(r[k-1]).trim())k--;return k};
+  const nl=c=>{let n=0;for(let i=0;i<c.length;i++){const ch=c.charCodeAt(i);if(ch===10||(ch===13&&c.charCodeAt(i+1)!==10))n++}return n};
+  const body=[];let line=1;
+  rows.forEach(r=>{const here=line;line+=1+r.reduce((a,c)=>a+nl(String(c)),0);const n=filled(r);if(n){r.no=here;body.push({here,n,r})}});
+  if(!body.length){const out=[];out.csvNotes=[];return out}
+  let wide=body[0].r.length,least=body[0].n;
+  if(body.filter(b=>b.n>wide).length*2>body.length){
+    const lens=new Map();body.forEach(b=>lens.set(b.r.length,(lens.get(b.r.length)||0)+1));
+    let best=0;lens.forEach((c,k)=>{if(c>(lens.get(best)||0)||(c===lens.get(best)&&k>best))best=k});
+    wide=least=best;
+  }
+  const kept=[],extra=[],missing=[];
+  body.forEach(b=>{if(b.n>wide){extra.push(b.here);return}if(b.r.length<least)missing.push(b.here);kept.push(b.r)});
+  kept.csvNotes=[];
+  if(extra.length){const n=fmtInt(extra.length),o=fmtInt(Math.max(kept.length-1,0));
+    kept.csvNotes.push({k:tt('Bozuk satır:','Broken rows:'),csv:'fazla',err:true,n:extra.length,t:tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${extra[0]}. Başlıkta ${wide} alan var, bu satırlarda daha fazla. Fazla alanın hangi sütuna ait olduğu bilinemediği için bu satırlar alınmadı: okunan ${o}, atlanan ${n}.`,`The field count of ${n} rows does not match the header; first example: row ${extra[0]}. The header has ${wide} fields, these rows have more. It cannot be known which column the extra field belongs to, so these rows were not loaded: read ${o}, skipped ${n}.`)})}
+  if(missing.length){const n=fmtInt(missing.length);
+    kept.csvNotes.push({k:tt('Bozuk satır:','Broken rows:'),csv:'eksik',n:missing.length,t:tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${missing[0]}. Başlıkta ${least} alan var, bu satırlarda daha az. Bu satırlar alındı, eksik alanlar satır sonunda boş bırakıldı.`,`The field count of ${n} rows does not match the header; first example: row ${missing[0]}. The header has ${least} fields, these rows have fewer. These rows were loaded, the missing fields at the end of the row were left empty.`)})}
+  return kept;
 }
 /* Excel hata kodları; adlar Türkçe Excel'de göründüğü gibi */
 const XL_ERR={0:'#BOŞ!',7:'#SAYI/0!',15:'#DEĞER!',23:'#BAŞV!',29:'#AD?',36:'#SAYI!',42:'#YOK'};

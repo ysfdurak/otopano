@@ -5010,6 +5010,96 @@
 "yok": []
 },
 {
+"ad": "işaret tuzağı: metin -250, (250), 250- ve −61 ile sayı 250, 61",
+"anahtar": [
+"-250",
+"(250)",
+"250-",
+"−61"
+],
+"liste": [
+250,
+61,
+999
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"-250",
+"250"
+],
+[
+"(250)",
+"250"
+],
+[
+"250-",
+"250"
+],
+[
+"−61",
+"61"
+]
+],
+"yok": [],
+"ayrinti": "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et."
+},
+{
+"ad": "işaret tuzağı: metin -123 ile metin 123",
+"anahtar": [
+"-123",
+"(77)"
+],
+"liste": [
+"123",
+"77",
+"999"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"-123",
+"123"
+],
+[
+"(77)",
+"77"
+]
+],
+"yok": [],
+"ayrinti": "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et."
+},
+{
+"ad": "işaret: iki tarafta da eksi varsa noktalama farkı güvenli kalır",
+"anahtar": [
+"-1 250",
+"A-01-03"
+],
+"liste": [
+"-1250",
+"A0103",
+"999"
+],
+"neden": "Noktalama farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"-1 250",
+"-1250"
+],
+[
+"A-01-03",
+"A0103"
+]
+],
+"yok": []
+},
+{
 "ad": "eski kural: noktalama",
 "anahtar": [
 "AY101",
