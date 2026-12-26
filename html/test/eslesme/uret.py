@@ -47,6 +47,30 @@ ekle('ad: İngilizce ek ve kısaltma',[a for a,_ in EN],[b for _,b in EN]+['Acme
 ekle('ad: iki aday (A.Ş. ve Ltd. Şti. ikisi de listede)',['Demir Çelik'],['Demir Çelik A.Ş.','Demir Çelik Ltd. Şti.','Demir Döküm A.Ş.'],[('Demir Çelik','Demir Çelik A.Ş.')],'Ek veya kısaltma farkı',False,'tablo',ayrinti='Birden fazla benzer değer var. Önerileni kontrol et.')
 # Tuzaklar: benzer görünen ama başka firma; öneri çıkmamalı
 ekle('ad tuzağı: başka sektör, başka sözcük',['Yıldız Gıda A.Ş.','Ege Tel Ltd.','Ana Depo','Kuzey Yapı Denetim','Marmara 2 Lojistik A.Ş.','Mert Ticaret'],['Yıldız Tekstil A.Ş.','Ege Tekstil Ltd.','Anadolu Depo','Kuzey Yapı Market','Marmara 3 Lojistik A.Ş.','Mehmet Ticaret'],[],'Listede yok',False,'tablo',yok=['Yıldız Gıda A.Ş.','Ege Tel Ltd.','Ana Depo','Kuzey Yapı Denetim','Marmara 2 Lojistik A.Ş.','Mert Ticaret'])
+# Kod, telefon, sözcük sırası (26 Aralık 2026). Önce tuzak: işaretler atılınca aynı kalan ama başka olan kodlar kendiliğinden düzeltilmemeli
+KES='Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.'
+ekle('kod tuzağı: A-1-23 ile A-12-3, TS12-345 ile TS123-45',['A-1-23','B-2-11','TS12-345'],['A-12-3','B-21-1','TS123-45','C-01-01'],[('A-1-23','A-12-3'),('B-2-11','B-21-1'),('TS12-345','TS123-45')],'Noktalama farkı',False,'tablo',ayrinti=KES)
+ekle('sayı tuzağı: metin 12.505 ile sayı 125,05',['12.505','7.255'],[125.05,72.55,9.75],[('12.505','125.05'),('7.255','72.55')],'Noktalama farkı',False,'tablo',ayrinti=KES)
+ekle('sayı: metin 1.250,37 ile sayı 1250,37 kendiliğinden düzeltilmez',['1.250,37','48.912,05'],[1250.37,48912.05,3.5],[('1.250,37','1250.37'),('48.912,05','48912.05')],'Noktalama farkı',False,'tablo',ayrinti='Sayının yazımı farklı; ondalık yerini kontrol et.')
+ekle('kod: listede aynı harf ve rakamla iki aday',['AB12'],['AB-12','A-B12','CD-34'],[('AB12','AB-12')],'Noktalama farkı',False,'tablo',ayrinti='Birden fazla benzer değer var. Önerileni kontrol et.')
+lok=sorted({f"{rnd.choice('ABCDEFGH')}-{rnd.randrange(1,40):02d}-{rnd.randrange(1,9):02d}" for _ in range(40)})[:25]
+ekle('lokasyon: A0103 ile A-01-03',[x.replace('-','') for x in lok],lok,[(x.replace('-',''),x) for x in lok],'Noktalama farkı',True,'tablo')
+siz=lambda x:'-'.join(str(int(p)) if p.isdigit() else p for p in x.split('-'))
+ekle('lokasyon: A-1-3 ile A-01-03 (parçada baştaki sıfır)',[siz(x) for x in lok],lok,[(siz(x),x) for x in lok if siz(x)!=x],'Baştaki sıfır eksik',True,'tablo',ayrinti='Kodun parçalarında baştaki sıfır farklı.')
+ekle('lokasyon: listede sıfırsız, tabloda sıfırlı',lok,[siz(x) for x in lok],[(x,siz(x)) for x in lok if siz(x)!=x],'Baştaki sıfır eksik',True,'liste')
+ters=[x[:-2]+x[-1]+x[-2] for x in lok if x[-1]!=x[-2] and x[:-2]+x[-1]+x[-2] not in lok][:10]+['A-03-01']
+ekle('lokasyon tuzağı: yakın adres ve yer değiştirmiş parça',ters,lok+['A-01-03'],[],'Listede yok',False,'tablo',yok=ters)
+tel=[f'5{rnd.randrange(30,60)}{rnd.randrange(10**6,10**7):07d}' for _ in range(20)]
+b1=lambda x:f'0{x[:3]} {x[3:6]} {x[6:8]} {x[8:]}'; b2=lambda x:f'+90 ({x[:3]}) {x[3:6]}-{x[6:]}'
+ekle('telefon: 0532 123 45 67 ile 5321234567 (sayı)',[b1(x) for x in tel],[int(x) for x in tel],[(b1(x),x) for x in tel],'Telefon farklı yazılmış',True,'tablo',ayrinti='Aynı numara, yazımı farklı.')
+ekle('telefon: +90 (532) 123-4567 ile 05321234567',[b2(x) for x in tel],['0'+x for x in tel],[(b2(x),'0'+x) for x in tel],'Telefon farklı yazılmış',True,'tablo')
+ekle('telefon: tabloda sayı, listede 0090 532 ...',[int(x) for x in tel[:8]],[f'0090 {x[:3]} {x[3:]}' for x in tel[:8]],[(x,f'0090 {x[:3]} {x[3:]}') for x in tel[:8]],'Telefon farklı yazılmış',True,'tablo')
+ekle('telefon: sütunda iki ülke kodu varsa kendiliğinden düzeltilmez',[b2(tel[0]),f'+49 {tel[1][:3]} {tel[1][3:]}'],['0'+tel[0],'0'+tel[1]],[(b2(tel[0]),'0'+tel[0]),(f'+49 {tel[1][:3]} {tel[1][3:]}','0'+tel[1])],'Telefon farklı yazılmış',False,'tablo',ayrinti='Aynı numara, yazımı farklı. Ülke kodu farklı olabilir. Önerileni kontrol et.')
+ekle('telefon tuzağı: 13 haneli barkod telefon sayılmaz',[5321234567],[8695321234567,'869 532 123 45 67'],[],'Listede yok',False,'tablo',yok=['5321234567'])
+KS=['Ayşe Yılmaz','Mehmet Ali Demir','Fatma Nur Kaya','İbrahim Çelik','Şule Öztürk','Hüseyin Şahin','Zeynep Arslan','Ömer Faruk Doğan']
+v1=lambda a:f"{a.split()[-1]}, {' '.join(a.split()[:-1])}"; v2=lambda a:f"{a.split()[-1]} {' '.join(a.split()[:-1])}"
+ekle('kişi adı: Yılmaz, Ayşe ile Ayşe Yılmaz',[v1(a) for a in KS],KS,[(v1(a),a) for a in KS],'Sözcük sırası farklı',False,'tablo',ayrinti='Aynı sözcükler, sırası farklı. Önerileni kontrol et.')
+ekle('kişi adı: Yılmaz Ayşe ile Ayşe Yılmaz',[v2(a) for a in KS],KS,[(v2(a),a) for a in KS],'Sözcük sırası farklı',False,'tablo')
 # Eski kurallar yerinde mi (iki sürümde aynı sonuç)
 ekle('eski kural: boşluk',['AY-101 ','  KL 20','PR\u00a07'],['AY-101','KL 20','PR 7','ZZ 9'],[('AY-101 ','AY-101'),('  KL 20','KL 20'),('PR\u00a07','PR 7')],'Boşluk veya görünmez karakter',True,'tablo')
 ekle('eski kural: Türkçe harf',['Cagdas Yapi','Gunes Insaat','Ozgur Sut'],['Çağdaş Yapı','Güneş İnşaat','Özgür Süt'],[('Cagdas Yapi','Çağdaş Yapı'),('Gunes Insaat','Güneş İnşaat'),('Ozgur Sut','Özgür Süt')],'Türkçe karakter farkı',True,'tablo')

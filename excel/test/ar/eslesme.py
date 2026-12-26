@@ -26,6 +26,8 @@ for ad,k,l in U:
     ws=wb.create_sheet(ad);ws.append(['Anahtar','Liste'])
     for r,v in enumerate(k): hucre(ws,r+2,1,v)
     for r,v in enumerate(l): hucre(ws,r+2,2,v)
+ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
+for r,(k,l) in enumerate([(4711,'0000004711'),(90210,'0000090210'),(668835601,'0668835601'),(12,'0000000012')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 yol=os.path.join(scr,'eslesme.xlsx');wb.save(yol)
 proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','-env:UserInstallation=file://'+scr+'/profil',f'--accept=socket,host=localhost,port={port};urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 ctx=None
@@ -42,7 +44,7 @@ def ok(c,t,x=None):
     print(('ok   ' if c else 'HATA ')+t+('' if c else ' -> '+repr(x)[:600]))
 try:
     code=(root/'dist/Otopano.bas').read_text().replace('\r\n','\n').replace('Attribute VB_Name = "Otopano"\n','')
-    for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFolder','ReadCellRef']:
+    for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFolder','ReadCellRef','LogBookName','LogCell','BookOf']:
         code=re.sub(r'Private Function %s\('%n,'Private Function %s_P('%n,code)
     code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
     code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
@@ -92,6 +94,13 @@ try:
     ok([x for _,x in b['A']]==['8690696831125','8690438248859'] and all(v=='5' for v,_ in b['A']) and b.get('bicim')==['0','0'],'U5: sayıya dönen 13 haneli barkod bütün haneleriyle görünüyor (8,69E+12 değil)',b)
     b=blok.get('U4',dict(A=[],B=[],say=[]))
     ok([x for _,x in b['A']]==tar and all(v=='8' for v,_ in b['A']) and any('Tüm satırlar eşleşti' in s for s in b['say']),'U4: kısa yazılmış tarih listedeki yazıma döndü, kalan yok',b)
+    # Değişenler listesi ve satır satır geri alma
+    txt=kos('RunGeriAl');ok('BITTI' in txt and 'OOPS' not in txt,'geri alma bitti',txt[-600:])
+    L=[l.split('|') for l in txt.split('\n')];log=[p for p in L if p[0]=='LOG'];tek=[p for p in L if p[0]=='TEK'];son=[p for p in L if p[0]=='SON'];d2=[p[1] for p in L if p[0]=='DURUM2'];say=[l for l in txt.split('\n') if l.startswith('SAY: ')]
+    ok(len(log)==4 and log[0][1:]==['G1','A2','4711','0000004711','Baştaki sıfır eksik','Hayır'],'değişenler sayfası: dört hücre, eski ve yeni değer, neden',log)
+    ok(len(tek)==1 and tek[0][1:]==['5','4711','8','0000090210','Geri alındı'],'Geri al = Evet olan tek satır eski sayıya döndü, öteki satır yerinde',tek)
+    ok([p[1:] for p in son]==[['5','4711'],['8','ELLE'],['5','668835601'],['5','12']] and d2==['Geri alındı','Hücre sonradan değişmiş, dokunulmadı','Geri alındı','Geri alındı'],'kalanlar toplu geri alındı; sonradan elle değişen hücreye dokunulmadı',dict(son=son,durum=d2))
+    ok(any('2 hücre eski değerine döndü. 1 hücre düzeltmeden sonra değiştiği için dokunulmadı' in s for s in say),'geri alma iletisi sayıları söylüyor',say)
 finally:
     try: desk.terminate()
     except Exception: pass

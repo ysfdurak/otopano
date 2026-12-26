@@ -24,3 +24,20 @@ Bu tablodaki değerde baştaki sıfır yok. Listede buna uyan birden fazla değe
 Listedeki değerde baştaki sıfır yok. Listede buna uyan birden fazla değer var. Önerileni kontrol et.	The value in the list has no leading zero. More than one value in the list fits. Check the suggestion.
 Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.	Same apart from the company suffix or an abbreviation. Check the suggestion.
 Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.	Same apart from generic words such as Industry and Trade. Check the suggestion.
+Telefon farklı yazılmış	Phone number written differently
+Sözcük sırası farklı	Different word order
+Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.	Same digits but split at different places; it may be another code. Check the suggestion.
+Sayının yazımı farklı; ondalık yerini kontrol et.	The number is written differently; check the decimal place.
+Kodun parçalarında baştaki sıfır farklı.	Leading zeros differ inside the parts of the code.
+Kodun parçalarında baştaki sıfır farklı. Listede buna uyan birden fazla değer var. Önerileni kontrol et.	Leading zeros differ inside the parts of the code. More than one value in the list fits. Check the suggestion.
+Aynı numara, yazımı farklı.	Same number, written differently.
+Aynı numara, yazımı farklı. Listede buna uyan birden fazla değer var. Önerileni kontrol et.	Same number, written differently. More than one value in the list fits. Check the suggestion.
+Aynı numara, yazımı farklı. Ülke kodu farklı olabilir. Önerileni kontrol et.	Same number, written differently. The country code may differ. Check the suggestion.
+Aynı sözcükler, sırası farklı. Önerileni kontrol et.	Same words in a different order. Check the suggestion.
+Değişenler: ${fmtInt(ch.reduce((a,c)=>a+c.n,0))} hücre	Changes: ${fmtInt(ch.reduce((a,c)=>a+c.n,0))} cells
+Yanlış düzeltileni buradan tek tek geri alabilirsin.	You can undo a wrong fix here, one by one.
+Tümünü geri al	Undo all
+Geri al	Undo
+Nerede	Where
+${fmtInt(back)} hücre eski değerine döndü.	${fmtInt(back)} cells restored to their old value.
+${fmtInt(back)} hücre eski değerine döndü. ${fmtInt(skip)} hücre düzeltmeden sonra değiştiği için dokunulmadı.	${fmtInt(back)} cells restored to their old value. ${fmtInt(skip)} cells were left alone because they changed after the fix.

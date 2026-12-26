@@ -12,9 +12,30 @@ dört kuralı, sözlüğün nereden geldiğini ve gerçek veride ne ölçüldü�
 | 1 | Sayı metin olarak kayıtlı | Biri sayı, öbürü aynı sayının metni (sonda boşluk olabilir) | Evet |
 | 2 | Tarih farklı yazılmış | İki değer aynı gün: `1.1.2026`, `1.01.2026`, `01.01.2026`, `2026-01-01`, `1.1.26` ya da gerçek tarih hücresi | Evet; gün ile ay karışabiliyorsa hayır |
 | 3 | Baştaki sıfır eksik | İki taraf da yalnız rakam, baştaki sıfırlar atılınca aynı | Evet; listede buna uyan iki değer varsa hayır |
-| 4 | Boşluk, Türkçe harf, büyük/küçük harf, noktalama | Önceki kurallar | Evet |
-| 5 | Ek veya kısaltma farkı | Şirket türü eki, kısaltma ya da genel sözcük dışında aynı ad | Hayır, öneri olarak çıkar |
-| 6 | Olası yazım hatası | Bir iki harf farklı | Hayır |
+| 4 | Telefon farklı yazılmış | Son 10 hane aynı; baştaki 0, ülke kodu ya da işaretler farklı (`0532 123 45 67`, `+90 (532) 123-4567`, `5321234567`) | Evet; sütunda birden fazla ülke kodu varsa hayır |
+| 5 | Boşluk, Türkçe harf, büyük/küçük harf | Önceki kurallar | Evet |
+| 6 | Noktalama farkı | İşaretler atılınca aynı (`A0103` ile `A-01-03`, `34ABC123` ile `34 ABC 123`) | Evet; aşağıdaki üç durumda hayır |
+| 7 | Baştaki sıfır eksik (kod parçasında) | Harf ve rakam öbekleri aynı, rakam öbeklerinde yalnız baştaki sıfır farklı (`A-1-3` ile `A-01-03`) | Evet; listede iki aday varsa hayır |
+| 8 | Ek veya kısaltma farkı | Şirket türü eki, kısaltma ya da genel sözcük dışında aynı ad | Hayır, öneri olarak çıkar |
+| 9 | Sözcük sırası farklı | Yalnız harften oluşan aynı sözcükler başka sırada (`Yılmaz, Ayşe` ile `Ayşe Yılmaz`) | Hayır |
+| 10 | Olası yazım hatası | Bir iki harf farklı | Hayır |
+
+**Noktalama farkı ne zaman kendiliğinden düzeltilmez (26 Aralık 2026):** İşaretleri atınca aynı kalan iki kod aynı kod olmayabilir.
+Eskiden `A-1-23` ile `A-12-3`, `TS12-345` ile `TS123-45`, metin `12.505` ile sayı `125,05` "kesin" sayılıp düzeltiliyordu. Artık öneri çıkar ama
+uygulanmaz, eğer: (1) iki tarafta rakamların arasına işaret düşen yerler çelişiyorsa (biri öbürünün alt kümesi değilse),
+(2) karşı taraf sayıysa ve metinde nokta ya da virgül varsa (ondalık yeri belirsiz), (3) listede aynı harf ve rakamla iki aday varsa.
+
+**Telefonda ülke kodu:** yalnız `+` ya da `00` ile yazılmışsa tanınır; `869 532 123 45 67` gibi 13 haneli bir kod telefon sayılmaz.
+
+## Değişenler listesi ve geri alma
+
+Her düzeltme, eski ve yeni değeriyle bir listeye yazılır; yanlış düzeltilen tek satır geri alınabilir.
+
+- **Eklenti:** düzeltmeden sonra dosyada `Eslesme_Degisenler` sayfası açılır (zaman, sayfa, hücre, eski değer, yeni değer, neden). `Geri al`
+  sütununu Evet (İngilizce arayüzde Yes) yapıp **Eşleşme düzeltmelerini geri al** komutu çalıştırılır. Hiçbir satır işaretli değilse komut
+  son düzeltmenin tamamını geri almayı sorar. Ctrl+Z yine çalışır ama başka bir işlemden sonra kaybolur; sayfa kalıcıdır.
+- **Tarayıcı:** eşleşme ekranında "Değişenler" tablosu çıkar; her satırın **Geri al** düğmesi ve **Tümünü geri al** vardır.
+- İki sürümde de düzeltmeden sonra elle değiştirilmiş hücreye dokunulmaz ve kaç hücrenin atlandığı söylenir.
 
 **Tarihte gün mü ay mı:** Noktalı yazım (`1.2.2026`) gün-ay okunur. Eğik çizgi ve tirede (`1/2/2026`) sıra sütunun bütününden anlaşılır:
 sütunda ilk parçası 12'den büyük bir değer varsa gün-ay, ikinci parçası 12'den büyük bir değer varsa ay-gün. Hiçbiri yoksa gün-ay denenir,
@@ -61,6 +82,17 @@ Tarayıcı işlev düzeyinde (eklentinin hücrede gördüğü ham değerlerle), 
 | 13 haneli barkod: metin ve sonda boşluk ↔ sayı (120) | tarayıcı 111, eklenti 120 | 120 | 0 |
 | Baştaki sıfır kaybolmuş (40) | 0 | 40 | 0 |
 | Tarih, beş yazım birleşimi (150) | 0 | 150 | 0 |
+
+Farklı sektörlerin alanları (24 durum, 550 anahtar; lokasyon, telefon, IBAN, plaka, vergi no, posta kodu, kişi adı, e-posta, stok kodu):
+
+| Alan | Önce | Sonra |
+|---|---|---|
+| Lokasyon `A-1-3` ile `A-01-03` | 0 / 29 | 29 / 29 |
+| Telefon: `0532 123 45 67` ya da `+90 (532)…` ile `5321234567` | 0 / 60 | 60 / 60 |
+| Kişi adı: `YILMAZ, Ayşe`, `Yılmaz Ayşe` ile `Ayşe Yılmaz` | 0 / 24 | 24 / 24 (öneri) |
+| Lokasyon bitişik, plaka, IBAN, vergi no, posta kodu, e-posta, stok kodu | 273 / 275 | 275 / 275 |
+| Metin `1.250,50` ile sayı `1250,5` | 24 / 25, kendiliğinden düzeltiliyordu | 24 / 25, yalnız öneri |
+| `A. Yılmaz` ile `Ayşe Yılmaz`, `SIP-000123` ile `123`, beden (`S` ile `Small`), renk (`K.Mavi` ile `Koyu Mavi`) | bulunmuyor | bulunmuyor (bilerek) |
 
 S&P kümesinde bulunamayan 108 ad gerçekten başka yazılmış: `Amazon` ile `AMAZON COM INC`, `A. O. Smith` ile `SMITH A O CORP`,
 `Bank of America` ile `BANK OF AMERICA CORP /DE/`. Bunları kural bulamaz; eş adlar listesi gerekir.

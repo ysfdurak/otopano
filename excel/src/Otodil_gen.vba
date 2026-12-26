@@ -72,13 +72,14 @@ Private Sub LxLoad1()
     LxAdd ", toplamı", ", total"
     LxAdd "- Baştaki sıfır eksik:", "- Missing leading zero:"
     LxAdd "- Boşluk veya görünmez karakter:", "- Spaces or invisible characters:"
-    LxAdd "- Ek veya kısaltma farkı (kontrol et):", "- Suffix or abbreviation difference (check):"
+    LxAdd "- Ek, kısaltma veya sözcük sırası farkı (kontrol et):", "- Suffix, abbreviation or word order difference (check):"
+    LxAdd "- Kendiliğinden düzeltilmeyecek fark (kontrol et):", "- Difference that will not be fixed automatically (check):"
     LxAdd "- Listede gerçekten yok:", "- Really not in the list:"
     LxAdd "- Metin olarak kayıtlı sayı:", "- Number stored as text:"
     LxAdd "- Noktalama farkı:", "- Punctuation difference:"
     LxAdd "- Olası yazım hatası:", "- Possible typo:"
     LxAdd "- Tarih farklı yazılmış:", "- Date written differently:"
-    LxAdd "- Tarih veya sıfır farkı (kontrol et):", "- Date or zero difference (check):"
+    LxAdd "- Telefon farklı yazılmış:", "- Phone number written differently:"
     LxAdd "- Türkçe karakter veya harf farkı:", "- Turkish character or letter case difference:"
     LxAdd ".", "/"
     LxAdd ". Kaynak:", ". Source:"
@@ -179,9 +180,9 @@ Private Sub LxLoad1()
     LxAdd "Artış", "Increase"
     LxAdd "Arşiv analizi", "Archive analyses"
     LxAdd "Arşiv demosu", "Archive demo"
-    LxAdd "Arşiv klasörü", "Archive folder"
 End Sub
 Private Sub LxLoad2()
+    LxAdd "Arşiv klasörü", "Archive folder"
     LxAdd "Arşiv raporu", "Archive report"
     LxAdd "Atlanan:", "Skipped:"
     LxAdd "Avrupa haritası", "Europe map"
@@ -203,6 +204,8 @@ Private Sub LxLoad2()
     LxAdd "Aynı gün, yazımı farklı.", "Same day, written differently."
     LxAdd "Aynı işleri Otopano menüsündeki komutlar yapar:", "The commands in the Otopano menu do the same jobs:"
     LxAdd "Aynı mı?", "Same?"
+    LxAdd "Aynı numara, yazımı farklı.", "Same number, written differently."
+    LxAdd "Aynı sözcükler, sırası farklı. Önerileni kontrol et.", "Same words in a different order. Check the suggestion."
     LxAdd "Ayrıntı", "Detail"
     LxAdd "Ayrıntılı", "Detailed"
     LxAdd "Ayıkla", "Extract"
@@ -296,6 +299,7 @@ Private Sub LxLoad2()
     LxAdd "Bu cümleden bir sütun çıkaramadım:", "I could not find a column in this sentence:"
     LxAdd "Bu dosyada Otopano sayfası yok. Önce Dosyaları tara düğmesini kullan.", "This file has no Otopano sheet. Use the Scan files button first."
     LxAdd "Bu dosyada eşleşme raporu yok. Önce Eşleşme kontrolünü çalıştır.", "This file has no match report. Run the match check first."
+    LxAdd "Bu dosyada geri alınacak eşleşme düzeltmesi yok.", "There is no match fix to undo in this file."
     LxAdd "Bu dosyada küp bağlantılı PivotTable bulunamadı.", "No cube-connected PivotTable was found in this file."
     LxAdd "Bu dosyada makro yok. Formüller Formüller > Ad Yöneticisi'nde durur. Başka kitapta kullanmak için bu sayfayı o kitaba kopyala ya da eklentideki 'Formül paketini bu kitaba ekle' komutunu çalıştır.", "This file has no macros. The formulas are under Formulas > Name Manager. To use them in another workbook, copy this sheet there or run 'Add the formula pack to this workbook' from the add-in."
     LxAdd "Bu dosyayı başkasına gönderebilirsin. Yeni kayıt başladı.", "You can send this file to someone else. A new recording has started."
@@ -358,12 +362,12 @@ Private Sub LxLoad2()
     LxAdd "Ciro verisi eklensin mi? (Gider/Ciro oranı için)", "Add revenue data? (for the cost/revenue ratio)"
     LxAdd "Ctrl tuşuna basılı tutarak birleştirilecek tabloları başlıklarıyla birlikte seç, sonra tekrar çalıştır.", "Hold Ctrl and select the tables to combine with their headers, then run again."
     LxAdd "Cümle düzeni", "Sentence case"
+End Sub
+Private Sub LxLoad3()
     LxAdd "DEVRESEL_ÖDEME: aylık taksit", "PMT: monthly instalment"
     LxAdd "Dahil edilen tablo yok.", "No tables included."
     LxAdd "Dashboard şablonları", "Dashboard templates"
     LxAdd "Dağılım", "Scatter"
-End Sub
-Private Sub LxLoad3()
     LxAdd "Denetim", "Audit"
     LxAdd "Denetim araçları", "Audit tools"
     LxAdd "Denetim raporu", "Audit report"
@@ -387,6 +391,7 @@ Private Sub LxLoad3()
     LxAdd "Değerlerin biçimi?", "Format of the values?"
     LxAdd "Değerlerin bulunduğu sütundan bir hücre seç.", "Select a cell in the column with the values."
     LxAdd "Değişecek taraf", "Side to change"
+    LxAdd "Değişen her hücre Eslesme_Degisenler sayfasında; oradan tek tek de geri alınır.", "Every changed cell is on the Eslesme_Degisenler sheet; you can undo them one by one from there."
     LxAdd "Değişim", "Change"
     LxAdd "Değişimin en büyük kaynağı", "Biggest source of change:"
     LxAdd "Değişken genişlikli sütun", "Variable-width column"
@@ -473,6 +478,7 @@ Private Sub LxLoad3()
     LxAdd "Eski Excel modu açık. =OTO. formülleri eski Excel'de #AD? hatası verir. Yine de ekleyeyim mi?", "Old Excel mode is on. =OTO. formulas give #NAME? in old Excel. Add them anyway?"
     LxAdd "Eski Excel modu şu an", "Old Excel mode is now"
     LxAdd "Eski Excel uyumluluk denetimi", "Old Excel compatibility check"
+    LxAdd "Eski değer", "Old value"
     LxAdd "Etiket", "Label"
     LxAdd "Etkileşimler", "Interactions"
     LxAdd "Evet", "Yes"
@@ -538,14 +544,16 @@ Private Sub LxLoad3()
     LxAdd "Fransa haritası", "France map"
     LxAdd "Gauge hedefi kartı", "Gauge target card"
     LxAdd "Gelişim", "Development"
+End Sub
+Private Sub LxLoad4()
     LxAdd "Genel rapor", "General report"
     LxAdd "Genel özet", "General summary"
+    LxAdd "Geri alınacak düzeltme kalmadı.", "No fix left to undo."
+    LxAdd "Geri alındı", "Undone"
     LxAdd "Gerçekleşme", "Achievement"
     LxAdd "Getirilecek sütundan bir hücre seç.", "Select a cell in the column to bring in."
     LxAdd "Geçen yıl", "Last year"
     LxAdd "Geçen yıl Gider/Ciro", "Last year Cost/Revenue"
-End Sub
-Private Sub LxLoad4()
     LxAdd "Geçen yıl ciro", "Last year revenue"
     LxAdd "Geçen yılın aynı ayına", "the same month last year"
     LxAdd "Geçen yılın aynı dönemine göre", "vs the same period last year"
@@ -646,6 +654,7 @@ Private Sub LxLoad4()
     LxAdd "Hindistan haritası", "India map"
     LxAdd "Huni", "Funnel"
     LxAdd "Hücre", "Cell"
+    LxAdd "Hücre sonradan değişmiş, dokunulmadı", "Cell changed later, left alone"
     LxAdd "Hücrede tekrarları kaldır", "Remove duplicates within cell"
     LxAdd "Hücreleri değiştir, Uygula düğmesine bas. Değişiklik mevcut panoya işlenir.", "Change the cells and press Apply. The change is applied to the current dashboard."
     LxAdd "Hızlı", "Quick"
@@ -717,17 +726,18 @@ Private Sub LxLoad4()
     LxAdd "Kelime sayısı", "Word count"
     LxAdd "Kilitli hücreleri vurgula", "Highlight locked cells"
     LxAdd "Kilitsiz hücreleri vurgula", "Highlight unlocked cells"
+End Sub
+Private Sub LxLoad5()
     LxAdd "Kilometre taşı yol haritası", "Milestone roadmap"
     LxAdd "Kimlik", "ID"
     LxAdd "Kişisel veriyi maskeler", "Masks personal data"
+    LxAdd "Kodun parçalarında baştaki sıfır farklı.", "Leading zeros differ inside the parts of the code."
     LxAdd "Komşularından farklı formül bulunamadı.", "No formula differing from its neighbours was found."
     LxAdd "Kontrol grafiği", "Control chart"
     LxAdd "Konu", "Topic"
     LxAdd "Korelasyon", "Correlation"
     LxAdd "Korelasyon için en az iki sayı sütunu gerekir.", "Correlation needs at least two number columns."
     LxAdd "Korelasyon matrisi", "Correlation matrix"
-End Sub
-Private Sub LxLoad5()
     LxAdd "Korumalı", "Protected"
     LxAdd "Korumalı sayfa", "Protected sheet"
     LxAdd "Koşul", "Condition"
@@ -878,6 +888,7 @@ Private Sub LxLoad5()
     LxAdd "Pzt", "Mon"
     LxAdd "QR kod", "QR code"
     LxAdd "QR kod ekle", "Add QR code"
+    LxAdd "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.", "Same digits but split at different places; it may be another code. Check the suggestion."
     LxAdd "Rapor", "Report"
     LxAdd "Rapor filtresi", "Report filter"
     LxAdd "Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.", "On the report sheet set the Düzelt column to Evet or Hayır, and change the suggested value if needed. Then choose Apply match fixes in the menu."
@@ -897,6 +908,8 @@ Private Sub LxLoad5()
     LxAdd "STDSAPMA", "STDEV"
     LxAdd "Sabit", "Constant"
     LxAdd "Sabit değerleri seç", "Select constants"
+End Sub
+Private Sub LxLoad6()
     LxAdd "Sabit değerleri vurgula", "Highlight constants"
     LxAdd "Sabit sayı adedi", "Constant number count"
     LxAdd "Sabit sayılı formül", "Formula with hard-coded number"
@@ -908,8 +921,6 @@ Private Sub LxLoad5()
     LxAdd "Satır en büyüğü", "Row maximum"
     LxAdd "Satır en küçüğü", "Row minimum"
     LxAdd "Satır hesabı: topla, ortalama, en büyük, en küçük", "Row calc: sum, average, max, min"
-End Sub
-Private Sub LxLoad6()
     LxAdd "Satır ortalaması", "Row average"
     LxAdd "Satır sayısı", "Row count"
     LxAdd "Satır sütunu?", "Row column?"
@@ -939,6 +950,7 @@ Private Sub LxLoad6()
     LxAdd "Sayı, metin veya =C2 gibi hücre yazabilirsin.", "You can type a number, text or a cell like =C2."
     LxAdd "Sayı: ek", "Number: more"
     LxAdd "Sayı: sütun hesabı", "Number: column calc"
+    LxAdd "Sayının yazımı farklı; ondalık yerini kontrol et.", "The number is written differently; check the decimal place."
     LxAdd "Sayıyı Türkçe yazıyla yazar", "Writes a number in Turkish words"
     LxAdd "Sayıyı yazıya çevir", "Number to words"
     LxAdd "Sağdan kaç karakter?", "How many characters from the right?"
@@ -980,6 +992,7 @@ Private Sub LxLoad6()
     LxAdd "Stok panosu", "Inventory dashboard"
     LxAdd "Stok raporu", "Inventory report"
     LxAdd "Stok seyri", "Stock trend"
+    LxAdd "Sözcük sırası farklı", "Different word order"
     LxAdd "Süre (gün)", "Duration (days)"
     LxAdd "Süreç ve darboğaz", "Process and bottleneck"
     LxAdd "Sütun", "Column"
@@ -1047,6 +1060,7 @@ Private Sub LxLoad6()
     LxAdd "Tekrar sayısı (EĞERSAY)", "Repeat count (COUNTIF)"
     LxAdd "Tekrarlar ve iki liste farkı: Karşılaştır, Eşleşme kontrolü", "Duplicates and two-list difference: Compare, Match check"
     LxAdd "Telefon ayıkla", "Extract phone"
+    LxAdd "Telefon farklı yazılmış", "Phone number written differently"
     LxAdd "Telefonu 10 hane olarak ayıklar", "Extracts a phone number as 10 digits"
     LxAdd "Tem", "Jul"
     LxAdd "Temel grafikler", "Basic charts"
@@ -1076,6 +1090,8 @@ Private Sub LxLoad6()
     LxAdd "Türkçe büyük harf (i → İ, ı → I)", "Turkish upper case (i → İ, ı → I)"
     LxAdd "Türkçe büyük/küçük harf, sayıyı yazıyla: Metin ve Sayı menüleri", "Turkish upper/lower case, number in words: Text and Number menus"
     LxAdd "Türkçe karakter farkı", "Turkish character difference"
+End Sub
+Private Sub LxLoad7()
     LxAdd "Türkçe kelime başı büyük", "Turkish title case"
     LxAdd "Türkçe küçük harf", "Turkish lower case"
     LxAdd "Türkçe küçük harf (I → ı, İ → i)", "Turkish lower case (I → ı, İ → i)"
@@ -1090,8 +1106,6 @@ Private Sub LxLoad6()
     LxAdd "Veri kalitesi", "Data quality"
     LxAdd "Veri profili", "Data profile"
     LxAdd "Veri satırı kalmadı.", "No data rows left."
-End Sub
-Private Sub LxLoad7()
     LxAdd "Veriyi düzelt", "Fix data"
     LxAdd "Veriyi maskele", "Mask data"
     LxAdd "Virgülden sonra basamak?", "Decimal places?"
@@ -1256,6 +1270,10 @@ Private Sub LxLoad7()
     LxAdd "hücre düzeltildi", "cells fixed"
     LxAdd "hücre düzeltildi.", "cells fixed."
     LxAdd "hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin.", "cells fixed. All rows matched. Undo with Ctrl+Z."
+    LxAdd "hücre düzeltmeden sonra değiştiği için dokunulmadı.", "cells were left alone because they changed after the fix."
+    LxAdd "hücre eski değerine döndü.", "cells restored to their old value."
+End Sub
+Private Sub LxLoad8()
     LxAdd "hücre kurala uymuyor. Hepsi seçildi.", "cells break the rule. All are selected."
     LxAdd "hücre metin olarak kayıtlı sayı. Sayıya çevir aracını kullanabilirsin.", "cells hold numbers stored as text. You can use the Convert to number tool."
     LxAdd "hücre var. Sayıların toplamı:", "cells. Sum of the numbers:"
@@ -1272,8 +1290,6 @@ Private Sub LxLoad7()
     LxAdd "ileriye uzanan tarihler", "dates reaching into the future"
     LxAdd "ilişkisi", "relationship"
     LxAdd "ilişkisi bulundu.", "relationship found."
-End Sub
-Private Sub LxLoad8()
     LxAdd "içi birikimli", "cumulative within"
     LxAdd "içi pay", "share within"
     LxAdd "içi sıra", "rank within"
@@ -1438,6 +1454,8 @@ Private Sub LxLoad8()
     LxAdd "{h} sonrası", "{h} after"
     LxAdd "{h} sırası", "{h} rank"
     LxAdd "{h} taksit", "{h} instalment"
+End Sub
+Private Sub LxLoad9()
     LxAdd "{h} tam", "{h} integer"
     LxAdd "{h} tekrar sayısı", "{h} repeat count"
     LxAdd "{h} telefon", "{h} phone"
@@ -1454,8 +1472,6 @@ Private Sub LxLoad8()
     LxAdd "{h} üzerinden geçen gün", "{h} days since"
     LxAdd "· birim:", "· unit:"
     LxAdd "· değer:", "· value:"
-End Sub
-Private Sub LxLoad9()
     LxAdd "· eşik:", "· threshold:"
     LxAdd "· eşitliği başlık bozdu", "· header hint broke the tie"
     LxAdd "· ileri tarih:", "· future date:"
@@ -1518,6 +1534,7 @@ Private Sub LxLoad9()
     LxAdd "Özet", "Summary"
     LxAdd "Özet tablo", "Summary table"
     LxAdd "Özet ve dönüştürme", "Summarise and reshape"
+    LxAdd "Ülke kodu farklı olabilir. Önerileni kontrol et.", "The country code may differ. Check the suggestion."
     LxAdd "Üretim panosu", "Production dashboard"
     LxAdd "Üs?", "Exponent?"
     LxAdd "Üst", "Top"

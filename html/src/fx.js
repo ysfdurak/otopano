@@ -773,7 +773,7 @@ function downloadXlsx(){
 }
 
 /* ---------- Eşleşme teşhisi ---------- */
-const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null};
+const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,changes:[],seq:0};
 const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
 const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
 const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
@@ -863,6 +863,44 @@ function nameTokens(s){
   while(T.length>1&&ES_SON.has(T[T.length-1].t)) T.pop();
   return T;
 }
+/* Kod parçaları, telefon, sözcük sırası (eklentide aynısı: DigitCuts, PartKey, PhoneOf, OrderKey) */
+const isDig=ch=>ch>='0'&&ch<='9';
+/* İşaretler atılınca oluşan yazıda, iki rakamın arasına işaret düşen yerler: A-1-23 → [2], A-12-3 → [3] */
+function digitCuts(f){
+  const cuts=[];let n=0,sep=false,last='';
+  for(const ch of f){
+    if((ch>='a'&&ch<='z')||isDig(ch)){if(sep&&n&&isDig(last)&&isDig(ch)) cuts.push(n);n++;last=ch;sep=false}
+    else sep=true;
+  }
+  return cuts;
+}
+const cutsOk=(a,b)=>a.every(x=>b.includes(x))||b.every(x=>a.includes(x));
+/* Harf ve rakam öbekleri, rakam öbeklerinde baştaki sıfır atılmış: A-01-03 ve A-1-3 → a|1|3 */
+function partKey(s){
+  const m=foldKey(s).match(/[a-z]+|[0-9]+/g);
+  if(!m||m.length<2||!m.some(x=>isDig(x[0]))) return '';
+  return m.map(x=>isDig(x[0])?(x.replace(/^0+/,'')||'0'):x).join('|');
+}
+/* Telefon: son 10 hane ve önek ('', '0' ya da '+90'). Ülke kodu yalnız + ya da 00 ile yazılmışsa tanınır. */
+function phoneOf(v,s){
+  if(typeof v==='number') return Number.isInteger(v)&&s.length===10?{nat:s,pre:''}:null;
+  const c=cleanInvisible(s);
+  if(!/^\+?[0-9 ()\-./]+$/.test(c)) return null;
+  let d=digitsIn(c),plus=c[0]==='+';
+  if(!plus&&d.startsWith('00')){plus=true;d=d.slice(2)}
+  let pre;
+  if(plus){if(d.length<11||d.length>13) return null;pre='+'+d.slice(0,d.length-10);d=d.slice(-10)}
+  else if(d.length===11&&d[0]==='0'){pre='0';d=d.slice(1)}
+  else if(d.length===10) pre='';
+  else return null;
+  return d[0]==='0'?null:{nat:d,pre};
+}
+/* Aynı sözcükler başka sırada: yalnız harften oluşan en az iki sözcük (YILMAZ, Ayşe ↔ Ayşe Yılmaz) */
+function orderKey(s){
+  const m=foldKey(s).match(/[a-z0-9]+/g);
+  if(!m||m.length<2||m.some(x=>!/^[a-z]+$/.test(x))) return '';
+  return m.slice().sort().join(' ');
+}
 const softTokens=T=>T.filter((x,i)=>i===0||!ES_GENEL.has(x.t));
 function isSubseq(x,y){let j=0;for(let i=0;i<y.length&&j<x.length;i++) if(y[i]===x[j]) j++;return j===x.length}
 /* Kısaltma mı: noktayla bitiyorsa harfleri sırayla karşı sözcükte geçmeli (Müh. → Mühendislik, Ürn. → Ürünleri);
@@ -872,7 +910,9 @@ const tokensMatch=(A,B)=>A.length===B.length&&A.length>0&&A.reduce((n,x)=>n+x.t.
 function diagnose(keyCol,listCol){
   const list=[],exact=new Set(),clean=new Map(),other=new Map(),byFold=new Map(),byAl=new Map();
   const kD=keyCol.type==='date',lD=listCol.type==='date',kOrd=esDateOrder(keyCol),lOrd=esDateOrder(listCol);
-  const X={dates:new Map(),zeros:new Map(),zeroN:new Map(),names:null,list,kD,kOrd};
+  const X={dates:new Map(),zeros:new Map(),zeroN:new Map(),names:null,list,kD,kOrd,alN:new Map(),parts:new Map(),partN:new Map(),phones:new Map(),phoneN:new Map(),codes:new Set(),ords:new Map(),ordN:new Map()};
+  const bump=(m,k)=>m.set(k,(m.get(k)||0)+1);
+  for(let i=0;i<keyCol.values.length;i++){const v=plainOf(keyCol,i);if(v===null) continue;const ph=phoneOf(v,typeof v==='number'?excelStr(v):String(v));if(ph&&ph.pre[0]==='+') X.codes.add(ph.pre)}
   for(let i=0;i<listCol.values.length;i++){
     const v=plainOf(listCol,i);if(v===null) continue;
     const isN=typeof v==='number',s=isN?excelStr(v):String(v),tag=(isN?'n:':'s:')+lowerTr(s);
@@ -884,6 +924,13 @@ function diagnose(keyCol,listCol){
     other.set((isN?'n:':'s:')+cleanInvisible(s),other.get((isN?'n:':'s:')+cleanInvisible(s))||o);
     if(!byFold.has(o.fold)) byFold.set(o.fold,o);
     const al=alnumOnly(o.fold);if(al&&!byAl.has(al)) byAl.set(al,o);
+    if(al) bump(X.alN,al);
+    if(!isN){
+      const pk=partKey(s);if(pk){bump(X.partN,pk);if(!X.parts.has(pk)) X.parts.set(pk,o)}
+      const ok=orderKey(s);if(ok){bump(X.ordN,ok);if(!X.ords.has(ok)) X.ords.set(ok,o)}
+    }
+    const ph=phoneOf(v,s);
+    if(ph){o.pre=ph.pre;bump(X.phoneN,ph.nat);if(!X.phones.has(ph.nat)) X.phones.set(ph.nat,o);if(ph.pre[0]==='+') X.codes.add(ph.pre)}
     const dt=dateOf(v,lD,lOrd);
     if(dt){o.isD=isN;o.amb=dt.amb;if(isN) o.raw=dateTxt(dt.serial);if(!X.dates.has(dt.serial)) X.dates.set(dt.serial,o)}
     const z=stripZeros(cleanInvisible(s));
@@ -935,6 +982,19 @@ function classifyExtra(it,s,isN,X){
       return true;
     }
   }
+  /* Telefon: son 10 hane aynı, önek ya da işaretler farklı */
+  const ph=phoneOf(isN?it.keyVal:s,s);
+  if(ph){
+    const o=X.phones.get(ph.nat);
+    if(o&&o.pre!==undefined&&(o.pre!==ph.pre||!isN)&&!(o.pre[0]==='+'&&ph.pre[0]==='+'&&o.pre!==ph.pre)&&String(o.raw)!==s){
+      const yerel=p=>p===''||p==='0',tek=X.phoneN.get(ph.nat)===1;
+      hit(o);it.reason='Telefon farklı yazılmış';it.fixKey=true;
+      const kod=yerel(o.pre)&&yerel(ph.pre)||X.codes.size===1;
+      it.safe=tek&&kod;
+      it.detail='Aynı numara, yazımı farklı.'+(!tek?' Listede buna uyan birden fazla değer var. Önerileni kontrol et.':!kod?' Ülke kodu farklı olabilir. Önerileni kontrol et.':'');
+      return true;
+    }
+  }
   return false;
 }
 /* Ek ve kısaltma: şirket türü eki (A.Ş., Ltd. Şti., Inc.), noktalı ya da bilinen kısaltma (San., Tic., Müh., Intl) dışında aynı ad */
@@ -982,10 +1042,28 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
   }
   const fa=alnumOnly(f);
   if(fa&&byAl.has(fa)){
-    hit(byAl.get(fa));it.reason='Noktalama farkı';it.safe=true;it.fixKey=true;it.detail='Harfler aynı, nokta veya işaretler farklı.';
+    /* İşaretler atılınca aynı kalan iki kod aynı kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralık 2026).
+       Rakamların ayrıldığı yer çelişiyorsa, karşı taraf sayıysa ya da listede iki aday varsa öneri kendiliğinden uygulanmaz. */
+    const o2=byAl.get(fa);hit(o2);it.reason='Noktalama farkı';it.fixKey=true;
+    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1;
+    it.safe=!(cut||num||dup);
+    it.detail=cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':'Harfler aynı, nokta veya işaretler farklı.';
+    return;
+  }
+  const pk=partKey(s);
+  if(pk&&X.parts.has(pk)){
+    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';it.safe=X.partN.get(pk)===1;
+    it.fixKey=fa.length<alnumOnly(o2.fold).length;
+    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(it.safe?'':' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
     return;
   }
   if(classifyNames(it,s,X)) return;
+  const ok=orderKey(s);
+  if(ok&&X.ords.has(ok)){
+    hit(X.ords.get(ok));it.reason='Sözcük sırası farklı';it.safe=false;it.fixKey=true;
+    it.detail=X.ordN.get(ok)>1?'Birden fazla benzer değer var. Önerileni kontrol et.':'Aynı sözcükler, sırası farklı. Önerileni kontrol et.';
+    return;
+  }
   if(fa.length>=4){
     const limit=fa.length>=8?2:1;
     let best=limit+1,bo=null,ties=0;
@@ -1015,25 +1093,32 @@ function replaceIn(col,oldVal,newVal,log){
 }
 function applyMatch(onlySafe){
   const w=getWS(MODEL.active),o=getWS(MATCH.g),kc=wsOf(w,MATCH.key),lc=wsOf(o,MATCH.list);
-  const log=[];let total=0;
+  const log=[],made=[];let total=0;const batch=++MATCH.seq;
   MATCH.items.forEach(it=>{
     if(!(onlySafe?it.safe:it.apply)) return;
     const txt=it.newText;
     if(txt===''||txt===undefined) return;
+    const one=[];let nv;
     if(it.side==='list'){
-      const nv=it.dateFix&&txt===it.newShown?it.keyVal:it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
-      total+=replaceIn(lc,it.listVal,nv,log);
+      nv=it.dateFix&&txt===it.newShown?it.keyVal:it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
+      total+=replaceIn(lc,it.listVal,nv,one);
     }else{
-      const nv=it.dateFix&&txt===it.newShown?it.listVal:(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
-      total+=replaceIn(kc,it.keyVal,nv,log);
+      nv=it.dateFix&&txt===it.newShown?it.listVal:(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
+      total+=replaceIn(kc,it.keyVal,nv,one);
     }
+    if(!one.length) return;
+    one.forEach(x=>{x.push(x[0].values[x[1]]);log.push(x)});
+    /* Değişenler listesi: her düzeltmenin eski ve yeni değeri; satır satır geri alınır */
+    made.push({id:++MATCH.seq,batch,side:it.side,where:(it.side==='list'?o.label+' · '+MATCH.list:w.label+' · '+MATCH.key),from:it.side==='list'?it.listRaw:it.keyRaw,to:txt,n:one.length,reason:it.reason,cells:one,
+      pair:{side:it.side,from:it.side==='list'?it.listVal:it.keyVal,to:it.newText,reason:it.reason},ws:[w,o]});
   });
   if(log.length){
-    const fixed=MATCH.items.filter(it=>(onlySafe?it.safe:it.apply)&&it.newText);
-    const entry=onlySafe?{type:'autofix',key:MATCH.key,g:MATCH.g,list:MATCH.list}:{type:'fix',key:MATCH.key,g:MATCH.g,list:MATCH.list,pairs:fixed.map(it=>({side:it.side,from:it.side==='list'?it.listVal:it.keyVal,to:it.newText,reason:it.reason}))};
+    const entry=onlySafe?{type:'autofix',key:MATCH.key,g:MATCH.g,list:MATCH.list}:{type:'fix',key:MATCH.key,g:MATCH.g,list:MATCH.list,pairs:made.map(c=>c.pair)};
     (w.log=w.log||[]).push(entry);
+    made.forEach(c=>{c.entry=entry;c.key=MATCH.key;c.g=MATCH.g;c.list=MATCH.list});
+    MATCH.changes.push(...made);
     MATCH.undoEntry=entry;
-    MATCH.undo=log;
+    MATCH.undo=log;MATCH.undoBatch=batch;
     w.dirty=true;o.dirty=true;w.edited=true;o.edited=true;
     recomputeAll();
   }
@@ -1048,8 +1133,32 @@ function undoMatch(){
   MATCH.undo=null;recomputeAll();
   const w=getWS(MODEL.active);
   if(MATCH.undoEntry){w.log=(w.log||[]).filter(e=>e!==MATCH.undoEntry);MATCH.undoEntry=null}
+  MATCH.changes=MATCH.changes.filter(c=>c.batch!==MATCH.undoBatch);
   MATCH.items=diagnose(wsOf(w,MATCH.key),wsOf(getWS(MATCH.g),MATCH.list));
   MATCH.msg='Son düzeltme geri alındı.';
+  renderMatch();
+}
+/* Değişenler listesinden tek satırı (ya da hepsini) geri alır. Düzeltmeden sonra elle değişmiş hücreye dokunmaz. */
+function undoChanges(ids){
+  let back=0,skip=0;
+  const pick=MATCH.changes.filter(c=>ids.includes(c.id)).reverse();
+  pick.forEach(c=>{
+    for(let i=c.cells.length-1;i>=0;i--){const [col,r,old,now]=c.cells[i];
+      if(col.values[r]===now||(typeof col.values[r]===typeof now&&excelStr(col.values[r])===excelStr(now))){col.values[r]=old;back++}else skip++}
+    const e=c.entry,rest=MATCH.changes.filter(x=>x.entry===e&&x!==c&&!ids.includes(x.id));
+    if(e){
+      if(rest.length){e.type='fix';e.pairs=rest.map(x=>x.pair)}
+      else c.ws.forEach(w=>{if(w.log) w.log=w.log.filter(x=>x!==e)});
+    }
+    c.ws.forEach(w=>{w.dirty=true});
+  });
+  MATCH.changes=MATCH.changes.filter(c=>!ids.includes(c.id));
+  if(MATCH.undoBatch&&!MATCH.changes.some(c=>c.batch===MATCH.undoBatch)){MATCH.undo=null;MATCH.undoEntry=null}
+  else if(pick.some(c=>c.batch===MATCH.undoBatch)) MATCH.undo=MATCH.changes.filter(c=>c.batch===MATCH.undoBatch).flatMap(c=>c.cells);
+  recomputeAll();
+  const w=getWS(MODEL.active),kc=wsOf(w,MATCH.key),lc=groupsOn().includes(MATCH.g)?wsOf(getWS(MATCH.g),MATCH.list):null;
+  if(kc&&lc) MATCH.items=diagnose(kc,lc);
+  MATCH.msg=`${fmtInt(back)} hücre eski değerine döndü.`+(skip?` ${fmtInt(skip)} hücre düzeltmeden sonra değiştiği için dokunulmadı.`:'');
   renderMatch();
 }
 /* Okurken birleştirilen yazımlar (Veri kontrolü > Farklı yazımları birleştir): bu ekran onları eşleşmiş sayar,
@@ -1100,6 +1209,15 @@ function renderMatch(){
   if(MATCH.run){MATCH.items=diagnose(wsOf(w,MATCH.key),wsOf(o,MATCH.list));MATCH.run=false}
   if(MATCH.msg) box.append(el('p',{class:'fxnote',text:MATCH.msg}));
   if(MATCH.undo) box.append(el('button',{class:'btn line',type:'button',text:'Son düzeltmeyi geri al',onclick:undoMatch}));
+  if(MATCH.changes.length){
+    const ch=MATCH.changes;
+    box.append(el('div',{class:'mxsum'},el('b',{text:`Değişenler: ${fmtInt(ch.reduce((a,c)=>a+c.n,0))} hücre`}),el('span',{text:'Yanlış düzeltileni buradan tek tek geri alabilirsin.'}),
+      el('button',{class:'btn line',type:'button',text:'Tümünü geri al',onclick:()=>undoChanges(ch.map(c=>c.id))})));
+    box.append(el('div',{class:'tw',style:'max-height:260px'},el('table',{class:'t mx',id:'matchChanges'},
+      el('thead',null,el('tr',null,['Nerede','Eski değer','Yeni değer','Hücre','Neden',''].map(h=>el('th',{text:h})))),
+      el('tbody',null,ch.slice().reverse().map(c=>el('tr',null,el('td',{translate:'no',text:c.where}),el('td',{translate:'no',text:showSpaces(c.from)}),el('td',{translate:'no',text:showSpaces(c.to)}),el('td',{class:'n',text:fmtInt(c.n)}),el('td',{text:c.reason}),
+        el('td',null,el('button',{class:'btn line',type:'button','aria-label':`${c.from} düzeltmesini geri al`,text:'Geri al',onclick:()=>undoChanges([c.id])}))))))));
+  }
   if(!MATCH.items) return;
   const items=MATCH.items;
   const rf=matchReadFixes(wsOf(o,MATCH.list));

@@ -38,5 +38,18 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   ok(r.once.length===d.cift.length&&r.once.every(x=>x.n==='Baştaki sıfır eksik'&&x.g)&&r.sonra===0,`gerçek akış · ${ad}: ${d.cift.length} satır bulunuyor, güvenli düzeltmeden sonra kalan yok`,{once:r.once.slice(0,2),sonra:r.sonra,ileti:r.ileti,tur:r.tur})}
  {const d=bul('ad: şirket türü eki'),r=await akis(d),by=new Map(r.once.map(x=>[x.k,x]));
   ok(d.cift.every(([k,l])=>by.get(k)&&by.get(k).l===l&&by.get(k).n==='Ek veya kısaltma farkı'&&!by.get(k).g)&&r.sonra===d.cift.length,`gerçek akış · ad: ${d.cift.length} öneri doğru hedefe, hiçbiri kendiliğinden uygulanmıyor`,{once:r.once.slice(0,3),sonra:r.sonra})}
+ /* Değişenler listesi: düzeltme satır satır geri alınır; düzeltmeden sonra elle değişen hücreye dokunulmaz */
+ {const d=bul('baştaki sıfır: tabloda sayı'),q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
+  await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',d.anahtar),yaz('liste.xlsx','Kod',d.liste)]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
+  const r=await q.evaluate(()=>{let gk,gl;for(const g of groupsOn()){const w=getWS(g);if(wsOf(w,'Anahtar'))gk=g;if(wsOf(w,'Kod'))gl=g}
+   const K=()=>wsOf(getWS(gk),'Anahtar'),say=()=>diagnose(K(),wsOf(getWS(gl),'Kod')).reduce((a,x)=>a+x.cnt,0);
+   MODEL.active=gk;setMode('fx');MATCH.key='Anahtar';MATCH.g=gl;MATCH.list='Kod';const ilk=K().values.slice();MATCH.items=diagnose(K(),wsOf(getWS(gl),'Kod'));applyMatch(true);
+   const o={once:ilk.length,degisen:MATCH.changes.length,tablo:!!document.querySelector('#matchChanges tbody tr'),dugme:document.querySelectorAll('#matchChanges button').length,sonra:say()};
+   const c0=MATCH.changes[0],[col,row,eski]=c0.cells[0];undoChanges([c0.id]);o.tek={kalan:say(),deger:col.values[row]===eski,liste:MATCH.changes.length,ileti:MATCH.msg};
+   const c1=MATCH.changes[0];c1.cells[0][0].values[c1.cells[0][1]]='ELLE';undoChanges(MATCH.changes.map(c=>c.id));
+   o.hepsi={liste:MATCH.changes.length,elle:K().values.filter(v=>v==='ELLE').length,ayni:K().values.filter((v,i)=>v===ilk[i]).length,ileti:MATCH.msg,gunluk:(getWS(gk).log||[]).length};return o});
+  ok(r.degisen===d.cift.length&&r.tablo&&r.dugme===d.cift.length&&r.sonra===0,`değişenler listesi: ${d.cift.length} düzeltme listede, her birinin Geri al düğmesi var`,r);
+  ok(r.tek.kalan===1&&r.tek.deger&&r.tek.liste===d.cift.length-1,'tek satır geri alınınca yalnız o değer eski hâline dönüyor',r.tek);
+  ok(r.hepsi.liste===0&&r.hepsi.elle===1&&r.hepsi.ayni===r.once-1&&/dokunulmadı/.test(r.hepsi.ileti)&&r.hepsi.gunluk===0,'tümü geri alınıyor; sonradan elle değişen hücreye dokunulmuyor ve söyleniyor',r.hepsi);await q.close()}
  ok(!e.length,'sayfa hatası yok',e);
  await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

@@ -106,6 +106,20 @@ Private mEsSon As String
 Private mEsBag As String
 Private mEsGenel As String
 Private mEsKis As String
+Private mEsAlDup As Object
+Private mFixFmt() As String
+Private mFixType() As String
+Private mFixWhy() As String
+Private mFixReason As String
+Private mEsPart As Object
+Private mEsPartDup As Object
+Private mEsPhone As Object
+Private mEsPhoneDup As Object
+Private mEsLPre() As String
+Private mEsCodes As String
+Private mEsCodeN As Long
+Private mEsOrd As Object
+Private mEsOrdDup As Object
 
 Private mOutMode As String
 Private mLog() As String
@@ -4735,10 +4749,26 @@ End Function
 Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRef items() As MisItem) As Long
     Dim nL As Long, lRaw() As String, lNum() As Boolean, lFold() As String, r As Long, s As String, isNum As Boolean, i As Long
     Dim mExact As Object, mClean As Object, mPlain As Object, mFold As Object, mAlnum As Object, seen As Object, idx As Long, n As Long, tagK As String, k As Long
-    Dim cap As Long, c As String, f As String, isDate As Boolean, lOrd As String, dser As Long, amb As Boolean, z As String
+    Dim cap As Long, c As String, f As String, isDate As Boolean, lOrd As String, dser As Long, amb As Boolean, z As String, pre As String, nat As String, pk As String
     Set mEsDate = NewSet()
     Set mEsZero = NewSet()
     Set mEsZeroDup = NewSet()
+    Set mEsAlDup = NewSet()
+    Set mEsPart = NewSet()
+    Set mEsPartDup = NewSet()
+    Set mEsPhone = NewSet()
+    Set mEsPhoneDup = NewSet()
+    Set mEsOrd = NewSet()
+    Set mEsOrdDup = NewSet()
+    ReDim mEsLPre(1 To UBound(list, 1))
+    mEsCodes = "|"
+    mEsCodeN = 0
+    For r = 1 To UBound(keys, 1)
+        s = CellPlain(keys(r, 1), isNum)
+        If Len(s) > 0 Then
+            If Len(PhoneOf(s, isNum, pre)) > 0 Then NoteCode pre
+        End If
+    Next r
     mEsReady = False
     ReDim mEsLDate(1 To UBound(list, 1))
     ReDim mEsLAmb(1 To UBound(list, 1))
@@ -4767,7 +4797,42 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
                 If Not isNum Then IndexPut mClean, LCase$(CleanInvisible(s)), nL
                 IndexPut mPlain, IIf(isNum, "n:", "s:") & CleanInvisible(s), nL
                 IndexPut mFold, f, nL
-                If Len(AlnumOnly(f)) > 0 Then IndexPut mAlnum, AlnumOnly(f), nL
+                If Len(AlnumOnly(f)) > 0 Then
+                    If IndexGet(mAlnum, AlnumOnly(f)) > 0 Then
+                        IndexPut mEsAlDup, AlnumOnly(f), 1
+                    Else
+                        IndexPut mAlnum, AlnumOnly(f), nL
+                    End If
+                End If
+                If Not isNum Then
+                    pk = PartKey(s)
+                    If Len(pk) > 0 Then
+                        If IndexGet(mEsPart, pk) > 0 Then
+                            IndexPut mEsPartDup, pk, 1
+                        Else
+                            IndexPut mEsPart, pk, nL
+                        End If
+                    End If
+                    pk = OrderKey(s)
+                    If Len(pk) > 0 Then
+                        If IndexGet(mEsOrd, pk) > 0 Then
+                            IndexPut mEsOrdDup, pk, 1
+                        Else
+                            IndexPut mEsOrd, pk, nL
+                        End If
+                    End If
+                End If
+                nat = PhoneOf(s, isNum, pre)
+                mEsLPre(nL) = "-"
+                If Len(nat) > 0 Then
+                    mEsLPre(nL) = pre
+                    NoteCode pre
+                    If IndexGet(mEsPhone, nat) > 0 Then
+                        IndexPut mEsPhoneDup, nat, 1
+                    Else
+                        IndexPut mEsPhone, nat, nL
+                    End If
+                End If
                 amb = False
                 dser = ItemDate(s, isNum, isDate, lOrd, amb)
                 If dser > 0 Then
@@ -4976,7 +5041,7 @@ End Function
 
 
 Private Function ClassifyExtra(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum() As Boolean) As Boolean
-    Dim ks As Long, amb As Boolean, idx As Long, c As String, z As String
+    Dim ks As Long, amb As Boolean, idx As Long, c As String, z As String, nat As String, pre As String, lp As String, tek As Boolean, kod As Boolean
     ' Tarih: ayni gun, biri metin ya da yazimi farkli
     ks = ItemDate(it.KeyRaw, it.KeyIsNum, it.KeyIsDate, mEsKOrd, amb)
     If ks > 0 Then
@@ -5019,9 +5084,181 @@ Private Function ClassifyExtra(ByRef it As MisItem, ByRef lRaw() As String, ByRe
                 End If
                 If Not it.Safe Then it.Detail = it.Detail & LX(TX(" Listede buna uyan birden fazla de\u011Fer var. \u00D6nerileni kontrol et."))
                 ClassifyExtra = True
+                Exit Function
             End If
         End If
     End If
+    ' Telefon: son 10 hane ayni, onek ya da isaretler farkli
+    nat = PhoneOf(it.KeyRaw, it.KeyIsNum, pre)
+    If Len(nat) > 0 Then
+        idx = IndexGet(mEsPhone, nat)
+        If idx > 0 Then
+            lp = mEsLPre(idx)
+            If (lp <> pre Or Not it.KeyIsNum) And Not (Left$(lp, 1) = "+" And Left$(pre, 1) = "+" And lp <> pre) And lRaw(idx) <> it.KeyRaw Then
+                tek = (IndexGet(mEsPhoneDup, nat) = 0)
+                kod = ((lp = "" Or lp = "0") And (pre = "" Or pre = "0")) Or mEsCodeN = 1
+                SetMatch it, idx, lRaw, lNum
+                it.Reason = TX("Telefon farkl\u0131 yaz\u0131lm\u0131\u015F")
+                it.FixKey = True
+                it.Safe = tek And kod
+                it.Detail = LX(TX("Ayn\u0131 numara, yaz\u0131m\u0131 farkl\u0131."))
+                If Not tek Then
+                    it.Detail = it.Detail & LX(TX(" Listede buna uyan birden fazla de\u011Fer var. \u00D6nerileni kontrol et."))
+                ElseIf Not kod Then
+                    it.Detail = it.Detail & LX(TX(" \u00DClke kodu farkl\u0131 olabilir. \u00D6nerileni kontrol et."))
+                End If
+                ClassifyExtra = True
+            End If
+        End If
+    End If
+End Function
+
+
+Private Sub NoteCode(ByVal pre As String)
+    If Left$(pre, 1) <> "+" Then Exit Sub
+    If InStr(mEsCodes, "|" & pre & "|") > 0 Then Exit Sub
+    mEsCodes = mEsCodes & pre & "|"
+    mEsCodeN = mEsCodeN + 1
+End Sub
+
+
+' Isaretler atilinca olusan yazida, iki rakamin arasina isaret dusen yerler: A-1-23 -> |2|, A-12-3 -> |3|
+Private Function DigitCuts(ByVal f As String) As String
+    Dim i As Long, ch As String, n As Long, sep As Boolean, last As String, r As String
+    r = "|"
+    For i = 1 To Len(f)
+        ch = Mid$(f, i, 1)
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", ch) > 0 Then
+            If sep And n > 0 Then
+                If InStr("0123456789", last) > 0 And InStr("0123456789", ch) > 0 Then r = r & n & "|"
+            End If
+            n = n + 1
+            last = ch
+            sep = False
+        Else
+            sep = True
+        End If
+    Next i
+    DigitCuts = r
+End Function
+
+
+Private Function CutsIn(ByVal a As String, ByVal b As String) As Boolean
+    Dim p As Variant, i As Long
+    p = Split(a, "|")
+    For i = 0 To UBound(p)
+        If Len(p(i)) > 0 Then
+            If InStr(b, "|" & p(i) & "|") = 0 Then Exit Function
+        End If
+    Next i
+    CutsIn = True
+End Function
+
+
+' Harf ve rakam obekleri, rakam obeklerinde bastaki sifir atilmis: A-01-03 ve A-1-3 -> a|1|3
+Private Function PartKey(ByVal s As String) As String
+    Dim f As String, i As Long, ch As String, cur As String, curDig As Boolean, isD As Boolean, isA As Boolean, n As Long, anyDig As Boolean, r As String
+    f = FoldTr(s)
+    For i = 1 To Len(f) + 1
+        ch = Mid$(f, i, 1)
+        isD = (Len(ch) > 0 And InStr("0123456789", ch) > 0)
+        isA = (Len(ch) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", ch) > 0)
+        If Len(cur) > 0 And ((Not isD And Not isA) Or (isD <> curDig)) Then
+            If curDig Then
+                anyDig = True
+                Do While Len(cur) > 1 And Left$(cur, 1) = "0"
+                    cur = Mid$(cur, 2)
+                Loop
+            End If
+            n = n + 1
+            If n > 1 Then r = r & "|"
+            r = r & cur
+            cur = ""
+        End If
+        If isD Or isA Then
+            If Len(cur) = 0 Then curDig = isD
+            cur = cur & ch
+        End If
+    Next i
+    If n >= 2 And anyDig Then PartKey = r
+End Function
+
+
+' Telefon: son 10 hane doner, pre onektir ("", "0" ya da "+90"). Ulke kodu yalniz + ya da 00 ile yazilmissa taninir
+Private Function PhoneOf(ByVal raw As String, ByVal isNum As Boolean, ByRef pre As String) As String
+    Dim c As String, d As String, i As Long, ch As String, plus As Boolean
+    pre = ""
+    If isNum Then
+        If Len(raw) = 10 And IsDigits(raw) Then PhoneOf = raw
+        Exit Function
+    End If
+    c = CleanInvisible(raw)
+    If Len(c) = 0 Then Exit Function
+    For i = 1 To Len(c)
+        ch = Mid$(c, i, 1)
+        If InStr("0123456789", ch) > 0 Then
+            d = d & ch
+        ElseIf ch = "+" Then
+            If i > 1 Then Exit Function
+            plus = True
+        ElseIf InStr(" ()-./", ch) = 0 Then
+            Exit Function
+        End If
+    Next i
+    If Not plus And Left$(d, 2) = "00" Then
+        plus = True
+        d = Mid$(d, 3)
+    End If
+    If plus Then
+        If Len(d) < 11 Or Len(d) > 13 Then Exit Function
+        pre = "+" & Left$(d, Len(d) - 10)
+        d = Right$(d, 10)
+    ElseIf Len(d) = 11 And Left$(d, 1) = "0" Then
+        pre = "0"
+        d = Mid$(d, 2)
+    ElseIf Len(d) <> 10 Then
+        Exit Function
+    End If
+    If Left$(d, 1) = "0" Then
+        pre = ""
+        Exit Function
+    End If
+    PhoneOf = d
+End Function
+
+
+' Ayni sozcukler baska sirada: yalniz harften olusan en az iki sozcuk (YILMAZ, Ayse <-> Ayse Yilmaz)
+Private Function OrderKey(ByVal s As String) As String
+    Dim f As String, i As Long, j As Long, ch As String, cur As String, w() As String, n As Long, tmp As String, r As String
+    f = FoldTr(s)
+    ReDim w(1 To Len(f) + 1)
+    For i = 1 To Len(f) + 1
+        ch = Mid$(f, i, 1)
+        If Len(ch) > 0 And InStr("0123456789", ch) > 0 Then Exit Function
+        If Len(ch) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", ch) > 0 Then
+            cur = cur & ch
+        ElseIf Len(cur) > 0 Then
+            n = n + 1
+            w(n) = cur
+            cur = ""
+        End If
+    Next i
+    If n < 2 Then Exit Function
+    For i = 2 To n
+        tmp = w(i)
+        j = i - 1
+        Do While j >= 1
+            If StrComp(w(j), tmp, vbBinaryCompare) <= 0 Then Exit Do
+            w(j + 1) = w(j)
+            j = j - 1
+        Loop
+        w(j + 1) = tmp
+    Next i
+    For i = 1 To n
+        If i > 1 Then r = r & " "
+        r = r & w(i)
+    Next i
+    OrderKey = r
 End Function
 
 
@@ -5205,7 +5442,7 @@ End Function
 
 
 Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum() As Boolean, ByRef lFold() As String, ByVal nL As Long, ByVal mClean As Object, ByVal mPlain As Object, ByVal mFold As Object, ByVal mAlnum As Object)
-    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String
+    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String, cutA As String, cutB As String, pk As String
 
     s = it.KeyRaw
     f = FoldTr(s)
@@ -5271,15 +5508,59 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
     If Len(fa) > 0 Then
         idx = IndexGet(mAlnum, fa)
         If idx > 0 Then
+            ' Isaretler atilinca ayni kalan iki kod ayni kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralik 2026).
+            ' Rakamlarin ayrildigi yer celisiyorsa, karsi taraf sayiysa ya da listede iki aday varsa oneri kendiliginden uygulanmaz.
             SetMatch it, idx, lRaw, lNum
             it.Reason = TX("Noktalama fark\u0131")
-            it.Detail = LX(TX("Harfler ayn\u0131, nokta veya i\u015Faretler farkl\u0131."))
             it.FixKey = True
-            it.Safe = True
+            cutA = DigitCuts(f)
+            cutB = DigitCuts(lFold(idx))
+            If Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then
+                it.Safe = False
+                it.Detail = LX(TX("Rakamlar ayn\u0131 ama ayr\u0131ld\u0131klar\u0131 yer farkl\u0131; ba\u015Fka bir kod olabilir. \u00D6nerileni kontrol et."))
+            ElseIf lNum(idx) And (InStr(s, ".") > 0 Or InStr(s, ",") > 0) Then
+                it.Safe = False
+                it.Detail = LX(TX("Say\u0131n\u0131n yaz\u0131m\u0131 farkl\u0131; ondal\u0131k yerini kontrol et."))
+            ElseIf IndexGet(mEsAlDup, fa) > 0 Then
+                it.Safe = False
+                it.Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
+            Else
+                it.Safe = True
+                it.Detail = LX(TX("Harfler ayn\u0131, nokta veya i\u015Faretler farkl\u0131."))
+            End If
+            Exit Sub
+        End If
+    End If
+    pk = PartKey(s)
+    If Len(pk) > 0 Then
+        idx = IndexGet(mEsPart, pk)
+        If idx > 0 Then
+            SetMatch it, idx, lRaw, lNum
+            it.Reason = TX("Ba\u015Ftaki s\u0131f\u0131r eksik")
+            it.Safe = (IndexGet(mEsPartDup, pk) = 0)
+            it.FixKey = (Len(fa) < Len(AlnumOnly(lFold(idx))))
+            it.Detail = LX(TX("Kodun par\u00E7alar\u0131nda ba\u015Ftaki s\u0131f\u0131r farkl\u0131."))
+            If Not it.Safe Then it.Detail = it.Detail & LX(TX(" Listede buna uyan birden fazla de\u011Fer var. \u00D6nerileni kontrol et."))
             Exit Sub
         End If
     End If
     If ClassifyNames(it, lRaw, lNum, nL) Then Exit Sub
+    pk = OrderKey(s)
+    If Len(pk) > 0 Then
+        idx = IndexGet(mEsOrd, pk)
+        If idx > 0 Then
+            SetMatch it, idx, lRaw, lNum
+            it.Reason = TX("S\u00F6zc\u00FCk s\u0131ras\u0131 farkl\u0131")
+            it.Safe = False
+            it.FixKey = True
+            If IndexGet(mEsOrdDup, pk) > 0 Then
+                it.Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
+            Else
+                it.Detail = LX(TX("Ayn\u0131 s\u00F6zc\u00FCkler, s\u0131ras\u0131 farkl\u0131. \u00D6nerileni kontrol et."))
+            End If
+            Exit Sub
+        End If
+    End If
     ' Olasi yazim hatasi: kisa kodlarda ve rakami farkli degerlerde onerilmez
     If Len(fa) >= 4 Then
         If Len(fa) >= 8 Then limit = 2 Else limit = 1
@@ -5364,7 +5645,7 @@ End Function
 
 Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal doneLabel As String)
     Dim keys As Variant, list As Variant, items() As MisItem, n As Long, i As Long, kept() As MisItem, m As Long, rowsBad As Long
-    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long, nCase As Long, caseNote As String, sumDate As Long, sumZero As Long, nAbbr As Long, nCheck As Long
+    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long, nCase As Long, caseNote As String, sumDate As Long, sumZero As Long, nAbbr As Long, nCheck As Long, sumPhone As Long
     keys = ColumnArray(keyRng)
     list = ColumnArray(listRng)
     n = DiagnoseKeys(keys, list, items)
@@ -5413,11 +5694,12 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
                 Case TX("Noktalama fark\u0131"): sumPunct = sumPunct + kept(i).Cnt
                 Case TX("Tarih farkl\u0131 yaz\u0131lm\u0131\u015F"): sumDate = sumDate + kept(i).Cnt
                 Case TX("Ba\u015Ftaki s\u0131f\u0131r eksik"): sumZero = sumZero + kept(i).Cnt
+                Case TX("Telefon farkl\u0131 yaz\u0131lm\u0131\u015F"): sumPhone = sumPhone + kept(i).Cnt
                 Case Else: sumTr = sumTr + kept(i).Cnt
             End Select
         ElseIf kept(i).Reason = TX("Olas\u0131 yaz\u0131m hatas\u0131") Then
             nTypo = nTypo + kept(i).Cnt
-        ElseIf kept(i).Reason = TX("Ek veya k\u0131saltma fark\u0131") Then
+        ElseIf kept(i).Reason = TX("Ek veya k\u0131saltma fark\u0131") Or kept(i).Reason = TX("S\u00F6zc\u00FCk s\u0131ras\u0131 farkl\u0131") Then
             nAbbr = nAbbr + kept(i).Cnt
         ElseIf kept(i).Reason = "Listede yok" Then
             nNone = nNone + kept(i).Cnt
@@ -5432,8 +5714,9 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
     If sumPunct > 0 Then msg = msg & LX(TX("- Noktalama fark\u0131: ")) & sumPunct & vbCrLf
     If sumDate > 0 Then msg = msg & LX(TX("- Tarih farkl\u0131 yaz\u0131lm\u0131\u015F: ")) & sumDate & vbCrLf
     If sumZero > 0 Then msg = msg & LX(TX("- Ba\u015Ftaki s\u0131f\u0131r eksik: ")) & sumZero & vbCrLf
-    If nAbbr > 0 Then msg = msg & LX(TX("- Ek veya k\u0131saltma fark\u0131 (kontrol et): ")) & nAbbr & vbCrLf
-    If nCheck > 0 Then msg = msg & LX(TX("- Tarih veya s\u0131f\u0131r fark\u0131 (kontrol et): ")) & nCheck & vbCrLf
+    If sumPhone > 0 Then msg = msg & LX(TX("- Telefon farkl\u0131 yaz\u0131lm\u0131\u015F: ")) & sumPhone & vbCrLf
+    If nAbbr > 0 Then msg = msg & LX(TX("- Ek, k\u0131saltma veya s\u00F6zc\u00FCk s\u0131ras\u0131 fark\u0131 (kontrol et): ")) & nAbbr & vbCrLf
+    If nCheck > 0 Then msg = msg & LX(TX("- Kendili\u011Finden d\u00FCzeltilmeyecek fark (kontrol et): ")) & nCheck & vbCrLf
     If nTypo > 0 Then msg = msg & LX(TX("- Olas\u0131 yaz\u0131m hatas\u0131: ")) & nTypo & vbCrLf
     If nNone > 0 Then msg = msg & LX(TX("- Listede ger\u00E7ekten yok: ")) & nNone & vbCrLf
     For i = 1 To m
@@ -5662,12 +5945,26 @@ Private Sub RememberFix(ByVal cellX As Object)
     If mFixN = 1 Then
         ReDim mFixCells(1 To 256)
         ReDim mFixOld(1 To 256)
+        ReDim mFixFmt(1 To 256)
+        ReDim mFixType(1 To 256)
+        ReDim mFixWhy(1 To 256)
     ElseIf mFixN > UBound(mFixCells) Then
         ReDim Preserve mFixCells(1 To mFixN * 2)
         ReDim Preserve mFixOld(1 To mFixN * 2)
+        ReDim Preserve mFixFmt(1 To mFixN * 2)
+        ReDim Preserve mFixType(1 To mFixN * 2)
+        ReDim Preserve mFixWhy(1 To mFixN * 2)
     End If
     Set mFixCells(mFixN) = cellX
     mFixOld(mFixN) = cellX.Formula
+    ' Degisenler listesi icin: eski bicim, eski tur ve neden
+    mFixFmt(mFixN) = CStr(cellX.NumberFormat)
+    Select Case VarType(cellX.Value)
+        Case vbString: mFixType(mFixN) = "s"
+        Case vbDate: mFixType(mFixN) = "d"
+        Case Else: mFixType(mFixN) = "n"
+    End Select
+    mFixWhy(mFixN) = mFixReason
 End Sub
 
 
@@ -5683,7 +5980,7 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
         lastR = lastR + 1
     Loop
     For r = 6 To lastR
-        If CStr(ws.Cells(r, 6).Value) = "Evet" And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
+        If IsYes(ws.Cells(r, 6).Value) And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
             newT = CStr(ws.Cells(r, 8).Value)
             If Len(newT) > 0 Then
                 side = CStr(ws.Cells(r, 7).Value)
@@ -5693,6 +5990,7 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
                 keyNum = (Left$(tp, 1) = "n") Or keyDate
                 listNum = (Right$(tp, 1) = "n") Or listDate
                 changed = 0
+                mFixReason = CStr(ws.Cells(r, 4).Value)
                 ' Gercek tarih raporda gg.aa.yyyy gorunur; hucreyle karsilastirmak ve yazmak icin sayiya cevrilir.
                 ' Yeni deger elle tarih olmayan bir seye cevrildiyse metin olarak yazilir.
                 If side = "Liste" Then
@@ -5714,6 +6012,7 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
         End If
     Next r
     If mFixN > 0 Then
+        LogFixes keyRng
         On Error Resume Next
         Application.OnUndo LX(TX("E\u015Fle\u015Fme d\u00FCzeltmelerini geri al")), "'" & ThisWorkbook.Name & "'!Otoformul_GeriAl"
         On Error GoTo 0
@@ -5726,10 +6025,176 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
         If Not ExcelFinds(items(i), listRng) Then rowsLeft = rowsLeft + items(i).Cnt
     Next i
     If rowsLeft > 0 Then
-        Say total & LX(TX(" h\u00FCcre d\u00FCzeltildi. ")) & rowsLeft & LX(TX(" sat\u0131r h\u00E2l\u00E2 e\u015Fle\u015Fmiyor. Eslesme_Raporu sayfas\u0131na bak. Ctrl+Z ile geri alabilirsin."))
+        Say total & LX(TX(" h\u00FCcre d\u00FCzeltildi. ")) & rowsLeft & LX(TX(" sat\u0131r h\u00E2l\u00E2 e\u015Fle\u015Fmiyor. Eslesme_Raporu sayfas\u0131na bak. Ctrl+Z ile geri alabilirsin.")) & IIf(total > 0, LX(TX(" De\u011Fi\u015Fen her h\u00FCcre Eslesme_Degisenler sayfas\u0131nda; oradan tek tek de geri al\u0131n\u0131r.")), "")
     Else
-        Say total & LX(TX(" h\u00FCcre d\u00FCzeltildi. T\u00FCm sat\u0131rlar e\u015Fle\u015Fti. Ctrl+Z ile geri alabilirsin."))
+        Say total & LX(TX(" h\u00FCcre d\u00FCzeltildi. T\u00FCm sat\u0131rlar e\u015Fle\u015Fti. Ctrl+Z ile geri alabilirsin.")) & IIf(total > 0, LX(TX(" De\u011Fi\u015Fen her h\u00FCcre Eslesme_Degisenler sayfas\u0131nda; oradan tek tek de geri al\u0131n\u0131r.")), "")
     End If
+End Sub
+
+
+' ---------- Degisenler listesi: her duzeltmenin eski ve yeni degeri, satir satir geri alma ----------
+
+Private Function ShownOld(ByVal i As Long) As String
+    ShownOld = CStr(mFixOld(i))
+    If mFixType(i) = "d" Then ShownOld = ShowRaw(CStr(mFixOld(i)), True)
+End Function
+
+
+Private Sub LogFixes(ByVal keyRng As Object)
+    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, stamp As String, nm As String
+    Set wb = BookOf(keyRng.Worksheet)
+    nm = "Eslesme_Degisenler"
+    For i = 1 To wb.Worksheets.Count
+        If wb.Worksheets(i).Name = nm Then Set ws = wb.Worksheets(i)
+    Next i
+    If ws Is Nothing Then
+        Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+        ws.Name = nm
+        heads = Array(LX("Zaman"), LX("Sayfa"), LX(TX("H\u00FCcre")), LX(TX("Eski de\u011Fer")), LX(TX("Yeni de\u011Fer")), LX("Neden"), "Geri al", LX("Durum"), TX("Eski t\u00FCr"), TX("Eski bi\u00E7im"), "Kitap", TX("Yeni form\u00FCl"), TX("Eski form\u00FCl"))
+        For i = 0 To 12
+            ws.Cells(1, i + 1).Value = heads(i)
+        Next i
+        ws.Range("A1:H1").Font.Bold = True
+        ws.Range("A1:H1").Font.Color = RGB(255, 255, 255)
+        ws.Range("A1:H1").Interior.Color = RGB(22, 32, 44)
+        On Error Resume Next
+        ws.Columns(1).ColumnWidth = 18
+        ws.Columns(2).ColumnWidth = 14
+        ws.Columns(3).ColumnWidth = 9
+        ws.Columns(4).ColumnWidth = 30
+        ws.Columns(5).ColumnWidth = 30
+        ws.Columns(6).ColumnWidth = 28
+        ws.Columns(7).ColumnWidth = 9
+        ws.Columns(8).ColumnWidth = 36
+        For i = 9 To 13
+            ws.Columns(i).Hidden = True
+        Next i
+        On Error GoTo 0
+    End If
+    r = 1
+    Do While Len(CStr(ws.Cells(r + 1, 1).Formula)) > 0
+        r = r + 1
+    Loop
+    stamp = Format$(Now, "yyyy-mm-dd hh:nn:ss")
+    ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + mFixN, 13)).NumberFormat = "@"
+    For i = 1 To mFixN
+        r = r + 1
+        ws.Cells(r, 1).Value = stamp
+        ws.Cells(r, 2).Value = mFixCells(i).Worksheet.Name
+        ws.Cells(r, 3).Value = mFixCells(i).Address(False, False)
+        ws.Cells(r, 4).Value = ShownOld(i)
+        ws.Cells(r, 5).Value = CStr(mFixCells(i).Text)
+        ws.Cells(r, 6).Value = mFixWhy(i)
+        ws.Cells(r, 7).Value = LX(TX("Hay\u0131r"))
+        ws.Cells(r, 9).Value = mFixType(i)
+        ws.Cells(r, 10).Value = mFixFmt(i)
+        ws.Cells(r, 11).Value = LogBookName(mFixCells(i))
+        ws.Cells(r, 12).Value = CStr(mFixCells(i).Formula)
+        ws.Cells(r, 13).Value = CStr(mFixOld(i))
+    Next i
+    On Error Resume Next
+    ws.Range(ws.Cells(r - mFixN + 1, 7), ws.Cells(r, 7)).Interior.Color = RGB(255, 242, 204)
+    On Error GoTo 0
+End Sub
+
+
+' Evet sutunlari Ingilizce arayuzde Yes yazilarak da isaretlenebilir
+Private Function IsYes(ByVal v As Variant) As Boolean
+    Dim t As String
+    t = LCase$(Trim$(CStr(v)))
+    IsYes = (t = "evet" Or t = "yes")
+End Function
+
+
+Private Function BookOf(ByVal sh As Object) As Object
+    Set BookOf = sh.Parent
+End Function
+
+
+Private Function LogBookName(ByVal cellX As Object) As String
+    LogBookName = cellX.Worksheet.Parent.Name
+End Function
+
+
+Private Function LogCell(ByVal ws As Object, ByVal rowN As Long) As Object
+    Set LogCell = Application.Workbooks(CStr(ws.Cells(rowN, 11).Value)).Worksheets(CStr(ws.Cells(rowN, 2).Value)).Range(CStr(ws.Cells(rowN, 3).Value))
+End Function
+
+Public Sub F_EslesmeGeriAl()
+    BeginStep "F_EslesmeGeriAl"
+    Do_F_EslesmeGeriAl
+    EndStep
+End Sub
+
+
+' Geri al sutunu Evet olan satirlari eski degerine dondurur; hicbiri isaretli degilse son duzeltmenin tamamini sorar.
+' Hucre duzeltmeden sonra elle degistirilmisse dokunulmaz.
+Private Sub Do_F_EslesmeGeriAl()
+    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean
+    On Error GoTo Fail
+    For r = 1 To Application.ActiveWorkbook.Worksheets.Count
+        If Application.ActiveWorkbook.Worksheets(r).Name = "Eslesme_Degisenler" Then Set ws = Application.ActiveWorkbook.Worksheets(r)
+    Next r
+    If ws Is Nothing Then
+        Say LX(TX("Bu dosyada geri al\u0131nacak e\u015Fle\u015Fme d\u00FCzeltmesi yok."))
+        Exit Sub
+    End If
+    lastR = 1
+    Do While Len(CStr(ws.Cells(lastR + 1, 1).Formula)) > 0
+        lastR = lastR + 1
+    Loop
+    For r = 2 To lastR
+        If IsYes(ws.Cells(r, 7).Value) And Len(CStr(ws.Cells(r, 8).Value)) = 0 Then marked = marked + 1
+    Next r
+    If marked = 0 Then
+        For r = lastR To 2 Step -1
+            If Len(CStr(ws.Cells(r, 8).Value)) = 0 Then
+                stamp = CStr(ws.Cells(r, 1).Value)
+                Exit For
+            End If
+        Next r
+        If Len(stamp) = 0 Then
+            Say LX(TX("Geri al\u0131nacak d\u00FCzeltme kalmad\u0131."))
+            Exit Sub
+        End If
+        If Not AskYesUI(TX("Geri al s\u00FCtununda Evet yazan sat\u0131r yok. Son d\u00FCzeltmenin tamam\u0131 (") & stamp & TX(") geri al\u0131ns\u0131n m\u0131?") & vbCrLf & TX("Tek tek geri almak i\u00E7in Hay\u0131r de, Eslesme_Degisenler sayfas\u0131nda Geri al s\u00FCtununu Evet yap ve bu komutu yeniden \u00E7al\u0131\u015Ft\u0131r.")) Then Exit Sub
+    End If
+    For r = 2 To lastR
+        todo = False
+        If Len(CStr(ws.Cells(r, 8).Value)) = 0 Then
+            If marked > 0 Then
+                todo = IsYes(ws.Cells(r, 7).Value)
+            Else
+                todo = (CStr(ws.Cells(r, 1).Value) = stamp)
+            End If
+        End If
+        If todo Then
+            Set cellX = LogCell(ws, r)
+            ' Hucre hl bizim yazdigimizi mi gosteriyor: formulu ya da gorunen yazisi ayniysa evet
+            If CStr(cellX.Formula) <> CStr(ws.Cells(r, 12).Value) And CStr(cellX.Text) <> CStr(ws.Cells(r, 5).Value) Then
+                ws.Cells(r, 8).Value = LX(TX("H\u00FCcre sonradan de\u011Fi\u015Fmi\u015F, dokunulmad\u0131"))
+                skipped = skipped + 1
+            Else
+                cellX.NumberFormat = CStr(ws.Cells(r, 10).Value)
+                If CStr(ws.Cells(r, 9).Value) = "s" Then
+                    cellX.Value = "'" & CStr(ws.Cells(r, 13).Value)
+                Else
+                    cellX.Formula = CStr(ws.Cells(r, 13).Value)
+                End If
+                ws.Cells(r, 8).Value = LX(TX("Geri al\u0131nd\u0131"))
+                n = n + 1
+            End If
+        End If
+    Next r
+    Application.Calculate
+    If skipped > 0 Then
+        Say n & LX(TX(" h\u00FCcre eski de\u011Ferine d\u00F6nd\u00FC. ")) & skipped & LX(TX(" h\u00FCcre d\u00FCzeltmeden sonra de\u011Fi\u015Fti\u011Fi i\u00E7in dokunulmad\u0131."))
+    Else
+        Say n & LX(TX(" h\u00FCcre eski de\u011Ferine d\u00F6nd\u00FC."))
+    End If
+    Exit Sub
+Fail:
+    Oops
 End Sub
 
 
@@ -6422,7 +6887,7 @@ End Function
 
 Private Function BaseCommands() As Variant
     BaseCommands = Array( _
-        TX("F_Duseyara|D\u00DC\u015EEYARA: ba\u015Fka listeden de\u011Fer getir"), TX("F_Etopla|\u00C7OKETOPLA: ko\u015Fullu toplam"), TX("F_Egersay|\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), TX("F_EgerOrtalama|\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), TX("F_EslesmeKontrol|E\u015Fle\u015Fme kontrol\u00FC: neden e\u015Fle\u015Fmiyor?"), TX("F_EslesmeUygula|E\u015Fle\u015Fme d\u00FCzeltmelerini uygula"), _
+        TX("F_Duseyara|D\u00DC\u015EEYARA: ba\u015Fka listeden de\u011Fer getir"), TX("F_Etopla|\u00C7OKETOPLA: ko\u015Fullu toplam"), TX("F_Egersay|\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), TX("F_EgerOrtalama|\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), TX("F_EslesmeKontrol|E\u015Fle\u015Fme kontrol\u00FC: neden e\u015Fle\u015Fmiyor?"), TX("F_EslesmeUygula|E\u015Fle\u015Fme d\u00FCzeltmelerini uygula"), TX("F_EslesmeGeriAl|E\u015Fle\u015Fme d\u00FCzeltmelerini geri al"), _
         TX("F_Eger|E\u011EER: ko\u015Fula g\u00F6re yaz (VE, YADA dahil)"), TX("F_EgerHata|E\u011EERHATA: se\u00E7ili form\u00FClleri sar"), _
         "F_Toplam|TOPLA", "F_Ortalama|ORTALAMA", TX("F_Say|BA\u011E_DE\u011E_SAY: say\u0131 adedi"), TX("F_DoluSay|BA\u011E_DE\u011E_DOLU_SAY: dolu h\u00FCcre"), TX("F_Mak|MAK: en b\u00FCy\u00FCk"), TX("F_Min|M\u0130N: en k\u00FC\u00E7\u00FCk"), _
         TX("F_Kirp|KIRP: fazla bo\u015Fluklar\u0131 sil"), TX("F_Birlestir|S\u00FCtunlar\u0131 birle\u015Ftir"), TX("F_Buyuk|B\u00DCY\u00DCKHARF"), TX("F_Kucuk|K\u00DC\u00C7\u00DCKHARF"), TX("F_Yazim|YAZIM.D\u00DCZEN\u0130"), "F_Soldan|SOLDAN", TX("F_Sagdan|SA\u011EDAN"), TX("F_Parcaal|PAR\u00C7AAL"), "F_Uzunluk|UZUNLUK", TX("F_SayiyaCevir|SAYIYA\u00C7EV\u0130R"), _
@@ -23868,13 +24333,14 @@ Private Sub LxLoad1()
     LxAdd TX(", toplam\u0131"), ", total"
     LxAdd TX("- Ba\u015Ftaki s\u0131f\u0131r eksik:"), "- Missing leading zero:"
     LxAdd TX("- Bo\u015Fluk veya g\u00F6r\u00FCnmez karakter:"), "- Spaces or invisible characters:"
-    LxAdd TX("- Ek veya k\u0131saltma fark\u0131 (kontrol et):"), "- Suffix or abbreviation difference (check):"
+    LxAdd TX("- Ek, k\u0131saltma veya s\u00F6zc\u00FCk s\u0131ras\u0131 fark\u0131 (kontrol et):"), "- Suffix, abbreviation or word order difference (check):"
+    LxAdd TX("- Kendili\u011Finden d\u00FCzeltilmeyecek fark (kontrol et):"), "- Difference that will not be fixed automatically (check):"
     LxAdd TX("- Listede ger\u00E7ekten yok:"), "- Really not in the list:"
     LxAdd TX("- Metin olarak kay\u0131tl\u0131 say\u0131:"), "- Number stored as text:"
     LxAdd TX("- Noktalama fark\u0131:"), "- Punctuation difference:"
     LxAdd TX("- Olas\u0131 yaz\u0131m hatas\u0131:"), "- Possible typo:"
     LxAdd TX("- Tarih farkl\u0131 yaz\u0131lm\u0131\u015F:"), "- Date written differently:"
-    LxAdd TX("- Tarih veya s\u0131f\u0131r fark\u0131 (kontrol et):"), "- Date or zero difference (check):"
+    LxAdd TX("- Telefon farkl\u0131 yaz\u0131lm\u0131\u015F:"), "- Phone number written differently:"
     LxAdd TX("- T\u00FCrk\u00E7e karakter veya harf fark\u0131:"), "- Turkish character or letter case difference:"
     LxAdd ".", "/"
     LxAdd ". Kaynak:", ". Source:"
@@ -23975,10 +24441,10 @@ Private Sub LxLoad1()
     LxAdd TX("Art\u0131\u015F"), "Increase"
     LxAdd TX("Ar\u015Fiv analizi"), "Archive analyses"
     LxAdd TX("Ar\u015Fiv demosu"), "Archive demo"
-    LxAdd TX("Ar\u015Fiv klas\u00F6r\u00FC"), "Archive folder"
 End Sub
 
 Private Sub LxLoad2()
+    LxAdd TX("Ar\u015Fiv klas\u00F6r\u00FC"), "Archive folder"
     LxAdd TX("Ar\u015Fiv raporu"), "Archive report"
     LxAdd "Atlanan:", "Skipped:"
     LxAdd TX("Avrupa haritas\u0131"), "Europe map"
@@ -24000,6 +24466,8 @@ Private Sub LxLoad2()
     LxAdd TX("Ayn\u0131 g\u00FCn, yaz\u0131m\u0131 farkl\u0131."), "Same day, written differently."
     LxAdd TX("Ayn\u0131 i\u015Fleri Otopano men\u00FCs\u00FCndeki komutlar yapar:"), "The commands in the Otopano menu do the same jobs:"
     LxAdd TX("Ayn\u0131 m\u0131?"), "Same?"
+    LxAdd TX("Ayn\u0131 numara, yaz\u0131m\u0131 farkl\u0131."), "Same number, written differently."
+    LxAdd TX("Ayn\u0131 s\u00F6zc\u00FCkler, s\u0131ras\u0131 farkl\u0131. \u00D6nerileni kontrol et."), "Same words in a different order. Check the suggestion."
     LxAdd TX("Ayr\u0131nt\u0131"), "Detail"
     LxAdd TX("Ayr\u0131nt\u0131l\u0131"), "Detailed"
     LxAdd TX("Ay\u0131kla"), "Extract"
@@ -24093,6 +24561,7 @@ Private Sub LxLoad2()
     LxAdd TX("Bu c\u00FCmleden bir s\u00FCtun \u00E7\u0131karamad\u0131m:"), "I could not find a column in this sentence:"
     LxAdd TX("Bu dosyada Otopano sayfas\u0131 yok. \u00D6nce Dosyalar\u0131 tara d\u00FC\u011Fmesini kullan."), "This file has no Otopano sheet. Use the Scan files button first."
     LxAdd TX("Bu dosyada e\u015Fle\u015Fme raporu yok. \u00D6nce E\u015Fle\u015Fme kontrol\u00FCn\u00FC \u00E7al\u0131\u015Ft\u0131r."), "This file has no match report. Run the match check first."
+    LxAdd TX("Bu dosyada geri al\u0131nacak e\u015Fle\u015Fme d\u00FCzeltmesi yok."), "There is no match fix to undo in this file."
     LxAdd TX("Bu dosyada k\u00FCp ba\u011Flant\u0131l\u0131 PivotTable bulunamad\u0131."), "No cube-connected PivotTable was found in this file."
     LxAdd TX("Bu dosyada makro yok. Form\u00FCller Form\u00FCller > Ad Y\u00F6neticisi'nde durur. Ba\u015Fka kitapta kullanmak i\u00E7in bu sayfay\u0131 o kitaba kopyala ya da eklentideki 'Form\u00FCl paketini bu kitaba ekle' komutunu \u00E7al\u0131\u015Ft\u0131r."), "This file has no macros. The formulas are under Formulas > Name Manager. To use them in another workbook, copy this sheet there or run 'Add the formula pack to this workbook' from the add-in."
     LxAdd TX("Bu dosyay\u0131 ba\u015Fkas\u0131na g\u00F6nderebilirsin. Yeni kay\u0131t ba\u015Flad\u0131."), "You can send this file to someone else. A new recording has started."
@@ -24155,13 +24624,13 @@ Private Sub LxLoad2()
     LxAdd TX("Ciro verisi eklensin mi? (Gider/Ciro oran\u0131 i\u00E7in)"), "Add revenue data? (for the cost/revenue ratio)"
     LxAdd TX("Ctrl tu\u015Funa bas\u0131l\u0131 tutarak birle\u015Ftirilecek tablolar\u0131 ba\u015Fl\u0131klar\u0131yla birlikte se\u00E7, sonra tekrar \u00E7al\u0131\u015Ft\u0131r."), "Hold Ctrl and select the tables to combine with their headers, then run again."
     LxAdd TX("C\u00FCmle d\u00FCzeni"), "Sentence case"
+End Sub
+
+Private Sub LxLoad3()
     LxAdd TX("DEVRESEL_\u00D6DEME: ayl\u0131k taksit"), "PMT: monthly instalment"
     LxAdd "Dahil edilen tablo yok.", "No tables included."
     LxAdd TX("Dashboard \u015Fablonlar\u0131"), "Dashboard templates"
     LxAdd TX("Da\u011F\u0131l\u0131m"), "Scatter"
-End Sub
-
-Private Sub LxLoad3()
     LxAdd "Denetim", "Audit"
     LxAdd TX("Denetim ara\u00E7lar\u0131"), "Audit tools"
     LxAdd "Denetim raporu", "Audit report"
@@ -24185,6 +24654,7 @@ Private Sub LxLoad3()
     LxAdd TX("De\u011Ferlerin bi\u00E7imi?"), "Format of the values?"
     LxAdd TX("De\u011Ferlerin bulundu\u011Fu s\u00FCtundan bir h\u00FCcre se\u00E7."), "Select a cell in the column with the values."
     LxAdd TX("De\u011Fi\u015Fecek taraf"), "Side to change"
+    LxAdd TX("De\u011Fi\u015Fen her h\u00FCcre Eslesme_Degisenler sayfas\u0131nda; oradan tek tek de geri al\u0131n\u0131r."), "Every changed cell is on the Eslesme_Degisenler sheet; you can undo them one by one from there."
     LxAdd TX("De\u011Fi\u015Fim"), "Change"
     LxAdd TX("De\u011Fi\u015Fimin en b\u00FCy\u00FCk kayna\u011F\u0131"), "Biggest source of change:"
     LxAdd TX("De\u011Fi\u015Fken geni\u015Flikli s\u00FCtun"), "Variable-width column"
@@ -24271,6 +24741,7 @@ Private Sub LxLoad3()
     LxAdd TX("Eski Excel modu a\u00E7\u0131k. =OTO. form\u00FClleri eski Excel'de #AD? hatas\u0131 verir. Yine de ekleyeyim mi?"), "Old Excel mode is on. =OTO. formulas give #NAME? in old Excel. Add them anyway?"
     LxAdd TX("Eski Excel modu \u015Fu an"), "Old Excel mode is now"
     LxAdd "Eski Excel uyumluluk denetimi", "Old Excel compatibility check"
+    LxAdd TX("Eski de\u011Fer"), "Old value"
     LxAdd "Etiket", "Label"
     LxAdd TX("Etkile\u015Fimler"), "Interactions"
     LxAdd "Evet", "Yes"
@@ -24336,15 +24807,17 @@ Private Sub LxLoad3()
     LxAdd TX("Fransa haritas\u0131"), "France map"
     LxAdd TX("Gauge hedefi kart\u0131"), "Gauge target card"
     LxAdd TX("Geli\u015Fim"), "Development"
+End Sub
+
+Private Sub LxLoad4()
     LxAdd "Genel rapor", "General report"
     LxAdd TX("Genel \u00F6zet"), "General summary"
+    LxAdd TX("Geri al\u0131nacak d\u00FCzeltme kalmad\u0131."), "No fix left to undo."
+    LxAdd TX("Geri al\u0131nd\u0131"), "Undone"
     LxAdd TX("Ger\u00E7ekle\u015Fme"), "Achievement"
     LxAdd TX("Getirilecek s\u00FCtundan bir h\u00FCcre se\u00E7."), "Select a cell in the column to bring in."
     LxAdd TX("Ge\u00E7en y\u0131l"), "Last year"
     LxAdd TX("Ge\u00E7en y\u0131l Gider/Ciro"), "Last year Cost/Revenue"
-End Sub
-
-Private Sub LxLoad4()
     LxAdd TX("Ge\u00E7en y\u0131l ciro"), "Last year revenue"
     LxAdd TX("Ge\u00E7en y\u0131l\u0131n ayn\u0131 ay\u0131na"), "the same month last year"
     LxAdd TX("Ge\u00E7en y\u0131l\u0131n ayn\u0131 d\u00F6nemine g\u00F6re"), "vs the same period last year"
@@ -24445,6 +24918,7 @@ Private Sub LxLoad4()
     LxAdd TX("Hindistan haritas\u0131"), "India map"
     LxAdd "Huni", "Funnel"
     LxAdd TX("H\u00FCcre"), "Cell"
+    LxAdd TX("H\u00FCcre sonradan de\u011Fi\u015Fmi\u015F, dokunulmad\u0131"), "Cell changed later, left alone"
     LxAdd TX("H\u00FCcrede tekrarlar\u0131 kald\u0131r"), "Remove duplicates within cell"
     LxAdd TX("H\u00FCcreleri de\u011Fi\u015Ftir, Uygula d\u00FC\u011Fmesine bas. De\u011Fi\u015Fiklik mevcut panoya i\u015Flenir."), "Change the cells and press Apply. The change is applied to the current dashboard."
     LxAdd TX("H\u0131zl\u0131"), "Quick"
@@ -24516,18 +24990,19 @@ Private Sub LxLoad4()
     LxAdd TX("Kelime say\u0131s\u0131"), "Word count"
     LxAdd TX("Kilitli h\u00FCcreleri vurgula"), "Highlight locked cells"
     LxAdd TX("Kilitsiz h\u00FCcreleri vurgula"), "Highlight unlocked cells"
+End Sub
+
+Private Sub LxLoad5()
     LxAdd TX("Kilometre ta\u015F\u0131 yol haritas\u0131"), "Milestone roadmap"
     LxAdd "Kimlik", "ID"
     LxAdd TX("Ki\u015Fisel veriyi maskeler"), "Masks personal data"
+    LxAdd TX("Kodun par\u00E7alar\u0131nda ba\u015Ftaki s\u0131f\u0131r farkl\u0131."), "Leading zeros differ inside the parts of the code."
     LxAdd TX("Kom\u015Fular\u0131ndan farkl\u0131 form\u00FCl bulunamad\u0131."), "No formula differing from its neighbours was found."
     LxAdd TX("Kontrol grafi\u011Fi"), "Control chart"
     LxAdd "Konu", "Topic"
     LxAdd "Korelasyon", "Correlation"
     LxAdd TX("Korelasyon i\u00E7in en az iki say\u0131 s\u00FCtunu gerekir."), "Correlation needs at least two number columns."
     LxAdd "Korelasyon matrisi", "Correlation matrix"
-End Sub
-
-Private Sub LxLoad5()
     LxAdd TX("Korumal\u0131"), "Protected"
     LxAdd TX("Korumal\u0131 sayfa"), "Protected sheet"
     LxAdd TX("Ko\u015Ful"), "Condition"
@@ -24678,6 +25153,7 @@ Private Sub LxLoad5()
     LxAdd "Pzt", "Mon"
     LxAdd "QR kod", "QR code"
     LxAdd "QR kod ekle", "Add QR code"
+    LxAdd TX("Rakamlar ayn\u0131 ama ayr\u0131ld\u0131klar\u0131 yer farkl\u0131; ba\u015Fka bir kod olabilir. \u00D6nerileni kontrol et."), "Same digits but split at different places; it may be another code. Check the suggestion."
     LxAdd "Rapor", "Report"
     LxAdd "Rapor filtresi", "Report filter"
     LxAdd TX("Rapor sayfas\u0131nda D\u00FCzelt s\u00FCtununu Evet veya Hay\u0131r yap, gerekirse \u00F6nerilen de\u011Feri de\u011Fi\u015Ftir. Sonra men\u00FCden E\u015Fle\u015Fme d\u00FCzeltmelerini uygula'y\u0131 se\u00E7."), TX("On the report sheet set the D\u00FCzelt column to Evet or Hay\u0131r, and change the suggested value if needed. Then choose Apply match fixes in the menu.")
@@ -24697,6 +25173,9 @@ Private Sub LxLoad5()
     LxAdd "STDSAPMA", "STDEV"
     LxAdd "Sabit", "Constant"
     LxAdd TX("Sabit de\u011Ferleri se\u00E7"), "Select constants"
+End Sub
+
+Private Sub LxLoad6()
     LxAdd TX("Sabit de\u011Ferleri vurgula"), "Highlight constants"
     LxAdd TX("Sabit say\u0131 adedi"), "Constant number count"
     LxAdd TX("Sabit say\u0131l\u0131 form\u00FCl"), "Formula with hard-coded number"
@@ -24708,9 +25187,6 @@ Private Sub LxLoad5()
     LxAdd TX("Sat\u0131r en b\u00FCy\u00FC\u011F\u00FC"), "Row maximum"
     LxAdd TX("Sat\u0131r en k\u00FC\u00E7\u00FC\u011F\u00FC"), "Row minimum"
     LxAdd TX("Sat\u0131r hesab\u0131: topla, ortalama, en b\u00FCy\u00FCk, en k\u00FC\u00E7\u00FCk"), "Row calc: sum, average, max, min"
-End Sub
-
-Private Sub LxLoad6()
     LxAdd TX("Sat\u0131r ortalamas\u0131"), "Row average"
     LxAdd TX("Sat\u0131r say\u0131s\u0131"), "Row count"
     LxAdd TX("Sat\u0131r s\u00FCtunu?"), "Row column?"
@@ -24740,6 +25216,7 @@ Private Sub LxLoad6()
     LxAdd TX("Say\u0131, metin veya =C2 gibi h\u00FCcre yazabilirsin."), "You can type a number, text or a cell like =C2."
     LxAdd TX("Say\u0131: ek"), "Number: more"
     LxAdd TX("Say\u0131: s\u00FCtun hesab\u0131"), "Number: column calc"
+    LxAdd TX("Say\u0131n\u0131n yaz\u0131m\u0131 farkl\u0131; ondal\u0131k yerini kontrol et."), "The number is written differently; check the decimal place."
     LxAdd TX("Say\u0131y\u0131 T\u00FCrk\u00E7e yaz\u0131yla yazar"), "Writes a number in Turkish words"
     LxAdd TX("Say\u0131y\u0131 yaz\u0131ya \u00E7evir"), "Number to words"
     LxAdd TX("Sa\u011Fdan ka\u00E7 karakter?"), "How many characters from the right?"
@@ -24781,6 +25258,7 @@ Private Sub LxLoad6()
     LxAdd "Stok panosu", "Inventory dashboard"
     LxAdd "Stok raporu", "Inventory report"
     LxAdd "Stok seyri", "Stock trend"
+    LxAdd TX("S\u00F6zc\u00FCk s\u0131ras\u0131 farkl\u0131"), "Different word order"
     LxAdd TX("S\u00FCre (g\u00FCn)"), "Duration (days)"
     LxAdd TX("S\u00FCre\u00E7 ve darbo\u011Faz"), "Process and bottleneck"
     LxAdd TX("S\u00FCtun"), "Column"
@@ -24848,6 +25326,7 @@ Private Sub LxLoad6()
     LxAdd TX("Tekrar say\u0131s\u0131 (E\u011EERSAY)"), "Repeat count (COUNTIF)"
     LxAdd TX("Tekrarlar ve iki liste fark\u0131: Kar\u015F\u0131la\u015Ft\u0131r, E\u015Fle\u015Fme kontrol\u00FC"), "Duplicates and two-list difference: Compare, Match check"
     LxAdd TX("Telefon ay\u0131kla"), "Extract phone"
+    LxAdd TX("Telefon farkl\u0131 yaz\u0131lm\u0131\u015F"), "Phone number written differently"
     LxAdd TX("Telefonu 10 hane olarak ay\u0131klar"), "Extracts a phone number as 10 digits"
     LxAdd "Tem", "Jul"
     LxAdd "Temel grafikler", "Basic charts"
@@ -24877,6 +25356,9 @@ Private Sub LxLoad6()
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk harf (i \u2192 \u0130, \u0131 \u2192 I)"), TX("Turkish upper case (i \u2192 \u0130, \u0131 \u2192 I)")
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk/k\u00FC\u00E7\u00FCk harf, say\u0131y\u0131 yaz\u0131yla: Metin ve Say\u0131 men\u00FCleri"), "Turkish upper/lower case, number in words: Text and Number menus"
     LxAdd TX("T\u00FCrk\u00E7e karakter fark\u0131"), "Turkish character difference"
+End Sub
+
+Private Sub LxLoad7()
     LxAdd TX("T\u00FCrk\u00E7e kelime ba\u015F\u0131 b\u00FCy\u00FCk"), "Turkish title case"
     LxAdd TX("T\u00FCrk\u00E7e k\u00FC\u00E7\u00FCk harf"), "Turkish lower case"
     LxAdd TX("T\u00FCrk\u00E7e k\u00FC\u00E7\u00FCk harf (I \u2192 \u0131, \u0130 \u2192 i)"), TX("Turkish lower case (I \u2192 \u0131, \u0130 \u2192 i)")
@@ -24891,9 +25373,6 @@ Private Sub LxLoad6()
     LxAdd "Veri kalitesi", "Data quality"
     LxAdd "Veri profili", "Data profile"
     LxAdd TX("Veri sat\u0131r\u0131 kalmad\u0131."), "No data rows left."
-End Sub
-
-Private Sub LxLoad7()
     LxAdd TX("Veriyi d\u00FCzelt"), "Fix data"
     LxAdd "Veriyi maskele", "Mask data"
     LxAdd TX("Virg\u00FClden sonra basamak?"), "Decimal places?"
@@ -25058,6 +25537,11 @@ Private Sub LxLoad7()
     LxAdd TX("h\u00FCcre d\u00FCzeltildi"), "cells fixed"
     LxAdd TX("h\u00FCcre d\u00FCzeltildi."), "cells fixed."
     LxAdd TX("h\u00FCcre d\u00FCzeltildi. T\u00FCm sat\u0131rlar e\u015Fle\u015Fti. Ctrl+Z ile geri alabilirsin."), "cells fixed. All rows matched. Undo with Ctrl+Z."
+    LxAdd TX("h\u00FCcre d\u00FCzeltmeden sonra de\u011Fi\u015Fti\u011Fi i\u00E7in dokunulmad\u0131."), "cells were left alone because they changed after the fix."
+    LxAdd TX("h\u00FCcre eski de\u011Ferine d\u00F6nd\u00FC."), "cells restored to their old value."
+End Sub
+
+Private Sub LxLoad8()
     LxAdd TX("h\u00FCcre kurala uymuyor. Hepsi se\u00E7ildi."), "cells break the rule. All are selected."
     LxAdd TX("h\u00FCcre metin olarak kay\u0131tl\u0131 say\u0131. Say\u0131ya \u00E7evir arac\u0131n\u0131 kullanabilirsin."), "cells hold numbers stored as text. You can use the Convert to number tool."
     LxAdd TX("h\u00FCcre var. Say\u0131lar\u0131n toplam\u0131:"), "cells. Sum of the numbers:"
@@ -25074,9 +25558,6 @@ Private Sub LxLoad7()
     LxAdd "ileriye uzanan tarihler", "dates reaching into the future"
     LxAdd TX("ili\u015Fkisi"), "relationship"
     LxAdd TX("ili\u015Fkisi bulundu."), "relationship found."
-End Sub
-
-Private Sub LxLoad8()
     LxAdd TX("i\u00E7i birikimli"), "cumulative within"
     LxAdd TX("i\u00E7i pay"), "share within"
     LxAdd TX("i\u00E7i s\u0131ra"), "rank within"
@@ -25241,6 +25722,9 @@ Private Sub LxLoad8()
     LxAdd TX("{h} sonras\u0131"), "{h} after"
     LxAdd TX("{h} s\u0131ras\u0131"), "{h} rank"
     LxAdd "{h} taksit", "{h} instalment"
+End Sub
+
+Private Sub LxLoad9()
     LxAdd "{h} tam", "{h} integer"
     LxAdd TX("{h} tekrar say\u0131s\u0131"), "{h} repeat count"
     LxAdd "{h} telefon", "{h} phone"
@@ -25257,9 +25741,6 @@ Private Sub LxLoad8()
     LxAdd TX("{h} \u00FCzerinden ge\u00E7en g\u00FCn"), "{h} days since"
     LxAdd TX("\u00B7 birim:"), TX("\u00B7 unit:")
     LxAdd TX("\u00B7 de\u011Fer:"), TX("\u00B7 value:")
-End Sub
-
-Private Sub LxLoad9()
     LxAdd TX("\u00B7 e\u015Fik:"), TX("\u00B7 threshold:")
     LxAdd TX("\u00B7 e\u015Fitli\u011Fi ba\u015Fl\u0131k bozdu"), TX("\u00B7 header hint broke the tie")
     LxAdd TX("\u00B7 ileri tarih:"), TX("\u00B7 future date:")
@@ -25322,6 +25803,7 @@ Private Sub LxLoad9()
     LxAdd TX("\u00D6zet"), "Summary"
     LxAdd TX("\u00D6zet tablo"), "Summary table"
     LxAdd TX("\u00D6zet ve d\u00F6n\u00FC\u015Ft\u00FCrme"), "Summarise and reshape"
+    LxAdd TX("\u00DClke kodu farkl\u0131 olabilir. \u00D6nerileni kontrol et."), "The country code may differ. Check the suggestion."
     LxAdd TX("\u00DCretim panosu"), "Production dashboard"
     LxAdd TX("\u00DCs?"), "Exponent?"
     LxAdd TX("\u00DCst"), "Top"

@@ -38,3 +38,22 @@ Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.	
 - Baştaki sıfır eksik:	- Missing leading zero:
 - Ek veya kısaltma farkı (kontrol et):	- Suffix or abbreviation difference (check):
 - Tarih veya sıfır farkı (kontrol et):	- Date or zero difference (check):
+Telefon farklı yazılmış	Phone number written differently
+Sözcük sırası farklı	Different word order
+Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.	Same digits but split at different places; it may be another code. Check the suggestion.
+Sayının yazımı farklı; ondalık yerini kontrol et.	The number is written differently; check the decimal place.
+Kodun parçalarında baştaki sıfır farklı.	Leading zeros differ inside the parts of the code.
+Aynı numara, yazımı farklı.	Same number, written differently.
+Ülke kodu farklı olabilir. Önerileni kontrol et.	The country code may differ. Check the suggestion.
+Aynı sözcükler, sırası farklı. Önerileni kontrol et.	Same words in a different order. Check the suggestion.
+- Telefon farklı yazılmış:	- Phone number written differently:
+- Ek, kısaltma veya sözcük sırası farkı (kontrol et):	- Suffix, abbreviation or word order difference (check):
+- Kendiliğinden düzeltilmeyecek fark (kontrol et):	- Difference that will not be fixed automatically (check):
+Eşleşme düzeltmelerini geri al	Undo match fixes
+Bu dosyada geri alınacak eşleşme düzeltmesi yok.	There is no match fix to undo in this file.
+Geri alınacak düzeltme kalmadı.	No fix left to undo.
+Değişen her hücre Eslesme_Degisenler sayfasında; oradan tek tek de geri alınır.	Every changed cell is on the Eslesme_Degisenler sheet; you can undo them one by one from there.
+hücre eski değerine döndü.	cells restored to their old value.
+hücre düzeltmeden sonra değiştiği için dokunulmadı.	cells were left alone because they changed after the fix.
+Hücre sonradan değişmiş, dokunulmadı	Cell changed later, left alone
+Geri alındı	Undone
