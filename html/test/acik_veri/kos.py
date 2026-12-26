@@ -9,7 +9,7 @@ JS="""()=>{const R=ozRoles();const s=o=>o&&o.name?{name:o.name,agg:o.agg||null,t
  const tx=document.body.innerText;let lead='';try{const m=tx.split('\\n').filter(x=>x.trim());const i=m.findIndex(x=>/Başlık ve yorum|Title and note/.test(x));lead=(m[i+1]||'').slice(0,260)}catch(e){}
  const ask=document.querySelector('.oz-ask')?(document.querySelector('.oz-ask').innerText||'').slice(0,500):'';
  return {conf:R.conf?{ok:R.conf.ok,why:R.conf.why||null}:{ok:true},known:!!R.known,profile:R.profile,date:s(R.date),main:s(R.main),agg:R.agg,extra:(R.extra||[]).map(s),dims:(R.dims||[]).map(s),
-  N:STATE.N,cols,lead,ask,kontrol:(tx.match(/Veri kontrolü\\n([^\\n]+)/)||[])[1]||'',notlar:(STATE.notes||[]).map(n=>(n.text||n.t||String(n)).slice(0,160)).slice(0,12),
+  adaylar:(R.conf&&R.conf.cands?R.conf.cands.map(s):[]),N:STATE.N,cols,lead,ask,kontrol:(tx.match(/Veri kontrolü\\n([^\\n]+)/)||[])[1]||'',notlar:(STATE.notes||[]).map(n=>(n.text||n.t||String(n)).slice(0,160)).slice(0,12),
   panolar:[...document.querySelectorAll('select option')].length}}"""
 def main(liste,cikti,sinir=240):
     dosyalar=[l.strip() for l in open(liste) if l.strip()]

@@ -1,4 +1,4 @@
-/* Emin değilse sorar, eminse "doğru mu?" der; değişim verinin olağan oynamasına göre tartılır (25 Aralık 2026).
+/* Emin değilse özet kayıt sayısıyla açılır ve adaylar üstte durur (26 Aralık 2026; önce soru ekranı çıkıyordu), eminse "doğru mu?" der; değişim verinin olağan oynamasına göre tartılır (25 Aralık 2026).
    Dosyalar burada üretilir; rastgelelik sabit tohumludur. */
 const {chromium}=require('playwright');const path=require('path'),fs=require('fs'),os=require('os');
 let hata=0;const ok=(c,m,x)=>{console.log((c?'ok   ':'HATA ')+m+(c?'':' → '+JSON.stringify(x)));if(!c)hata++};
@@ -33,10 +33,13 @@ const XL=require('@e965/xlsx');const wb=XL.utils.book_new();
 [['Randevu',['Tarih','Poliklinik','Oda']],['Dolaplar',['Tarih','Şube','Dolap']],['Raflar',['Tarih','Depo','Raf']]].forEach(([ad,bas])=>{const r=[bas];for(let i=0;i<60;i++)r.push([gun(2026,1+Math.floor(i/10),1+i%28),['A','B'][i%2],101+Math.floor(rnd()*300)]);XL.utils.book_append_sheet(wb,XL.utils.aoa_to_sheet(r),ad)});
 const fUc=path.join(D,'uc_sayfa.xlsx');XL.writeFile(wb,fUc);
 (async()=>{const b=await chromium.launch(),ctx=await b.newContext({locale:'tr-TR'});const errs=[];
- const ac=async f=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',f);await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');return p};
- const gor=p=>p.evaluate(()=>({sor:!!document.querySelector('#ozetPanel .oz-ask'),kart:document.querySelectorAll('#ozetPanel .oz-card').length,onay:!!document.querySelector('#ozetPanel .oz-confirm'),cumle:(document.querySelector('#ozetPanel .oz-lead')||{}).innerText||'',ilk:(document.querySelector('#ozetPanel .oz-card')||{}).innerText||'',soru:(document.querySelector('#ozetPanel .oz-ask')||{}).innerText||''}));
+ const ac=async f=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',f);await p.waitForSelector('#ozetPanel .oz-card');return p};
+ const oteki=async p=>{await p.click('#ozetPanel .oz-safe .oz-safebtn .btn:last-child');await p.waitForSelector('#ozetPanel .oz-ask')};
+ const gor=p=>p.evaluate(()=>({guv:!!document.querySelector('#ozetPanel .oz-safe'),serit:(document.querySelector('#ozetPanel .oz-safe')||{}).innerText||'',sor:!!document.querySelector('#ozetPanel .oz-ask'),kart:document.querySelectorAll('#ozetPanel .oz-card').length,onay:!!document.querySelector('#ozetPanel .oz-confirm'),cumle:(document.querySelector('#ozetPanel .oz-lead')||{}).innerText||'',ilk:(document.querySelector('#ozetPanel .oz-card')||{}).innerText||'',soru:(document.querySelector('#ozetPanel .oz-ask')||{}).innerText||''}));
  let p=await ac(fOda),x=await gor(p);
- ok(x.sor&&x.kart===0&&/Oda/.test(x.soru)&&/numara da olabilir/.test(x.soru),'oda numarası: özet kurulmadan önce soruluyor, sayı gösterilmiyor',x);
+ ok(x.guv&&!x.sor&&x.kart>0&&/Kayıt sayısı/.test(x.cumle)&&!/Oda/.test(x.cumle)&&/numara da olabilir/.test(x.serit)&&/Oda toplamı/.test(x.serit),'oda numarası: özet kayıt sayısıyla açılıyor, Oda toplanmıyor, aday üstte duruyor',x);
+ ok(!/Oda/.test(await p.$$eval('#ozetPanel .oz-card',e=>e.map(c=>c.innerText).join(' | '))),'güvenli açılışta Oda yan kartta da toplanmıyor');
+ await oteki(p);x=await gor(p);ok(x.sor&&x.kart===0&&/Oda/.test(x.soru),'"Öteki seçenekler" adayları, önizlemeleri ve örnek satırları açıyor',x);
  const pv=await p.$$eval('#ozetPanel .oz-askpv',e=>e.map(x=>x.innerText));
  ok(pv.length===2&&/Oda [\d.,]+ ?(bin|Mn)?/.test(pv[0])&&/Kayıt sayısı/.test(pv[1]),'her adayın yanında özetin nasıl başlayacağı yazıyor (önizleme)',pv);
  ok(await p.evaluate(()=>!('main' in OZ.ov)),'önizleme seçimi kalıcı yapmıyor');
@@ -49,19 +52,31 @@ const fUc=path.join(D,'uc_sayfa.xlsx');XL.writeFile(wb,fUc);
  await p.click('#ozetPanel .oz-chosen .btn');await p.waitForSelector('#ozetPanel .oz-ask');x=await gor(p);ok(x.sor&&x.kart===0,'"Başka sayı seç" adayları ve önizlemeleri geri getiriyor',x);await p.close();
  p=await ac(fSat);x=await gor(p);ok(!x.sor&&x.kart>0&&x.onay&&/Tutar/.test(x.cumle),'satış: özet kuruluyor ve "doğru mu?" satırı var',x);
  await p.click('#ozetPanel .oz-confirm .btn');await p.waitForSelector('#ozetPanel .oz-chosen');x=await gor(p);const sec=await p.textContent('#ozetPanel .oz-chosen');ok(/senin seçimin: Tutar toplamı/.test(sec)&&x.kart>0,'"Evet, doğru" denince soru kalkıyor, seçim yazıyor, özet duruyor',sec);await p.close();
- p=await ac(fAz);x=await gor(p);if(x.sor){await p.click('#ozetPanel .oz-askrow .btn:not(.line)');await p.waitForSelector('#ozetPanel .oz-card');x=await gor(p)}
+ p=await ac(fAz);x=await gor(p);if(x.guv){await p.click('#ozetPanel .oz-safe .oz-safec');await p.waitForSelector('#ozetPanel .oz-chosen');x=await gor(p)}
  ok(/karşılaştırma için az/.test(x.cumle)&&!/[▲▼]/.test(x.ilk)&&!/yüksek|düşük/.test(x.cumle),'6 günde 14 dağınık satır: dönem kıyası kurulmuyor, nedeni yazıyor',x);await p.close();
  p=await ac(fOy);x=await gor(p);ok(/olağan oynaması içinde/.test(x.cumle)&&/%4/.test(x.cumle),'oynak seride küçük değişim: yüzde yazıyor, "olağan oynama içinde" notuyla',x.cumle);await p.close();
  p=await ac(fBu);x=await gor(p);ok(!/olağan oynaması/.test(x.cumle)&&/%5 yüksek/.test(x.cumle),'her ay %5 büyüyen seri oynak sayılmıyor',x.cumle);await p.close();
- p=await ac(fCok);const kal=await p.evaluate(()=>({acik:[...document.querySelectorAll('#ozetPanel .oz-ask > .oz-askrow')].length,gizli:document.querySelectorAll('#ozetPanel .oz-askmore .oz-askrow').length,kapali:!document.querySelector('#ozetPanel .oz-askmore').open,sut:document.querySelectorAll('#ozetPanel .oz-asktbl th').length,tasma:document.documentElement.scrollWidth>window.innerWidth}));
+ p=await ac(fCok);x=await gor(p);const cip=await p.$$eval('#ozetPanel .oz-safe .oz-safec',e=>e.length);
+ ok(x.guv&&cip===3&&!(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth)),'çok adayda üstte en çok üç aday var, sayfa taşmıyor',[x.guv,cip]);await oteki(p);const kal=await p.evaluate(()=>({acik:[...document.querySelectorAll('#ozetPanel .oz-ask > .oz-askrow')].length,gizli:document.querySelectorAll('#ozetPanel .oz-askmore .oz-askrow').length,kapali:!document.querySelector('#ozetPanel .oz-askmore').open,sut:document.querySelectorAll('#ozetPanel .oz-asktbl th').length,tasma:document.documentElement.scrollWidth>window.innerWidth}));
  ok(kal.acik===3&&kal.gizli===3&&kal.kapali&&kal.sut<=6&&!kal.tasma,'çok adayda ilk ikisi ve "Hiçbiri" açık, gerisi "Öteki adaylar" altında kapalı',kal);await p.close();
- p=await ac(fG1);x=await gor(p);ok(x.sor,'Giriş: ilk tabloda soruluyor',x);await p.click('#ozetPanel .oz-askrow .btn.main');await p.waitForSelector('#ozetPanel .oz-card');await p.close();
+ p=await ac(fG1);x=await gor(p);ok(x.guv,'Giriş: ilk tabloda özet kayıt sayısıyla açılıyor, aday üstte',x);await p.click('#ozetPanel .oz-safe .oz-safec');await p.waitForSelector('#ozetPanel .oz-chosen');await p.close();
  p=await ac(fG2);x=await gor(p);const bil=await p.evaluate(()=>({ana:OZ.lastR.main&&OZ.lastR.main.name,not:(document.querySelector('#ozetPanel .oz-known')||{}).innerText||''}));
  ok(!x.sor&&x.kart>0&&bil.ana==='Giriş'&&/daha önce böyle seçmiştin/.test(bil.not),'farklı yapıdaki ikinci tabloda aynı adlı sütun yeniden sorulmuyor, nedeni yazıyor',bil);
- await p.click('#ozetPanel .oz-known .btn:last-child');await p.waitForSelector('#ozetPanel .oz-ask');ok(true,'"Hatırlananları unut" denince yeniden soruluyor');await p.close();
+ await p.click('#ozetPanel .oz-known .btn:last-child');await p.waitForSelector('#ozetPanel .oz-safe');ok(true,'"Hatırlananları unut" denince adaylar yeniden üstte');await p.close();
  p=await ctx.newPage();await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',fUc);await p.waitForSelector('#sheetPick');
- await p.evaluate(()=>[...document.querySelectorAll('#sheetPick button')].find(b=>/Tümünü seç|Select all/.test(b.innerText)).click());await p.click('#sheetPick .btn.main');await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');
+ await p.evaluate(()=>[...document.querySelectorAll('#sheetPick button')].find(b=>/Tümünü seç|Select all/.test(b.innerText)).click());await p.click('#sheetPick .btn.main');await p.waitForSelector('#ozetPanel .oz-card');
  const pano=await p.evaluate(()=>{const s=[...document.querySelectorAll('select')].find(e=>e.getAttribute('aria-label')==='Gösterilen pano');return s?[...s.options].map(o=>o.text):[]});
  ok(pano.length===3&&/^Randevu · A$/.test(pano[0])&&/^Dolaplar · B$/.test(pano[1])&&/^Raflar · C$/.test(pano[2]),'pano adı sayfa adından geliyor',pano);await p.close();
+ /* Uzak düşen tarih: 600 satır 2026, dört satır 2062 yazılmış; son dönem o dört satır olmamalı */
+ {const u=[];for(let i=0;i<600;i++)u.push(`${gun(2026,1+Math.floor(i/50),1+i%28)};${['A','B'][i%2]};${para(100+rnd()*400)}`);for(let i=0;i<4;i++)u.push(`${gun(2062,3,1+i)};A;${para(250)}`);
+  p=await ac(yaz('uzak.csv','Tarih;Bölge;Tutar',u));x=await gor(p);const nt=await p.evaluate(()=>(STATE.notes||[]).filter(n=>n.stray).map(n=>n.t).join(' '));
+  ok(/Ara 2026/.test(x.cumle)&&!/2062/.test(x.cumle)&&/4 satırın tarihi/.test(nt)&&/2062/.test(nt),'dört satırı 2062 yazılmış dosyada son dönem Aralık 2026, uzak tarihler söyleniyor',[x.cumle,nt]);await p.close()}
+ /* Yıl sütunu dönemdir: ülke × yıl tablosunda yıllar üst üste toplanmaz */
+ {const y=[];for(const ul of ['A','B','C','D'])for(let k=0;k<12;k++)y.push(`${ul};${2010+k};${para(1000+k*50+rnd()*20)}`);
+  p=await ac(yaz('yil.csv','Ülke;Yıl;Tutar',y));x=await gor(p);ok(/^2021/.test(x.cumle.trim())&&/önceki yıla göre/.test(x.cumle),'yıl sütunu dönem: son yıl önceki yılla karşılaştırılıyor',x.cumle);await p.close()}
+ /* Koordinat ve birikimli: boylam toplanmaz; her şubede hiç azalmayan sayı ana sayı olmaz */
+ {const k=[];let top={A:0,B:0};for(let i=0;i<400;i++){const s=['A','B'][i%2],ad=1+Math.floor(rnd()*9);top[s]+=ad;k.push(`${gun(2026,1+Math.floor(i/40),1+i%28)};${s};${(41+rnd()).toFixed(5).replace('.',',')};${(-(29+rnd())).toFixed(5).replace('.',',')};${ad};${top[s]}`)}
+  p=await ac(yaz('koor.csv','Tarih;Şube;Lat;Lon;Adet;Sayaç',k));const r=await p.evaluate(()=>{const m=ozModel(),R=m.R,c=n=>STATE.byName.get(n);return {ana:R.main&&R.main.name,geo:[c('Lat').geo,c('Lon').geo],cum:c('Sayaç').cum,kart:m.cards.map(q=>q.l)}});
+  ok(r.ana==='Adet'&&r.geo[0]&&r.geo[1]&&r.cum&&!r.kart.some(l=>/^(Lat|Lon)/.test(l)),'enlem ve boylam kartlara girmiyor, sayaç birikimli sayılıyor, ana sayı Adet',r);await p.close()}
  ok(!errs.length,'sayfa hatası yok',errs);
  await b.close();fs.rmSync(D,{recursive:true,force:true});console.log(hata?hata+' HATA':'TAMAM');process.exit(hata?1:0)})();

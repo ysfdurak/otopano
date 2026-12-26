@@ -6,9 +6,11 @@ let hata=0;const ok=(c,m,x)=>{console.log((c?'ok   ':'HATA ')+m+(c?'':' → '+JS
 (async()=>{const b=await chromium.launch();
  for(const [f,e] of Object.entries(B)){
   const p=await (await b.newContext({locale:'tr-TR'})).newPage();await p.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await p.setInputFiles('#file',path.join(D,f));
-  await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');
-  const sordu=!!(await p.$('#ozetPanel .oz-ask'));ok(sordu===e.sorar,f+(e.sorar?': emin olmadığı için soruyor':': emin, sormuyor'),sordu);
-  if(sordu){await p.click('#ozetPanel .oz-askrow .btn.main');await p.waitForSelector('#ozetPanel .oz-card')}
+  await p.waitForSelector('#ozetPanel .oz-card');
+  /* "sorar": program ana sayıdan emin değil. Web'de özet kayıt sayısıyla açılır ve adaylar üstte durur; ilk aday programın tahminidir */
+  const sordu=!!(await p.$('#ozetPanel .oz-safe'));ok(sordu===e.sorar,f+(e.sorar?': emin değil, kayıt sayısıyla açılıyor':': emin, sayıyı yazıyor'),sordu);
+  if(sordu){const k=await p.evaluate(()=>{const m=ozModel();return {ana:m.R.main,kart:m.cards.map(c=>c.l)}});ok(k.ana===null&&!k.kart.some(l=>l.startsWith(e.ana)),f+': emin değilken '+e.ana+' ne manşette ne kartlarda toplanıyor',k);
+   await p.click('#ozetPanel .oz-safe .oz-safec');await p.waitForSelector('#ozetPanel .oz-chosen')}
   const x=await p.evaluate(()=>{const m=ozModel(),R=m.R;return {ana:R.main&&R.main.name,agg:R.agg,v:m.headV,liste:R.main?R.main.values.reduce((a,v)=>a+(v||0),0):null,tur:R.profile,kart:m.cards.map(c=>c.l),tip:Object.fromEntries(STATE.columns.map(c=>[c.name,c.type])),ek:(R.extra||[]).map(c=>c.name+':'+c.agg)}});
   ok(x.ana===e.ana&&x.agg===e.agg,f+': ana sayı '+e.ana,x);
   ok(Math.abs((x.tur==='liste'?x.liste:x.v)-e.deger)<.01,f+': ana sayının değeri bağımsız hesapla aynı',[x.v,x.liste,e.deger]);

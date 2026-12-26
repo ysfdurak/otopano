@@ -663,3 +663,9 @@ table.t th.n{text-align:right}
 .oz-asktbl .oz-askc{font-weight:700;background:var(--soft,rgba(0,0,0,.05))}
 .oz-askmore{border-top:1px solid var(--line,#e6e3dc);padding:8px 0}
 .oz-askmore>summary{cursor:pointer;font-weight:600;padding:4px 0}
+
+/* Güvenli açılış: özet kayıt sayısıyla açıldığında adaylar tek satırda */
+.oz-safe{border:1px solid var(--line,#d9dee5);border-left:4px solid var(--oz-accent);border-radius:8px;padding:10px 12px;margin:10px 0}
+.oz-safe .caption{margin:0 0 8px}
+.oz-safebtn{display:flex;flex-wrap:wrap;gap:8px}
+.oz-safec{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

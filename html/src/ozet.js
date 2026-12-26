@@ -31,6 +31,9 @@ const sumName=c=>{const t=tokens(c.name);return hasPrefix(t,SUM_RANK)&&!hasPrefi
 function ozMeanLike(c){const s=ozStats(c);if(STATE.aggOverride&&STATE.aggOverride[c.name])return STATE.aggOverride[c.name]==='mean';return nonAdd(c)||ozRate(c)||(!sumName(c)&&s.n>1&&s.int<0.5&&s.min>0&&s.cv<0.5)}
 /* Ana ölçü olmaya en son aday: oran/puan gibi toplanmayanlar ve süreler (asıl iş miktar ya da tutardır) */
 /* Para sütunu: adedin ciroya yüzdesi anlamsızdır ("Adet / Ciro %0,1"); tersi, adet başına ciro okunur. Eklentideki OzMoney ile aynı. */
+/* Düzey bildiren adlar (stok, bakiye): kalemler arasında toplanır ama günler boyunca toplanmaz. Aynı kalemin ya da hesabın tarih boyunca
+   tekrar ettiği tabloda toplam kanıtı sayılmaz; her kalemin bir kez yazıldığı stok listesinde sayılır. */
+const LEVEL_PREFIX=['stok','stock','mevcut','eldeki','envanter','inventory','bakiye','balance'];
 const OZ_MONEY=['ciro','tutar','gelir','gider','maliyet','hasilat','bedel','kazanc','revenue','sales','amount','cost','turnover','income','spend','tl','try','usd','eur'];
 const ozMoney=c=>['₺','$','€','£'].includes(c.unit)||tokens(c.name).some(t=>OZ_MONEY.includes(t));
 const ozLate=c=>nonAdd(c)?2:tokens(c.name).some(t=>/^(sure|duration|dk|sn|dakika|saniye|min|sec)/.test(t)&&t!=='minimum')?1:0;
@@ -51,7 +54,8 @@ function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
   const numCats=cols.filter(c=>c.type==='category'&&c.uniq>1&&c.uniq<=12&&ozNumVals(c));
-  const dates=cols.filter(c=>c.type==='date'&&c.uniq>0&&!hasPrefix(tokens(c.name),['dogum','birth','dob'])); /* doğum tarihi kişinin özelliğidir, olay ya da son hareket değil */
+  /* Çoğu satırda boş olan tarih (ölüm tarihi, iade tarihi) raporun dönemi olamaz */
+  const dates=cols.filter(c=>c.type==='date'&&c.uniq>0&&c.missing<=N*0.5&&!hasPrefix(tokens(c.name),['dogum','birth','dob'])); /* doğum tarihi kişinin özelliğidir, olay ya da son hareket değil */
   const dimsAll=cols.filter(c=>ozIsDim(c)&&!c.source);
   /* Gerçek dosyalarda yalnız değerlere bakmak saçma eşleşmeler üretiyordu ("Old Rank, SF altında"). Başlıklar anlamlıysa adın da uyması istenir;
      başlıklar Sütun 1, Sütun 2 gibiyse eskisi gibi yalnız değerlere bakılır */
@@ -138,7 +142,26 @@ function ozRoles(){
   let profile=ov.profile||(series?'stok':(entity&&!evLog&&(thr||expiry||product)?'stok':(date?'zaman':'liste')));
   if(profile==='zaman'&&!date) profile='liste';
   /* Ana ölçü */
-  const pool=meas.filter(c=>c!==plan&&c!==(minL&&minL.name&&by(minL.name)));
+  const pool=meas.filter(c=>c!==plan&&c!==(minL&&minL.name&&by(minL.name))&&!c.geo);
+  /* Toplanacağının kanıtı (26 Aralık 2026). Gerçek veride sayı sütunlarının çoğu ölçümdür (basınç, puan, yaş, ücret) ve toplanmaz;
+     "toplanmayacağına dair kanıt yoksa topla" varsayımı dört dosyadan birinde yanlış sayı yazdırıyordu. Kanıt: adı ölçü ya da para diyor,
+     ya da değerler tutar ve adet gibi dağılıyor: eksiye inmiyor, çoğu satırda küçük, birkaç satırda çok büyük (ortalama medyanın belirgin üstünde). */
+  const shape=c=>{if('_sh' in c)return c._sh;const s=ozStats(c);let ok=false;
+    if(s.n>=20&&s.min>=0&&s.cv>=0.6){const a=[];const st=Math.max(1,Math.floor(c.values.length/20000));for(let i=0;i<c.values.length;i+=st){const x=c.values[i];if(x!==null)a.push(x)}a.sort((x,y)=>x-y);
+      const med=a.length?a[Math.floor(a.length/2)]:0;ok=s.mean>=Math.abs(med)*1.25&&s.mean>0}
+    return c._sh=ok};
+  /* Ad kanıtı: adı toplanan bir ölçü diyor (tutar, adet, ciro) ve oran, fiyat, puan demiyor */
+  /* "count" öneki county ve country adlarını da tutar (ilçe kodu toplanmıştı, 26 Aralık 2026 yeni küme); yer ve dönem adı ölçü kanıtı değildir */
+  const notMeasure=c=>tokens(c.name).some(t=>/^(county|counties|country|countries|counter)$/.test(t)||DIM_TOKENS.has(t));
+  const namedRank=c=>(hasPrefix(tokens(c.name),MEASURE_PREFIX)||ozMoney(c))&&!nonAdd(c)&&!notMeasure(c);
+  /* Düzey adı (stok, bakiye) tarihli tabloda aday sırasını yükseltir ama tek başına emin kılmaz: banka dökümünde bakiye her işlemde yazar,
+     stok listesinde her kalem bir kez; ikisini satırlardan ayırmak güvenilir olmadı (gerçek banka dökümünde "bakiye 1,1 milyar") */
+  const named=c=>namedRank(c)&&!(date&&profile!=='stok'&&hasPrefix(tokens(c.name),LEVEL_PREFIX));
+  const rateNamed=c=>hasPrefix(tokens(c.name),NONADD_PREFIX)||hasPrefix(tokens(c.name),MEAN_NOSUM)||tokens(c.name).some(t=>NONADD_TOK.has(t));
+  /* Değer kanıtı tek başına zayıftır (rüzgâr hamlesi de sağa çarpıktır): yalnız dosyada böyle dağılan tek sütun varsa sayılır.
+     Çoğu satırda ayrı değer alan büyük tam sayı numaradır (hastane numarası), kanıt sayılmaz. */
+  const shapeOk=c=>!c.na&&shape(c)&&!notMeasure(c)&&!(ozStats(c).int>=0.95&&c.uniq>ozStats(c).n*0.5);
+  const evid=c=>!c.na&&(named(c)||shapeOk(c));
   let main=('main' in ov)?by(ov.main):null,qty=null,value=null,price=null;
   /* Kullanıcı "sayı yok, kayıtları say" dediyse (ov.main boş) otomatik seçime dönülmez */
   if(!main&&!('main' in ov&&ov.main===null)){
@@ -146,7 +169,7 @@ function ozRoles(){
     else if(profile==='stok'&&thr) main=thr.q;
     else{
       const cand=profile==='stok'?pool.filter(c=>ozStats(c).int>=0.95):pool;
-      main=(cand.length?cand:pool).slice().sort((a,b)=>(ozLate(a)-ozLate(b))||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums[0]||null;
+      main=(cand.length?cand:pool).slice().sort((a,b)=>(ozLate(a)-ozLate(b))||((namedRank(b)?2:shapeOk(b)?1:0)-(namedRank(a)?2:shapeOk(a)?1:0))||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums.find(c=>!c.geo)||null;
     }
   }
   if(profile==='stok'){
@@ -167,7 +190,7 @@ function ozRoles(){
     if(pk){main=pk;knownAgg=has(pk)}
   }
   const target=main&&plan&&(actual===main||('target' in ov))?plan:null;
-  const agg=('agg' in ov)?ov.agg:knownAgg||(main?(ozMeanLike(main)?'mean':'sum'):'count');
+  let agg=('agg' in ov)?ov.agg:knownAgg||(main?(ozMeanLike(main)?'mean':'sum'):'count');
   /* Alt oran: küçük bir sayım ana ölçüyle birlikte artıyorsa (hata / işlem gibi) */
   const ratios=[];
   /* Para tutarı kuruşlu olur; tam sayı koşulu yalnız iki sayımın oranında aranır. Birim fiyat sütunu varsa kartı zaten var. */
@@ -193,7 +216,10 @@ function ozRoles(){
   /* Birim fiyat (değer = miktar × birim) toplanmaz, ortalaması alınır */
   /* Kullanıcı "hiçbiri, yalnız kayıtları say" dediyse (ov.main boş) sayı sütunları yan kart olarak da toplanmaz (eklentideki oForceCount) */
   const noNum=('main' in ov)&&ov.main===null;
-  const extra=noNum?[]:nums.filter(c=>!used.has(c)&&c!==plan).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)?'mean':'sum'}));
+  /* Yan kartlar: adı toplanan ölçü demeyen sütunun toplamı yazılmaz, ortalaması yazılır (ortalama her sütun için doğru bir cümledir);
+     koordinat ve çoğu satırda ayrı değer alan numara benzeri tam sayı hiç gösterilmez */
+  const idLike=c=>!named(c)&&!nonAdd(c)&&!ozRate(c)&&ozStats(c).int>=0.95&&ozStats(c).n>=20&&c.uniq>ozStats(c).n*0.5&&!shape(c);
+  const extra=noNum?[]:nums.filter(c=>!used.has(c)&&c!==plan&&!c.geo&&!idLike(c)).sort((a,b)=>(ozRate(a)||nonAdd(a)?1:0)-(ozRate(b)||nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum)).slice(0,2).map(c=>({...c,agg:ozMeanLike(c)||(product&&c===product.price)||!(named(c)||(product&&(c===product.qty||c===product.value))||(STATE.aggOverride&&STATE.aggOverride[c.name]==='sum'))?'mean':'sum'}));
   if(plan&&target) notes.push(tt(`${target.name}, ${main.name} ile çok yakın ilerliyor ve daha yuvarlak sayılardan oluşuyor; plan ya da hedef olarak okundu.`,`${target.name} moves very closely with ${main.name} and uses rounder numbers; it was read as plan or target.`));
   if(product) notes.push(tt(`${product.value.name} = ${product.qty.name} × ${product.price.name} ilişkisi bulundu.`,`Found the relation ${product.value.name} = ${product.qty.name} × ${product.price.name}.`));
   /* Kapanmış işler (Bitti, Teslim edildi, İptal) geciken ya da yaklaşan sayılmaz */
@@ -208,24 +234,39 @@ function ozRoles(){
      Emin olmak için ya ad açıkça ölçü demeli ya da değer kanıt vermeli (çarpım, plan çifti, para birimi). Tam sayı, adı bir şey
      söylemiyorsa numara da olabilir (oda, dolap, raf); birden çok aday varsa hangisinin rapor sayısı olduğunu dosya söylemez. */
   let conf={ok:true};
-  if(!('main' in ov)&&!STATE.tidy&&!STATE.ind&&profile!=='stok'&&main&&!knownAgg){
-    const hint=c=>hasPrefix(tokens(c.name),MEASURE_PREFIX)||ozMoney(c);
-    /* Değerden kanıt: başka bir ölçüyle birlikte artıp azalan sayı numara olamaz (adet ile tutar, toplanan ile süre) */
-    /* Az satırda 0,3'lük ilişki tesadüfen de çıkar; eşik satır sayısına göre yükselir */
-    const rMin=Math.max(0.3,3/Math.sqrt(Math.max(N,1)));
-    const moves=c=>N>=30&&nums.some(o=>o!==c&&!o.cum&&(()=>{const r=ozCorrN(c,o);return r!==null&&Math.abs(r)>=rMin})());
-    const others=nums.filter(c=>c!==main&&c!==plan&&!nonAdd(c)&&!ozRate(c));
+  /* Stok profili de sınanır: eşik ilişkisi değerden bulunduğunda (bir kod sütunu başka bir kodun "altında kalıyor") ana sayı kanıtsız kalabiliyordu */
+  if(!('main' in ov)&&!STATE.tidy&&!STATE.ind&&(profile!=='stok'||(!series&&!product&&!named(main||{name:''})))&&main&&!knownAgg){
+    const others=nums.filter(c=>c!==main&&c!==plan&&!nonAdd(c)&&!ozRate(c)&&!c.geo);
     let why=null;
+    /* Emin olmak için kanıt gerekir. Toplam için: ad ölçü diyor, çarpım ya da plan çifti var, ya da değerler tutar gibi dağılıyor.
+       Ortalama için: ad oran, fiyat ya da puan diyor. Kanıt yoksa sayı yazılmaz; özet kayıt sayısıyla açılır ve seçenekler üstte durur. */
+    /* Tek aday: adı oran, fiyat ya da yaş diyenler dışında dosyada başka sayı sütunu yok ve bu sütun tutar gibi dağılıyor */
+    const alone=!nums.some(c=>c!==main&&c!==plan&&!c.geo&&!c.na&&!rateNamed(c)&&!tokens(c.name).some(t=>t==='yas'||t==='age')&&!idLike(c));
+    /* Tek sayı sütunu tam sayıysa bile kanıt sayılmaz: oda numarası da tabloda tek sayı sütunudur (test/soru.js) */
+    const planNamed=plan&&tokens(plan.name).some(t=>/^(plan|hedef|butce|target|budget)/.test(t));
+    const onlyShape=shapeOk(main)&&pool.filter(shapeOk).length===1;
+    /* Düz zaman serisi: her dönemde tek satır var (yılda bir yolcu sayısı, ayda bir teklif sayısı). Dönemin değeri satırın kendisidir;
+       toplam da ortalama da aynı sayıyı verir, hangi sütun seçilirse seçilsin cümle doğrudur. */
+    /* Yalnız salt sayı tablosunda: kırılım sütunu olan tabloda (çağrı kaydı, anket) dönem başına tek satır rastlantıdır ve seçilen sütun
+       numara olabilir (dahili numarası, yanıtlayan sırası). Art arda giden sıra numarası da seri değildir. */
+    const series1=(()=>{if(profile!=='zaman'||!date||main.na||notMeasure(main)||idLike(main)) return false;
+      if(cols.some(c=>(c.type==='category'||c.type==='text')&&c.uniq>1)) return false;
+      {const st=ozStats(main);if(st.int>=0.95&&main.uniq===st.n&&st.max-st.min+1===st.n) return false}let a=Infinity,b=-Infinity,n=0;for(const x of date.values)if(x!==null){n++;if(x<a)a=x;if(x>b)b=x}
+      if(n<8||n<N*0.98) return false;const g=autoGrain(a,b,date),ps=new Set();for(const x of date.values)if(x!==null)ps.add(periodStart(x,g));return ps.size===n})();
+    const by=agg!=='sum'?(rateNamed(main)?'rate':series1?'series':null):main.na?null:named(main)?'named':(product&&product.value===main)?'product':(plan&&actual===main&&(planNamed||shapeOk(main)))?'plan':(alone&&shapeOk(main))?'single':series1?'series':null;
+    /* Değerin dağılımı tek başına kanıt sayılmaz: 98 gerçek dosyada rüzgâr hamlesi, baryum oranı ve fırtına çapı da "çoğu küçük, birkaçı büyük"
+       dağılıyordu. Dağılım yalnız adayların sırasını belirler (onlyShape); karar ad, çarpım ya da plan ilişkisinden gelir. */
+    const sure=!!by;OZ.confBy=by;
+    /* Her dönemde tek satır varsa "ortalaması" demek yanıltır: dönemin değeri odur */
+    if(by==='series'&&!('agg' in ov)) agg='sum';
     if(main.unsure) why='unsure';
-    else if(!hint(main)&&!product&&!(plan&&actual===main)&&!moves(main)){
-      if(ozStats(main).int>=0.95) why='int';
-      else if(others.length) why='many';
-      else if(N<30) why='small';
-    }
+    else if(!sure) why=main.na?'meas':(agg==='mean'?'meas':(ozStats(main).int>=0.95?'int':(others.length?'many':(N<30?'small':'meas'))));
     /* Süre: toplanır mı (duruş süresi) ortalaması mı alınır (bekleme süresi), sayı söylemez */
     if(!why&&ozLate(main)===1&&agg==='sum'&&!product) why='sure';
     if(why){
-      const rest=nums.filter(c=>c!==main).sort((a,b)=>(nonAdd(a)?1:0)-(nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum));
+      /* Adaylar: adı ölçü diyen, sonra tutar gibi dağılan, sonra ötekiler; numara benzeri tam sayılar ve koordinat aday olmaz */
+      const rk=c=>namedRank(c)?3:shapeOk(c)?2:idLike(c)?-1:nonAdd(c)?0:1;
+      const rest=nums.filter(c=>c!==main&&!c.geo).sort((a,b)=>rk(b)-rk(a)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum));
       conf={ok:false,why,cands:[main,...rest].slice(0,5)};
     }
   }
@@ -645,7 +686,12 @@ function ozModelListe(R,mask){
 
 function ozModel(){
   if(typeof ozMemApply==='function') ozMemApply();
-  const R=ozCurRoles(),mask=computeMask(null);OZ.tname=R.target?R.target.name:'Plan';OZ.hane=1;
+  let R=ozCurRoles();
+  /* Güvenli açılış (26 Aralık 2026): ana sayıdan emin değilsek soru sorup ekranı kilitlemek yerine özet kayıt sayısıyla kurulur
+     (her dosyada doğrudur) ve adaylar üstte tek satırda durur. Yanlış sayı yazılmaz, kullanıcı bir şeye basmak zorunda kalmaz. */
+  if(R.conf&&!R.conf.ok&&!R.tpl){const keep=OZ.ov,c0=R.conf,g0=R.main,a0=R.agg;
+    try{OZ.ov={...keep,main:null};delete OZ.ov.agg;const R2=ozCurRoles();R2.safe={why:c0.why,cands:c0.cands,guess:g0,agg:a0};R=R2}finally{OZ.ov=keep}}
+  const mask=computeMask(null);OZ.tname=R.target?R.target.name:'Plan';OZ.hane=1;
   let m=null;
   if(R.profile==='stok') m=ozModelStok(R,mask);
   else if(R.profile==='zaman'&&R.date) m=ozModelZaman(R,mask);
@@ -803,6 +849,7 @@ const OZ_WHY={int:['Sayılar tam sayı ve adı bir ölçü söylemiyor; numara d
   small:['Dosyada az satır var; sayının ne olduğuna karar vermek için kanıt az.','The file has few rows; there is little evidence to decide what the number is.'],
   sure:['Bu bir süre; toplamı mı (duruş süresi gibi) ortalaması mı (bekleme süresi gibi) anlamlı, sayının kendisi söylemiyor.','This is a duration; whether its total or its average is meaningful cannot be told from the numbers.'],
   again:['Adayların her biriyle özetin nasıl başlayacağı aşağıda.','Below is how the summary would start with each candidate.'],
+  meas:['Sayı sütunları ölçüm gibi duruyor (bir değerin çevresinde dağılıyor); toplamı anlamlı olmayabilir.','The number columns look like measurements (spread around a typical value); their total may not mean anything.'],
   unsure:['Bu sütun bir puan ya da kod gibi duruyor; toplanıp toplanmayacağı belli değil.','This column looks like a score or a code; it is unclear whether it should be summed.']};
 function ozAskMain(R){
   const pick=(c,agg)=>{if(c){OZ.ov.main=c.name;OZ.ov.agg=agg;ozColLearn(c.name,agg)}else{OZ.ov.main=null}renderOzet()};
@@ -836,6 +883,14 @@ function ozAskMain(R){
     el('h2',{class:'oz-title',text:tt('Bu raporun ana sayısı hangisi?','Which number is this report about?')}),
     el('p',{class:'caption',text:tt(OZ_WHY[R.conf.why][0]+' Özeti yanlış sayıyla kurmamak için soruyorum; seçimin aynı yapıdaki dosyada hatırlanır.',OZ_WHY[R.conf.why][1]+' I am asking so the summary is not built on the wrong number; your choice is remembered for files with the same layout.')}),
     body);
+}
+/* Güvenli açılışta özetin üstündeki seçenek satırı: en olası üç aday tek dokunuşla ana sayı olur, seçim hatırlanır */
+function ozSafeStrip(R){
+  const S=R.safe,pick=(c,agg)=>{OZ.ov.main=c.name;OZ.ov.agg=agg;ozColLearn(c.name,agg);renderOzet()};
+  const chip=c=>{const mean=ozMeanLike(c);return el('button',{class:'btn line oz-safec',type:'button',translate:'no',text:`${c.name} ${mean?tt('ortalaması','average'):tt('toplamı','sum')}`,onclick:()=>pick(c,mean?'mean':'sum')})};
+  return el('div',{class:'oz-safe oz-np',role:'group','aria-label':tt('Ana sayı seçimi','Main number')},
+    el('p',{class:'caption'},el('b',{text:tt('Bu özet kayıt sayısıyla açıldı. ','This summary opened on the record count. ')}),tt(OZ_WHY[S.why][0]+' Raporun sayısı bunlardan biriyse seç; seçimin hatırlanır.',OZ_WHY[S.why][1]+' If the report is about one of these, pick it; your choice is remembered.')),
+    el('div',{class:'oz-safebtn'},S.cands.slice(0,3).map(chip),el('button',{class:'btn line',type:'button',text:tt('Öteki seçenekler','More options'),onclick:()=>{OZ.pickAgain=true;renderOzet()}})));
 }
 function ozConfirmLine(R){
   /* Ana sayıyı kullanıcı seçtiyse: neyi seçtiği yazar, tek tıkla öteki adaylara dönülür */
@@ -871,7 +926,8 @@ function renderOzet(){
   const pngBtn=el('button',{class:'btn line oz-png',type:'button',text:tt('Görsel indir','Download image'),title:tt('Özeti PNG resmi olarak indirir (e-postaya ya da sunuma yapıştırmak için).','Downloads the summary as a PNG image (to paste into an e-mail or slide).'),onclick:ev=>ozPng(ev.currentTarget)});
   const cpBtn=el('button',{class:'btn line oz-copy',type:'button',text:tt('Metni kopyala','Copy text'),title:tt('Özeti e-postaya ya da Teams mesajına yapıştırılacak düz metin olarak kopyalar.','Copies the summary as plain text to paste into an e-mail or Teams message.'),onclick:ev=>ozCopy(m,R,ev.currentTarget)});
   const edBtn=el('button',{class:'btn line oz-edit',type:'button','aria-expanded':OZ.meta?'true':'false',text:tt('Başlık ve yorum','Title and note'),title:tt('Başlığı değiştir, altına kendi yorumunu yaz; Excel, PDF, görsel ve metin çıktısına girer.','Change the title and add your own note; both go into the Excel, PDF, image and text output.'),onclick:()=>{OZ.meta=!OZ.meta;renderOzet();if(OZ.meta){const t=$('ozTitleInp');if(t)t.focus()}}});
-  if(OZ.pickAgain&&R.conf&&R.conf.ok&&R.main&&!('main' in OZ.ov)&&!R.tpl&&R.profile!=='stok'){
+  if(OZ.pickAgain&&R.safe){R.conf={ok:false,why:R.safe.why,cands:R.safe.cands}}
+  else if(OZ.pickAgain&&R.conf&&R.conf.ok&&R.main&&!('main' in OZ.ov)&&!R.tpl&&R.profile!=='stok'){
     const nums=STATE.columns.filter(c=>c.type==='number'&&c.uniq>1&&c!==R.main).sort((a,b)=>(nonAdd(a)?1:0)-(nonAdd(b)?1:0)||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum));
     R.conf={ok:false,why:'again',cands:[R.main,...nums].slice(0,5)};
   }
@@ -882,6 +938,7 @@ function renderOzet(){
   {const er=(STATE.notes||[]).filter(n=>n.err);if(er.length) kids.push(el('div',{class:'oz-audit',role:'note'},el('b',{text:tt('Toplam eksik olabilir. ','The total may be incomplete. ')}),er.map(n=>`${n.k} ${n.t}`).join(' ')))}
   const aud=auditEl(),curE=currencyEl(),prt=partsEl();if(prt) kids.push(prt);if(curE) kids.push(curE);if(aud) kids.push(aud);
   const hist=ozHistNote(m);if(hist) kids.push(hist);
+  if(R.safe) kids.push(ozSafeStrip(R));
   {const ok=ozConfirmLine(R);if(ok) kids.push(ok)}
   /* Sonuç cümlesinden hemen sonra sayılar gelir; açıklamalar tek satırda kartların altındadır */
   const altNot=[...m.notes,...(R.notes&&R.notes.length?[tt('Program şunları fark etti: ','The program noticed: ')+R.notes.join(' ')]:[])];

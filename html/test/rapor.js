@@ -8,7 +8,8 @@ const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-9+1e-6;
 (async()=>{
  const b=await chromium.launch();const errs=[];
  /* Program emin değilse ana sayıyı sorar (25 Aralık 2026); test programın tahminini onaylar */
- const sor=async p=>{await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');if(await p.$('#ozetPanel .oz-ask'))await p.click('#ozetPanel .oz-askrow .btn:not(.line)');await p.waitForSelector('#ozetPanel .oz-card')};
+ /* Program emin değilse özet kayıt sayısıyla açılır ve adaylar üstte durur: programın ilk adayı seçilir */
+const sor=async p=>{await p.waitForSelector('#ozetPanel .oz-card');if(await p.$('#ozetPanel .oz-safe')){await p.click('#ozetPanel .oz-safe .oz-safec');await p.waitForSelector('#ozetPanel .oz-chosen')}};
  const open=async(f,loc='tr-TR')=>{const p=await (await b.newContext({locale:loc,viewport:{width:1280,height:800},permissions:['clipboard-read','clipboard-write']})).newPage();
   p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));await p.goto(URL);
   if(f){await p.setInputFiles('#file',path.join(D,f));await sor(p)}return p};

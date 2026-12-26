@@ -376,6 +376,26 @@ Kullanıcının kuralı: iki ürün aynı davranır. Taşınanlar (`excel/src/Ot
 
 **Sence neden?** Uçuş numarası sütununu (1'den 8.500'e kadar tamsayılar, sık tekrar eden) program neden "adet" sandı ve hangi tek bilgi onu ele verirdi? (İpucu: aynı uçuş numarası her gün aynı kalkış ve varış noktasıyla tekrar ediyor; bir adet sütunu başka bir sütunu bu kadar iyi belirlemez.)
 
+## Kanıt yoksa sayı yazma: güvenli açılış (26 Aralık 2026, tarayıcı sürümü)
+
+**Soru.** Kullanıcı iki kötü seçeneği de istemedi: "yanlış veri sıkıntı, soru sormak sıkılıp kullanmama nedeni". Arkada bir kontrol olup olamayacağını sordu.
+
+**Karar.** Üç katman:
+
+1. **Kanıt.** Bir sayı ancak kanıtı varsa manşete yazılır. Kanıt: adı toplanan bir ölçü diyor (tutar, adet), bir çarpım ilişkisi var (tutar = adet × fiyat), plan çifti var, dosyadaki tek tutar benzeri sütun o, ya da tablo düz bir zaman serisi (her dönemde tek satır). Önceki mantık tersiydi: "toplanmayacağına dair kanıt yoksa topla".
+2. **Kapı.** Ad kanıt verse de değer itiraz edebilir: birim başına hiç azalmayan sayı birikimlidir, enlem ve boylam koordinattır, bir kırılımı tek başına belirleyen tam sayı numaradır, hesap başına "önceki ± tutar" giden sayı bakiyedir. Bunlar toplanmaz.
+3. **Güvenli açılış.** Kanıt yoksa program soru sorup ekranı kilitlemez. Özet kayıt sayısıyla açılır (her dosyada doğrudur), üstte en olası üç aday tek dokunuşluk düğme olarak durur. Seçim sütun adına göre hatırlanır.
+
+**Sonuç (ayrıntı: `html/test/acik_veri/OKU.md`).** 98 gerçek dosyada emin ve yanlış 23'ten 2'ye indi; hiç görülmemiş 47 dosyada 12'den 3'e (iki düzeltmeden sonra 1). Bedeli: emin olmadığı dosya sayısı 25'ten 58'e çıktı.
+
+**Denenip bırakılan.** Değerin dağılımı ("çoğu satırda küçük, birkaçında büyük") tek başına kanıt sayıldı; rüzgâr hamlesi, baryum oranı ve fırtına çapı da öyle dağılıyordu, üç yeni yanlış üretti. Şimdi dağılım yalnız adayların sırasını belirliyor. "Tabloda tek tam sayı sütunu varsa odur" kuralı da denendi; oda numarasını yeniden toplattı (`test/soru.js` yakaladı).
+
+**Ölçümde dürüstlük.** Kurallar 98 dosyaya bakılarak yazıldı; o kümede iyi çıkması kanıt değildir. Bu yüzden ikinci bir küme toplandı ve kabul edilen cevapları program çalıştırılmadan önce yazıldı. Bir sonraki kural değişikliğinde yine yeni bir küme gerekir; bu ikisi artık "görülmüş" sayılır.
+
+**Eklentiye taşınmadı.** VBA tarafı eski mantıkla çalışıyor. Taşıma, gerçek Excel denemesinden sonra yapılacak; o zamana kadar iki ürün ortak sekiz dosyada aynı, başka dosyalarda farklı davranabilir.
+
+**Sence neden?** Program "Tutar" adlı sütunu görünce emin oluyor, "Sales" görünce de; ama "Arrivals" ya da "Öğrenci" görünce olmuyor. Listeye bu sözcükleri eklemek neden çözüm değil ve sütun hafızası bu boşluğu nasıl kapatıyor?
+
 ## Hazır eklenti dosyası: çift tıkla kurulum (25 Aralık 2026)
 
 **Sorun.** Pakette `Kur.cmd` vardı ama yanında kuracağı dosya yoktu. İlk kullanıcı Alt+F11 ile makro düzenleyicisini açıp `Otopano.bas` dosyasını içe aktarmak ve `Otopano_Kur` çalıştırmak zorundaydı; `Otopano.xlam` ancak o zaman oluşuyordu. Bir yöneticiden ya da BT'den istenecek ilk adım buydu ve çoğu kişi orada bırakır.

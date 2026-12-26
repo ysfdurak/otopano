@@ -46,7 +46,8 @@ ok(eq(r.gizli,[0,5700]),'adında toplam yazmayan bölüm toplamı sayılmıyor',
 ok(r.fuzz[0]<=2&&r.fuzz[1]===0,'üst satır arama: 500 düz tabloda '+r.fuzz[0]+' yanlış, 300 hiyerarşide '+r.fuzz[1]+' kaçan',r.fuzz);
 /* Dosyadan özete kadar */
 const fs=require('fs'),D=path.join(__dirname,'gercek'),B=JSON.parse(fs.readFileSync(path.join(D,'beklenen.json')));
-const sor=async p=>{await p.waitForSelector('#ozetPanel .oz-card, #ozetPanel .oz-ask');if(await p.$('#ozetPanel .oz-ask'))await p.click('#ozetPanel .oz-askrow .btn:not(.line)');await p.waitForSelector('#ozetPanel .oz-card')};
+/* Program emin değilse özet kayıt sayısıyla açılır ve adaylar üstte durur: programın ilk adayı seçilir */
+const sor=async p=>{await p.waitForSelector('#ozetPanel .oz-card');if(await p.$('#ozetPanel .oz-safe')){await p.click('#ozetPanel .oz-safe .oz-safec');await p.waitForSelector('#ozetPanel .oz-chosen')}};
 const ac=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await sor(q);
  const x=await q.evaluate(()=>({kind:ozModel().kind,bad:STATE.audit?STATE.audit.bad.map(b=>[b.no,b.why]):[],metin:document.querySelector('#ozetPanel').innerText,top:Object.fromEntries(STATE.columns.filter(c=>c.type==='number').map(c=>[c.name,c.values.reduce((a,v)=>a+(v||0),0)])),n:STATE.N,bos:[...document.querySelectorAll('.oz-svg text')].some(t=>t.textContent==='null')}));await q.close();return x};
 let x=await ac('bolge_iller.xlsx');ok(x.top['Özel']===B.bolge.ozel&&x.n===B.bolge.il&&/Batı Yaka/.test(x.metin),'dosya: il toplamları, bölge kırılımı',x.top);

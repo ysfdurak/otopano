@@ -40,10 +40,13 @@ const weekStart=(y,n)=>{const j=Date.UTC(y,0,4);return j-((new Date(j).getUTCDay
 const dayRun=a=>a.length>=20&&a.length<=31&&a.every((x,i)=>x===i+1);
 /* Yıl ya da tarih başlıkları sayı/tarih hücresi olarak gelir: artan sırada en az iki yıl, en az üç tarih */
 function periodRun(r){
-  const ys=[],ds=[],days=[];let other=0;
+  const ys=[],ds=[],days=[],sd=[];let other=0;
   for(const v of r){if(isBlank(v))continue;
     if(typeof v==='number'){days.push(v);if(Number.isInteger(v)&&v>=1850&&v<=2100)ys.push(v);else other++}
-    else if(/^\d{4}-\d{2}-\d{2}$/.test(v))ds.push(v)}
+    else if(/^\d{4}-\d{2}-\d{2}$/.test(v))ds.push(v);
+    /* CSV'de tarih başlığı metin gelir: 1/22/20, 23.01.2020 (26 Aralık 2026: 1.143 günlük başlık satırı veri sanılmıştı) */
+    else if(typeof v==='string'&&/^\d{1,2}[\/.]\d{1,2}[\/.](\d{2}|\d{4})$/.test(v.trim()))sd.push(v.trim())}
+  if(sd.length>=3&&!ys.length&&!ds.length&&!days.length){const o=dateOrder(sd).order,t=sd.map(x=>parseDateLoose(x,o));return t.every((x,i)=>x!==null&&(i===0||x>t[i-1]))}
   const inc=a=>a.every((x,i)=>i===0||x>a[i-1]);
   if(ys.some(y=>y<1990)&&ys.length<4) return false;
   if(!ys.length&&!ds.length&&dayRun(days)) return true;
@@ -121,6 +124,9 @@ function fillOutline(names,data){
       const k=fold(v);if(seen.has(k))ok=false;seen.add(k);
     }
     if(!ok||blank<n*.45||right<blank*.95) break;
+    /* Dış çizgide her üst değerin altında boş satırlar gelir. Değerler art arda yazılıp aralarda seyrek boşluk varsa (ili yazılmamış ülkeler)
+       bu bir dış çizgi değil, çoğu satırda boş bırakılmış bir sütundur; doldurulmaz (26 Aralık 2026) */
+    {let val=0,adj=0;for(let i=0;i<n;i++){if(isBlank(data[i][c]))continue;val++;if(i+1<n&&!isBlank(data[i+1][c]))adj++}if(adj>val*.2) break}
     let last=null,cnt=0;
     for(let i=0;i<n;i++){const v=data[i][c];if(!isBlank(v)){last=v;continue}
       if(last!==null&&!TOTAL_RE.test(fold(last))&&!TOTAL_END.test(' '+fold(last))){data[i][c]=last;cnt++}}
@@ -132,6 +138,10 @@ const MEASURE_WORDS=['Satış','Ciro','Adet','Miktar','Gider','Maliyet','Stok','
 /* Yan yana dönemler: her dönem ayrı satır olur (Dönem + değer sütunları). Uygun değilse null döner. */
 function unpivotPeriods(names,data,ctx){
   const P=names.map(parsePeriodHead),kinds={};
+  /* 1/22/20 gibi kısa yıllı ya da ay/gün sıralı tarih başlıkları: sıra, başlıkların tamamına bakılarak bulunur */
+  {const sd=names.map((n,c)=>/^\d{1,2}[\/.]\d{1,2}[\/.](\d{2}|\d{4})$/.test(String(n).trim())?c:-1).filter(c=>c>=0);
+    if(sd.length>=3){const o=dateOrder(sd.map(c=>String(names[c]).trim())).order;
+      sd.forEach(c=>{const t=parseDateLoose(String(names[c]).trim(),o);if(t!==null){const D=new Date(t);P[c]={k:'date',y:D.getUTCFullYear(),m:D.getUTCMonth(),d:D.getUTCDate(),rest:''}}else P[c]=null})}}
   const txt=[...(ctx.above||[]),ctx.sheet||'',ctx.file||''].join(' ');
   /* 1..31 gün başlıkları: ay ve yıl üst satırlardan, sayfa ya da dosya adından */
   const di=names.map((n,c)=>/^\d{1,2}$/.test(n)?c:-1).filter(c=>c>=0);
