@@ -91,7 +91,7 @@ Public Sub RunGeriAl(ByVal outPath As String)
     F_EslesmeGeriAl
     Print #1, "TEK|" & VarType(ws.Cells(2, 1).Value) & "|" & ws.Cells(2, 1).Text & "|" & VarType(ws.Cells(3, 1).Value) & "|" & ws.Cells(3, 1).Text & "|" & lg.Cells(2, 8).Value
     ws.Cells(3, 1).Value = "ELLE"
-    QSet "E"
+    QSet "2"
     F_EslesmeGeriAl
     For r = 2 To nK
         Print #1, "SON|" & VarType(ws.Cells(r, 1).Value) & "|" & ws.Cells(r, 1).Text

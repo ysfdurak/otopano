@@ -6014,7 +6014,7 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
     If mFixN > 0 Then
         LogFixes keyRng
         On Error Resume Next
-        Application.OnUndo LX(TX("E\u015Fle\u015Fme d\u00FCzeltmelerini geri al")), "'" & ThisWorkbook.Name & "'!Otoformul_GeriAl"
+        Application.OnUndo TX("E\u015Fle\u015Fme d\u00FCzeltmelerini geri al"), "'" & ThisWorkbook.Name & "'!Otoformul_GeriAl"
         On Error GoTo 0
     End If
     Application.Calculate
@@ -6130,7 +6130,7 @@ End Sub
 ' Geri al sutunu Evet olan satirlari eski degerine dondurur; hicbiri isaretli degilse son duzeltmenin tamamini sorar.
 ' Hucre duzeltmeden sonra elle degistirilmisse dokunulmaz.
 Private Sub Do_F_EslesmeGeriAl()
-    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean
+    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean, hepsi As Boolean
     On Error GoTo Fail
     For r = 1 To Application.ActiveWorkbook.Worksheets.Count
         If Application.ActiveWorkbook.Worksheets(r).Name = "Eslesme_Degisenler" Then Set ws = Application.ActiveWorkbook.Worksheets(r)
@@ -6157,7 +6157,12 @@ Private Sub Do_F_EslesmeGeriAl()
             Say LX(TX("Geri al\u0131nacak d\u00FCzeltme kalmad\u0131."))
             Exit Sub
         End If
-        If Not AskYesUI(TX("Geri al s\u00FCtununda Evet yazan sat\u0131r yok. Son d\u00FCzeltmenin tamam\u0131 (") & stamp & TX(") geri al\u0131ns\u0131n m\u0131?") & vbCrLf & TX("Tek tek geri almak i\u00E7in Hay\u0131r de, Eslesme_Degisenler sayfas\u0131nda Geri al s\u00FCtununu Evet yap ve bu komutu yeniden \u00E7al\u0131\u015Ft\u0131r.")) Then Exit Sub
+        ' Evet: yalniz son duzeltme. Hayir: geri alinmamis butun duzeltmeler. Iptal: hicbiri.
+        Select Case AskThree(LX(TX("Geri al s\u00FCtununda Evet yazan sat\u0131r yok.")) & vbCrLf & LX(TX("Evet: Yaln\u0131z son d\u00FCzeltmeyi (")) & stamp & LX(") geri al.") & vbCrLf & LX(TX("Hay\u0131r: Bu dosyadaki b\u00FCt\u00FCn e\u015Fle\u015Fme d\u00FCzeltmelerini geri al.")) & vbCrLf & LX(TX("\u0130ptal: Hi\u00E7bir \u015Feyi de\u011Fi\u015Ftirme.")) & vbCrLf & vbCrLf & LX(TX("Tek tek geri almak i\u00E7in \u0130ptal de, Eslesme_Degisenler sayfas\u0131nda Geri al s\u00FCtununu Evet yap ve bu komutu yeniden \u00E7al\u0131\u015Ft\u0131r.")))
+            Case 1
+            Case 2: hepsi = True
+            Case Else: Exit Sub
+        End Select
     End If
     For r = 2 To lastR
         todo = False
@@ -6165,7 +6170,7 @@ Private Sub Do_F_EslesmeGeriAl()
             If marked > 0 Then
                 todo = IsYes(ws.Cells(r, 7).Value)
             Else
-                todo = (CStr(ws.Cells(r, 1).Value) = stamp)
+                todo = hepsi Or (CStr(ws.Cells(r, 1).Value) = stamp)
             End If
         End If
         If todo Then
@@ -6887,7 +6892,7 @@ End Function
 
 Private Function BaseCommands() As Variant
     BaseCommands = Array( _
-        TX("F_Duseyara|D\u00DC\u015EEYARA: ba\u015Fka listeden de\u011Fer getir"), TX("F_Etopla|\u00C7OKETOPLA: ko\u015Fullu toplam"), TX("F_Egersay|\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), TX("F_EgerOrtalama|\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), TX("F_EslesmeKontrol|E\u015Fle\u015Fme kontrol\u00FC: neden e\u015Fle\u015Fmiyor?"), TX("F_EslesmeUygula|E\u015Fle\u015Fme d\u00FCzeltmelerini uygula"), TX("F_EslesmeGeriAl|E\u015Fle\u015Fme d\u00FCzeltmelerini geri al"), _
+        TX("F_Duseyara|D\u00DC\u015EEYARA: ba\u015Fka listeden de\u011Fer getir"), TX("F_Etopla|\u00C7OKETOPLA: ko\u015Fullu toplam"), TX("F_Egersay|\u00C7OKE\u011EERSAY: ko\u015Fullu say\u0131m"), TX("F_EgerOrtalama|\u00C7OKE\u011EERORTALAMA: ko\u015Fullu ortalama"), TX("F_EslesmeKontrol|E\u015Fle\u015Fme kontrol\u00FC: neden e\u015Fle\u015Fmiyor?"), TX("F_EslesmeUygula|E\u015Fle\u015Fme d\u00FCzeltmelerini uygula"), _
         TX("F_Eger|E\u011EER: ko\u015Fula g\u00F6re yaz (VE, YADA dahil)"), TX("F_EgerHata|E\u011EERHATA: se\u00E7ili form\u00FClleri sar"), _
         "F_Toplam|TOPLA", "F_Ortalama|ORTALAMA", TX("F_Say|BA\u011E_DE\u011E_SAY: say\u0131 adedi"), TX("F_DoluSay|BA\u011E_DE\u011E_DOLU_SAY: dolu h\u00FCcre"), TX("F_Mak|MAK: en b\u00FCy\u00FCk"), TX("F_Min|M\u0130N: en k\u00FC\u00E7\u00FCk"), _
         TX("F_Kirp|KIRP: fazla bo\u015Fluklar\u0131 sil"), TX("F_Birlestir|S\u00FCtunlar\u0131 birle\u015Ftir"), TX("F_Buyuk|B\u00DCY\u00DCKHARF"), TX("F_Kucuk|K\u00DC\u00C7\u00DCKHARF"), TX("F_Yazim|YAZIM.D\u00DCZEN\u0130"), "F_Soldan|SOLDAN", TX("F_Sagdan|SA\u011EDAN"), TX("F_Parcaal|PAR\u00C7AAL"), "F_Uzunluk|UZUNLUK", TX("F_SayiyaCevir|SAYIYA\u00C7EV\u0130R"), _
@@ -11601,12 +11606,14 @@ End Sub
 ' ---------- Sik kullanilan ek formuller ----------
 
 Private Function ExtraCommands() As Variant
+    ' Menu gruplari (MenuGroupsBase) bu listelerdeki sira numarasiyla tanimli: araya komut eklenirse sonraki butun komutlar
+    ' yanlis gruba kayar (26 Aralik 2026). Yeni komut yalniz bu listenin sonuna eklenir.
     ExtraCommands = Array("F_Bul|BUL: metnin konumu", TX("F_Oncesi|\u0130\u015Faretten \u00F6ncesi"), TX("F_Sonrasi|\u0130\u015Faretten sonras\u0131"), TX("F_IlkKelime|\u0130lk kelime"), "F_SonKelime|Son kelime", TX("F_KelimeSay|Kelime say\u0131s\u0131"), _
         TX("F_BosMu|Bo\u015F mu"), TX("F_SayiMi|Say\u0131 m\u0131 (ESAYIYSA)"), TX("F_Arada|\u0130ki de\u011Fer aras\u0131nda m\u0131"), TX("F_Esle|De\u011Ferleri e\u015Fle (i\u00E7 i\u00E7e E\u011EER)"), _
         TX("F_IkiSutun|\u0130ki s\u00FCtun: topla, \u00E7\u0131kar, \u00E7arp, b\u00F6l"), TX("F_SatirHesap|Sat\u0131r hesab\u0131: topla, ortalama, en b\u00FCy\u00FCk, en k\u00FC\u00E7\u00FCk"), TX("F_Karekok|KAREK\u00D6K"), "F_Kuvvet|KUVVET", "F_Tavan|TAVANAYUVARLA", "F_Taban|TABANAYUVARLA", _
         TX("F_AyAdi|Ay ad\u0131"), TX("F_GunAdi|G\u00FCn ad\u0131"), TX("F_YilAy|Y\u0131l ve ay"), TX("F_IsGunuEkle|\u0130\u015EG\u00DCN\u00DC: i\u015F g\u00FCn\u00FC ekle"), TX("F_TarihYap|TAR\u0130H: y\u0131l, ay, g\u00FCnden tarih"), TX("F_Yas|Ya\u015F veya k\u0131dem (y\u0131l)"), _
         TX("F_Kur|Kurla \u00E7evir (kuru sen yazars\u0131n)"), "F_KdvDahil|KDV dahil tutar", TX("F_KdvHaric|KDV hari\u00E7 tutar"), TX("F_Taksit|DEVRESEL_\u00D6DEME: ayl\u0131k taksit"), _
-        TX("F_EnCok|EN\u00C7OK_OLAN"), "F_Varyans|VAR: varyans", TX("F_Ceyrek1|D\u00D6RTTEB\u0130RL\u0130K: birinci \u00E7eyrek"), TX("F_Ceyrek3|D\u00D6RTTEB\u0130RL\u0130K: \u00FC\u00E7\u00FCnc\u00FC \u00E7eyrek"), TX("G_Analiz|Enflasyon, ciro ve b\u00FCt\u00E7e analizi"), "G_KupPanel|Filtre panelini kur veya yenile", TX("G_KupUygula|Filtreleri uygula ve g\u00FCncelle"), TX("G_KupDegerler|Se\u00E7ili alan\u0131n de\u011Ferlerini getir"), TX("G_ArsYil|Y\u0131l\u0131 ar\u015Fivle"), TX("G_ArsRapor|Ar\u015Fiv raporu"), TX("G_ArsAnaliz|Ar\u015Fiv analizi"), TX("G_ArsKlasor|Ar\u015Fiv klas\u00F6r\u00FC"), TX("G_ArsDemo|Ar\u015Fiv demosu"))
+        TX("F_EnCok|EN\u00C7OK_OLAN"), "F_Varyans|VAR: varyans", TX("F_Ceyrek1|D\u00D6RTTEB\u0130RL\u0130K: birinci \u00E7eyrek"), TX("F_Ceyrek3|D\u00D6RTTEB\u0130RL\u0130K: \u00FC\u00E7\u00FCnc\u00FC \u00E7eyrek"), TX("G_Analiz|Enflasyon, ciro ve b\u00FCt\u00E7e analizi"), "G_KupPanel|Filtre panelini kur veya yenile", TX("G_KupUygula|Filtreleri uygula ve g\u00FCncelle"), TX("G_KupDegerler|Se\u00E7ili alan\u0131n de\u011Ferlerini getir"), TX("G_ArsYil|Y\u0131l\u0131 ar\u015Fivle"), TX("G_ArsRapor|Ar\u015Fiv raporu"), TX("G_ArsAnaliz|Ar\u015Fiv analizi"), TX("G_ArsKlasor|Ar\u015Fiv klas\u00F6r\u00FC"), TX("G_ArsDemo|Ar\u015Fiv demosu"), TX("F_EslesmeGeriAl|E\u015Fle\u015Fme d\u00FCzeltmelerini geri al"))
 End Function
 
 
@@ -13652,6 +13659,11 @@ End Function
 
 
 ' ---------- QR kod ve barkod ----------
+
+Private Function RibTek() As String
+    RibTek = "|X_KomutAra|X_YoneticiOzeti|X_SablondanKur|X_ToplamDenetle|Otopano_Tara|G_Onerilen|G_Yaz|F_EslesmeKontrol|F_EslesmeUygula|F_EslesmeGeriAl|"
+End Function
+
 
 Private Function RibLab(ByVal id As String, ByVal label As String) As String
     On Error Resume Next
@@ -24325,6 +24337,7 @@ Private Sub LxLoad1()
     LxAdd "(yok)", "(none)"
     LxAdd TX("(\u00E7\u0131kar\u0131ld\u0131)."), "(removed)."
     LxAdd TX("(\u015Fimdiki)"), "(current)"
+    LxAdd ") geri al.", ")."
     LxAdd TX(", d\u00F6nem baz\u0131nda"), ", by period"
     LxAdd TX(", hatal\u0131:"), ", errors:"
     LxAdd ", ilk", ", first"
@@ -24440,10 +24453,10 @@ Private Sub LxLoad1()
     LxAdd TX("Ard\u0131llar\u0131 izle"), "Trace dependents"
     LxAdd TX("Art\u0131\u015F"), "Increase"
     LxAdd TX("Ar\u015Fiv analizi"), "Archive analyses"
-    LxAdd TX("Ar\u015Fiv demosu"), "Archive demo"
 End Sub
 
 Private Sub LxLoad2()
+    LxAdd TX("Ar\u015Fiv demosu"), "Archive demo"
     LxAdd TX("Ar\u015Fiv klas\u00F6r\u00FC"), "Archive folder"
     LxAdd TX("Ar\u015Fiv raporu"), "Archive report"
     LxAdd "Atlanan:", "Skipped:"
@@ -24623,10 +24636,10 @@ Private Sub LxLoad2()
     LxAdd "Ciro var", "Revenue present"
     LxAdd TX("Ciro verisi eklensin mi? (Gider/Ciro oran\u0131 i\u00E7in)"), "Add revenue data? (for the cost/revenue ratio)"
     LxAdd TX("Ctrl tu\u015Funa bas\u0131l\u0131 tutarak birle\u015Ftirilecek tablolar\u0131 ba\u015Fl\u0131klar\u0131yla birlikte se\u00E7, sonra tekrar \u00E7al\u0131\u015Ft\u0131r."), "Hold Ctrl and select the tables to combine with their headers, then run again."
-    LxAdd TX("C\u00FCmle d\u00FCzeni"), "Sentence case"
 End Sub
 
 Private Sub LxLoad3()
+    LxAdd TX("C\u00FCmle d\u00FCzeni"), "Sentence case"
     LxAdd TX("DEVRESEL_\u00D6DEME: ayl\u0131k taksit"), "PMT: monthly instalment"
     LxAdd "Dahil edilen tablo yok.", "No tables included."
     LxAdd TX("Dashboard \u015Fablonlar\u0131"), "Dashboard templates"
@@ -24750,6 +24763,7 @@ Private Sub LxLoad3()
     LxAdd TX("Evet: Panom sayfas\u0131na ekle."), "Yes: add to the Panom sheet."
     LxAdd TX("Evet: Rapor sayfas\u0131 a\u00E7, tek tek bakay\u0131m."), "Yes: open a report sheet, I will check one by one."
     LxAdd TX("Evet: Tablodaki her sat\u0131r i\u00E7in ayr\u0131 hesapla (yeni s\u00FCtun a\u00E7\u0131l\u0131r)."), "Yes: calculate for each row of the table (a new column is added)."
+    LxAdd TX("Evet: Yaln\u0131z son d\u00FCzeltmeyi ("), "Yes: Undo only the last fix ("
     LxAdd TX("Evet: b\u00F6yle \u00E7iz"), "Yes: draw it like this"
     LxAdd "Evet: onunla kur", "Yes: build with it"
     LxAdd TX("Evet: tarih s\u00FCtunu. Hay\u0131r: y\u0131l ve ay ayr\u0131 s\u00FCtunlarda."), "Yes: a date column. No: year and month are in separate columns."
@@ -24805,13 +24819,14 @@ Private Sub LxLoad3()
     LxAdd TX("Form\u00FClleri vurgula"), "Highlight formulas"
     LxAdd TX("Form\u00FCll\u00FC h\u00FCcreleri se\u00E7"), "Select formula cells"
     LxAdd TX("Fransa haritas\u0131"), "France map"
-    LxAdd TX("Gauge hedefi kart\u0131"), "Gauge target card"
-    LxAdd TX("Geli\u015Fim"), "Development"
 End Sub
 
 Private Sub LxLoad4()
+    LxAdd TX("Gauge hedefi kart\u0131"), "Gauge target card"
+    LxAdd TX("Geli\u015Fim"), "Development"
     LxAdd "Genel rapor", "General report"
     LxAdd TX("Genel \u00F6zet"), "General summary"
+    LxAdd TX("Geri al s\u00FCtununda Evet yazan sat\u0131r yok."), "No row says Yes in the Undo column."
     LxAdd TX("Geri al\u0131nacak d\u00FCzeltme kalmad\u0131."), "No fix left to undo."
     LxAdd TX("Geri al\u0131nd\u0131"), "Undone"
     LxAdd TX("Ger\u00E7ekle\u015Fme"), "Achievement"
@@ -24833,11 +24848,11 @@ Private Sub LxLoad4()
     LxAdd TX("Gizli sayfalar\u0131 a\u00E7"), "Unhide hidden sheets"
     LxAdd TX("Gizli sayfalar\u0131 listele"), "List hidden sheets"
     LxAdd "Grafik", "Chart"
-    LxAdd "Grafik ekle", "Add chart"
     LxAdd TX("Grafik i\u00E7in k\u0131r\u0131l\u0131m ekle: b\u00F6lge baz\u0131nda, ayl\u0131k gibi."), "Add a breakdown for the chart, such as by region or monthly."
     LxAdd "Grafik listesi", "Chart list"
     LxAdd TX("Grafik listesi (hepsi, s\u00FCz\u00FClebilir)"), "Chart list (all, filterable)"
     LxAdd "Grafik ve pano", "Charts and dashboard"
+    LxAdd TX("Grafik ve \u015Fablon ekle"), "Add chart or template"
     LxAdd TX("Grafikleri ekledikten sonra men\u00FCdeki Etkile\u015Fimler komutuyla grafik grafik se\u00E7ebilirsin."), "After adding charts, use Interactions in the menu to set them chart by chart."
     LxAdd TX("Grafikleri gizle veya a\u00E7"), "Hide or show charts"
     LxAdd TX("Grup hesab\u0131"), "Group calculation"
@@ -24897,6 +24912,7 @@ Private Sub LxLoad4()
     LxAdd TX("Hatal\u0131 sat\u0131rlar\u0131 vurgula"), "Highlight rows with errors"
     LxAdd TX("Hay\u0131r"), "No"
     LxAdd TX("Hay\u0131r: A\u00E7\u0131k dosyadaki sayfalar ("), "No: sheets in the open file ("
+    LxAdd TX("Hay\u0131r: Bu dosyadaki b\u00FCt\u00FCn e\u015Fle\u015Fme d\u00FCzeltmelerini geri al."), "No: Undo every match fix in this file."
     LxAdd TX("Hay\u0131r: Hi\u00E7bir \u015Feyi de\u011Fi\u015Ftirme."), "No: change nothing."
     LxAdd TX("Hay\u0131r: Yazaca\u011F\u0131m ko\u015Fula g\u00F6re tek sonu\u00E7 hesapla (bir h\u00FCcreye yaz\u0131l\u0131r)."), "No: calculate one result for a condition I type (written to one cell)."
     LxAdd TX("Hay\u0131r: Yeniden yazay\u0131m."), "No: let me retype."
@@ -24934,7 +24950,6 @@ Private Sub LxLoad4()
     LxAdd TX("KPI kart\u0131 ekle"), "Add KPI card"
     LxAdd TX("KPI kart\u0131 i\u00E7in s\u00FCtun numaralar\u0131 (\u00F6rnek: 3,4)"), "Column numbers for the KPI card (e.g. 3,4)"
     LxAdd TX("KPI ve de\u011Fi\u015Fim"), "KPI and change"
-    LxAdd "KPI ve harita", "KPI and map"
     LxAdd "KPI ve hedef", "KPI and target"
     LxAdd TX("KPI ve k\u00FC\u00E7\u00FCk \u00E7izgi"), "KPI and sparkline"
     LxAdd TX("KPI ve mini s\u00FCtunlar"), "KPI and mini columns"
@@ -24987,12 +25002,12 @@ Private Sub LxLoad4()
     LxAdd TX("Ka\u00E7 sat\u0131rl\u0131k ortalama?"), "Average over how many rows?"
     LxAdd TX("Ka\u00E7a b\u00F6l\u00FCns\u00FCn?"), "Divide into how many?"
     LxAdd TX("Ka\u00E7\u0131nc\u0131 karakterden ba\u015Flas\u0131n?"), "Start at which character?"
-    LxAdd TX("Kelime say\u0131s\u0131"), "Word count"
-    LxAdd TX("Kilitli h\u00FCcreleri vurgula"), "Highlight locked cells"
-    LxAdd TX("Kilitsiz h\u00FCcreleri vurgula"), "Highlight unlocked cells"
 End Sub
 
 Private Sub LxLoad5()
+    LxAdd TX("Kelime say\u0131s\u0131"), "Word count"
+    LxAdd TX("Kilitli h\u00FCcreleri vurgula"), "Highlight locked cells"
+    LxAdd TX("Kilitsiz h\u00FCcreleri vurgula"), "Highlight unlocked cells"
     LxAdd TX("Kilometre ta\u015F\u0131 yol haritas\u0131"), "Milestone roadmap"
     LxAdd "Kimlik", "ID"
     LxAdd TX("Ki\u015Fisel veriyi maskeler"), "Masks personal data"
@@ -25170,12 +25185,12 @@ Private Sub LxLoad5()
     LxAdd TX("SER\u0130AY: ay sonu"), "EOMONTH: month end"
     LxAdd TX("SER\u0130TAR\u0130H: ay ekle"), "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
-    LxAdd "STDSAPMA", "STDEV"
-    LxAdd "Sabit", "Constant"
-    LxAdd TX("Sabit de\u011Ferleri se\u00E7"), "Select constants"
 End Sub
 
 Private Sub LxLoad6()
+    LxAdd "STDSAPMA", "STDEV"
+    LxAdd "Sabit", "Constant"
+    LxAdd TX("Sabit de\u011Ferleri se\u00E7"), "Select constants"
     LxAdd TX("Sabit de\u011Ferleri vurgula"), "Highlight constants"
     LxAdd TX("Sabit say\u0131 adedi"), "Constant number count"
     LxAdd TX("Sabit say\u0131l\u0131 form\u00FCl"), "Formula with hard-coded number"
@@ -25321,6 +25336,7 @@ Private Sub LxLoad6()
     LxAdd "Tarih: ek", "Date: more"
     LxAdd TX("Tarihe g\u00F6re toplam"), "Total by date:"
     LxAdd TX("Ta\u015Fan diziler (BENZERS\u0130Z, F\u0130LTRE):"), "Spilling arrays (UNIQUE, FILTER):"
+    LxAdd TX("Tek tek geri almak i\u00E7in \u0130ptal de, Eslesme_Degisenler sayfas\u0131nda Geri al s\u00FCtununu Evet yap ve bu komutu yeniden \u00E7al\u0131\u015Ft\u0131r."), "To undo one by one, choose Cancel, set the Undo column to Yes on the Eslesme_Degisenler sheet and run this command again."
     LxAdd "Teknik ad", "Technical name"
     LxAdd TX("Tekrar eden de\u011Ferler ve say\u0131s\u0131"), "Repeated values and their count"
     LxAdd TX("Tekrar say\u0131s\u0131 (E\u011EERSAY)"), "Repeat count (COUNTIF)"
@@ -25352,13 +25368,13 @@ Private Sub LxLoad6()
     LxAdd TX("T\u00FCr"), "Type"
     LxAdd TX("T\u00FCrkiye il ve b\u00F6lge haritas\u0131"), "Turkey province and region map"
     LxAdd TX("T\u00FCrk\u00E7e ba\u015F harfleri b\u00FCy\u00FCk"), "Turkish title case"
+End Sub
+
+Private Sub LxLoad7()
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk harf"), "Turkish upper case"
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk harf (i \u2192 \u0130, \u0131 \u2192 I)"), TX("Turkish upper case (i \u2192 \u0130, \u0131 \u2192 I)")
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk/k\u00FC\u00E7\u00FCk harf, say\u0131y\u0131 yaz\u0131yla: Metin ve Say\u0131 men\u00FCleri"), "Turkish upper/lower case, number in words: Text and Number menus"
     LxAdd TX("T\u00FCrk\u00E7e karakter fark\u0131"), "Turkish character difference"
-End Sub
-
-Private Sub LxLoad7()
     LxAdd TX("T\u00FCrk\u00E7e kelime ba\u015F\u0131 b\u00FCy\u00FCk"), "Turkish title case"
     LxAdd TX("T\u00FCrk\u00E7e k\u00FC\u00E7\u00FCk harf"), "Turkish lower case"
     LxAdd TX("T\u00FCrk\u00E7e k\u00FC\u00E7\u00FCk harf (I \u2192 \u0131, \u0130 \u2192 i)"), TX("Turkish lower case (I \u2192 \u0131, \u0130 \u2192 i)")
@@ -25535,13 +25551,13 @@ Private Sub LxLoad7()
     LxAdd TX("h\u00FCcre de\u011Fere \u00E7evrildi; bu h\u00FCcreler art\u0131k kendili\u011Finden g\u00FCncellenmez."), "cells converted to values; they will no longer update by themselves."
     LxAdd TX("h\u00FCcre de\u011Fi\u015Fti. Ctrl+Z ile geri alabilirsin."), "cells changed. Undo with Ctrl+Z."
     LxAdd TX("h\u00FCcre d\u00FCzeltildi"), "cells fixed"
+End Sub
+
+Private Sub LxLoad8()
     LxAdd TX("h\u00FCcre d\u00FCzeltildi."), "cells fixed."
     LxAdd TX("h\u00FCcre d\u00FCzeltildi. T\u00FCm sat\u0131rlar e\u015Fle\u015Fti. Ctrl+Z ile geri alabilirsin."), "cells fixed. All rows matched. Undo with Ctrl+Z."
     LxAdd TX("h\u00FCcre d\u00FCzeltmeden sonra de\u011Fi\u015Fti\u011Fi i\u00E7in dokunulmad\u0131."), "cells were left alone because they changed after the fix."
     LxAdd TX("h\u00FCcre eski de\u011Ferine d\u00F6nd\u00FC."), "cells restored to their old value."
-End Sub
-
-Private Sub LxLoad8()
     LxAdd TX("h\u00FCcre kurala uymuyor. Hepsi se\u00E7ildi."), "cells break the rule. All are selected."
     LxAdd TX("h\u00FCcre metin olarak kay\u0131tl\u0131 say\u0131. Say\u0131ya \u00E7evir arac\u0131n\u0131 kullanabilirsin."), "cells hold numbers stored as text. You can use the Convert to number tool."
     LxAdd TX("h\u00FCcre var. Say\u0131lar\u0131n toplam\u0131:"), "cells. Sum of the numbers:"
@@ -25718,13 +25734,13 @@ Private Sub LxLoad8()
     LxAdd TX("{h} say\u0131"), "{h} number"
     LxAdd TX("{h} say\u0131 m\u0131"), "{h} is number?"
     LxAdd "{h} son kelime", "{h} last word"
+End Sub
+
+Private Sub LxLoad9()
     LxAdd "{h} son {n}", "{h} last {n}"
     LxAdd TX("{h} sonras\u0131"), "{h} after"
     LxAdd TX("{h} s\u0131ras\u0131"), "{h} rank"
     LxAdd "{h} taksit", "{h} instalment"
-End Sub
-
-Private Sub LxLoad9()
     LxAdd "{h} tam", "{h} integer"
     LxAdd TX("{h} tekrar say\u0131s\u0131"), "{h} repeat count"
     LxAdd "{h} telefon", "{h} phone"
@@ -25838,7 +25854,7 @@ Private Sub LxLoad9()
     LxAdd TX("\u0130nsan kaynaklar\u0131"), "Human resources"
     LxAdd TX("\u0130nsan kaynaklar\u0131 panosu"), "HR dashboard"
     LxAdd TX("\u0130nsan kaynaklar\u0131 raporu"), "HR report"
-    LxAdd TX("\u0130ptal: Hi\u00E7bir \u015Feyi de\u011Fi\u015Ftirme."), "Cancel: change nothing."
+    LxAdd TX("\u0130ptal: Hi\u00E7bir \u015Feyi de\u011Fi\u015Ftirme."), "Cancel: Change nothing."
     LxAdd TX("\u0130spanya haritas\u0131"), "Spain map"
     LxAdd TX("\u0130statistik sat\u0131r\u0131"), "Statistics row"
     LxAdd TX("\u0130talya haritas\u0131"), "Italy map"
@@ -25860,7 +25876,6 @@ Private Sub LxLoad9()
     LxAdd TX("\u0130\u015Flem durdu:"), "Stopped:"
     LxAdd TX("\u0130\u015Flem? + - * /"), "Operation? + - * /"
     LxAdd TX("\u0130\u015Flev"), "Function"
-    LxAdd TX("\u015Eablon ve rapor"), "Template and report"
     LxAdd TX("\u015Eablondan kur"), "Build from template"
     LxAdd TX("\u015Eablondan kur (haz\u0131r dashboard \u015Fablonu)"), "Build from template (ready dashboard template)"
     LxAdd TX("\u015Eelale"), "Waterfall"

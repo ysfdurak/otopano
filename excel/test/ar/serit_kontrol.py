@@ -18,6 +18,28 @@ for tag in ['XML','XMLEN']:
     et_s=[x.get('label') for x in root.iter(ns+'labelControl') if x.get('id')=='otoSurum']
     if len(et_s)!=1 or not re.match(r'^\d+\.\d+\.\d+ - \d\d\.\d\d\.\d{4}$',et_s[0]): bad+=1;print('şeritte sürüm yok',et_s)
     if tags.count('X_YeniSurum')!=1: bad+=1;print('şeritte "Yeni sürüm var mı?" yok')
+    # Aynı komut şeritte iki yerde olmaz (tek istisna: Eşleşme düğmesinin kendisi ve altındaki ilk satır)
+    cift=sorted({t for t in tags if tags.count(t)>1}-{'F_EslesmeKontrol'})
+    if cift: bad+=1;print('aynı komut iki yerde',cift)
+    esl=[b.get('tag') for sb in root.iter(ns+'splitButton') for b in sb.iter(ns+'button')]
+    if esl!=['F_EslesmeKontrol','F_EslesmeKontrol','F_EslesmeUygula','F_EslesmeGeriAl']: bad+=1;print('eşleşmenin üç komutu tek düğmede değil',esl)
+    # Menü grupları komut listesindeki sıra numarasıyla tanımlı: araya komut eklenince bütün gruplar kayar (26 Aralık 2026).
+    # Hangi komutun hangi komutlarla aynı menüde durduğu dosyada saklanır; bilerek değiştiyse SERIT_YAZ=1 ile yenilenir.
+    if tag=='XML':
+        import json
+        def gez(e,ac):
+            kendi=sorted(c.get('tag') for c in e if c.tag==ns+'button')
+            if kendi: ac.append(kendi)
+            for c in e:
+                if c.tag!=ns+'button': gez(c,ac)
+            return ac
+        gruplar=sorted(gez(root,[]));dosya=R/'test/ar/serit_gruplar.json'
+        if os.environ.get('SERIT_YAZ'): dosya.write_text(json.dumps(gruplar,ensure_ascii=False,indent=0)+'\n',encoding='utf-8')
+        eski=json.loads(dosya.read_text(encoding='utf-8')) if dosya.exists() else None
+        if eski!=gruplar:
+            bad+=1;print('menü grupları değişti (komut araya mı eklendi?)')
+            for g in gruplar:
+                if eski is not None and g not in eski: print('   yeni ya da kaymış:',g[:8])
     if tag=='XML': trT=set(tags)
     else:
         if set(tags)!=trT: bad+=1;print('TR/EN komut farkı',set(tags)^trT)

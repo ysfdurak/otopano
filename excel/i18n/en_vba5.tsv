@@ -57,3 +57,11 @@ hücre eski değerine döndü.	cells restored to their old value.
 hücre düzeltmeden sonra değiştiği için dokunulmadı.	cells were left alone because they changed after the fix.
 Hücre sonradan değişmiş, dokunulmadı	Cell changed later, left alone
 Geri alındı	Undone
+Geri al sütununda Evet yazan satır yok.	No row says Yes in the Undo column.
+Evet: Yalnız son düzeltmeyi (	Yes: Undo only the last fix (
+) geri al.	).
+Hayır: Bu dosyadaki bütün eşleşme düzeltmelerini geri al.	No: Undo every match fix in this file.
+İptal: Hiçbir şeyi değiştirme.	Cancel: Change nothing.
+Tek tek geri almak için İptal de, Eslesme_Degisenler sayfasında Geri al sütununu Evet yap ve bu komutu yeniden çalıştır.	To undo one by one, choose Cancel, set the Undo column to Yes on the Eslesme_Degisenler sheet and run this command again.
+Grafik ve şablon ekle	Add chart or template
+Eşleşme kontrolü: neden eşleşmiyor?	Match check: why no match?

@@ -2479,7 +2479,7 @@ End Function
 ' Geri al sütunu Evet olan satırları eski değerine döndürür; hiçbiri işaretli değilse son düzeltmenin tamamını sorar.
 ' Hücre düzeltmeden sonra elle değiştirilmişse dokunulmaz.
 Public Sub F_EslesmeGeriAl()
-    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean
+    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean, hepsi As Boolean
     On Error GoTo Fail
     For r = 1 To Application.ActiveWorkbook.Worksheets.Count
         If Application.ActiveWorkbook.Worksheets(r).Name = "Eslesme_Degisenler" Then Set ws = Application.ActiveWorkbook.Worksheets(r)
@@ -2506,7 +2506,12 @@ Public Sub F_EslesmeGeriAl()
             Say "Geri alınacak düzeltme kalmadı."
             Exit Sub
         End If
-        If Not AskYesUI("Geri al sütununda Evet yazan satır yok. Son düzeltmenin tamamı (" & stamp & ") geri alınsın mı?" & vbCrLf & "Tek tek geri almak için Hayır de, Eslesme_Degisenler sayfasında Geri al sütununu Evet yap ve bu komutu yeniden çalıştır.") Then Exit Sub
+        ' Evet: yalnız son düzeltme. Hayır: geri alınmamış bütün düzeltmeler. İptal: hiçbiri.
+        Select Case AskThree("Geri al sütununda Evet yazan satır yok." & vbCrLf & "Evet: Yalnız son düzeltmeyi (" & stamp & ") geri al." & vbCrLf & "Hayır: Bu dosyadaki bütün eşleşme düzeltmelerini geri al." & vbCrLf & "İptal: Hiçbir şeyi değiştirme." & vbCrLf & vbCrLf & "Tek tek geri almak için İptal de, Eslesme_Degisenler sayfasında Geri al sütununu Evet yap ve bu komutu yeniden çalıştır.")
+            Case 1
+            Case 2: hepsi = True
+            Case Else: Exit Sub
+        End Select
     End If
     For r = 2 To lastR
         todo = False
@@ -2514,7 +2519,7 @@ Public Sub F_EslesmeGeriAl()
             If marked > 0 Then
                 todo = IsYes(ws.Cells(r, 7).Value)
             Else
-                todo = (CStr(ws.Cells(r, 1).Value) = stamp)
+                todo = hepsi Or (CStr(ws.Cells(r, 1).Value) = stamp)
             End If
         End If
         If todo Then
@@ -3135,7 +3140,7 @@ End Function
 
 Private Function BaseCommands() As Variant
     BaseCommands = Array( _
-        "F_Duseyara|DÜŞEYARA: başka listeden değer getir", "F_Etopla|ÇOKETOPLA: koşullu toplam", "F_Egersay|ÇOKEĞERSAY: koşullu sayım", "F_EgerOrtalama|ÇOKEĞERORTALAMA: koşullu ortalama", "F_EslesmeKontrol|Eşleşme kontrolü: neden eşleşmiyor?", "F_EslesmeUygula|Eşleşme düzeltmelerini uygula", "F_EslesmeGeriAl|Eşleşme düzeltmelerini geri al", _
+        "F_Duseyara|DÜŞEYARA: başka listeden değer getir", "F_Etopla|ÇOKETOPLA: koşullu toplam", "F_Egersay|ÇOKEĞERSAY: koşullu sayım", "F_EgerOrtalama|ÇOKEĞERORTALAMA: koşullu ortalama", "F_EslesmeKontrol|Eşleşme kontrolü: neden eşleşmiyor?", "F_EslesmeUygula|Eşleşme düzeltmelerini uygula", _
         "F_Eger|EĞER: koşula göre yaz (VE, YADA dahil)", "F_EgerHata|EĞERHATA: seçili formülleri sar", _
         "F_Toplam|TOPLA", "F_Ortalama|ORTALAMA", "F_Say|BAĞ_DEĞ_SAY: sayı adedi", "F_DoluSay|BAĞ_DEĞ_DOLU_SAY: dolu hücre", "F_Mak|MAK: en büyük", "F_Min|MİN: en küçük", _
         "F_Kirp|KIRP: fazla boşlukları sil", "F_Birlestir|Sütunları birleştir", "F_Buyuk|BÜYÜKHARF", "F_Kucuk|KÜÇÜKHARF", "F_Yazim|YAZIM.DÜZENİ", "F_Soldan|SOLDAN", "F_Sagdan|SAĞDAN", "F_Parcaal|PARÇAAL", "F_Uzunluk|UZUNLUK", "F_SayiyaCevir|SAYIYAÇEVİR", _

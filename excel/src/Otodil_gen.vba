@@ -64,6 +64,7 @@ Private Sub LxLoad1()
     LxAdd "(yok)", "(none)"
     LxAdd "(çıkarıldı).", "(removed)."
     LxAdd "(şimdiki)", "(current)"
+    LxAdd ") geri al.", ")."
     LxAdd ", dönem bazında", ", by period"
     LxAdd ", hatalı:", ", errors:"
     LxAdd ", ilk", ", first"
@@ -179,9 +180,9 @@ Private Sub LxLoad1()
     LxAdd "Ardılları izle", "Trace dependents"
     LxAdd "Artış", "Increase"
     LxAdd "Arşiv analizi", "Archive analyses"
-    LxAdd "Arşiv demosu", "Archive demo"
 End Sub
 Private Sub LxLoad2()
+    LxAdd "Arşiv demosu", "Archive demo"
     LxAdd "Arşiv klasörü", "Archive folder"
     LxAdd "Arşiv raporu", "Archive report"
     LxAdd "Atlanan:", "Skipped:"
@@ -361,9 +362,9 @@ Private Sub LxLoad2()
     LxAdd "Ciro var", "Revenue present"
     LxAdd "Ciro verisi eklensin mi? (Gider/Ciro oranı için)", "Add revenue data? (for the cost/revenue ratio)"
     LxAdd "Ctrl tuşuna basılı tutarak birleştirilecek tabloları başlıklarıyla birlikte seç, sonra tekrar çalıştır.", "Hold Ctrl and select the tables to combine with their headers, then run again."
-    LxAdd "Cümle düzeni", "Sentence case"
 End Sub
 Private Sub LxLoad3()
+    LxAdd "Cümle düzeni", "Sentence case"
     LxAdd "DEVRESEL_ÖDEME: aylık taksit", "PMT: monthly instalment"
     LxAdd "Dahil edilen tablo yok.", "No tables included."
     LxAdd "Dashboard şablonları", "Dashboard templates"
@@ -487,6 +488,7 @@ Private Sub LxLoad3()
     LxAdd "Evet: Panom sayfasına ekle.", "Yes: add to the Panom sheet."
     LxAdd "Evet: Rapor sayfası aç, tek tek bakayım.", "Yes: open a report sheet, I will check one by one."
     LxAdd "Evet: Tablodaki her satır için ayrı hesapla (yeni sütun açılır).", "Yes: calculate for each row of the table (a new column is added)."
+    LxAdd "Evet: Yalnız son düzeltmeyi (", "Yes: Undo only the last fix ("
     LxAdd "Evet: böyle çiz", "Yes: draw it like this"
     LxAdd "Evet: onunla kur", "Yes: build with it"
     LxAdd "Evet: tarih sütunu. Hayır: yıl ve ay ayrı sütunlarda.", "Yes: a date column. No: year and month are in separate columns."
@@ -542,12 +544,13 @@ Private Sub LxLoad3()
     LxAdd "Formülleri vurgula", "Highlight formulas"
     LxAdd "Formüllü hücreleri seç", "Select formula cells"
     LxAdd "Fransa haritası", "France map"
-    LxAdd "Gauge hedefi kartı", "Gauge target card"
-    LxAdd "Gelişim", "Development"
 End Sub
 Private Sub LxLoad4()
+    LxAdd "Gauge hedefi kartı", "Gauge target card"
+    LxAdd "Gelişim", "Development"
     LxAdd "Genel rapor", "General report"
     LxAdd "Genel özet", "General summary"
+    LxAdd "Geri al sütununda Evet yazan satır yok.", "No row says Yes in the Undo column."
     LxAdd "Geri alınacak düzeltme kalmadı.", "No fix left to undo."
     LxAdd "Geri alındı", "Undone"
     LxAdd "Gerçekleşme", "Achievement"
@@ -569,11 +572,11 @@ Private Sub LxLoad4()
     LxAdd "Gizli sayfaları aç", "Unhide hidden sheets"
     LxAdd "Gizli sayfaları listele", "List hidden sheets"
     LxAdd "Grafik", "Chart"
-    LxAdd "Grafik ekle", "Add chart"
     LxAdd "Grafik için kırılım ekle: bölge bazında, aylık gibi.", "Add a breakdown for the chart, such as by region or monthly."
     LxAdd "Grafik listesi", "Chart list"
     LxAdd "Grafik listesi (hepsi, süzülebilir)", "Chart list (all, filterable)"
     LxAdd "Grafik ve pano", "Charts and dashboard"
+    LxAdd "Grafik ve şablon ekle", "Add chart or template"
     LxAdd "Grafikleri ekledikten sonra menüdeki Etkileşimler komutuyla grafik grafik seçebilirsin.", "After adding charts, use Interactions in the menu to set them chart by chart."
     LxAdd "Grafikleri gizle veya aç", "Hide or show charts"
     LxAdd "Grup hesabı", "Group calculation"
@@ -633,6 +636,7 @@ Private Sub LxLoad4()
     LxAdd "Hatalı satırları vurgula", "Highlight rows with errors"
     LxAdd "Hayır", "No"
     LxAdd "Hayır: Açık dosyadaki sayfalar (", "No: sheets in the open file ("
+    LxAdd "Hayır: Bu dosyadaki bütün eşleşme düzeltmelerini geri al.", "No: Undo every match fix in this file."
     LxAdd "Hayır: Hiçbir şeyi değiştirme.", "No: change nothing."
     LxAdd "Hayır: Yazacağım koşula göre tek sonuç hesapla (bir hücreye yazılır).", "No: calculate one result for a condition I type (written to one cell)."
     LxAdd "Hayır: Yeniden yazayım.", "No: let me retype."
@@ -670,7 +674,6 @@ Private Sub LxLoad4()
     LxAdd "KPI kartı ekle", "Add KPI card"
     LxAdd "KPI kartı için sütun numaraları (örnek: 3,4)", "Column numbers for the KPI card (e.g. 3,4)"
     LxAdd "KPI ve değişim", "KPI and change"
-    LxAdd "KPI ve harita", "KPI and map"
     LxAdd "KPI ve hedef", "KPI and target"
     LxAdd "KPI ve küçük çizgi", "KPI and sparkline"
     LxAdd "KPI ve mini sütunlar", "KPI and mini columns"
@@ -723,11 +726,11 @@ Private Sub LxLoad4()
     LxAdd "Kaç satırlık ortalama?", "Average over how many rows?"
     LxAdd "Kaça bölünsün?", "Divide into how many?"
     LxAdd "Kaçıncı karakterden başlasın?", "Start at which character?"
+End Sub
+Private Sub LxLoad5()
     LxAdd "Kelime sayısı", "Word count"
     LxAdd "Kilitli hücreleri vurgula", "Highlight locked cells"
     LxAdd "Kilitsiz hücreleri vurgula", "Highlight unlocked cells"
-End Sub
-Private Sub LxLoad5()
     LxAdd "Kilometre taşı yol haritası", "Milestone roadmap"
     LxAdd "Kimlik", "ID"
     LxAdd "Kişisel veriyi maskeler", "Masks personal data"
@@ -905,11 +908,11 @@ Private Sub LxLoad5()
     LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
     LxAdd "SERİTARİH: ay ekle", "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
+End Sub
+Private Sub LxLoad6()
     LxAdd "STDSAPMA", "STDEV"
     LxAdd "Sabit", "Constant"
     LxAdd "Sabit değerleri seç", "Select constants"
-End Sub
-Private Sub LxLoad6()
     LxAdd "Sabit değerleri vurgula", "Highlight constants"
     LxAdd "Sabit sayı adedi", "Constant number count"
     LxAdd "Sabit sayılı formül", "Formula with hard-coded number"
@@ -1055,6 +1058,7 @@ Private Sub LxLoad6()
     LxAdd "Tarih: ek", "Date: more"
     LxAdd "Tarihe göre toplam", "Total by date:"
     LxAdd "Taşan diziler (BENZERSİZ, FİLTRE):", "Spilling arrays (UNIQUE, FILTER):"
+    LxAdd "Tek tek geri almak için İptal de, Eslesme_Degisenler sayfasında Geri al sütununu Evet yap ve bu komutu yeniden çalıştır.", "To undo one by one, choose Cancel, set the Undo column to Yes on the Eslesme_Degisenler sheet and run this command again."
     LxAdd "Teknik ad", "Technical name"
     LxAdd "Tekrar eden değerler ve sayısı", "Repeated values and their count"
     LxAdd "Tekrar sayısı (EĞERSAY)", "Repeat count (COUNTIF)"
@@ -1086,12 +1090,12 @@ Private Sub LxLoad6()
     LxAdd "Tür", "Type"
     LxAdd "Türkiye il ve bölge haritası", "Turkey province and region map"
     LxAdd "Türkçe baş harfleri büyük", "Turkish title case"
+End Sub
+Private Sub LxLoad7()
     LxAdd "Türkçe büyük harf", "Turkish upper case"
     LxAdd "Türkçe büyük harf (i → İ, ı → I)", "Turkish upper case (i → İ, ı → I)"
     LxAdd "Türkçe büyük/küçük harf, sayıyı yazıyla: Metin ve Sayı menüleri", "Turkish upper/lower case, number in words: Text and Number menus"
     LxAdd "Türkçe karakter farkı", "Turkish character difference"
-End Sub
-Private Sub LxLoad7()
     LxAdd "Türkçe kelime başı büyük", "Turkish title case"
     LxAdd "Türkçe küçük harf", "Turkish lower case"
     LxAdd "Türkçe küçük harf (I → ı, İ → i)", "Turkish lower case (I → ı, İ → i)"
@@ -1268,12 +1272,12 @@ Private Sub LxLoad7()
     LxAdd "hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.", "cells converted to values; they will no longer update by themselves."
     LxAdd "hücre değişti. Ctrl+Z ile geri alabilirsin.", "cells changed. Undo with Ctrl+Z."
     LxAdd "hücre düzeltildi", "cells fixed"
+End Sub
+Private Sub LxLoad8()
     LxAdd "hücre düzeltildi.", "cells fixed."
     LxAdd "hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin.", "cells fixed. All rows matched. Undo with Ctrl+Z."
     LxAdd "hücre düzeltmeden sonra değiştiği için dokunulmadı.", "cells were left alone because they changed after the fix."
     LxAdd "hücre eski değerine döndü.", "cells restored to their old value."
-End Sub
-Private Sub LxLoad8()
     LxAdd "hücre kurala uymuyor. Hepsi seçildi.", "cells break the rule. All are selected."
     LxAdd "hücre metin olarak kayıtlı sayı. Sayıya çevir aracını kullanabilirsin.", "cells hold numbers stored as text. You can use the Convert to number tool."
     LxAdd "hücre var. Sayıların toplamı:", "cells. Sum of the numbers:"
@@ -1450,12 +1454,12 @@ Private Sub LxLoad8()
     LxAdd "{h} sayı", "{h} number"
     LxAdd "{h} sayı mı", "{h} is number?"
     LxAdd "{h} son kelime", "{h} last word"
+End Sub
+Private Sub LxLoad9()
     LxAdd "{h} son {n}", "{h} last {n}"
     LxAdd "{h} sonrası", "{h} after"
     LxAdd "{h} sırası", "{h} rank"
     LxAdd "{h} taksit", "{h} instalment"
-End Sub
-Private Sub LxLoad9()
     LxAdd "{h} tam", "{h} integer"
     LxAdd "{h} tekrar sayısı", "{h} repeat count"
     LxAdd "{h} telefon", "{h} phone"
@@ -1569,7 +1573,7 @@ Private Sub LxLoad9()
     LxAdd "İnsan kaynakları", "Human resources"
     LxAdd "İnsan kaynakları panosu", "HR dashboard"
     LxAdd "İnsan kaynakları raporu", "HR report"
-    LxAdd "İptal: Hiçbir şeyi değiştirme.", "Cancel: change nothing."
+    LxAdd "İptal: Hiçbir şeyi değiştirme.", "Cancel: Change nothing."
     LxAdd "İspanya haritası", "Spain map"
     LxAdd "İstatistik satırı", "Statistics row"
     LxAdd "İtalya haritası", "Italy map"
@@ -1591,7 +1595,6 @@ Private Sub LxLoad9()
     LxAdd "İşlem durdu:", "Stopped:"
     LxAdd "İşlem? + - * /", "Operation? + - * /"
     LxAdd "İşlev", "Function"
-    LxAdd "Şablon ve rapor", "Template and report"
     LxAdd "Şablondan kur", "Build from template"
     LxAdd "Şablondan kur (hazır dashboard şablonu)", "Build from template (ready dashboard template)"
     LxAdd "Şelale", "Waterfall"

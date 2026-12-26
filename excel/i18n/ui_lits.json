@@ -1781,5 +1781,11 @@
 "Geri alındı": "Otoformul",
 " hücre eski değerine döndü. ": "Otoformul",
 " hücre düzeltmeden sonra değiştiği için dokunulmadı.": "Otoformul",
-" hücre eski değerine döndü.": "Otoformul"
+" hücre eski değerine döndü.": "Otoformul",
+"Geri al sütununda Evet yazan satır yok.": "Otoformul",
+"Evet: Yalnız son düzeltmeyi (": "Otoformul",
+") geri al.": "Otoformul",
+"Hayır: Bu dosyadaki bütün eşleşme düzeltmelerini geri al.": "Otoformul",
+"Tek tek geri almak için İptal de, Eslesme_Degisenler sayfasında Geri al sütununu Evet yap ve bu komutu yeniden çalıştır.": "Otoformul",
+"Grafik ve şablon ekle": "Otokat"
 }
