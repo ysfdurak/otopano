@@ -67,3 +67,4 @@ Grafik ve şablon ekle	Add chart or template
 Eşleşme kontrolü: neden eşleşmiyor?	Match check: why no match?
 I/İ farklı; başka değer olabilir.	Dotted or dotless I differs; it may be another value.
 Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.	The minus sign or parentheses differ; it may be a negative value. Check the suggestion.
+Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.	A meaningful sign differs (decimal, fraction, minus, + and the like). Check the suggestion.

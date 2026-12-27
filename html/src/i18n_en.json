@@ -210,6 +210,7 @@
 "${fmtInt(back)} hücre eski değerine döndü. ${fmtInt(skip)} hücre düzeltmeden sonra değiştiği için dokunulmadı.": "${fmtInt(back)} cells restored to their old value. ${fmtInt(skip)} cells were left alone because they changed after the fix.",
 "I/İ farklı; başka değer olabilir.": "Dotted or dotless I differs; it may be another value.",
 "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.": "The minus sign or parentheses differ; it may be a negative value. Check the suggestion.",
+"Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.": "A meaningful sign differs (decimal, fraction, minus, + and the like). Check the suggestion.",
 "${tabs.length} tablo birleşik": "${tabs.length} tables combined",
 "${title}: 10 kişiden ${nf} kadın": "${title}: ${nf} in 10 people are women",
 "${up?'▲':'▼'} %${nf2.format(Math.abs(cmp.pct))} ${cmp.label}, ${GRAIN_PREV[cmp.grain]} göre": "${up?'▲':'▼'} ${nf2.format(Math.abs(cmp.pct))}% ${cmp.label}, vs ${GRAIN_PREV[cmp.grain]}",

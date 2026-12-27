@@ -4,7 +4,7 @@ import json,pathlib,re
 H=pathlib.Path(__file__).parent
 S=json.loads((H.parent/'html/src/eslesme_sozluk.json').read_text(encoding='utf-8'))
 out=["' ÜRETİLDİ: gen_es.py (kaynak html/src/eslesme_sozluk.json). Elle değiştirme.",'']
-for ad,anahtar in (('EsSon','son'),('EsBag','bag'),('EsGenel','genel'),('EsKis','kisaltma')):
+for ad,anahtar in (('EsSon','son'),('EsBag','bag'),('EsGenel','genel'),('EsIl','il'),('EsKis','kisaltma')):
     w=S[anahtar]
     # kisaltma: "san=sanayi", "tek=teknik,teknoloji,tekstil" (noktasız kısaltma ve karşılığının başlangıcı)
     if isinstance(w,dict): w=[k+'='+','.join(v) for k,v in w.items()]

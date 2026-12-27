@@ -29,6 +29,8 @@ r=await oku2('fazla.csv','no,ad,adres,ulke\n1,Ali,Rua 12,Brazil\n2,Eda,Av. 5, Ka
 r=await oku2('cogu.csv','no,ad,adres,ulke\n'+Array.from({length:10},(_,i)=>`${i+1},Ali,Rua ${i+1}${i<7?', Kat 2':''},Brazil`).join('\n')+'\n');
 ok(r.hata&&r.hata.startsWith('Başlık satırı veriyle uyuşmuyor: 10 satırın 7 tanesinde başlıktakinden fazla alan var (başlıkta 4, satırlarda 5)'),'satırların çoğu fazla alanlıysa sütun kaymaz, nedeni yazar: '+JSON.stringify(r));
 r=await oku2('tek.csv','no,ad\n1,Ali,Kaya\n');ok(r.hata&&/Başlık satırı veriyle uyuşmuyor/.test(r.hata),'tek veri satırı bozuksa sessizce boş dönmez: '+JSON.stringify(r));
+/* alınmayan satır notu hata düzeyindedir: özet "Toplam eksik olabilir" uyarısını ondan yazar */
+ok(await p.evaluate(async()=>{const t=(await readTables(new File(['no,ad,adres,ulke\n1,Ali,Rua 12,Brazil\n2,Eda,Av. 5, Kat 2,Brazil\n3,Can,Hof 1,Germany\n'],'x.csv')))[0];const n=t.notes.filter(x=>x.csv==='atlanan');return n.length===1&&n[0].err===true&&n[0].rows.length===1&&n[0].rows[0].no===3}),'alınmayan satır notu hata düzeyinde, satır saklı');
 const temiz=x=>!x.hata&&x.every(t=>!t.not.some(n=>/alan|Alınmayan|okunurken/.test(n)));
 const G='Tarih;Bölge;Tutar\n01.01.2026;İzmir;5\n02.01.2026;Ankara;6\n03.01.2026;Bursa;7\n';
 r=await oku2('rapor.csv','Satış Raporu\n\n'+G+'Toplam;18\n\nHazırlayan: planlama\n');/* toplam satırı ve dip not okurken de satırdır (özet toplamı ayırır): 3 + 2 */ok(temiz(r)&&r.length===1&&r[0].satir===5&&r[0].kolon.join('|')==='Tarih|Bölge|Tutar','üstünde rapor adı, altında toplam ve dip not olan sağlam dosya uyarısız: '+JSON.stringify(r));

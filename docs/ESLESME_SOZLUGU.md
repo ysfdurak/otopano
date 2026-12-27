@@ -125,6 +125,11 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
 - Baş harflerden oluşan kısaltma (`OSB` ile Organize Sanayi Bölgesi) tanınmaz.
 - Eklentide 500 anahtar, 2.000 satırlık listede yazım hatası araması LibreOffice'te iki dakika sürdü; gerçek Excel'de süre ölçülmedi.
 - **I ve İ (27 Aralık 2026):** iki yazım Türkçe küçültmede (`ISI`, `ısı`) ya da düz küçültmede (`IST-01`, `ist-01`) eşitse fark güvenlidir.
-  Yalnız I/İ/ı/i ile ayrılan öteki çiftler (`KIL` ile `KİL`, `sır` ile `sir`, `DIYARBAKIR` ile `Diyarbakır`) başka bir değer olabilir: öneri çıkar,
+  Yalnız I/İ/ı/i ile ayrılan öteki çiftler (`KIL` ile `KİL`, `sır` ile `sir`) başka bir değer olabilir: öneri çıkar,
   kendiliğinden uygulanmaz. Bir taraf bütünüyle Türkçe harfsizse ve öbüründe ç, ğ, ö, ş, ü varsa (`Cagdas Yapi`) fark yine güvenlidir.
 - **Eksi işareti:** tire biçimlerinin hepsi (`-`, `–`, `—`, `‑`, `−`), `--N`, `-(N)`, `[-N]`, `'-N` ve sondaki tire eksidir; işaretsiz sayıyla güvenli sayılmaz.
+- **Yer adları:** `ISTANBUL`, `IZMIR`, `DIYARBAKIR`, `Aydin` gibi 13 yer adında I/İ farkı güvenlidir (sözlükte `il`): bu yazım başka bir sözcük olamaz.
+  Genel kural yapılamaz, çünkü `KIL` ile `KİL` da aynı görünür. Listede aynı adın iki ayrı kaydı varsa öneri yine onay ister.
+- **Anlam taşıyan işaretler:** ondalık nokta ve virgül, `/`, `:`, inç, `+`, `%`, `*`, `×`, `#`, `&`, `°`, eksi ve tanınmayan her işaret iki yanda aynı yerde
+  değilse fark güvenli değildir (`83,5 mm` ile `835 mm`, `C++` ile `C`). Zararsız sayılanlar: boşluk, tire, sözcük noktası, tırnak, ayraç, alt çizgi.
+  Rakamların arasındaki tire yalnız öbür yazım hiç ayraçsızsa (`A0103` ile `A-01-03`) zararsızdır; aralıkta (`3322-33225`) değildir.

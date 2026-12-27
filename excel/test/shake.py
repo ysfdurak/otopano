@@ -2,6 +2,10 @@ import re,os
 def shake(code,tests):
     """Yalnız testlerin ulaştığı yordamlar kalır: LibreOffice Basic metin havuzu sınırına takılmamak için."""
     code=re.sub(r"Attribute VB_Name[^\n]*\n",'',code)
+    # Eşleşme kontrolü yalnız kendi sınamasında (ar/eslesme.py, of/mis.py) gerekir; ötekilerde DiagnoseKeys boş gövdeyle kalır. LibreOffice
+    # Basic bir modülde 64 bin karakterden çok ad ve metin taşıyamıyor: önce yanlış sonuç veriyor, sonra çöküyor (27 Aralık 2026).
+    if not re.search(r'(?i)esles|esl\b|mismatch|ApplyFixes|DiagnoseKeys',tests):
+        code=re.sub(r'(?ms)^(Private Function DiagnoseKeys\([^\n]*\n).*?^(End Function)',r'\1\2',code)
     ms=list(re.finditer(r'^(?:Public |Private )(?:Sub|Function) (\w+)',code,re.M))
     body={};tails=[]
     for i,m in enumerate(ms):

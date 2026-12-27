@@ -169,6 +169,7 @@ Private Sub LxLoad1()
     LxAdd "Ana ölçü hangi sütun?", "Which column is the main measure?"
     LxAdd "Analiz", "Analysis"
     LxAdd "Anladığım:", "What I understood:"
+    LxAdd "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.", "A meaningful sign differs (decimal, fraction, minus, + and the like). Check the suggestion."
     LxAdd "Ara kutusuna yaz, Enter'a bas: liste azalır. Satırları seçip düğmeye bas.", "Type in the search box and press Enter to narrow the list. Select rows and press the button."
     LxAdd "Aralık genişliği?", "Band width?"
     LxAdd "Aralık grubu", "Range group"
@@ -179,9 +180,9 @@ Private Sub LxLoad1()
     LxAdd "Aranan metin?", "Text to find?"
     LxAdd "Ardılları izle", "Trace dependents"
     LxAdd "Artış", "Increase"
-    LxAdd "Arşiv analizi", "Archive analyses"
 End Sub
 Private Sub LxLoad2()
+    LxAdd "Arşiv analizi", "Archive analyses"
     LxAdd "Arşiv demosu", "Archive demo"
     LxAdd "Arşiv klasörü", "Archive folder"
     LxAdd "Arşiv raporu", "Archive report"
@@ -361,9 +362,9 @@ Private Sub LxLoad2()
     LxAdd "Ciro", "Revenue"
     LxAdd "Ciro var", "Revenue present"
     LxAdd "Ciro verisi eklensin mi? (Gider/Ciro oranı için)", "Add revenue data? (for the cost/revenue ratio)"
-    LxAdd "Ctrl tuşuna basılı tutarak birleştirilecek tabloları başlıklarıyla birlikte seç, sonra tekrar çalıştır.", "Hold Ctrl and select the tables to combine with their headers, then run again."
 End Sub
 Private Sub LxLoad3()
+    LxAdd "Ctrl tuşuna basılı tutarak birleştirilecek tabloları başlıklarıyla birlikte seç, sonra tekrar çalıştır.", "Hold Ctrl and select the tables to combine with their headers, then run again."
     LxAdd "Cümle düzeni", "Sentence case"
     LxAdd "DEVRESEL_ÖDEME: aylık taksit", "PMT: monthly instalment"
     LxAdd "Dahil edilen tablo yok.", "No tables included."
@@ -543,9 +544,9 @@ Private Sub LxLoad3()
     LxAdd "Formülleri göster veya gizle", "Show or hide formulas"
     LxAdd "Formülleri metin olarak çıkar", "Export formulas as text"
     LxAdd "Formülleri vurgula", "Highlight formulas"
-    LxAdd "Formüllü hücreleri seç", "Select formula cells"
 End Sub
 Private Sub LxLoad4()
+    LxAdd "Formüllü hücreleri seç", "Select formula cells"
     LxAdd "Fransa haritası", "France map"
     LxAdd "Gauge hedefi kartı", "Gauge target card"
     LxAdd "Gelişim", "Development"
@@ -725,9 +726,9 @@ Private Sub LxLoad4()
     LxAdd "Kaç iş günü?", "How many working days?"
     LxAdd "Kaç karakter alınsın?", "How many characters to take?"
     LxAdd "Kaç kez", "How many times"
-    LxAdd "Kaç satırlık ortalama?", "Average over how many rows?"
 End Sub
 Private Sub LxLoad5()
+    LxAdd "Kaç satırlık ortalama?", "Average over how many rows?"
     LxAdd "Kaça bölünsün?", "Divide into how many?"
     LxAdd "Kaçıncı karakterden başlasın?", "Start at which character?"
     LxAdd "Kelime sayısı", "Word count"
@@ -907,9 +908,9 @@ Private Sub LxLoad5()
     LxAdd "Resimli doğrulama", "Picture validation"
     LxAdd "SAYIYAÇEVİR", "NUMBERVALUE"
     LxAdd "SAĞDAN", "RIGHT"
-    LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
 End Sub
 Private Sub LxLoad6()
+    LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
     LxAdd "SERİTARİH: ay ekle", "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
     LxAdd "STDSAPMA", "STDEV"
@@ -1089,9 +1090,9 @@ Private Sub LxLoad6()
     LxAdd "Tutarsız formülleri vurgula", "Highlight inconsistent formulas"
     LxAdd "Tüm değerler listede bulundu.", "All values were found in the list."
     LxAdd "Tüm grafikler", "All charts"
-    LxAdd "Tür", "Type"
 End Sub
 Private Sub LxLoad7()
+    LxAdd "Tür", "Type"
     LxAdd "Türkiye il ve bölge haritası", "Turkey province and region map"
     LxAdd "Türkçe baş harfleri büyük", "Turkish title case"
     LxAdd "Türkçe büyük harf", "Turkish upper case"
@@ -1271,9 +1272,9 @@ Private Sub LxLoad7()
     LxAdd "hatalı hücre", "error cell"
     LxAdd "hatalı satır hücresi", "cell in a row with errors"
     LxAdd "hesap", "calc"
-    LxAdd "hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.", "cells converted to values; they will no longer update by themselves."
 End Sub
 Private Sub LxLoad8()
+    LxAdd "hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.", "cells converted to values; they will no longer update by themselves."
     LxAdd "hücre değişti. Ctrl+Z ile geri alabilirsin.", "cells changed. Undo with Ctrl+Z."
     LxAdd "hücre düzeltildi", "cells fixed"
     LxAdd "hücre düzeltildi.", "cells fixed."
@@ -1453,9 +1454,9 @@ Private Sub LxLoad8()
     LxAdd "{h} mutlak", "{h} absolute"
     LxAdd "{h} parça", "{h} part"
     LxAdd "{h} payı", "{h} share"
-    LxAdd "{h} sayı", "{h} number"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "{h} sayı", "{h} number"
     LxAdd "{h} sayı mı", "{h} is number?"
     LxAdd "{h} son kelime", "{h} last word"
     LxAdd "{h} son {n}", "{h} last {n}"

@@ -797,13 +797,62 @@ function signNeg(v){
 /* I, İ, ı, i farkı güvenli mi (ortak kural K3 "Harf", eklentideki eşi: DotSame). Türkçe küçültmede (I=ı, İ=i) ya da düz küçültmede
    (I=i) aynıysa evet: ISI ile ısı, IST-01 ile ist-01. KIL ile KİL ayrı sözcüktür. Bir taraf bütünüyle Türkçe harfsiz yazılmış, öbüründe
    ç, ğ, ö, ş, ü varsa (Cagdas Yapi, Çağdaş Yapı) fark yazım eksiğidir, yine güvenlidir. */
+const ES_IL=new Set(ESLESME_SOZLUK.il);
+const dropPlaces=s=>s.replace(/\u0307/g,'').replace(/[A-Za-zçğıöşüÇĞİÖŞÜ]+/g,w=>ES_IL.has(foldKey(w))?'':w);
 function dotSame(a,b){
-  a=String(a).normalize('NFC');b=String(b).normalize('NFC');
+  a=dropPlaces(String(a).normalize('NFC'));b=dropPlaces(String(b).normalize('NFC'));
   const pick=s=>s.replace(/[^Iİıi]/g,''),tr=s=>pick(s).replace(/I/g,'ı').replace(/İ/g,'i'),pl=s=>pick(s).replace(/I/g,'i');
   if(tr(a)===tr(b)||pl(a)===pl(b)) return true;
   const plain=s=>!/[çğıöşüÇĞİÖŞÜ]/.test(s),rich=s=>/[çğöşüÇĞÖŞÜ]/.test(s);
   return plain(a)&&rich(b)||plain(b)&&rich(a);
 }
+/* Listede yazımı aynı sayılan iki kayıt gerçekten iki ayrı kayıt mı (KIL ile KİL, Cagdas ile Çağdaş); ISTANBUL ile istanbul değil */
+const oneRec=(a,b)=>{const g=s=>lowerTr(cleanInvisible(s)).replace(/ı/g,'i').replace(/\u0307/g,''),q=(s,m)=>s.normalize('NFC').replace(/[^Iİıi]/g,'').replace(/[Iİ]/g,c=>m[c]);
+  return g(a)===g(b)&&(q(a,{I:'ı',İ:'i'})===q(b,{I:'ı',İ:'i'})||q(a,{I:'i',İ:'İ'})===q(b,{I:'i',İ:'İ'}))};
+/* Anlam taşıyan işaretler (eklentideki eşi: MarkSig). Zararsız sayılan: boşluk, tire (eksi değilse), sözcük içindeki nokta, virgül, kesme, ayraç,
+   alt çizgi, noktalı virgül. Geri kalan her işaret (ondalık nokta ve virgül, kesir, inç, + % * # & × ° …) harf ve rakam sırasındaki yeriyle yazılır;
+   iki yazının işaretleri aynı değilse fark güvenli değildir: "83,5 mm" ile "835 mm", "C++" ile "C", "-25 C" ile "25 C" (tur 6 denetimi). */
+function markSig(f){
+  let out='',n=0,q=0,harf=false;const dg=c=>c>='0'&&c<='9'&&c.length===1,al=c=>c.length===1&&(dg(c)||c>='a'&&c<='z');
+  for(const c of f) if(c>='a'&&c<='z') harf=true;
+  for(let i=0;i<f.length;i++){
+    let c=f[i];const p=i?f[i-1]:'',s=i+1<f.length?f[i+1]:'';
+    if(al(c)){n++;continue}
+    if(c===' ') continue;
+    if(DASHES.includes(c)){
+      let j=i+1;while(j<f.length&&(DASHES.includes(f[j])||f[j]===' '&&!n))j++;
+      const bas=!i||p===' '||p==='('||p==='[',k=j<f.length?f[j]:'';
+      if(bas&&dg(k)||!k&&dg(p)) out+=n+'-|';
+      i=j-1;continue}
+    if('"\'\u2019\u201c\u201d\u2032\u2033'.includes(c)){if(dg(p)&&q%2===0) out+=n+'"|';else q++;continue}
+    if(c==='.'||c===','){if(dg(s)&&(dg(p)||!i||p===' ')) out+=n+c+'|';continue}
+    if(c===':'){if(dg(p)&&dg(s)) out+=n+c+'|';continue}
+    if('([)]'.includes(c)){if(!harf||!n&&dg(s)) out+=n+'(|';continue}
+    if(c==='_'||c===';') continue;
+    out+=n+c+'|';
+  }
+  return out;
+}
+/* "1 250" gibi üçlü gruplanmış boşluklar atılır; başka boşluklar kalır (eklentideki eşi: Squeeze) */
+function squeeze(f){
+  let out='',run=0,zincir=false;const dg=c=>c>='0'&&c<='9'&&c.length===1;
+  for(let i=0;i<f.length;i++){
+    const c=f[i];
+    if(c===' '&&run>0&&(zincir||run<=3)){let j=i+1;while(j<f.length&&dg(f[j]))j++;if(j-i-1===3){zincir=true;continue}}
+    out+=c;if(dg(c)) run++;else{run=0;zincir=false}
+  }
+  return out;
+}
+/* Rakamların arasındaki ayırma yeri: biri hiç ayraçsızsa (A0103 ile A-01-03) ya da fark yalnız binlik boşluğuysa aynıdır. Yalnız rakamdan
+   oluşan yazıda (510 ile 5-10) ve öbüründe başka bir ayraç varken (A-33225 ile A3322-5) değildir (eklentideki eşi: SplitSame). */
+function splitSame(a,b){
+  const x=digitCuts(squeeze(a)).join('|'),y=digitCuts(squeeze(b)).join('|');if(x===y) return true;
+  const u=x.length<y.length?a:b,v=x.length<y.length?b:a;
+  if(alnumOnly(u)!==u) return false;
+  return /[a-z]/.test(u)||alnumOnly(v.replace(/ /g,''))===v.replace(/ /g,'');
+}
+const SPLIT_NOTE='Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.';
+const MARK_NOTE='Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.';
 const DOT_NOTE='I/İ farklı; başka değer olabilir.';
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
@@ -938,7 +987,7 @@ const tokensMatch=(A,B)=>A.length===B.length&&A.length>0&&A.reduce((n,x)=>n+x.t.
 function diagnose(keyCol,listCol){
   const list=[],exact=new Set(),clean=new Map(),other=new Map(),byFold=new Map(),byAl=new Map();
   const kD=keyCol.type==='date',lD=listCol.type==='date',kOrd=esDateOrder(keyCol),lOrd=esDateOrder(listCol);
-  const X={dates:new Map(),zeros:new Map(),zeroN:new Map(),names:null,list,kD,kOrd,alN:new Map(),parts:new Map(),partN:new Map(),phones:new Map(),phoneN:new Map(),codes:new Set(),ords:new Map(),ordN:new Map()};
+  const X={dates:new Map(),zeros:new Map(),zeroN:new Map(),names:null,list,kD,kOrd,alN:new Map(),foldDup:new Set(),parts:new Map(),partN:new Map(),phones:new Map(),phoneN:new Map(),codes:new Set(),ords:new Map(),ordN:new Map()};
   const bump=(m,k)=>m.set(k,(m.get(k)||0)+1);
   for(let i=0;i<keyCol.values.length;i++){const v=plainOf(keyCol,i);if(v===null) continue;const ph=phoneOf(v,typeof v==='number'?excelStr(v):String(v));if(ph&&ph.pre[0]==='+') X.codes.add(ph.pre)}
   for(let i=0;i<listCol.values.length;i++){
@@ -950,7 +999,7 @@ function diagnose(keyCol,listCol){
     list.push(o);
     if(!isN&&!clean.has(lowerTr(cleanInvisible(s)))) clean.set(lowerTr(cleanInvisible(s)),o);
     other.set((isN?'n:':'s:')+cleanInvisible(s),other.get((isN?'n:':'s:')+cleanInvisible(s))||o);
-    if(!byFold.has(o.fold)) byFold.set(o.fold,o);
+    if(!byFold.has(o.fold)) byFold.set(o.fold,o);else if(!oneRec(byFold.get(o.fold).raw,s)) X.foldDup.add(o.fold);
     const al=alnumOnly(o.fold);if(al&&!byAl.has(al)) byAl.set(al,o);
     if(al) bump(X.alN,al);
     if(!isN){
@@ -1062,11 +1111,11 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
   const f=foldKey(s);
   o=byFold.get(f);
   if(o){
-    hit(o);it.safe=dotSame(s,o.raw);
+    hit(o);const iki=X.foldDup.has(f);it.safe=!iki&&dotSame(s,o.raw);
     it.reason=lowerTr(cleanInvisible(s))===lowerTr(cleanInvisible(o.raw))?'Büyük/küçük harf farkı':'Türkçe karakter farkı';
     if(trScore(s)>trScore(o.raw)){it.fixKey=false;it.detail=`Listedeki yazım eksik görünüyor: ${o.raw}`}
     else{it.fixKey=true;it.detail=`Bu tablodaki yazım eksik görünüyor: ${s}`}
-    if(!it.safe) it.detail=DOT_NOTE;
+    if(!it.safe) it.detail=iki?'Birden fazla benzer değer var. Önerileni kontrol et.':DOT_NOTE;
     return;
   }
   const fa=alnumOnly(f);
@@ -1074,16 +1123,18 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     /* İşaretler atılınca aynı kalan iki kod aynı kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralık 2026).
        Rakamların ayrıldığı yer çelişiyorsa, karşı taraf sayıysa ya da listede iki aday varsa öneri kendiliğinden uygulanmaz. */
     const o2=byAl.get(fa);hit(o2);it.reason='Noktalama farkı';it.fixKey=true;
-    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw),dot=!dotSame(s,o2.raw);
-    it.safe=!(sgn||cut||num||dup||dot);
-    it.detail=sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
+    /* iki yanda da eksi olan sayıda eksinin yazımı (-250, (250), 250-) fark sayılmaz */
+    const eksi=signNeg(s)&&signNeg(o2.raw),bare=t=>eksi?t.replace(/[^0-9., ]/g,'').trim():t;
+    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),ayri=!splitSame(f,o2.fold),mark=markSig(bare(f))!==markSig(bare(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw),dot=!dotSame(s,o2.raw);
+    it.safe=!(sgn||cut||num||mark||ayri||dup||dot);
+    it.detail=sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
   const pk=partKey(s);
   if(pk&&X.parts.has(pk)){
-    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';it.safe=X.partN.get(pk)===1&&dotSame(s,o2.raw);
+    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';const im=markSig(f).replace(/\d+(?=\D\|)/g,''),mark=im!==markSig(o2.fold).replace(/\d+(?=\D\|)/g,'')||/[.,]/.test(im);it.safe=X.partN.get(pk)===1&&dotSame(s,o2.raw)&&!mark;
     it.fixKey=fa.length<alnumOnly(o2.fold).length;
-    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(X.partN.get(pk)===1?it.safe?'':' '+DOT_NOTE:' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
+    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(X.partN.get(pk)===1?it.safe?'':' '+(mark?MARK_NOTE:DOT_NOTE):' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
     return;
   }
   if(classifyNames(it,s,X)) return;

@@ -26,6 +26,14 @@ Public Function EsGenel() As String
     EsGenel = s
 End Function
 
+Public Function EsIl() As String
+    Dim s As String
+    s = "|"
+    s = s & "adiyaman|avcilar|aydin|balikesir|bartin|diyarbakir|iskenderun|istanbul|"
+    s = s & "izmir|izmit|kirikkale|kirklareli|sariyer|"
+    EsIl = s
+End Function
+
 Public Function EsKis() As String
     Dim s As String
     s = "|"

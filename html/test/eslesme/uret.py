@@ -89,7 +89,24 @@ ekle('harf tuzağı: SINIR ile SİNİR, KIT-7 ile KİT-7',['SINIR','KIT-7'],['S�
 ekle('harf tuzağı: işaret de farklıysa',['KİL20'],['KIL-20','VIDA'],[('KİL20','KIL-20')],'Noktalama farkı',False,'tablo',ayrinti=NOKTA)
 ekle('harf: Türkçe harfsiz yazım güvenli kalır',['Isik Ambalaj Sti'],['Işık Ambalaj Şti','VIDA'],[('Isik Ambalaj Sti','Işık Ambalaj Şti')],'Türkçe karakter farkı',True,'tablo')
 ekle('işaret: iki tarafta da eksi varsa noktalama farkı güvenli kalır',['-1 250','A-01-03'],['-1250','A0103','999'],[('-1 250','-1250'),('A-01-03','A0103')],'Noktalama farkı',True,'tablo')
-ekle('eski kural: noktalama',['AY101','KL.20-B','P/R 7'],['AY-101','KL20B','PR7'],[('AY101','AY-101'),('KL.20-B','KL20B'),('P/R 7','PR7')],'Noktalama farkı',True,'tablo')
+ekle('eski kural: noktalama',['AY101','KL.20-B','P-R 7'],['AY-101','KL20B','PR7'],[('AY101','AY-101'),('KL.20-B','KL20B'),('P-R 7','PR7')],'Noktalama farkı',True,'tablo')
+# Tur 6 denetimi (27 Aralık 2026): anlam taşıyan işaret farkı hiçbir zaman güvenli değildir; beklenenler elle, ürünler gerçekten farklı
+ISR='Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.'
+IS=[('Boru 83,5 mm','Boru 835 mm'),('Kablo 2.5 mm','Kablo 25 mm'),('Vida 6/9"','Vida 69"'),('Rakor 12"','Rakor 12'),('C++','C'),('F#','F'),('A+ sınıfı','A sınıfı'),('5%','5'),('>7','7'),('Levha 10*20','Levha 1020'),('Cam 30×40','Cam 3040'),
+ ('Oran 1:10','Oran 110'),('B&K','BK'),('P/R 7','PR7'),('-26 C sensör','26 C sensör'),('Depo -15','Depo 15'),('-33225 TL','33225 TL'),('(139457','139457'),('Halı m²','Halı m'),('Conta .8','Conta 8')]
+ekle('işaret tuzağı: ondalık, kesir, inç, + % # * × : & / ve eksi',[a for a,_ in IS],[b for _,b in IS],IS,'Noktalama farkı',False,'tablo',ayrinti=ISR)
+AR=[('Boru 3322-33225','Boru 332233225'),('A-33225','A3322-5'),('5-10','510')]
+ekle('ayırma tuzağı: aralık ile bitişik sayı, tiresi başka yerde olan kod',[a for a,_ in AR],[b for _,b in AR]+['ZZ 1'],AR,'Noktalama farkı',False,'tablo',ayrinti=KES)
+ZR=[('Ayna AB-01-3','Ayna AB_01_3'),('Kutu No. 5','Kutu No 5'),('Profil 1 250 mm','Profil 1250 mm'),('Ak-Boz A.Ş.','Ak Boz AŞ'),('"RF-20"','RF-20')]
+EK=[('(8547)','-8547'),('250-','(250)'),('\u2013113','-113')]
+ekle('işaret: iki yanda da eksi, yazımı farklı',[a for a,_ in EK],[b for _,b in EK],EK,'Noktalama farkı',True,'tablo')
+ekle('zararsız işaret farkı güvenli kalır',[a for a,_ in ZR],[b for _,b in ZR],ZR,'Noktalama farkı',True,'tablo')
+ekle('baştaki sıfır tuzağı: ondalıkta sıfır (8,05 ile 8,5)',['Boru 8,05'],['Boru 8,5','VIDA'],[('Boru 8,05','Boru 8,5')],'Baştaki sıfır eksik',False,'liste')
+ekle('baştaki sıfır tuzağı: parçada I/İ de farklı',['Kİ-01-A'],['KI-1-A','VIDA'],[('Kİ-01-A','KI-1-A')],'Baştaki sıfır eksik',False,'liste')
+YR=[('ISTANBUL','İstanbul'),('IZMIR','İzmir'),('DIYARBAKIR','Diyarbakır'),('BALIKESIR DEPO','Balıkesir Depo'),('Kirklareli','Kırklareli'),('Aydin','Aydın')]
+ekle('yer adı: ISTANBUL, IZMIR gibi yazımlar güvenli',[a for a,_ in YR],[b for _,b in YR]+['Ankara'],YR,'Türkçe karakter farkı',True,'tablo')
+ekle('yer adı değilse I/İ farkı yine kontrol',['SINIR DEPO ISTANBUL'],['SİNİR DEPO İSTANBUL','Ankara'],[('SINIR DEPO ISTANBUL','SİNİR DEPO İSTANBUL')],'Türkçe karakter farkı',False,'tablo',ayrinti=NOKTA)
+ekle('listede iki ayrı kayıt varsa kontrol',['ISTANBUL DEPÖ'],['İstanbul Depo','Istanbul depo'],[('ISTANBUL DEPÖ','İstanbul Depo')],'Türkçe karakter farkı',False,'tablo',ayrinti='Birden fazla benzer değer var. Önerileni kontrol et.')
 ekle('eski kural: yazım hatası',['Kadıköy Şubesi Depo','Bornova Aktarma Merkezi'],['Kadıkyö Şubesi Depo','Bornova Aktarma Merkzi','Karşıyaka Depo'],[('Kadıköy Şubesi Depo','Kadıkyö Şubesi Depo'),('Bornova Aktarma Merkezi','Bornova Aktarma Merkzi')],'Olası yazım hatası',False,'tablo')
 pathlib.Path(__file__).with_name('durumlar.json').write_text(json.dumps(D,ensure_ascii=False,indent=0)+'\n',encoding='utf-8')
 print(len(D),'durum',sum(len(x['cift'])+len(x['yok']) for x in D),'anahtar')

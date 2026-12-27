@@ -5304,7 +5304,7 @@
 "anahtar": [
 "AY101",
 "KL.20-B",
-"P/R 7"
+"P-R 7"
 ],
 "liste": [
 "AY-101",
@@ -5324,11 +5324,384 @@
 "KL20B"
 ],
 [
-"P/R 7",
+"P-R 7",
 "PR7"
 ]
 ],
 "yok": []
+},
+{
+"ad": "işaret tuzağı: ondalık, kesir, inç, + % # * × : & / ve eksi",
+"anahtar": [
+"Boru 83,5 mm",
+"Kablo 2.5 mm",
+"Vida 6/9\"",
+"Rakor 12\"",
+"C++",
+"F#",
+"A+ sınıfı",
+"5%",
+">7",
+"Levha 10*20",
+"Cam 30×40",
+"Oran 1:10",
+"B&K",
+"P/R 7",
+"-26 C sensör",
+"Depo -15",
+"-33225 TL",
+"(139457",
+"Halı m²",
+"Conta .8"
+],
+"liste": [
+"Boru 835 mm",
+"Kablo 25 mm",
+"Vida 69\"",
+"Rakor 12",
+"C",
+"F",
+"A sınıfı",
+"5",
+"7",
+"Levha 1020",
+"Cam 3040",
+"Oran 110",
+"BK",
+"PR7",
+"26 C sensör",
+"Depo 15",
+"33225 TL",
+"139457",
+"Halı m",
+"Conta 8"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"Boru 83,5 mm",
+"Boru 835 mm"
+],
+[
+"Kablo 2.5 mm",
+"Kablo 25 mm"
+],
+[
+"Vida 6/9\"",
+"Vida 69\""
+],
+[
+"Rakor 12\"",
+"Rakor 12"
+],
+[
+"C++",
+"C"
+],
+[
+"F#",
+"F"
+],
+[
+"A+ sınıfı",
+"A sınıfı"
+],
+[
+"5%",
+"5"
+],
+[
+">7",
+"7"
+],
+[
+"Levha 10*20",
+"Levha 1020"
+],
+[
+"Cam 30×40",
+"Cam 3040"
+],
+[
+"Oran 1:10",
+"Oran 110"
+],
+[
+"B&K",
+"BK"
+],
+[
+"P/R 7",
+"PR7"
+],
+[
+"-26 C sensör",
+"26 C sensör"
+],
+[
+"Depo -15",
+"Depo 15"
+],
+[
+"-33225 TL",
+"33225 TL"
+],
+[
+"(139457",
+"139457"
+],
+[
+"Halı m²",
+"Halı m"
+],
+[
+"Conta .8",
+"Conta 8"
+]
+],
+"yok": [],
+"ayrinti": "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
+},
+{
+"ad": "ayırma tuzağı: aralık ile bitişik sayı, tiresi başka yerde olan kod",
+"anahtar": [
+"Boru 3322-33225",
+"A-33225",
+"5-10"
+],
+"liste": [
+"Boru 332233225",
+"A3322-5",
+"510",
+"ZZ 1"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"Boru 3322-33225",
+"Boru 332233225"
+],
+[
+"A-33225",
+"A3322-5"
+],
+[
+"5-10",
+"510"
+]
+],
+"yok": [],
+"ayrinti": "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
+},
+{
+"ad": "işaret: iki yanda da eksi, yazımı farklı",
+"anahtar": [
+"(8547)",
+"250-",
+"–113"
+],
+"liste": [
+"-8547",
+"(250)",
+"-113"
+],
+"neden": "Noktalama farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"(8547)",
+"-8547"
+],
+[
+"250-",
+"(250)"
+],
+[
+"–113",
+"-113"
+]
+],
+"yok": []
+},
+{
+"ad": "zararsız işaret farkı güvenli kalır",
+"anahtar": [
+"Ayna AB-01-3",
+"Kutu No. 5",
+"Profil 1 250 mm",
+"Ak-Boz A.Ş.",
+"\"RF-20\""
+],
+"liste": [
+"Ayna AB_01_3",
+"Kutu No 5",
+"Profil 1250 mm",
+"Ak Boz AŞ",
+"RF-20"
+],
+"neden": "Noktalama farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"Ayna AB-01-3",
+"Ayna AB_01_3"
+],
+[
+"Kutu No. 5",
+"Kutu No 5"
+],
+[
+"Profil 1 250 mm",
+"Profil 1250 mm"
+],
+[
+"Ak-Boz A.Ş.",
+"Ak Boz AŞ"
+],
+[
+"\"RF-20\"",
+"RF-20"
+]
+],
+"yok": []
+},
+{
+"ad": "baştaki sıfır tuzağı: ondalıkta sıfır (8,05 ile 8,5)",
+"anahtar": [
+"Boru 8,05"
+],
+"liste": [
+"Boru 8,5",
+"VIDA"
+],
+"neden": "Baştaki sıfır eksik",
+"guvenli": false,
+"taraf": "liste",
+"cift": [
+[
+"Boru 8,05",
+"Boru 8,5"
+]
+],
+"yok": []
+},
+{
+"ad": "baştaki sıfır tuzağı: parçada I/İ de farklı",
+"anahtar": [
+"Kİ-01-A"
+],
+"liste": [
+"KI-1-A",
+"VIDA"
+],
+"neden": "Baştaki sıfır eksik",
+"guvenli": false,
+"taraf": "liste",
+"cift": [
+[
+"Kİ-01-A",
+"KI-1-A"
+]
+],
+"yok": []
+},
+{
+"ad": "yer adı: ISTANBUL, IZMIR gibi yazımlar güvenli",
+"anahtar": [
+"ISTANBUL",
+"IZMIR",
+"DIYARBAKIR",
+"BALIKESIR DEPO",
+"Kirklareli",
+"Aydin"
+],
+"liste": [
+"İstanbul",
+"İzmir",
+"Diyarbakır",
+"Balıkesir Depo",
+"Kırklareli",
+"Aydın",
+"Ankara"
+],
+"neden": "Türkçe karakter farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"ISTANBUL",
+"İstanbul"
+],
+[
+"IZMIR",
+"İzmir"
+],
+[
+"DIYARBAKIR",
+"Diyarbakır"
+],
+[
+"BALIKESIR DEPO",
+"Balıkesir Depo"
+],
+[
+"Kirklareli",
+"Kırklareli"
+],
+[
+"Aydin",
+"Aydın"
+]
+],
+"yok": []
+},
+{
+"ad": "yer adı değilse I/İ farkı yine kontrol",
+"anahtar": [
+"SINIR DEPO ISTANBUL"
+],
+"liste": [
+"SİNİR DEPO İSTANBUL",
+"Ankara"
+],
+"neden": "Türkçe karakter farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"SINIR DEPO ISTANBUL",
+"SİNİR DEPO İSTANBUL"
+]
+],
+"yok": [],
+"ayrinti": "I/İ farklı; başka değer olabilir."
+},
+{
+"ad": "listede iki ayrı kayıt varsa kontrol",
+"anahtar": [
+"ISTANBUL DEPÖ"
+],
+"liste": [
+"İstanbul Depo",
+"Istanbul depo"
+],
+"neden": "Türkçe karakter farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"ISTANBUL DEPÖ",
+"İstanbul Depo"
+]
+],
+"yok": [],
+"ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
 },
 {
 "ad": "eski kural: yazım hatası",

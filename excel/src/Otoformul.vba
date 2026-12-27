@@ -50,6 +50,8 @@ Private mEsBag As String
 Private mEsGenel As String
 Private mEsKis As String
 Private mEsAlDup As Object
+Private mEsFoldDup As Object
+Private mEsIl As String
 Private mFixFmt() As String
 Private mFixType() As String
 Private mFixWhy() As String
@@ -1100,10 +1102,156 @@ End Function
 
 Public Function DotSame(ByVal a As String, ByVal b As String) As Boolean
     Dim p1 As Boolean, q1 As Boolean, p2 As Boolean, q2 As Boolean
+    a = DropPlaces(a)
+    b = DropPlaces(b)
     DotSame = True
     If DotSeq(a, True, p1, q1) = DotSeq(b, True, p2, q2) Then Exit Function
     If DotSeq(a, False, p1, q1) = DotSeq(b, False, p2, q2) Then Exit Function
     DotSame = (Not p1 And q2) Or (Not p2 And q1)
+End Function
+
+' Yer adları (EsIl) I/İ karşılaştırmasına girmez: ISTANBUL başka bir sözcük olamaz. Web'deki eşi: dropPlaces
+Private Function DropPlaces(ByVal s As String) As String
+    Dim i As Long, ch As String, cur As String, r As String
+    s = Replace(s, ChrW$(775), "")
+    For i = 1 To Len(s) + 1
+        ch = Mid$(s, i, 1)
+        If Len(ch) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", FoldTr(ch & "")) > 0 And ch <> " " And Len(FoldTr(ch & "")) = 1 Then
+            cur = cur & ch
+        Else
+            If Len(cur) > 0 Then
+                If InStr(mEsIl, "|" & FoldTr(cur) & "|") = 0 Then r = r & cur
+                cur = ""
+            End If
+            r = r & ch
+        End If
+    Next i
+    DropPlaces = r
+End Function
+
+' Listede yazımı aynı sayılan iki kayıt tek kayıt mı (ISTANBUL ile istanbul evet, KIL ile KİL hayır). Web'deki eşi: oneRec
+Private Function OneRec(ByVal a As String, ByVal b As String) As Boolean
+    Dim p As Boolean, q As Boolean, x As String, y As String
+    x = LCase$(Replace(Replace(CleanInvisible(a), ChrW$(304), "i"), ChrW$(305), "i"))
+    y = LCase$(Replace(Replace(CleanInvisible(b), ChrW$(304), "i"), ChrW$(305), "i"))
+    If x <> y Then Exit Function
+    OneRec = (DotSeq(a, True, p, q) = DotSeq(b, True, p, q)) Or (DotSeq(a, False, p, q) = DotSeq(b, False, p, q))
+End Function
+
+' Anlam taşıyan işaretler (ondalık, kesir, eksi, inç, + % * # & ...), harf ve rakam sırasındaki yeriyle. Kurallar web'deki eşinde: markSig
+Private Function MarkSig(ByVal f As String, ByVal yer As Boolean) As String
+    Dim i As Long, j As Long, n As Long, q As Long, c As String, p As String, s As String, k As String, m As String, harf As Boolean, r As String
+    For i = 1 To Len(f)
+        If InStr("abcdefghijklmnopqrstuvwxyz", Mid$(f, i, 1)) > 0 Then harf = True
+    Next i
+    i = 1
+    Do While i <= Len(f)
+        c = Mid$(f, i, 1)
+        p = ""
+        If i > 1 Then p = Mid$(f, i - 1, 1)
+        s = Mid$(f, i + 1, 1)
+        m = ""
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", c) > 0 Then
+            n = n + 1
+        ElseIf c = " " Or c = "_" Or c = ";" Then
+            m = ""
+        ElseIf ChKind(c) = 1 Then
+            j = i + 1
+            Do While j <= Len(f)
+                k = Mid$(f, j, 1)
+                If ChKind(k) = 1 Or (k = " " And n = 0) Then j = j + 1 Else Exit Do
+            Loop
+            k = Mid$(f, j, 1)
+            If (i = 1 Or p = " " Or p = "(" Or p = "[") And IsDg(k) Then m = "-"
+            If Len(k) = 0 And IsDg(p) Then m = "-"
+            i = j - 1
+        ElseIf InStr(ChrW$(34) & "'" & ChrW$(8217) & ChrW$(8220) & ChrW$(8221) & ChrW$(8242) & ChrW$(8243), c) > 0 Then
+            If IsDg(p) And q Mod 2 = 0 Then m = "'" Else q = q + 1
+        ElseIf c = "." Or c = "," Then
+            If IsDg(s) And (IsDg(p) Or i = 1 Or p = " ") Then m = c
+        ElseIf c = ":" Then
+            If IsDg(p) And IsDg(s) Then m = c
+        ElseIf InStr("([)]", c) > 0 Then
+            If Not harf Or (n = 0 And IsDg(s)) Then m = "("
+        Else
+            m = c
+        End If
+        If Len(m) > 0 Then
+            If yer Then r = r & n
+            r = r & m & "|"
+        End If
+        i = i + 1
+    Loop
+    MarkSig = r
+End Function
+
+' İki yanda da eksi olan sayıda eksinin yazımı (-250, (250), 250-) fark sayılmaz: yalnız rakam, nokta, virgül ve boşluk kalır
+Private Function BareNeg(ByVal f As String, ByVal eksi As Boolean) As String
+    Dim i As Long, r As String
+    If Not eksi Then
+        BareNeg = f
+        Exit Function
+    End If
+    For i = 1 To Len(f)
+        If InStr("0123456789., ", Mid$(f, i, 1)) > 0 Then r = r & Mid$(f, i, 1)
+    Next i
+    BareNeg = Trim$(r)
+End Function
+
+Private Function IsDg(ByVal c As String) As Boolean
+    If Len(c) = 1 Then IsDg = (InStr("0123456789", c) > 0)
+End Function
+
+' "1 250" gibi üçlü gruplanmış boşluklar atılır. Web'deki eşi: squeeze
+Private Function Squeeze(ByVal f As String) As String
+    Dim i As Long, j As Long, n As Long, c As String, z As Boolean, at As Boolean, r As String
+    For i = 1 To Len(f)
+        c = Mid$(f, i, 1)
+        at = False
+        If c = " " And n > 0 And (z Or n <= 3) Then
+            j = i + 1
+            Do While IsDg(Mid$(f, j, 1))
+                j = j + 1
+            Loop
+            If j - i - 1 = 3 Then
+                z = True
+                at = True
+            End If
+        End If
+        If Not at Then
+            r = r & c
+            If IsDg(c) Then
+                n = n + 1
+            Else
+                n = 0
+                z = False
+            End If
+        End If
+    Next i
+    Squeeze = r
+End Function
+
+' Rakamların arasındaki ayırma yeri aynı mı; kurallar web'deki eşinde: splitSame
+Private Function SplitSame(ByVal a As String, ByVal b As String) As Boolean
+    Dim x As String, y As String, u As String, v As String, i As Long
+    x = DigitCuts(Squeeze(a))
+    y = DigitCuts(Squeeze(b))
+    SplitSame = True
+    If x = y Then Exit Function
+    If Len(x) < Len(y) Then
+        u = a
+        v = b
+    Else
+        u = b
+        v = a
+    End If
+    SplitSame = False
+    If AlnumOnly(u) <> u Then Exit Function
+    v = Replace(v, " ", "")
+    SplitSame = (AlnumOnly(v) = v)
+    For i = 1 To Len(u)
+        If Not IsDg(Mid$(u, i, 1)) Then SplitSame = True
+    Next i
 End Function
 
 Public Function DigitsIn(ByVal s As String) As String
@@ -1240,6 +1388,8 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
     Set mEsZero = NewSet()
     Set mEsZeroDup = NewSet()
     Set mEsAlDup = NewSet()
+    Set mEsFoldDup = NewSet()
+    mEsIl = EsIl()
     Set mEsPart = NewSet()
     Set mEsPartDup = NewSet()
     Set mEsPhone = NewSet()
@@ -1282,7 +1432,12 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
                 IndexPut mExact, tagK, nL
                 If Not isNum Then IndexPut mClean, LCase$(CleanInvisible(s)), nL
                 IndexPut mPlain, IIf(isNum, "n:", "s:") & CleanInvisible(s), nL
-                IndexPut mFold, f, nL
+                idx = IndexGet(mFold, f)
+                If idx = 0 Then
+                    IndexPut mFold, f, nL
+                ElseIf Not OneRec(lRaw(idx), s) Then
+                    IndexPut mEsFoldDup, f, 1
+                End If
                 If Len(AlnumOnly(f)) > 0 Then
                     If IndexGet(mAlnum, AlnumOnly(f)) > 0 Then
                         IndexPut mEsAlDup, AlnumOnly(f), 1
@@ -1951,7 +2106,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
     idx = IndexGet(mFold, f)
     If idx > 0 Then
         SetMatch it, idx, lRaw, lNum
-        it.Safe = DotSame(s, CStr(it.ListRaw))
+        it.Safe = DotSame(s, CStr(it.ListRaw)) And IndexGet(mEsFoldDup, f) = 0
         If UpperTr(CleanInvisible(s)) = UpperTr(CleanInvisible(it.ListRaw)) Then
             it.Reason = "Büyük/küçük harf farkı"
         Else
@@ -1964,7 +2119,11 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             it.Detail = "Bu tablodaki yazım eksik görünüyor: " & s
         End If
-        If Not it.Safe Then it.Detail = "I/İ farklı; başka değer olabilir."
+        If IndexGet(mEsFoldDup, f) > 0 Then
+            it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+        ElseIf Not it.Safe Then
+            it.Detail = "I/İ farklı; başka değer olabilir."
+        End If
         Exit Sub
     End If
     ' Noktalama
@@ -1988,6 +2147,12 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             ElseIf lNum(idx) And (InStr(s, ".") > 0 Or InStr(s, ",") > 0) Then
                 it.Safe = False
                 it.Detail = "Sayının yazımı farklı; ondalık yerini kontrol et."
+            ElseIf MarkSig(BareNeg(f, SignNeg(s)), True) <> MarkSig(BareNeg(lFold(idx), SignNeg(s)), True) Then
+                it.Safe = False
+                it.Detail = "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
+            ElseIf Not SplitSame(f, lFold(idx)) Then
+                it.Safe = False
+                it.Detail = "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
             ElseIf IndexGet(mEsAlDup, fa) > 0 Then
                 it.Safe = False
                 it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
@@ -2012,6 +2177,9 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.Detail = "Kodun parçalarında baştaki sıfır farklı."
             If Not it.Safe Then
                 it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
+            ElseIf MarkSig(f, False) <> MarkSig(lFold(idx), False) Or InStr(MarkSig(f, False), ".") > 0 Or InStr(MarkSig(f, False), ",") > 0 Then
+                it.Safe = False
+                it.Detail = it.Detail & " " & "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
                 it.Detail = it.Detail & " " & "I/İ farklı; başka değer olabilir."
