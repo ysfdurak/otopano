@@ -44,3 +44,10 @@ ${fmtInt(back)} hücre eski değerine döndü. ${fmtInt(skip)} hücre düzeltmed
 Türkçe harfi farklı; başka değer olabilir.	A Turkish letter differs; it may be another value.
 Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.	The minus sign or parentheses differ; it may be a negative value. Check the suggestion.
 Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.	A meaningful sign differs (decimal, fraction, minus, + and the like). Check the suggestion.
+Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et.	The company type differs (such as A.Ş. and Ltd. Şti.); it may be another company. Check the suggestion.
+${fmtInt(total)} hücre düzeltildi. Tüm satırlar eşleşti.	${fmtInt(total)} cells fixed. All rows matched.
+${fmtInt(total)} hücre düzeltildi. ${fmtInt(left)} satır hâlâ eşleşmiyor.	${fmtInt(total)} cells fixed. ${fmtInt(left)} rows still do not match.
+Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.	The letters and digits of the code are the same; the separator differs or is on one side only. Check the suggestion.
+Kodun parçalarında baştaki sıfır farklı. Önerileni kontrol et.	Leading zeros differ inside the parts of the code. Check the suggestion.
+Kodun parçalarında baştaki sıfır farklı. Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.	Leading zeros differ inside the parts of the code. A meaningful sign differs (decimal, fraction, minus, + and the like). Check the suggestion.
+Kodun parçalarında baştaki sıfır farklı. Türkçe harfi farklı; başka değer olabilir.	Leading zeros differ inside the parts of the code. A Turkish letter differs; it may be another value.

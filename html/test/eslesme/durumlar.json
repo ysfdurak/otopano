@@ -3593,7 +3593,7 @@
 "Altria",
 "Bulut Holding A.Ş.",
 "Ege Lojistik",
-"Vadi Mobilya İth. İhr. Paz. Ltd. Şti.",
+"Vadi Mobilya İth. İhr. Paz. A.Ş.",
 "Akın Gıda A.Ş.",
 "Akın Metal A.Ş.",
 "Akın Kimya A.Ş.",
@@ -3663,7 +3663,7 @@
 "Ege Lojistik Sanayi ve Ticaret Ltd. Şti."
 ],
 [
-"Vadi Mobilya İth. İhr. Paz. Ltd. Şti.",
+"Vadi Mobilya İth. İhr. Paz. A.Ş.",
 "Vadi Mobilya A.Ş."
 ]
 ],
@@ -6081,6 +6081,346 @@
 "KB 2040",
 "RAF-07-3"
 ]
+},
+{
+"ad": "uzun kod: yalnız ayırıcı farklı, çakışan yok, güvenli",
+"anahtar": [
+"TR31936L",
+"TR 53214 M",
+"2026-90161",
+"2026 16657",
+"C34.25.6",
+"120/05/7701",
+"IRS/2026/00417",
+"0450607-8",
+"34/056-7712",
+"GB\\4410 22"
+],
+"liste": [
+"TR-31936/L",
+"TR-53214/M",
+"2026/90161",
+"2026/16657",
+"C34-25-6",
+"120.05.7701",
+"IRS-2026-00417",
+"0450607/8",
+"340567712",
+"GB-4410-22",
+"TR-31937/L",
+"2026/90162"
+],
+"neden": "Noktalama farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"TR31936L",
+"TR-31936/L"
+],
+[
+"TR 53214 M",
+"TR-53214/M"
+],
+[
+"2026-90161",
+"2026/90161"
+],
+[
+"2026 16657",
+"2026/16657"
+],
+[
+"C34.25.6",
+"C34-25-6"
+],
+[
+"120/05/7701",
+"120.05.7701"
+],
+[
+"IRS/2026/00417",
+"IRS-2026-00417"
+],
+[
+"0450607-8",
+"0450607/8"
+],
+[
+"34/056-7712",
+"340567712"
+],
+[
+"GB\\4410 22",
+"GB-4410-22"
+]
+],
+"yok": [],
+"ayrinti": "Harfler aynı, nokta veya işaretler farklı."
+},
+{
+"ad": "uzun kod: noktalı kodda düşen sıfır güvenli",
+"anahtar": [
+"320.6.3215",
+"120.7.05110",
+"320-3-5000"
+],
+"liste": [
+"320.06.3215",
+"120.07.05110",
+"320.03.5000",
+"320.60.3215"
+],
+"neden": "Baştaki sıfır eksik",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"320.6.3215",
+"320.06.3215"
+],
+[
+"120.7.05110",
+"120.07.05110"
+],
+[
+"320-3-5000",
+"320.03.5000"
+]
+],
+"yok": [],
+"ayrinti": "Kodun parçalarında baştaki sıfır farklı."
+},
+{
+"ad": "uzun kod çakışması: listede iki kayıt da var",
+"anahtar": [
+"2026 90161",
+"TR31936L"
+],
+"liste": [
+"2026/90161",
+"2026-90161",
+"TR-31936/L",
+"TR-3193/6L"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"2026 90161",
+"2026/90161"
+],
+[
+"TR31936L",
+"TR-31936/L"
+]
+],
+"yok": [],
+"ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
+},
+{
+"ad": "uzun kod çakışması: bu tabloda başka gruplanış var",
+"anahtar": [
+"AB12-345",
+"AB1-2345"
+],
+"liste": [
+"AB12345",
+"ZZ"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"AB12-345",
+"AB12345"
+],
+[
+"AB1-2345",
+"AB12345"
+]
+],
+"yok": [],
+"ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
+},
+{
+"ad": "uzun kod çakışması: başka gruplanış listede de aynen var",
+"anahtar": [
+"TRX4410",
+"TR-X4410",
+"T-RX4410"
+],
+"liste": [
+"TR-X/4410",
+"ZZ"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"TRX4410",
+"TR-X/4410"
+],
+[
+"TR-X4410",
+"TR-X/4410"
+],
+[
+"T-RX4410",
+"TR-X/4410"
+]
+],
+"yok": []
+},
+{
+"ad": "uzun kod: tek ayırıcı düşmüş ya da nokta, kontrol",
+"anahtar": [
+"202690161",
+"2026.57512",
+"8810-4471"
+],
+"liste": [
+"2026/90161",
+"2026/57512",
+"88104471"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"202690161",
+"2026/90161"
+],
+[
+"2026.57512",
+"2026/57512"
+],
+[
+"8810-4471",
+"88104471"
+]
+],
+"yok": [],
+"ayrinti": "Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et."
+},
+{
+"ad": "uzun kod tuzağı: ondalık ve ölçü girmez",
+"anahtar": [
+"12.505",
+"M10/80",
+"10/125mm",
+"1250.75",
+"12.50-13.50",
+"83/50 x"
+],
+"liste": [
+"12505",
+"M10-80",
+"10-125 mm",
+"1250-75",
+"12-50-13-50",
+"83-50x"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"12.505",
+"12505"
+],
+[
+"M10/80",
+"M10-80"
+],
+[
+"10/125mm",
+"10-125 mm"
+],
+[
+"1250.75",
+"1250-75"
+],
+[
+"12.50-13.50",
+"12-50-13-50"
+],
+[
+"83/50 x",
+"83-50x"
+]
+],
+"yok": [],
+"ayrinti": "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
+},
+{
+"ad": "kısa noktalı kodda düşen sıfır: kontrol",
+"anahtar": [
+"N.36.7",
+"L.6.15"
+],
+"liste": [
+"N.36.07",
+"L.06.15"
+],
+"neden": "Baştaki sıfır eksik",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"N.36.7",
+"N.36.07"
+],
+[
+"L.6.15",
+"L.06.15"
+]
+],
+"yok": [],
+"ayrinti": "Kodun parçalarında baştaki sıfır farklı. Önerileni kontrol et."
+},
+{
+"ad": "ad: şirket türü farklı",
+"anahtar": [
+"Vadi Yapı İth. İhr. Paz. Ltd. Şti.",
+"Akarsu Cam A.Ş.",
+"Beyaz Boya Limited Şirketi",
+"Nova Foods Inc."
+],
+"liste": [
+"Vadi Yapı A.Ş.",
+"Akarsu Cam Ltd. Şti.",
+"Beyaz Boya Tic. AŞ",
+"Nova Foods GmbH",
+"Ova Plastik"
+],
+"neden": "Ek veya kısaltma farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"Vadi Yapı İth. İhr. Paz. Ltd. Şti.",
+"Vadi Yapı A.Ş."
+],
+[
+"Akarsu Cam A.Ş.",
+"Akarsu Cam Ltd. Şti."
+],
+[
+"Beyaz Boya Limited Şirketi",
+"Beyaz Boya Tic. AŞ"
+],
+[
+"Nova Foods Inc.",
+"Nova Foods GmbH"
+]
+],
+"yok": [],
+"ayrinti": "Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et."
 },
 {
 "ad": "eski kural: yazım hatası",

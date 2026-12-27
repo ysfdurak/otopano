@@ -40,7 +40,7 @@ AD=[('Yıldız Tekstil San. ve Tic. A.Ş.','Yıldız Tekstil Sanayi ve Ticaret A
  ('Toros Plas. Amb.','Toros Plastik Ambalaj A.Ş.'),('Meriç Yapı Mlz.','Meriç Yapı Malzemeleri'),('Sahil Otom. Hiz.','Sahil Otomotiv Hizmetleri Ltd. Şti.')]
 dolgu_ad=[f'{a} {b} A.Ş.' for a in ('Akın','Bulut','Çınar','Deniz','Erdem') for b in ('Gıda','Metal','Kimya','Enerji')]
 ekle('ad: şirket türü eki ve kısaltma',[a for a,_ in AD]+dolgu_ad,[b for _,b in AD]+dolgu_ad,AD,'Ek veya kısaltma farkı',False,'tablo',ayrinti='Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.')
-AD2=[('Yıldız Tekstil San. ve Tic. A.Ş.','Yıldız Tekstil'),('Altria','Altria Group, Inc.'),('Bulut Holding A.Ş.','Bulut'),('Ege Lojistik','Ege Lojistik Sanayi ve Ticaret Ltd. Şti.'),('Vadi Mobilya İth. İhr. Paz. Ltd. Şti.','Vadi Mobilya A.Ş.')]
+AD2=[('Yıldız Tekstil San. ve Tic. A.Ş.','Yıldız Tekstil'),('Altria','Altria Group, Inc.'),('Bulut Holding A.Ş.','Bulut'),('Ege Lojistik','Ege Lojistik Sanayi ve Ticaret Ltd. Şti.'),('Vadi Mobilya İth. İhr. Paz. A.Ş.','Vadi Mobilya A.Ş.')]
 ekle('ad: Sanayi, Ticaret gibi genel sözcükler',[a for a,_ in AD2]+dolgu_ad,[b for _,b in AD2]+dolgu_ad,AD2,'Ek veya kısaltma farkı',False,'tablo',ayrinti='Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.')
 EN=[('Acme Intl Corp','Acme International Corporation'),('3M','3M Co'),('Northwind Mfg. Co.','Northwind Manufacturing Company'),('Globex GmbH','Globex'),('Initech Tech. Svc. LLC','Initech Technology Service'),('Umbra Natl Bank','Umbra National Bank PLC'),('Soylent Bros. Ltd','Soylent Brothers Limited'),('Vandelay S.A.R.L.','Vandelay'),('Hooli Mgmt Grp','Hooli Management Group Inc.')]
 ekle('ad: İngilizce ek ve kısaltma',[a for a,_ in EN],[b for _,b in EN]+['Acme Industrial Corporation','Northwind Marketing Company'],EN,'Ek veya kısaltma farkı',False,'tablo')
@@ -126,6 +126,22 @@ TK=[('282','28.2'),('10-5','105'),('475','47.5')]
 ekle('ayırıcısız yazım tuzağı: tek ayırıcı güvenli değil',[a for a,_ in TK],[b for _,b in TK],TK,'Noktalama farkı',False,'tablo')
 ekle('harf tuzağı: iki yazım da Türkçe harfli (Eğe ile Ege)',['Ege Yapı','Koç Kalıp','Oz Işık'],['Eğe Yapı','Köç Kalıp','Öz Işık'],[('Ege Yapı','Eğe Yapı'),('Koç Kalıp','Köç Kalıp'),('Oz Işık','Öz Işık')],'Türkçe karakter farkı',False,'tablo',ayrinti=NOKTA)
 ekle('kısa kodda harf farkı yazım hatası değil',['F-11-12','KB 2040','RAF-07-3'],['E-11-12','KD 2040','RAK-07-3'],[],'',False,'tablo',yok=['F-11-12','KB 2040','RAF-07-3'])
+# Üçüncü güçlendirme (27 Aralık 2026): uzun kodda yalnız ayırıcı farkı, iki tablonun bütün değerlerinde çakışan başka kayıt yoksa kesindir. Beklenenler elle
+KD=[('TR31936L','TR-31936/L'),('TR 53214 M','TR-53214/M'),('2026-90161','2026/90161'),('2026 16657','2026/16657'),('C34.25.6','C34-25-6'),('120/05/7701','120.05.7701'),('IRS/2026/00417','IRS-2026-00417'),('0450607-8','0450607/8'),('34/056-7712','340567712'),('GB\\4410 22','GB-4410-22')]
+ekle('uzun kod: yalnız ayırıcı farklı, çakışan yok, güvenli',[a for a,_ in KD],[b for _,b in KD]+['TR-31937/L','2026/90162'],KD,'Noktalama farkı',True,'tablo',ayrinti='Harfler aynı, nokta veya işaretler farklı.')
+SF=[('320.6.3215','320.06.3215'),('120.7.05110','120.07.05110'),('320-3-5000','320.03.5000')]
+ekle('uzun kod: noktalı kodda düşen sıfır güvenli',[a for a,_ in SF],[b for _,b in SF]+['320.60.3215'],SF,'Baştaki sıfır eksik',True,'tablo',ayrinti='Kodun parçalarında baştaki sıfır farklı.')
+ekle('uzun kod çakışması: listede iki kayıt da var',['2026 90161','TR31936L'],['2026/90161','2026-90161','TR-31936/L','TR-3193/6L'],[('2026 90161','2026/90161'),('TR31936L','TR-31936/L')],'Noktalama farkı',False,'tablo',ayrinti=COK)
+ekle('uzun kod çakışması: bu tabloda başka gruplanış var',['AB12-345','AB1-2345'],['AB12345','ZZ'],[('AB12-345','AB12345'),('AB1-2345','AB12345')],'Noktalama farkı',False,'tablo',ayrinti=COK)
+ekle('uzun kod çakışması: başka gruplanış listede de aynen var',['TRX4410','TR-X4410','T-RX4410'],['TR-X/4410','ZZ'],[('TRX4410','TR-X/4410'),('TR-X4410','TR-X/4410'),('T-RX4410','TR-X/4410')],'Noktalama farkı',False,'tablo')
+YK='Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.'
+NR=[('202690161','2026/90161'),('2026.57512','2026/57512'),('8810-4471','88104471')]
+ekle('uzun kod: tek ayırıcı düşmüş ya da nokta, kontrol',[a for a,_ in NR],[b for _,b in NR],NR,'Noktalama farkı',False,'tablo',ayrinti=YK)
+UT=[('12.505','12505'),('M10/80','M10-80'),('10/125mm','10-125 mm'),('1250.75','1250-75'),('12.50-13.50','12-50-13-50'),('83/50 x','83-50x')]
+ekle('uzun kod tuzağı: ondalık ve ölçü girmez',[a for a,_ in UT],[b for _,b in UT],UT,'Noktalama farkı',False,'tablo',ayrinti=ISR)
+ekle('kısa noktalı kodda düşen sıfır: kontrol',['N.36.7','L.6.15'],['N.36.07','L.06.15'],[('N.36.7','N.36.07'),('L.6.15','L.06.15')],'Baştaki sıfır eksik',False,'tablo',ayrinti='Kodun parçalarında baştaki sıfır farklı. Önerileni kontrol et.')
+ST=[('Vadi Yapı İth. İhr. Paz. Ltd. Şti.','Vadi Yapı A.Ş.'),('Akarsu Cam A.Ş.','Akarsu Cam Ltd. Şti.'),('Beyaz Boya Limited Şirketi','Beyaz Boya Tic. AŞ'),('Nova Foods Inc.','Nova Foods GmbH')]
+ekle('ad: şirket türü farklı',[a for a,_ in ST],[b for _,b in ST]+['Ova Plastik'],ST,'Ek veya kısaltma farkı',False,'tablo',ayrinti='Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et.')
 ekle('eski kural: yazım hatası',['Kadıköy Şubesi Depo','Bornova Aktarma Merkezi'],['Kadıkyö Şubesi Depo','Bornova Aktarma Merkzi','Karşıyaka Depo'],[('Kadıköy Şubesi Depo','Kadıkyö Şubesi Depo'),('Bornova Aktarma Merkezi','Bornova Aktarma Merkzi')],'Olası yazım hatası',False,'tablo')
 pathlib.Path(__file__).with_name('durumlar.json').write_text(json.dumps(D,ensure_ascii=False,indent=0)+'\n',encoding='utf-8')
 print(len(D),'durum',sum(len(x['cift'])+len(x['yok']) for x in D),'anahtar')

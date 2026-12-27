@@ -736,6 +736,7 @@ Private Sub LxLoad5()
     LxAdd "Kilometre taşı yol haritası", "Milestone roadmap"
     LxAdd "Kimlik", "ID"
     LxAdd "Kişisel veriyi maskeler", "Masks personal data"
+    LxAdd "Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.", "The letters and digits of the code are the same; the separator differs or is on one side only. Check the suggestion."
     LxAdd "Kodun parçalarında baştaki sıfır farklı.", "Leading zeros differ inside the parts of the code."
     LxAdd "Komşularından farklı formül bulunamadı.", "No formula differing from its neighbours was found."
     LxAdd "Kontrol grafiği", "Control chart"
@@ -907,9 +908,9 @@ Private Sub LxLoad5()
     LxAdd "Resimli doğrulama", "Picture validation"
     LxAdd "SAYIYAÇEVİR", "NUMBERVALUE"
     LxAdd "SAĞDAN", "RIGHT"
-    LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
 End Sub
 Private Sub LxLoad6()
+    LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
     LxAdd "SERİTARİH: ay ekle", "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
     LxAdd "STDSAPMA", "STDEV"
@@ -1089,9 +1090,9 @@ Private Sub LxLoad6()
     LxAdd "Tutarsız formülleri seç", "Select inconsistent formulas"
     LxAdd "Tutarsız formülleri vurgula", "Highlight inconsistent formulas"
     LxAdd "Tüm değerler listede bulundu.", "All values were found in the list."
-    LxAdd "Tüm grafikler", "All charts"
 End Sub
 Private Sub LxLoad7()
+    LxAdd "Tüm grafikler", "All charts"
     LxAdd "Tür", "Type"
     LxAdd "Türkiye il ve bölge haritası", "Turkey province and region map"
     LxAdd "Türkçe baş harfleri büyük", "Turkish title case"
@@ -1271,9 +1272,9 @@ Private Sub LxLoad7()
     LxAdd "haritası", "map"
     LxAdd "hatalı formül", "formula with error"
     LxAdd "hatalı hücre", "error cell"
-    LxAdd "hatalı satır hücresi", "cell in a row with errors"
 End Sub
 Private Sub LxLoad8()
+    LxAdd "hatalı satır hücresi", "cell in a row with errors"
     LxAdd "hesap", "calc"
     LxAdd "hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.", "cells converted to values; they will no longer update by themselves."
     LxAdd "hücre değişti. Ctrl+Z ile geri alabilirsin.", "cells changed. Undo with Ctrl+Z."
@@ -1453,9 +1454,9 @@ Private Sub LxLoad8()
     LxAdd "{h} kontrol", "{h} check"
     LxAdd "{h} konum", "{h} position"
     LxAdd "{h} mutlak", "{h} absolute"
-    LxAdd "{h} parça", "{h} part"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "{h} parça", "{h} part"
     LxAdd "{h} payı", "{h} share"
     LxAdd "{h} sayı", "{h} number"
     LxAdd "{h} sayı mı", "{h} is number?"
@@ -1532,6 +1533,7 @@ Private Sub LxLoad9()
     LxAdd "Önceki haftaya", "the previous week"
     LxAdd "Önceki satırdan fark", "Difference from previous row"
     LxAdd "Öncülleri izle", "Trace precedents"
+    LxAdd "Önerileni kontrol et.", "Check the suggestion."
     LxAdd "Örnek", "Example"
     LxAdd "Örnek: ##-??", "Example: ##-??"
     LxAdd "Örnek: Ege, >100, <>0, Ege* (Ege ile başlayan)", "Example: Ege, >100, <>0, Ege* (starts with Ege)"
@@ -1603,6 +1605,7 @@ Private Sub LxLoad9()
     LxAdd "Şablondan kur (hazır dashboard şablonu)", "Build from template (ready dashboard template)"
     LxAdd "Şelale", "Waterfall"
     LxAdd "Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.", "Same apart from the company suffix or an abbreviation. Check the suggestion."
+    LxAdd "Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et.", "The company type differs (such as A.Ş. and Ltd. Şti.); it may be another company. Check the suggestion."
     LxAdd "Şu an:", "Now:"
     LxAdd "Şub", "Feb"
 End Sub

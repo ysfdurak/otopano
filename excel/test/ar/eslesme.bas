@@ -154,6 +154,7 @@ Public Sub RunToplu(ByVal outPath As String)
     r = 7
     Do While Len(CStr(w.Cells(r, 1).Value)) > 0
         Print #1, "GRP|" & w.Cells(r, 1).Value & "|" & w.Cells(r, 3).Value & "|" & w.Cells(r, 4).Value & "|" & w.Cells(r, 6).Value
+        Print #1, "ACK|" & w.Cells(r, 5).Value
         r = r + 1
     Loop
     w.Cells(7, 6).Value = "Evet"

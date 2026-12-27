@@ -34,7 +34,7 @@ E=json.loads((root.parent/'html/test/eslesme/eksi_sayi.json').read_text(encoding
 ws=wb.create_sheet('N1');ws.append(['Yazım','Sıra'])
 for r,(t,_) in enumerate(E): hucre(ws,r+2,1,t)
 ws=wb.create_sheet('T1');ws.append(['Anahtar','Liste'])
-for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida'),('-64','64'),('KIL','KİL'),('KIL Döküm','KİL Döküm Ltd'),('0,75 lt','075 lt'),('10-5','105')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
+for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida'),('-64','64'),('KIL','KİL'),('KIL Döküm','KİL Döküm Ltd'),('0,75 lt','075 lt'),('10-5','105'),('Akarsu Cam A.Ş.','Akarsu Cam Ltd. Şti.'),('Kar payı','Kâr payı'),('202690161','2026/90161'),('2026.57512','2026/57512')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
 for r,(k,l) in enumerate([(4711,'0000004711'),(90210,'0000090210'),(668835601,'0668835601'),(12,'0000000012')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 yol=os.path.join(scr,'eslesme.xlsx');wb.save(yol)
@@ -62,8 +62,13 @@ try:
     code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
     t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar/eslesme.bas').read_text()
     mod='Option VBASupport 1\n'+shake(code,t)+t
+    # İngilizce deneme: sözlükten yalnız eşleşme açıklamaları (modül metni sınırı)
+    kal=json.loads((root/'i18n/wrap.json').read_text(encoding='utf-8'));kal={re.escape(x.strip()) for x in kal if 'kontrol et' in x or 'başka değer olabilir' in x}
+    acik=lambda l:re.sub(r'\\u([0-9A-F]{4})',lambda m:chr(int(m[1],16)),l)
+    ek=[l for l in re.findall(r'(?m)^    LxAdd .*$',code) if re.search('"(?:'+'|'.join(kal)+')"',acik(l))];assert len(ek)>8
+    modEn=mod.replace('Private Sub LxLoad1()\n','Private Sub LxLoad1()\n'+'\n'.join(ek)+'\n').replace('If mLang = 0 Then','mLang = 2: If mLang = 0 Then')
     mod=re.sub(r'(?ms)^(Private Sub LxLoad\d+\(\)\n).*?^(End Sub)',r'\1\2',mod)
-    def kos(sub):
+    def kos(sub,mod=mod):
         doc=desk.loadComponentFromURL(pathlib.Path(yol).as_uri(),'_blank',0,())
         libs=doc.BasicLibraries
         if not libs.hasByName('Standard'): libs.createLibrary('Standard')
@@ -119,8 +124,12 @@ try:
     ok(N==[('' if v is None else f'{v:g}' if abs(v)<1e6 else str(v)) for _,v in E],'eksi sayının yazımları',list(zip(E,N)))
     txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])
     r=[l.split('|')[1] for l in txt.split('\n') if l.startswith('TOP|')];g=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]
-    ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==2,'raporda aynı türden onaylar tek satır',g)
-    ok(r==['Ak Gıda','Boz Yapı A.Ş.','28.2','Can Plastik San','ZZZ','-64','KIL','KIL Döküm','0,75 lt','10-5'],'toplu Evet yalnız kendi türünü düzeltiyor',r)
+    ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==3 and ['Noktalama farkı','2','2','Hayır'] in g,'raporda aynı türden onaylar tek satır; şirket türü, eksi, ondalık, harf ve şapka toplu onaya girmiyor',g)
+    ok(r==['Ak Gıda','Boz Yapı A.Ş.','28.2','Can Plastik San','ZZZ','-64','KIL','KIL Döküm','0,75 lt','10-5','Akarsu Cam A.Ş.','Kar payı','202690161','2026.57512'],'toplu Evet yalnız kendi türünü düzeltiyor',r)
+    # İngilizce arayüzde açıklamalar İngilizce yazılır; toplu onayın ayrımı yine aynı olmalı
+    txt=kos('RunToplu',modEn);ok('BITTI' in txt and 'OOPS' not in txt,'İngilizce arayüz: toplu onay bitti',txt[-600:])
+    g2=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]
+    ok([x[1:3] for x in g2]==[x[1:3] for x in g] and 'ACK|The minus' not in txt and 'ACK|The letters and digits of the code' in txt,'İngilizce arayüzde toplu onay satırları Türkçedekiyle aynı',txt[:900])
 finally:
     try: desk.terminate()
     except Exception: pass

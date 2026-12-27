@@ -70,3 +70,6 @@ Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontr
 Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.	A meaningful sign differs (decimal, fraction, minus, + and the like). Check the suggestion.
 Toplu onay: Düzelt = Evet yapılan türün bütün satırları düzelir. Tek tek bakmak için aşağıdaki listeyi kullan.	Group approval: set Düzelt to Evet and every row of that kind is fixed. Use the list below to check one by one.
 Rapor sayfasının başındaki toplu onayda bir türün hepsini birden, listede tek tek Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.	Set the Düzelt column to Evet or Hayır: for a whole kind at the top of the report sheet, or one by one in the list. Change the suggested value if needed. Then choose Apply match fixes from the menu.
+Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et.	The company type differs (such as A.Ş. and Ltd. Şti.); it may be another company. Check the suggestion.
+Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.	The letters and digits of the code are the same; the separator differs or is on one side only. Check the suggestion.
+Önerileni kontrol et.	Check the suggestion.

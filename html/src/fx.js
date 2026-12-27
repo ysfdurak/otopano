@@ -896,7 +896,47 @@ function splitSame(a,b){
   if(alnumOnly(u)!==u) return false;
   return /[a-z]/.test(u)||alnumOnly(v.replace(/ /g,''))===v.replace(/ /g,'');
 }
+/* Kod biçimi: harf ve rakam öbekleri arasında tek ayırıcı ( . - / \\ _ boşluk ), harf öbeği en çok dört harf, en az beş harf ve rakam, üçü
+   rakam. Değilse null. dd: iki rakamın arasındaki ayırıcılar, ll: iki harfin arasındakiler [yeri, ayırıcı] (eklentideki eşi: CodeShape) */
+const CODE_UNIT=/^(mm|cm|dm|m|mt|km|mg|g|gr|kg|ml|cl|l|lt|v|w|kw|a|ah|mah|hz|hp|inc|bar|x)$/;
+function codeShape(f){
+  const dd=[],ll=[];let n=0,rk=0,sep='',son='',harf='',ek='';const al=c=>c.length===1&&(isDig(c)||c>='a'&&c<='z');
+  for(let c of f){
+    if(!al(c)){if(DASHES.includes(c)) c='-';if(!' .-/\\_'.includes(c)||sep||!n) return null;sep=c;continue}
+    if(sep){if(isDig(son)&&isDig(c)) dd.push([n,sep]);else if(!isDig(son)&&!isDig(c)) ll.push([n,sep])}
+    if(isDig(c)){rk++;harf=''}else{harf=son&&!isDig(son)&&!sep?harf+c:c;if(harf.length>4) return null}
+    ek=harf;n++;son=c;sep='';
+  }
+  return sep||n<5||rk<3?null:{n,dd,ll,ek};
+}
+/* İki kodun farkı yalnız ayırıcının türü ya da olup olmaması mı (eklentideki eşi: CodeSame). TR-31936/L = TR31936L, 2026/90161 = 2026-90161.
+   Ondalık (12.505), ölçü (6/9", M10-80) ve tek ayırıcısı düşmüş sayı (202690161) bu kurala girmez: karar kullanıcının.
+   sira: yerler yerine ayırıcı sayısı karşılaştırılır (320.6.3215 ile 320.06.3215, sıfır düşünce yerler kayar). */
+function codeSame(a,b,sira){
+  const x=codeShape(a),y=codeShape(b);
+  if(!x||!y||a.includes(' ')&&b.includes(' ')||/^m\d{1,2}(\D|$)/.test(a)) return false;
+  const onda=q=>q.dd.some(t=>t[1]==='.')&&(q.dd.length<2||q.dd.some(t=>t[1]!=='.'));
+  if(onda(x)||onda(y)||(x.dd.length||y.dd.length)&&(CODE_UNIT.test(x.ek)||CODE_UNIT.test(y.ek))) return false;
+  if(sira) return x.dd.length===y.dd.length&&x.ll.length===y.ll.length;
+  const yer=l=>l.map(t=>t[0]);
+  if(!cutsOk(yer(x.ll),yer(y.ll))||x.ll.length!==y.ll.length&&x.ll.concat(y.ll).some(t=>t[1]==='/')) return false;
+  if(yer(x.dd).join()===yer(y.dd).join()) return true;
+  return Math.min(x.dd.length,y.dd.length)===0&&Math.max(x.dd.length,y.dd.length)>1&&x.n>6;
+}
+/* Uzun kodda (en az yedi harf ve rakam) ayırıcı yalnız bir yanda ya da nokta yerine başka ayırıcı: 202690161 ile 2026/90161, 2026.90161 ile
+   2026/90161. Kendiliğinden düzeltilmez ama aynı kalıp tek onayda toplanır; ondalık olabilen (nokta ile bitişik) girmez (eklentideki eşi: CodeNear) */
+function codeNear(a,b){
+  const x=codeShape(a),y=codeShape(b);
+  if(!x||!y||x.n<7||a.includes(' ')&&b.includes(' ')||(x.dd.length||y.dd.length)&&(CODE_UNIT.test(x.ek)||CODE_UNIT.test(y.ek))) return false;
+  const nokta=(p,q)=>new Set(p.dd.map(t=>t[1]==='.')).size<2&&p.dd.every(t=>t[1]!=='.'||q.dd.some(u=>u[0]===t[0]&&u[1]!=='.')),yer=q=>q.dd.concat(q.ll).map(t=>t[0]);
+  return nokta(x,y)&&nokta(y,x)&&cutsOk(yer(x),yer(y));
+}
+/* Noktayla ayrılmış, harfle başlayan kod: N.36.07, PRD.1443.05 (eklentideki eşi: DotCode) */
+const dotCode=f=>/^[a-z]{1,4}(\.\d+){2,}$/.test(f);
+/* Rakamların ayrıldığı yerler; kod biçimindeyse harflerinki de (A-BC123 ile AB-C123) */
+const codeCuts=f=>{const q=codeShape(f);return q?q.dd.concat(q.ll).map(t=>t[0]).sort((a,b)=>a-b):digitCuts(f)};
 const SPLIT_NOTE='Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.';
+const NEAR_NOTE='Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.';
 const MARK_NOTE='Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.';
 const DOT_NOTE='Türkçe harfi farklı; başka değer olabilir.';
 const digitsIn=s=>s.replace(/\D/g,'');
@@ -982,7 +1022,8 @@ function nameTokens(s){
     else out.push({t:x.t,dot:x.dot,one:x.t.length===1&&x.t>='a'});
   }
   let T=out.filter((x,i)=>i===0||!ES_BAG.has(x.t));
-  while(T.length>1&&ES_SON.has(T[T.length-1].t)) T.pop();
+  T.tur=[];
+  while(T.length>1&&ES_SON.has(T[T.length-1].t)){const w=T.pop().t;if(!/^(sirket|sirketi|co|company)$/.test(w)) T.tur.push(FIRM_SAME[w]||w)}
   return T;
 }
 /* Kod parçaları, telefon, sözcük sırası (eklentide aynısı: DigitCuts, PartKey, PhoneOf, OrderKey) */
@@ -1023,6 +1064,10 @@ function orderKey(s){
   if(!m||m.length<2||m.some(x=>!/^[a-z]+$/.test(x))) return '';
   return m.slice().sort().join(' ');
 }
+/* Şirket türü farklı mı: A.Ş. ile Ltd. Şti. iki ayrı şirkettir; tür yalnız bir yanda yazılıysa fark sayılmaz (eklentideki eşi: FirmDiff) */
+const FIRM_SAME={anonim:'as',limited:'ltd',sti:'ltd',ls:'ltd',incorporated:'inc',corporation:'corp',kollektif:'koll',komandit:'kom',unlimited:'unltd'};
+const firmDiff=(a,b)=>{const x=nameTokens(a).tur,y=nameTokens(b).tur;return x.length>0&&y.length>0&&!x.some(w=>y.includes(w))};
+const FIRM_NOTE='Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et.';
 const softTokens=T=>T.filter((x,i)=>i===0||!ES_GENEL.has(x.t));
 function isSubseq(x,y){let j=0;for(let i=0;i<y.length&&j<x.length;i++) if(y[i]===x[j]) j++;return j===x.length}
 /* Kısaltma mı: noktayla bitiyorsa harfleri sırayla karşı sözcükte geçmeli (Müh. → Mühendislik, Ürn. → Ürünleri);
@@ -1073,10 +1118,18 @@ function diagnose(keyCol,listCol){
     it.newShown=it.newText;
     seen.set(id,it);items.push(it);
   }
-  /* Bu tabloda aynı rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin doğru olduğu bilinemez; sorulur */
-  const gr=new Map(),cak=new Set(),zn=items.filter(x=>x.safe&&x.reason==='Noktalama farkı').map(x=>[x,alnumOnly(foldKey(x.keyRaw)),chainOf(foldKey(x.keyRaw))]).filter(x=>x[2]);
-  for(const [,al,z] of zn){if(!gr.has(al)) gr.set(al,z);else if(gr.get(al)!==z) cak.add(al)}
-  for(const [x,al] of zn) if(cak.has(al)){x.safe=false;x.detail='Birden fazla benzer değer var. Önerileni kontrol et.'}
+  /* Bu tabloda (listede bulunanlar dahil) aynı harf ve rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin
+     doğru olduğu bilinemez; sorulur (eklentideki eşi: KeyClash) */
+  const nk=items.filter(x=>x.safe&&x.reason==='Noktalama farkı').map(x=>[x,alnumOnly(foldKey(x.keyRaw))]);
+  if(nk.length){
+    const gr=new Map(nk.map(x=>[x[1],[]])),gor=new Set(),cak=new Set();
+    for(let i=0;i<keyCol.values.length;i++){
+      const v=keyCol.values[i];if(typeof v!=='string'||gor.has(v)) continue;gor.add(v);
+      const f=foldKey(v),l=gr.get(alnumOnly(f));if(!l) continue;
+      const c=codeCuts(f);if(l.some(y=>!cutsOk(y,c))) cak.add(alnumOnly(f));l.push(c);
+    }
+    for(const [x,al] of nk) if(cak.has(al)){x.safe=false;x.detail='Birden fazla benzer değer var. Önerileni kontrol et.'}
+  }
   items.forEach(x=>{x.apply=x.safe});
   return items;
 }
@@ -1140,7 +1193,7 @@ function classifyNames(it,s,X){
   const best=l1.length?l1:l2;if(!best.length) return false;
   const o=best[0];it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN;
   it.reason='Ek veya kısaltma farkı';it.safe=false;it.fixKey=true;
-  it.detail=best.length>1?'Birden fazla benzer değer var. Önerileni kontrol et.':l1.length?'Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.':'Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.';
+  it.detail=best.length>1?'Birden fazla benzer değer var. Önerileni kontrol et.':firmDiff(s,o.raw)?FIRM_NOTE:l1.length?'Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.':'Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.';
   return true;
 }
 function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
@@ -1178,15 +1231,16 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     const zincir=chainOf(f),z2=chainOf(o2.fold),bitisik=t=>alnumOnly(t)===t;
     /* aynı gruplar başka ayırıcıyla ya da bir yanda hiç ayırıcısız (218.27.227 ile 21827227); listede başka gruplanışı varsa dup sorar */
     const grup=!!zincir&&(zincir===z2||bitisik(o2.fold))||!!z2&&bitisik(f);
-    it.safe=!((sgn||cut||mark||ayri||num)&&!grup||dup||dot);
-    it.detail=grup?dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.':sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
+    const kod=!sgn&&!num&&codeSame(f,o2.fold),ayni=grup||kod;
+    it.safe=!((sgn||cut||mark||ayri||num)&&!ayni||dup||dot);
+    it.detail=ayni?dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.':sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':!it.safe&&!num&&!dup&&!dot&&codeNear(f,o2.fold)?NEAR_NOTE:cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
   const pk=partKey(s);
   if(pk&&X.parts.has(pk)){
-    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';const im=markSig(f).replace(/\d+(?=\D\|)/g,''),mark=im!==markSig(o2.fold).replace(/\d+(?=\D\|)/g,'')||/[.,]/.test(im);it.safe=X.partN.get(pk)===1&&dotSame(s,o2.raw)&&!mark;
+    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';const im=markSig(f).replace(/\d+(?=\D\|)/g,''),mark=(im!==markSig(o2.fold).replace(/\d+(?=\D\|)/g,'')||/[.,]/.test(im))&&!codeSame(f,o2.fold,true);it.safe=X.partN.get(pk)===1&&dotSame(s,o2.raw)&&!mark;
     it.fixKey=fa.length<alnumOnly(o2.fold).length;
-    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(X.partN.get(pk)===1?it.safe?'':' '+(mark?MARK_NOTE:DOT_NOTE):' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
+    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(X.partN.get(pk)===1?it.safe?'':' '+(!dotSame(s,o2.raw)?DOT_NOTE:dotCode(f)&&dotCode(o2.fold)?'Önerileni kontrol et.':MARK_NOTE):' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
     return;
   }
   if(classifyNames(it,s,X)) return;
@@ -1256,7 +1310,8 @@ function applyMatch(onlySafe,only){
     recomputeAll();
   }
   const left=diagnose(kc,lc).reduce((a,x)=>a+x.cnt,0);
-  MATCH.msg=`${fmtInt(total)} hücre düzeltildi. `+(left?`${fmtInt(left)} satır hâlâ eşleşmiyor.`:'Tüm satırlar eşleşti.');
+  MATCH.msg=tt(`${fmtInt(total)} hücre düzeltildi. `+(left?`${fmtInt(left)} satır hâlâ eşleşmiyor.`:'Tüm satırlar eşleşti.'),
+    `${fmtInt(total)} ${total===1?'cell':'cells'} fixed. `+(left?`${fmtInt(left)} ${left===1?'row still does':'rows still do'} not match.`:'All rows matched.'));
   MATCH.items=diagnose(kc,lc);
   renderMatch();
 }
@@ -1321,11 +1376,13 @@ function matchReadFixes(lc){
     el('tbody',null,na.map(([v,t,n])=>el('tr',null,el('td',{text:showSpaces(v)}),el('td',{text:t}),el('td',{class:'n',text:fmtInt(n)}),el('td',{text:'#YOK'})))))));
   return wrap;
 }
-/* Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi ya da ondalıksa
+/* Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi, ondalık ya da şirket türüyse
    toplu onay düğmesi verilmez (eklentideki eşi: GroupOf) */
 const wordsOf=s=>String(s).normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const letterRisk=(a,b)=>{const m=new Map(wordsOf(b).map(w=>[foldKey(w),w]));return wordsOf(a).some(w=>m.has(foldKey(w))&&!dotSame(w,m.get(foldKey(w))))};
-const bulkRisk=it=>/^Eksi işareti|ondalık/.test(it.detail)||it.detail.includes(DOT_NOTE)||it.reason==='Noktalama farkı'&&/\d[.,]\d/.test(it.keyRaw+' '+it.listRaw)||letterRisk(it.keyRaw,it.listRaw);
+/* Fark yalnız şapkadaysa (Kar payı, Kâr payı) yazım hatası değil başka sözcük olabilir */
+const hatOnly=(a,b)=>{const g=s=>lowerTr(cleanInvisible(s).normalize('NFC')),h=s=>g(s).replace(/â/g,'a').replace(/î/g,'i').replace(/û/g,'u');return g(a)!==g(b)&&h(a)===h(b)};
+const bulkRisk=it=>/^Eksi işareti|ondalık/.test(it.detail)||it.detail.includes(DOT_NOTE)||it.reason==='Noktalama farkı'&&it.detail!==NEAR_NOTE&&/\d[.,]\d/.test(it.keyRaw+' '+it.listRaw)||hatOnly(it.keyRaw,it.listRaw)||letterRisk(it.keyRaw,it.listRaw)||firmDiff(it.keyRaw,it.listRaw);
 const MATCH_AMBIG=/ birden fazla | yer değiştirmiş olabilir|^Birden fazla /;
 function matchGroups(items){
   const m=new Map();

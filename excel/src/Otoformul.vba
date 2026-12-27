@@ -51,6 +51,7 @@ Private mEsGenel As String
 Private mEsKis As String
 Private mEsAlDup As Object
 Private mEsFoldDup As Object
+Private mEsFirm As String
 Private mEsIl As String
 Private mFixFmt() As String
 Private mFixType() As String
@@ -1308,6 +1309,113 @@ Private Function ChainOf(ByVal f As String) As String
     If n >= 3 Then ChainOf = r
 End Function
 
+' Kod biçimi: harf ve rakam öbekleri arasında tek ayırıcı, harf öbeği en çok dört harf, en az beş harf ve rakam, üçü rakam.
+' dd: iki rakamın arasındaki ayırıcıların yerleri ("|4|9|"), ds: türleri; lp, ls: iki harfin arasındakiler; ek: sondaki harf öbeği. Web'deki eşi: codeShape
+Private Function CodeShape(ByVal f As String, ByRef n As Long, ByRef dd As String, ByRef ds As String, ByRef lp As String, ByRef ls As String, ByRef ek As String) As Boolean
+    Dim i As Long, c As String, sep As String, son As String, rk As Long
+    n = 0
+    dd = "|"
+    ds = ""
+    lp = "|"
+    ls = ""
+    ek = ""
+    For i = 1 To Len(f)
+        c = Mid$(f, i, 1)
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", c) = 0 Then
+            If ChKind(c) = 1 Then c = "-"
+            If InStr(" .-/\_", c) = 0 Or Len(sep) > 0 Or n = 0 Then Exit Function
+            sep = c
+        Else
+            If Len(sep) > 0 Then
+                If IsDg(son) And IsDg(c) Then
+                    dd = dd & n & "|"
+                    ds = ds & sep
+                ElseIf Not IsDg(son) And Not IsDg(c) Then
+                    lp = lp & n & "|"
+                    ls = ls & sep
+                End If
+            End If
+            If IsDg(c) Then
+                rk = rk + 1
+                ek = ""
+            Else
+                If Len(sep) > 0 Then ek = ""
+                ek = ek & c
+                If Len(ek) > 4 Then Exit Function
+            End If
+            n = n + 1
+            son = c
+            sep = ""
+        End If
+    Next i
+    CodeShape = (Len(sep) = 0 And n >= 5 And rk >= 3)
+End Function
+
+' İki kodun farkı yalnız ayırıcının türü ya da olup olmaması mı: TR-31936/L = TR31936L, 2026/90161 = 2026-90161. Ondalık (12.505), ölçü
+' (6/9", M10-80) ve tek ayırıcısı düşmüş sayı (202690161) girmez. tur 1: kesin; 2: kesin, yer yerine ayırıcı sayısı (320.6.3215 ile
+' 320.06.3215); 3: kesin değil ama aynı kalıp, tek onayda toplanır (202690161 ile 2026/90161). Web'deki eşleri: codeSame, codeNear
+Private Function CodeSame(ByVal a As String, ByVal b As String, ByVal tur As Long) As Boolean
+    Const UNITS As String = "|mm|cm|dm|m|mt|km|mg|g|gr|kg|ml|cl|l|lt|v|w|kw|a|ah|mah|hz|hp|inc|bar|x|"
+    Dim n As Long, n2 As Long, d1 As String, s1 As String, d2 As String, s2 As String, l1 As String, t1 As String, l2 As String, t2 As String, e1 As String, e2 As String
+    If Not CodeShape(a, n, d1, s1, l1, t1, e1) Then Exit Function
+    If Not CodeShape(b, n2, d2, s2, l2, t2, e2) Then Exit Function
+    If InStr(a, " ") > 0 And InStr(b, " ") > 0 Then Exit Function
+    If Len(s1) + Len(s2) > 0 And (InStr(UNITS, "|" & e1 & "|") > 0 Or InStr(UNITS, "|" & e2 & "|") > 0) Then Exit Function
+    If tur = 3 Then
+        If n < 7 Or DotAlone(d1, s1, d2, s2) Or DotAlone(d2, s2, d1, s1) Then Exit Function
+        CodeSame = CutsIn(d1 & l1, d2 & l2) Or CutsIn(d2 & l2, d1 & l1)
+        Exit Function
+    End If
+    If Left$(a, 1) = "m" And IsDg(Mid$(a, 2, 1)) And (Not IsDg(Mid$(a, 3, 1)) Or Not IsDg(Mid$(a, 4, 1))) Then Exit Function
+    If InStr(s1, ".") > 0 And (Len(s1) < 2 Or Len(Replace(s1, ".", "")) > 0) Then Exit Function
+    If InStr(s2, ".") > 0 And (Len(s2) < 2 Or Len(Replace(s2, ".", "")) > 0) Then Exit Function
+    If tur = 2 Then
+        CodeSame = (Len(s1) = Len(s2) And Len(t1) = Len(t2))
+        Exit Function
+    End If
+    If Not (CutsIn(l1, l2) Or CutsIn(l2, l1)) Or (Len(t1) <> Len(t2) And InStr(t1 & t2, "/") > 0) Then Exit Function
+    CodeSame = (d1 = d2) Or (Len(s1) * Len(s2) = 0 And Len(s1) + Len(s2) > 1 And n > 6)
+End Function
+
+' Bir yanda rakam arasında nokta var, öbür yanda aynı yerde başka bir ayırıcı yok mu
+Private Function DotAlone(ByVal d1 As String, ByVal s1 As String, ByVal d2 As String, ByVal s2 As String) As Boolean
+    Dim p As Variant, q As Variant, i As Long, j As Long, v As Boolean
+    ' Noktayla başka ayırıcı bir aradaysa (12.50-13.50) ondalık olabilir
+    If InStr(s1, ".") > 0 And Len(Replace(s1, ".", "")) > 0 Then DotAlone = True
+    p = Split(d1, "|")
+    q = Split(d2, "|")
+    For i = 1 To Len(s1)
+        If Mid$(s1, i, 1) = "." Then
+            v = False
+            For j = 1 To Len(s2)
+                If q(j) = p(i) And Mid$(s2, j, 1) <> "." Then v = True
+            Next j
+            If Not v Then DotAlone = True
+        End If
+    Next i
+End Function
+
+' Noktayla ayrılmış, harfle başlayan kod: N.36.07, PRD.1443.05. Web'deki eşi: dotCode
+Private Function DotCode(ByVal f As String) As Boolean
+    Dim p As Variant, i As Long
+    p = Split(f, ".")
+    If UBound(p) < 2 Then Exit Function
+    If Len(p(0)) = 0 Or Len(p(0)) > 4 Then Exit Function
+    For i = 1 To Len(p(0))
+        If InStr("abcdefghijklmnopqrstuvwxyz", Mid$(p(0), i, 1)) = 0 Then Exit Function
+    Next i
+    For i = 1 To UBound(p)
+        If Not IsDigits(CStr(p(i))) Then Exit Function
+    Next i
+    DotCode = True
+End Function
+
+' Rakamların ayrıldığı yerler; kod biçimindeyse harflerinki de (A-BC123 ile AB-C123). Web'deki eşi: codeCuts
+Private Function CodeCuts(ByVal f As String) As String
+    Dim n As Long, d As String, s As String, l As String, t As String, e As String
+    If CodeShape(f, n, d, s, l, t, e) Then CodeCuts = d & l Else CodeCuts = DigitCuts(f)
+End Function
+
 Private Function IsDg(ByVal c As String) As Boolean
     If Len(c) = 1 Then IsDg = (InStr("0123456789", c) > 0)
 End Function
@@ -1628,37 +1736,51 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
             End If
         End If
     Next r
-    KeyClash items, n
+    KeyClash keys, items, n
     DiagnoseKeys = n
 End Function
 
-' Bu tabloda aynı rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin doğru olduğu bilinemez; sorulur
-Private Sub KeyClash(ByRef items() As MisItem, ByVal n As Long)
-    Dim ilk As Object, cak As Object, i As Long, k As Long, tur As Long, f As String, z As String
-    Set ilk = NewSet()
-    Set cak = NewSet()
-    For tur = 1 To 2
-        For i = 1 To n
-            If items(i).Reason = "Noktalama farkı" And items(i).Safe Then
-                f = FoldTr(items(i).KeyRaw)
-                z = ChainOf(f)
-                If Len(z) > 0 Then
-                    f = AlnumOnly(f)
-                    k = IndexGet(ilk, f)
-                    If tur = 2 Then
-                        If IndexGet(cak, f) > 0 Then
-                            items(i).Safe = False
-                            items(i).Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
-                        End If
-                    ElseIf k = 0 Then
-                        IndexPut ilk, f, i
-                    ElseIf ChainOf(FoldTr(items(k).KeyRaw)) <> z Then
-                        IndexPut cak, f, 1
-                    End If
+' Bu tabloda (listede bulunanlar dahil) aynı harf ve rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin
+' doğru olduğu bilinemez; sorulur. Web'deki eşi: diagnose'un son bölümü
+Private Sub KeyClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As Long)
+    Dim gr As Object, gor As Object, cak() As Boolean, yer() As String, i As Long, k As Long, f As String, z As String, s As String, isNum As Boolean, p As Variant, q As Long
+    Set gr = NewSet()
+    Set gor = NewSet()
+    For i = 1 To n
+        If items(i).Reason = "Noktalama farkı" And items(i).Safe Then
+            IndexPut gr, AlnumOnly(FoldTr(items(i).KeyRaw)), i
+            k = k + 1
+        End If
+    Next i
+    If k = 0 Then Exit Sub
+    ReDim cak(1 To n)
+    ReDim yer(1 To n)
+    For i = 1 To UBound(keys, 1)
+        s = CellPlain(keys(i, 1), isNum)
+        If Len(s) > 0 And Not isNum Then
+            If IndexGet(gor, s) = 0 Then
+                IndexPut gor, s, 1
+                f = FoldTr(s)
+                k = IndexGet(gr, AlnumOnly(f))
+                If k > 0 Then
+                    z = CodeCuts(f)
+                    p = Split(yer(k), ";")
+                    For q = 0 To UBound(p) - 1
+                        If Not (CutsIn(CStr(p(q)), z) Or CutsIn(z, CStr(p(q)))) Then cak(k) = True
+                    Next q
+                    yer(k) = yer(k) & z & ";"
                 End If
             End If
-        Next i
-    Next tur
+        End If
+    Next i
+    For i = 1 To n
+        If items(i).Reason = "Noktalama farkı" And items(i).Safe Then
+            If cak(IndexGet(gr, AlnumOnly(FoldTr(items(i).KeyRaw)))) Then
+                items(i).Safe = False
+                items(i).Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+            End If
+        End If
+    Next i
 End Sub
 
 Private Sub CopyItem(ByRef dst As MisItem, ByRef src As MisItem)
@@ -2069,11 +2191,37 @@ Private Function EsTokens(ByVal s As String, ByRef tok() As String, ByRef dot() 
             dot(m) = dot(i)
         End If
     Next i
+    mEsFirm = "|"
     Do While m > 1
         If InStr(mEsSon, "|" & tok(m) & "|") = 0 Then Exit Do
+        Select Case tok(m)
+            Case "sirket", "sirketi", "co", "company"
+            Case "anonim": mEsFirm = mEsFirm & "as|"
+            Case "limited", "sti", "ls": mEsFirm = mEsFirm & "ltd|"
+            Case "incorporated": mEsFirm = mEsFirm & "inc|"
+            Case "corporation": mEsFirm = mEsFirm & "corp|"
+            Case "kollektif": mEsFirm = mEsFirm & "koll|"
+            Case "komandit": mEsFirm = mEsFirm & "kom|"
+            Case "unlimited": mEsFirm = mEsFirm & "unltd|"
+            Case Else: mEsFirm = mEsFirm & tok(m) & "|"
+        End Select
         m = m - 1
     Loop
     EsTokens = m
+End Function
+
+' Şirket türü farklı mı: A.Ş. ile Ltd. Şti. iki ayrı şirkettir; tür yalnız bir yanda yazılıysa fark sayılmaz. Web'deki eşi: firmDiff
+Private Function FirmDiff(ByVal a As String, ByVal b As String) As Boolean
+    Dim t() As String, d() As Boolean, x As String, p As Variant, i As Long
+    i = EsTokens(a, t, d)
+    x = mEsFirm
+    i = EsTokens(b, t, d)
+    If Len(x) < 2 Or Len(mEsFirm) < 2 Then Exit Function
+    p = Split(x, "|")
+    For i = 1 To UBound(p) - 1
+        If InStr(mEsFirm, "|" & p(i) & "|") > 0 Then Exit Function
+    Next i
+    FirmDiff = True
 End Function
 
 Private Function SoftTokens(ByRef tok() As String, ByRef dot() As Boolean, ByVal n As Long, ByRef tok2() As String, ByRef dot2() As Boolean) As Long
@@ -2191,6 +2339,8 @@ Private Function ClassifyNames(ByRef it As MisItem, ByRef lRaw() As String, ByRe
     it.FixKey = True
     If (n1 > 1) Or (n1 = 0 And n2 > 1) Then
         it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+    ElseIf FirmDiff(it.KeyRaw, it.ListRaw) Then
+        it.Detail = "Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et."
     ElseIf n1 > 0 Then
         it.Detail = "Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et."
     Else
@@ -2281,7 +2431,15 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             ' Aynı gruplar başka ayırıcıyla ya da bir yanda hiç ayırıcısız (218.27.227 ile 21827227)
             pk = ChainOf(f)
             z = ChainOf(lFold(idx))
-            If (Len(pk) > 0 And (pk = z Or fa = lFold(idx))) Or (Len(z) > 0 And fa = f) Then
+            sp = ""
+            If SignNeg(s) = SignNeg(CStr(it.ListRaw)) And Not (lNum(idx) And (InStr(s, ".") > 0 Or InStr(s, ",") > 0)) Then
+                If CodeSame(f, lFold(idx), 1) Then
+                    sp = "1"
+                ElseIf IndexGet(mEsAlDup, fa) = 0 And DotSame(s, CStr(it.ListRaw)) Then
+                    If CodeSame(f, lFold(idx), 3) Then sp = "3"
+                End If
+            End If
+            If sp = "1" Or (Len(pk) > 0 And (pk = z Or fa = lFold(idx))) Or (Len(z) > 0 And fa = f) Then
                 it.Safe = (IndexGet(mEsAlDup, fa) = 0) And DotSame(s, CStr(it.ListRaw))
                 If IndexGet(mEsAlDup, fa) > 0 Then
                     it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
@@ -2315,6 +2473,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Safe = True
                 it.Detail = "Harfler aynı, nokta veya işaretler farklı."
             End If
+            If sp = "3" And Not it.Safe Then it.Detail = "Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et."
             Exit Sub
         End If
     End If
@@ -2329,12 +2488,16 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.Detail = "Kodun parçalarında baştaki sıfır farklı."
             If Not it.Safe Then
                 it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
-            ElseIf MarkSig(f, False) <> MarkSig(lFold(idx), False) Or InStr(MarkSig(f, False), ".") > 0 Or InStr(MarkSig(f, False), ",") > 0 Then
-                it.Safe = False
-                it.Detail = it.Detail & " " & "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
                 it.Detail = it.Detail & " " & "Türkçe harfi farklı; başka değer olabilir."
+            ElseIf (MarkSig(f, False) <> MarkSig(lFold(idx), False) Or InStr(MarkSig(f, False), ".") > 0 Or InStr(MarkSig(f, False), ",") > 0) And Not CodeSame(f, lFold(idx), 2) Then
+                it.Safe = False
+                If DotCode(f) And DotCode(lFold(idx)) Then
+                    it.Detail = it.Detail & " " & "Önerileni kontrol et."
+                Else
+                    it.Detail = it.Detail & " " & "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
+                End If
             End If
             Exit Sub
         End If
@@ -2551,16 +2714,43 @@ Private Function ReadCellRef(ByVal ws As Object, ByVal rowN As Long) As Object
     Set ReadCellRef = Application.Workbooks(CStr(ws.Cells(rowN, 2).Value)).Worksheets(CStr(ws.Cells(rowN, 3).Value)).Range(CStr(ws.Cells(rowN, 4).Value))
 End Function
 
-' Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi ya da
-' ondalıksa ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups, bulkRisk
+' Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi, ondalık
+' ya da şirket türüyse ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups, bulkRisk
 Private Function GroupOf(ByRef it As MisItem) As String
+    Dim d As String, tek As Boolean, yakin As Boolean
     If it.Safe Or it.Reason = "Listede yok" Then Exit Function
-    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, "yer değiştirmiş olabilir") > 0 Then Exit Function
-    If Left$(it.Detail, 12) = "Eksi işareti" Or InStr(it.Detail, "ondalık") > 0 Or InStr(it.Detail, "Türkçe harfi farklı") > 0 Then Exit Function
-    If it.Reason = "Noktalama farkı" And (DecIn(it.KeyRaw) Or DecIn(it.ListRaw)) Then Exit Function
-    If LetterRisk(it.KeyRaw, it.ListRaw) Then Exit Function
+    d = it.Detail
+    ' Açıklama arayüz dilinde yazılıdır; karşılaştırılan metin de derlemede sözlüğe bağlanır. Koşul satırına taşıma: orada metin
+    ' sözlüğe bağlanmaz, İngilizce arayüzde eksi ve ondalık farkı toplu onaya girer (27 Aralık 2026)
+    tek = HasNote(d, "Birden fazla benzer değer var. Önerileni kontrol et.") Or HasNote(d, "Listede buna uyan birden fazla değer var. Önerileni kontrol et.")
+    tek = tek Or HasNote(d, "Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.") Or HasNote(d, "Türkçe harfi farklı; başka değer olabilir.")
+    tek = tek Or HasNote(d, "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.")
+    tek = tek Or HasNote(d, "Sayının yazımı farklı; ondalık yerini kontrol et.")
+    tek = tek Or HasNote(d, "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.")
+    yakin = HasNote(d, "Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.")
+    If tek Then Exit Function
+    If it.Reason = "Noktalama farkı" And Not yakin And (DecIn(it.KeyRaw) Or DecIn(it.ListRaw)) Then Exit Function
+    If LetterRisk(it.KeyRaw, it.ListRaw) Or FirmDiff(it.KeyRaw, it.ListRaw) Or HatOnly(it.KeyRaw, it.ListRaw) Then Exit Function
     GroupOf = it.Reason
     If it.Reason = "Noktalama farkı" Then GroupOf = it.Reason & "|" & it.Detail
+End Function
+
+Private Function HasNote(ByVal d As String, ByVal note As String) As Boolean
+    HasNote = InStr(d, note) > 0
+End Function
+
+' Fark yalnız şapkadaysa (Kar payı, Kâr payı) yazım hatası değil başka sözcük olabilir. Web'deki eşi: hatOnly
+Private Function HatOnly(ByVal a As String, ByVal b As String) As Boolean
+    a = UpperTr(CleanInvisible(a))
+    b = UpperTr(CleanInvisible(b))
+    If a <> b Then HatOnly = (NoHat(a) = NoHat(b))
+End Function
+
+Private Function NoHat(ByVal s As String) As String
+    s = Replace(Replace(s, ChrW$(226), "A"), ChrW$(194), "A")
+    s = Replace(Replace(s, ChrW$(238), ChrW$(304)), ChrW$(206), ChrW$(304))
+    s = Replace(Replace(s, ChrW$(251), "U"), ChrW$(219), "U")
+    NoHat = Replace(s, ChrW$(770), "")
 End Function
 
 ' İki rakam arasında nokta ya da virgül
