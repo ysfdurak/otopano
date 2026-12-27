@@ -665,7 +665,6 @@ Private Sub LxLoad4()
     LxAdd "Hücreleri değiştir, Uygula düğmesine bas. Değişiklik mevcut panoya işlenir.", "Change the cells and press Apply. The change is applied to the current dashboard."
     LxAdd "Hızlı", "Quick"
     LxAdd "Hızlı tablo biçimlendir", "Quick table format"
-    LxAdd "I/İ farklı; başka değer olabilir.", "Dotted or dotless I differs; it may be another value."
     LxAdd "Isı tablosu", "Heat table"
     LxAdd "Japonya haritası", "Japan map"
     LxAdd "KAREKÖK", "SQRT"
@@ -726,9 +725,9 @@ Private Sub LxLoad4()
     LxAdd "Kaç iş günü?", "How many working days?"
     LxAdd "Kaç karakter alınsın?", "How many characters to take?"
     LxAdd "Kaç kez", "How many times"
+    LxAdd "Kaç satırlık ortalama?", "Average over how many rows?"
 End Sub
 Private Sub LxLoad5()
-    LxAdd "Kaç satırlık ortalama?", "Average over how many rows?"
     LxAdd "Kaça bölünsün?", "Divide into how many?"
     LxAdd "Kaçıncı karakterden başlasın?", "Start at which character?"
     LxAdd "Kelime sayısı", "Word count"
@@ -897,7 +896,7 @@ Private Sub LxLoad5()
     LxAdd "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.", "Same digits but split at different places; it may be another code. Check the suggestion."
     LxAdd "Rapor", "Report"
     LxAdd "Rapor filtresi", "Report filter"
-    LxAdd "Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.", "On the report sheet set the Düzelt column to Evet or Hayır, and change the suggested value if needed. Then choose Apply match fixes in the menu."
+    LxAdd "Rapor sayfasının başındaki toplu onayda bir türün hepsini birden, listede tek tek Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç.", "Set the Düzelt column to Evet or Hayır: for a whole kind at the top of the report sheet, or one by one in the list. Change the suggested value if needed. Then choose Apply match fixes from the menu."
     LxAdd "Rapordaki toplamları denetle (tutuyor mu)", "Check the totals in the report (do they add up)"
     LxAdd "Raporlar", "Reports"
     LxAdd "Renge göre say ve topla", "Count and sum by colour"
@@ -908,9 +907,9 @@ Private Sub LxLoad5()
     LxAdd "Resimli doğrulama", "Picture validation"
     LxAdd "SAYIYAÇEVİR", "NUMBERVALUE"
     LxAdd "SAĞDAN", "RIGHT"
+    LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
 End Sub
 Private Sub LxLoad6()
-    LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
     LxAdd "SERİTARİH: ay ekle", "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
     LxAdd "STDSAPMA", "STDEV"
@@ -1085,6 +1084,7 @@ Private Sub LxLoad6()
     LxAdd "Toplam satırı: ek", "Total row: more"
     LxAdd "Toplamları denetle", "Check totals"
     LxAdd "Toplamın", "Share of total"
+    LxAdd "Toplu onay: Düzelt = Evet yapılan türün bütün satırları düzelir. Tek tek bakmak için aşağıdaki listeyi kullan.", "Group approval: set Düzelt to Evet and every row of that kind is fixed. Use the list below to check one by one."
     LxAdd "Tutarsız formül", "Inconsistent formula"
     LxAdd "Tutarsız formülleri seç", "Select inconsistent formulas"
     LxAdd "Tutarsız formülleri vurgula", "Highlight inconsistent formulas"
@@ -1098,6 +1098,7 @@ Private Sub LxLoad7()
     LxAdd "Türkçe büyük harf", "Turkish upper case"
     LxAdd "Türkçe büyük harf (i → İ, ı → I)", "Turkish upper case (i → İ, ı → I)"
     LxAdd "Türkçe büyük/küçük harf, sayıyı yazıyla: Metin ve Sayı menüleri", "Turkish upper/lower case, number in words: Text and Number menus"
+    LxAdd "Türkçe harfi farklı; başka değer olabilir.", "A Turkish letter differs; it may be another value."
     LxAdd "Türkçe karakter farkı", "Turkish character difference"
     LxAdd "Türkçe kelime başı büyük", "Turkish title case"
     LxAdd "Türkçe küçük harf", "Turkish lower case"
@@ -1271,9 +1272,9 @@ Private Sub LxLoad7()
     LxAdd "hatalı formül", "formula with error"
     LxAdd "hatalı hücre", "error cell"
     LxAdd "hatalı satır hücresi", "cell in a row with errors"
-    LxAdd "hesap", "calc"
 End Sub
 Private Sub LxLoad8()
+    LxAdd "hesap", "calc"
     LxAdd "hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.", "cells converted to values; they will no longer update by themselves."
     LxAdd "hücre değişti. Ctrl+Z ile geri alabilirsin.", "cells changed. Undo with Ctrl+Z."
     LxAdd "hücre düzeltildi", "cells fixed"
@@ -1453,9 +1454,9 @@ Private Sub LxLoad8()
     LxAdd "{h} konum", "{h} position"
     LxAdd "{h} mutlak", "{h} absolute"
     LxAdd "{h} parça", "{h} part"
-    LxAdd "{h} payı", "{h} share"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "{h} payı", "{h} share"
     LxAdd "{h} sayı", "{h} number"
     LxAdd "{h} sayı mı", "{h} is number?"
     LxAdd "{h} son kelime", "{h} last word"

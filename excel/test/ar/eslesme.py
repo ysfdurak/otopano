@@ -26,6 +26,12 @@ for ad,k,l in U:
     ws=wb.create_sheet(ad);ws.append(['Anahtar','Liste'])
     for r,v in enumerate(k): hucre(ws,r+2,1,v)
     for r,v in enumerate(l): hucre(ws,r+2,2,v)
+Y=json.loads((root.parent/'html/test/eslesme/yazimlar.json').read_text(encoding='utf-8'))
+for i,d in enumerate(Y):
+    ws=wb.create_sheet(f'Y{i+1}');ws.append(['Ad','Sıra'])
+    for r,v in enumerate(d['girdi']): hucre(ws,r+2,1,v);hucre(ws,r+2,2,r+1)
+ws=wb.create_sheet('T1');ws.append(['Anahtar','Liste'])
+for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
 for r,(k,l) in enumerate([(4711,'0000004711'),(90210,'0000090210'),(668835601,'0668835601'),(12,'0000000012')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 yol=os.path.join(scr,'eslesme.xlsx');wb.save(yol)
@@ -101,6 +107,15 @@ try:
     ok(len(tek)==1 and tek[0][1:]==['5','4711','8','0000090210','Geri alındı'],'Geri al = Evet olan tek satır eski sayıya döndü, öteki satır yerinde',tek)
     ok([p[1:] for p in son]==[['5','4711'],['8','ELLE'],['5','668835601'],['5','12']] and d2==['Geri alındı','Hücre sonradan değişmiş, dokunulmadı','Geri alındı','Geri alındı'],'kalanlar toplu geri alındı; sonradan elle değişen hücreye dokunulmadı',dict(son=son,durum=d2))
     ok(any('2 hücre eski değerine döndü. 1 hücre düzeltmeden sonra değiştiği için dokunulmadı' in s for s in say),'geri alma iletisi sayıları söylüyor',say)
+    # Okurken tek yazıma inen değerler (tarayıcıyla ortak dosya) ve türe göre toplu onay
+    txt=kos('RunYazim');ok('BITTI' in txt and 'OOPS' not in txt,'yazım birleştirme bitti',txt[-600:])
+    for i,d in enumerate(Y):
+        r=[l.split('|',2)[2] for l in txt.split('\n') if l.startswith(f'YAZ|Y{i+1}|')]
+        ok(r==d['beklenen'],'okurken yazım: '+d['ad'],r)
+    txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])
+    r=[l.split('|')[1] for l in txt.split('\n') if l.startswith('TOP|')];g=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]
+    ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==2,'raporda aynı türden onaylar tek satır',g)
+    ok(r==['Ak Gıda','Boz Yapı A.Ş.','28.2','Can Plastik San','ZZZ'],'toplu Evet yalnız kendi türünü düzeltiyor',r)
 finally:
     try: desk.terminate()
     except Exception: pass

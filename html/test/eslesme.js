@@ -51,5 +51,20 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   ok(r.degisen===d.cift.length&&r.tablo&&r.dugme===d.cift.length&&r.sonra===0,`değişenler listesi: ${d.cift.length} düzeltme listede, her birinin Geri al düğmesi var`,r);
   ok(r.tek.kalan===1&&r.tek.deger&&r.tek.liste===d.cift.length-1,'tek satır geri alınınca yalnız o değer eski hâline dönüyor',r.tek);
   ok(r.hepsi.liste===0&&r.hepsi.elle===1&&r.hepsi.ayni===r.once-1&&/dokunulmadı/.test(r.hepsi.ileti)&&r.hepsi.gunluk===0,'tümü geri alınıyor; sonradan elle değişen hücreye dokunulmuyor ve söyleniyor',r.hepsi);await q.close()}
+ /* Okurken tek yazıma inen değerler (27 Aralık 2026): 250 ile -250, KIL ile KİL ayrı kalmalı. Beklenenler elle, eklenti aynı dosyayı kullanır */
+ const Y=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','yazimlar.json'),'utf8'));
+ for(const d of Y){const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
+  await q.setInputFiles('#file',yaz('yazim.xlsx','Ad',d.girdi));await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(100);
+  const r=await q.evaluate(()=>({v:[...STATE.columns.find(c=>c.name==='Ad').values],n:MODEL.tables.flatMap(t=>t.notes.map(n=>n.k+' '+n.t))}));
+  ok(JSON.stringify(r.v)===JSON.stringify(d.beklenen),'okurken yazım: '+d.ad,r);await q.close()}
+ /* Aynı türden onaylar tek satırda; toplu onay yalnız o türü uygular, aday belirsizse toplu düğme yok */
+ {const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
+  await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['Ak Gıda Ltd','Boz Yapı','Can Plastik','28.2','10-5','ZZZ']),yaz('liste.xlsx','Kod',['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','282','105','Vida'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
+  const r=await q.evaluate(()=>{let gk,gl;for(const g of groupsOn()){const w=getWS(g);if(wsOf(w,'Anahtar'))gk=g;if(wsOf(w,'Kod'))gl=g}
+   MODEL.active=gk;setMode('match');MATCH.key='Anahtar';MATCH.g=gl;MATCH.list='Kod';MATCH.items=diagnose(wsOf(getWS(gk),'Anahtar'),wsOf(getWS(gl),'Kod'));renderMatch();
+   const gr=()=>[...document.querySelectorAll('#matchPanel .mxgrp')].map(x=>[x.querySelector('b').textContent,x.querySelector('.mxsum span').textContent,!!x.querySelector('button'),x.querySelector('details').open]);
+   const o={once:gr()};[...document.querySelectorAll('#matchPanel .mxgrp')].find(x=>x.dataset.k==='Ek veya kısaltma farkı').querySelector('button').click();o.v=[...wsOf(getWS(gk),'Anahtar').values];o.sonra=gr();return o});
+  ok(r.once[0][0]==='Ek veya kısaltma farkı'&&r.once[0][1]==='3 değer, 3 satır'&&r.once[0][2]&&!r.once.some(x=>x[3])&&r.once.at(-1)[0]==='Listede yok'&&!r.once.at(-1)[2],'onaylar türe göre tek satırda, ayrıntı kapalı',r);
+  ok(JSON.stringify(r.v)===JSON.stringify(['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','28.2','10-5','ZZZ'])&&r.sonra.length===r.once.length-1,'toplu onay yalnız kendi türünü eşleştiriyor',r);await q.close()}
  ok(!e.length,'sayfa hatası yok',e);
  await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

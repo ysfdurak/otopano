@@ -63,6 +63,7 @@ const FX=path.join(__dirname,'fx2'),SHOT=path.join(__dirname,'shots');
  await page.click('button:has-text("Kesin olan")');await page.waitForTimeout(200);
  console.log('sonuc',await page.locator('#matchPanel p.fxnote').first().innerText(),'hata',before,'->',await page.evaluate(()=>countErrs(getWS('A').cols.at(-1))));
  // Yazım hatasını onayla
+ await page.evaluate(()=>document.querySelectorAll('details.mxdet').forEach(d=>{d.open=true}));await page.waitForTimeout(100);
  await page.locator('table.mx tbody tr',{hasText:'Ankra'}).locator('input[type=checkbox]').check();
  await page.click('button:has-text("İşaretlileri uygula")');await page.waitForTimeout(200);
  console.log('yazim',await page.locator('#matchPanel p.fxnote').first().innerText(),'Ankra kaldi',await page.evaluate(()=>wsOf(getWS('A'),'Şehir').values.filter(v=>v==='Ankra').length));

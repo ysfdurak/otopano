@@ -773,7 +773,7 @@ function downloadXlsx(){
 }
 
 /* ---------- Eşleşme teşhisi ---------- */
-const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,changes:[],seq:0};
+const MATCH={open:new Set(),key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,changes:[],seq:0};
 const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
 const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
 const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
@@ -802,9 +802,20 @@ const dropPlaces=s=>s.replace(/\u0307/g,'').replace(/[A-Za-zçğıöşüÇĞİÖ
 function dotSame(a,b){
   a=dropPlaces(String(a).normalize('NFC'));b=dropPlaces(String(b).normalize('NFC'));
   const pick=s=>s.replace(/[^Iİıi]/g,''),tr=s=>pick(s).replace(/I/g,'ı').replace(/İ/g,'i'),pl=s=>pick(s).replace(/I/g,'i');
+  /* ç, ğ, ö, ş, ü farkı ancak bir taraf bütünüyle Türkçe harfsizse yazım eksiğidir: Cagdas Yapi. Ege Yapı ile Eğe Yapı iki ayrı addır */
+  const g=s=>lowerTr(s).replace(/[^\p{L}]/gu,'').replace(/ı/g,'i');
+  if(g(a)!==g(b)){const plain=s=>!/[çğıöşüÇĞİÖŞÜ]/.test(s);return plain(a)||plain(b)}
   if(tr(a)===tr(b)||pl(a)===pl(b)) return true;
-  const plain=s=>!/[çğıöşüÇĞİÖŞÜ]/.test(s),rich=s=>/[çğöşüÇĞÖŞÜ]/.test(s);
-  return plain(a)&&rich(b)||plain(b)&&rich(a);
+  return false;
+}
+/* Okurken "farklı yazım" sayılıp tek değere indirilebilir mi: harf farkı güvenli ve anlam taşıyan işaretler aynı. 250 ile -250, C ile C++,
+   KIL ile KİL aynı sütunda ayrı kalır; önce tek yazıma iniyor, toplamlar sessizce karışıyordu (27 Aralık 2026). Eklentideki eşi: SameSpell. */
+function sameSpell(a,b){
+  const x=foldKey(a),y=foldKey(b);
+  if(lowerTr(cleanInvisible(a))===lowerTr(cleanInvisible(b))) return true;
+  const eksi=signNeg(a);if(eksi!==signNeg(b)||!dotSame(a,b)) return false;
+  const bare=t=>eksi?t.replace(/[^0-9., ]/g,'').trim():t;
+  return markSig(bare(x))===markSig(bare(y));
 }
 /* Listede yazımı aynı sayılan iki kayıt gerçekten iki ayrı kayıt mı (KIL ile KİL, Cagdas ile Çağdaş); ISTANBUL ile istanbul değil */
 const oneRec=(a,b)=>{const g=s=>lowerTr(cleanInvisible(s)).replace(/ı/g,'i').replace(/\u0307/g,''),q=(s,m)=>s.normalize('NFC').replace(/[^Iİıi]/g,'').replace(/[Iİ]/g,c=>m[c]);
@@ -887,7 +898,7 @@ function splitSame(a,b){
 }
 const SPLIT_NOTE='Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.';
 const MARK_NOTE='Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.';
-const DOT_NOTE='I/İ farklı; başka değer olabilir.';
+const DOT_NOTE='Türkçe harfi farklı; başka değer olabilir.';
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
   if(Math.abs(a.length-b.length)>limit) return limit+1;
@@ -1056,13 +1067,17 @@ function diagnose(keyCol,listCol){
     if(seen.has(id)){seen.get(id).cnt++;continue}
     const it={id:items.length,keyRaw:s,keyVal:v,keyIsNum:isN,listRaw:'',listVal:null,cnt:1,reason:'Listede yok',detail:'Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer alanına yaz.',safe:false,fixKey:true};
     classifyMis(it,s,isN,list,clean,other,byFold,byAl,X);
-    it.apply=it.safe;
     it.side=it.fixKey?'key':'list';
     it.newVal=it.fixKey?it.listVal:it.keyVal;
     it.newText=it.reason==='Listede yok'?'':it.dateFix&&typeof it.newVal==='number'?dateTxt(it.newVal):excelStr(it.newVal);
     it.newShown=it.newText;
     seen.set(id,it);items.push(it);
   }
+  /* Bu tabloda aynı rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin doğru olduğu bilinemez; sorulur */
+  const gr=new Map(),cak=new Set(),zn=items.filter(x=>x.safe&&x.reason==='Noktalama farkı').map(x=>[x,alnumOnly(foldKey(x.keyRaw)),chainOf(foldKey(x.keyRaw))]).filter(x=>x[2]);
+  for(const [,al,z] of zn){if(!gr.has(al)) gr.set(al,z);else if(gr.get(al)!==z) cak.add(al)}
+  for(const [x,al] of zn) if(cak.has(al)){x.safe=false;x.detail='Birden fazla benzer değer var. Önerileni kontrol et.'}
+  items.forEach(x=>{x.apply=x.safe});
   return items;
 }
 function classifyExtra(it,s,isN,X){
@@ -1160,9 +1175,11 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     /* iki yanda da eksi olan sayıda eksinin yazımı (-250, (250), 250-) fark sayılmaz */
     const eksi=signNeg(s)&&signNeg(o2.raw),bare=t=>eksi?t.replace(/[^0-9., ]/g,'').trim():t;
     const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),ayri=!splitSame(f,o2.fold),mark=markSig(bare(f))!==markSig(bare(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw),dot=!dotSame(s,o2.raw);
-    const zincir=chainOf(f),grup=!!zincir&&zincir===chainOf(o2.fold);
-    it.safe=!((sgn||cut||mark||ayri)&&!grup||num||dup||dot);
-    it.detail=grup&&!num?dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.':sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
+    const zincir=chainOf(f),z2=chainOf(o2.fold),bitisik=t=>alnumOnly(t)===t;
+    /* aynı gruplar başka ayırıcıyla ya da bir yanda hiç ayırıcısız (218.27.227 ile 21827227); listede başka gruplanışı varsa dup sorar */
+    const grup=!!zincir&&(zincir===z2||bitisik(o2.fold))||!!z2&&bitisik(f);
+    it.safe=!((sgn||cut||mark||ayri||num)&&!grup||dup||dot);
+    it.detail=grup?dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.':sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
   const pk=partKey(s);
@@ -1179,7 +1196,8 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     it.detail=X.ordN.get(ok)>1?'Birden fazla benzer değer var. Önerileni kontrol et.':'Aynı sözcükler, sırası farklı. Önerileni kontrol et.';
     return;
   }
-  if(fa.length>=4){
+  /* Kodda (rakam var, uzun sözcük yok) bir harf farkı yazım hatası değil başka koddur: F-11-12 ile E-11-12 */
+  if(fa.length>=4&&!(/[0-9]/.test(fa)&&!/[a-z]{4}/.test(fa))){
     const limit=fa.length>=8?2:1;
     let best=limit+1,bo=null,ties=0;
     for(const x of list){
@@ -1206,11 +1224,11 @@ function replaceIn(col,oldVal,newVal,log){
   }
   return n;
 }
-function applyMatch(onlySafe){
+function applyMatch(onlySafe,only){
   const w=getWS(MODEL.active),o=getWS(MATCH.g),kc=wsOf(w,MATCH.key),lc=wsOf(o,MATCH.list);
   const log=[],made=[];let total=0;const batch=++MATCH.seq;
   MATCH.items.forEach(it=>{
-    if(!(onlySafe?it.safe:it.apply)) return;
+    if(!(only?only.includes(it):onlySafe?it.safe:it.apply)) return;
     const txt=it.newText;
     if(txt===''||txt===undefined) return;
     const one=[];let nv;
@@ -1303,6 +1321,20 @@ function matchReadFixes(lc){
     el('tbody',null,na.map(([v,t,n])=>el('tr',null,el('td',{text:showSpaces(v)}),el('td',{text:t}),el('td',{class:'n',text:fmtInt(n)}),el('td',{text:'#YOK'})))))));
   return wrap;
 }
+/* Aynı türden onaylar tek onayda toplanır; aday belirsizse toplu onay düğmesi verilmez (eklentideki eşi: GroupOf) */
+const MATCH_AMBIG=/ birden fazla | yer değiştirmiş olabilir|^Birden fazla /;
+function matchGroups(items){
+  const m=new Map();
+  for(const it of items){
+    if(it.safe) continue;
+    const yok=it.reason==='Listede yok',cok=!yok&&MATCH_AMBIG.test(it.detail),ozel=it.reason==='Noktalama farkı'&&!cok;
+    const k=yok?'yok':cok?'cok':it.reason+(ozel?'|'+it.detail:'');
+    let g=m.get(k);
+    if(!g){g={k,items:[],rows:0,bulk:!yok&&!cok,title:cok?tt('Birden fazla aday var','More than one candidate'):it.reason,note:ozel?it.detail:''};m.set(k,g)}
+    g.items.push(it);g.rows+=it.cnt;
+  }
+  return [...m.values()].sort((a,b)=>(a.k==='yok')-(b.k==='yok')||(b.bulk-a.bulk)||b.rows-a.rows);
+}
 function renderMatch(){
   const box=$('matchPanel');box.textContent='';
   const w=getWS(MODEL.active);
@@ -1341,21 +1373,31 @@ function renderMatch(){
   const rows=items.reduce((a,x)=>a+x.cnt,0);
   const sum={};items.forEach(x=>{sum[x.reason]=(sum[x.reason]||0)+x.cnt});
   box.append(el('div',{class:'mxsum'},el('b',{text:`${fmtInt(rows)} satır eşleşmedi`}),Object.entries(sum).map(([k,v])=>el('span',{text:`${k}: ${fmtInt(v)}`}))));
+  const say=(n,r)=>tt(`${fmtInt(n)} değer, ${fmtInt(r)} satır`,`${fmtInt(n)} values, ${fmtInt(r)} rows`);
   const safeN=items.filter(x=>x.safe).reduce((a,x)=>a+x.cnt,0);
   const actions=el('div',{class:'fxactions'});
   if(safeN) actions.append(el('button',{class:'btn main',type:'button',text:`Kesin olan ${fmtInt(safeN)} satırı düzelt`,onclick:()=>applyMatch(true)}));
   actions.append(el('button',{class:'btn line',type:'button',text:'İşaretlileri uygula',onclick:()=>applyMatch(false)}));
   box.append(actions);
-  const tb=el('table',{class:'t mx'},
+  const table=list=>el('table',{class:'t mx'},
     el('thead',null,el('tr',null,['Düzelt','Bu tablodaki değer','Listedeki değer','Satır','Neden','Değişecek taraf','Yeni değer'].map(h=>el('th',{text:h})))),
-    el('tbody',null,items.map(it=>{
+    el('tbody',null,list.map(it=>{
       const c=el('input',{type:'checkbox','aria-label':`${it.keyRaw} düzeltilsin`,onchange:e=>{it.apply=e.target.checked}});c.checked=it.apply;
       const side=el('select',{'aria-label':'Değişecek taraf',onchange:e=>{it.side=e.target.value;it.newText=excelStr(it.side==='key'?it.listVal:it.keyVal);renderMatch()}},[['key','Bu tablo'],['list','Liste']].map(([v,t])=>el('option',{value:v,text:t})));side.value=it.side;
       const nv=el('input',{type:'text','aria-label':'Yeni değer',onchange:e=>{it.newText=e.target.value;if(e.target.value)it.apply=true;renderMatch()}});nv.value=it.newText||'';
       return el('tr',null,el('td',null,c),el('td',{text:showSpaces(it.keyRaw)}),el('td',{text:showSpaces(it.listRaw)}),el('td',{class:'n',text:fmtInt(it.cnt)}),
         el('td',null,el('div',{text:it.reason}),el('div',{class:'caption',text:it.detail})),el('td',null,side),el('td',null,nv));
     })));
-  box.append(el('div',{class:'tw',style:'max-height:none'},tb));
+  const detay=(k,list,label)=>{const d=el('details',{class:'mxdet',ontoggle:e=>{e.target.open?MATCH.open.add(k):MATCH.open.delete(k);if(e.target.open&&!e.target.querySelector('table')) e.target.append(el('div',{class:'tw',style:'max-height:420px'},table(list)))}},
+    el('summary',{text:label}));if(MATCH.open.has(k)){d.append(el('div',{class:'tw',style:'max-height:420px'},table(list)));d.open=true}return d};
+  const kesin=items.filter(x=>x.safe);
+  if(kesin.length) box.append(detay('kesin',kesin,tt('Kesin olanların listesi','List of the certain ones')+' ('+say(kesin.length,safeN)+')'));
+  for(const g of matchGroups(items)){
+    const ex=g.items.slice().sort((a,b)=>b.cnt-a.cnt).slice(0,3).map(x=>g.k==='yok'?showSpaces(x.keyRaw):showSpaces(x.keyRaw)+' → '+showSpaces(x.listRaw)).join(', ');
+    box.append(el('div',{class:'mxgrp','data-k':g.k},el('div',{class:'mxsum'},el('b',{text:g.title}),el('span',{text:say(g.items.length,g.rows)}),
+      g.bulk?el('button',{class:'btn line',type:'button',text:tt('Hepsini eşleştir','Match all'),'aria-label':tt(`${g.title}: hepsini eşleştir`,'Match all in this group'),onclick:()=>applyMatch(false,g.items)}):null),
+      g.note?el('p',{class:'caption',text:g.note}):null,el('p',{class:'caption',translate:'no',text:ex}),detay(g.k,g.items,tt('Ayrıntı','Details'))));
+  }
 }
 const showSpaces=s=>String(s).replace(/ /g,(m,i,a)=>(i===0||i===a.length-1)?'␠':m).replace(/ /g,'␠');
 

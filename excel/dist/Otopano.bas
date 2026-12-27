@@ -4693,15 +4693,56 @@ Public Function DotSame(ByVal a As String, ByVal b As String) As Boolean
     a = DropPlaces(a)
     b = DropPlaces(b)
     DotSame = True
+    ' c, g, o, s, u farki ancak bir taraf butunuyle Turkce harfsizse yazim eksigidir: Cagdas Yapi. Ege Yapi ile Ege Yapi iki ayri addir
+    If BareLetters(a) <> BareLetters(b) Then
+        DotSeq a, True, p1, q1
+        DotSeq b, True, p2, q2
+        DotSame = Not (p1 And p2)
+        Exit Function
+    End If
     If DotSeq(a, True, p1, q1) = DotSeq(b, True, p2, q2) Then Exit Function
     If DotSeq(a, False, p1, q1) = DotSeq(b, False, p2, q2) Then Exit Function
-    DotSame = (Not p1 And q2) Or (Not p2 And q1)
+    DotSame = False
+End Function
+
+
+' Yan yana en az dort harf var mi
+Private Function LongWord(ByVal s As String) As Boolean
+    Dim i As Long, n As Long
+    For i = 1 To Len(s)
+        If IsDg(Mid$(s, i, 1)) Then n = 0 Else n = n + 1
+        If n >= 4 Then LongWord = True
+    Next i
+End Function
+
+
+' Yalniz harfler, kucuk, I/I ayrimi olmadan
+Private Function BareLetters(ByVal s As String) As String
+    Dim i As Long, c As String, r As String
+    s = LCase$(Replace(Replace(s, ChrW$(304), "i"), ChrW$(305), "i"))
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        If UCase$(c) <> c Then r = r & c
+    Next i
+    BareLetters = r
+End Function
+
+
+' Okurken "farkli yazim" sayilip tek degere indirilebilir mi: harf farki guvenli ve anlam tasiyan isaretler ayni. 250 ile -250, C ile C++,
+' KIL ile KIL ayri kalir (27 Aralik 2026). Web'deki esi: sameSpell
+Public Function SameSpell(ByVal a As String, ByVal b As String) As Boolean
+    Dim e As Boolean
+    e = SignNeg(a)
+    If e <> SignNeg(b) Then Exit Function
+    If Not DotSame(a, b) Then Exit Function
+    SameSpell = (MarkSig(BareNeg(FoldTr(a), e), True) = MarkSig(BareNeg(FoldTr(b), e), True))
 End Function
 
 
 ' Yer adlari (EsIl) I/I karsilastirmasina girmez: ISTANBUL baska bir sozcuk olamaz. Web'deki esi: dropPlaces
 Private Function DropPlaces(ByVal s As String) As String
     Dim i As Long, ch As String, cur As String, r As String
+    If Len(mEsIl) = 0 Then mEsIl = EsIl()
     s = Replace(s, ChrW$(775), "")
     For i = 1 To Len(s) + 1
         ch = Mid$(s, i, 1)
@@ -5197,8 +5238,39 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
             End If
         End If
     Next r
+    KeyClash items, n
     DiagnoseKeys = n
 End Function
+
+
+' Bu tabloda ayni rakamlarin iki ayri gruplanisi varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin dogru oldugu bilinemez; sorulur
+Private Sub KeyClash(ByRef items() As MisItem, ByVal n As Long)
+    Dim ilk As Object, cak As Object, i As Long, k As Long, tur As Long, f As String, z As String
+    Set ilk = NewSet()
+    Set cak = NewSet()
+    For tur = 1 To 2
+        For i = 1 To n
+            If items(i).Reason = TX("Noktalama fark\u0131") And items(i).Safe Then
+                f = FoldTr(items(i).KeyRaw)
+                z = ChainOf(f)
+                If Len(z) > 0 Then
+                    f = AlnumOnly(f)
+                    k = IndexGet(ilk, f)
+                    If tur = 2 Then
+                        If IndexGet(cak, f) > 0 Then
+                            items(i).Safe = False
+                            items(i).Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
+                        End If
+                    ElseIf k = 0 Then
+                        IndexPut ilk, f, i
+                    ElseIf ChainOf(FoldTr(items(k).KeyRaw)) <> z Then
+                        IndexPut cak, f, 1
+                    End If
+                End If
+            End If
+        Next i
+    Next tur
+End Sub
 
 
 Private Sub CopyItem(ByRef dst As MisItem, ByRef src As MisItem)
@@ -5762,7 +5834,7 @@ End Function
 
 
 Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum() As Boolean, ByRef lFold() As String, ByVal nL As Long, ByVal mClean As Object, ByVal mPlain As Object, ByVal mFold As Object, ByVal mAlnum As Object)
-    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String, cutA As String, cutB As String, pk As String
+    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String, cutA As String, cutB As String, pk As String, z As String
 
     s = it.KeyRaw
     f = FoldTr(s)
@@ -5824,7 +5896,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
         If IndexGet(mEsFoldDup, f) > 0 Then
             it.Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
         ElseIf Not it.Safe Then
-            it.Detail = LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
+            it.Detail = LX(TX("T\u00FCrk\u00E7e harfi farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
         End If
         Exit Sub
     End If
@@ -5840,13 +5912,15 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             cutA = DigitCuts(f)
             cutB = DigitCuts(lFold(idx))
+            ' Ayni gruplar baska ayiriciyla ya da bir yanda hic ayiricisiz (218.27.227 ile 21827227)
             pk = ChainOf(f)
-            If Len(pk) > 0 And pk = ChainOf(lFold(idx)) And Not lNum(idx) Then
+            z = ChainOf(lFold(idx))
+            If (Len(pk) > 0 And (pk = z Or fa = lFold(idx))) Or (Len(z) > 0 And fa = f) Then
                 it.Safe = (IndexGet(mEsAlDup, fa) = 0) And DotSame(s, CStr(it.ListRaw))
                 If IndexGet(mEsAlDup, fa) > 0 Then
                     it.Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
                 ElseIf Not it.Safe Then
-                    it.Detail = LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
+                    it.Detail = LX(TX("T\u00FCrk\u00E7e harfi farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
                 Else
                     it.Detail = LX(TX("Harfler ayn\u0131, nokta veya i\u015Faretler farkl\u0131."))
                 End If
@@ -5870,7 +5944,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
+                it.Detail = LX(TX("T\u00FCrk\u00E7e harfi farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
             Else
                 it.Safe = True
                 it.Detail = LX(TX("Harfler ayn\u0131, nokta veya i\u015Faretler farkl\u0131."))
@@ -5894,7 +5968,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = it.Detail & " " & LX(TX("Anlam ta\u015F\u0131yan i\u015Faret farkl\u0131 (ondal\u0131k, kesir, eksi, + gibi). \u00D6nerileni kontrol et."))
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = it.Detail & " " & LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
+                it.Detail = it.Detail & " " & LX(TX("T\u00FCrk\u00E7e harfi farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
             End If
             Exit Sub
         End If
@@ -5916,8 +5990,9 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             Exit Sub
         End If
     End If
-    ' Olasi yazim hatasi: kisa kodlarda ve rakami farkli degerlerde onerilmez
-    If Len(fa) >= 4 Then
+    ' Olasi yazim hatasi: kisa kodlarda ve rakami farkli degerlerde onerilmez. Kodda (rakam var, uzun sozcuk yok) bir harf farki
+    ' baska koddur: F-11-12 ile E-11-12
+    If Len(fa) >= 4 And (Len(DigitsIn(fa)) = 0 Or LongWord(fa)) Then
         If Len(fa) >= 8 Then limit = 2 Else limit = 1
         best = limit + 1
         For i = 1 To nL
@@ -6098,7 +6173,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         ApplyFixes wsR, True
     Else
         wsR.Activate
-        Say LX(TX("Rapor sayfas\u0131nda D\u00FCzelt s\u00FCtununu Evet veya Hay\u0131r yap, gerekirse \u00F6nerilen de\u011Feri de\u011Fi\u015Ftir. Sonra men\u00FCden E\u015Fle\u015Fme d\u00FCzeltmelerini uygula'y\u0131 se\u00E7."))
+        Say LX(TX("Rapor sayfas\u0131n\u0131n ba\u015F\u0131ndaki toplu onayda bir t\u00FCr\u00FCn hepsini birden, listede tek tek D\u00FCzelt s\u00FCtununu Evet veya Hay\u0131r yap, gerekirse \u00F6nerilen de\u011Feri de\u011Fi\u015Ftir. Sonra men\u00FCden E\u015Fle\u015Fme d\u00FCzeltmelerini uygula'y\u0131 se\u00E7."))
     End If
 End Sub
 
@@ -6118,8 +6193,59 @@ Private Function ReadCellRef(ByVal ws As Object, ByVal rowN As Long) As Object
 End Function
 
 
+' Ayni turden onaylar tek onayda toplanir; aday belirsizse ("" doner) toplu onay verilmez. Web'deki esi: matchGroups
+Private Function GroupOf(ByRef it As MisItem) As String
+    If it.Safe Or it.Reason = "Listede yok" Then Exit Function
+    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, TX("yer de\u011Fi\u015Ftirmi\u015F olabilir")) > 0 Then Exit Function
+    GroupOf = it.Reason
+    If it.Reason = TX("Noktalama fark\u0131") Then GroupOf = it.Reason & "|" & it.Detail
+End Function
+
+
+' Raporun basina tur basina tek satir: Duzelt = Evet olursa o turun butun satirlari duzelir. yer(i): i. satirin turunun satiri; donen: ilk ayrinti satiri
+Private Function WriteGroups(ByVal ws As Object, ByRef items() As MisItem, ByVal m As Long, ByRef yer() As Long) As Long
+    Dim s As Object, i As Long, g As Long, k As Long, t As String, heads As Variant
+    Set s = NewSet()
+    ReDim yer(1 To m)
+    WriteGroups = 6
+    For i = 1 To m
+        t = GroupOf(items(i))
+        If Len(t) > 0 Then
+            k = IndexGet(s, t)
+            If k = 0 Then
+                g = g + 1
+                k = g
+                IndexPut s, t, g
+                ws.Cells(6 + g, 1).Value = items(i).Reason
+                ws.Cells(6 + g, 2).NumberFormat = "@"
+                ws.Cells(6 + g, 2).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate) & TX(" \u2192 ") & ShowRaw(items(i).ListRaw, items(i).ListIsDate)
+                ws.Cells(6 + g, 3).Value = 0
+                ws.Cells(6 + g, 4).Value = 0
+                If items(i).Reason = TX("Noktalama fark\u0131") Then ws.Cells(6 + g, 5).Value = items(i).Detail
+                ws.Cells(6 + g, 6).Value = LX(TX("Hay\u0131r"))
+            End If
+            yer(i) = 6 + k
+            ws.Cells(6 + k, 3).Value = ws.Cells(6 + k, 3).Value + items(i).Cnt
+            ws.Cells(6 + k, 4).Value = ws.Cells(6 + k, 4).Value + 1
+        End If
+    Next i
+    If g = 0 Then Exit Function
+    ws.Cells(5, 1).Value = LX(TX("Toplu onay: D\u00FCzelt = Evet yap\u0131lan t\u00FCr\u00FCn b\u00FCt\u00FCn sat\u0131rlar\u0131 d\u00FCzelir. Tek tek bakmak i\u00E7in a\u015Fa\u011F\u0131daki listeyi kullan."))
+    ws.Cells(5, 1).Font.Bold = True
+    heads = Array(LX("Neden"), LX(TX("\u00D6rnek")), LX(TX("Sat\u0131r")), LX(TX("De\u011Fer")), LX(TX("A\u00E7\u0131klama")), LX(TX("D\u00FCzelt")))
+    For i = 0 To 5
+        ws.Cells(6, i + 1).Value = heads(i)
+    Next i
+    ws.Range("A6:F6").Font.Bold = True
+    ws.Range(ws.Cells(7, 6), ws.Cells(6 + g, 6)).Interior.Color = RGB(255, 242, 204)
+    WriteGroups = 9 + g
+    ' Ilk ayrinti satiri uygulama sirasinda buradan okunur (sutun gizli)
+    ws.Cells(1, 10).Value = 9 + g
+End Function
+
+
 Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal keyRng As Object, ByVal listRng As Object, ByVal safeOnly As Boolean) As Object
-    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, nm As String
+    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, nm As String, b As Long, yer() As Long
     Set wb = keyRng.Worksheet.Parent
     nm = "Eslesme_Raporu"
     Application.DisplayAlerts = False
@@ -6137,16 +6263,20 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
     ws.Cells(3, 1).Value = "Liste"
     PutCellRef ws, 3, listRng
     heads = Array(LX(TX("Bu tablodaki de\u011Fer")), LX(TX("Listedeki de\u011Fer")), LX(TX("Sat\u0131r")), LX("Neden"), LX(TX("A\u00E7\u0131klama")), LX(TX("D\u00FCzelt")), LX(TX("De\u011Fi\u015Fecek taraf")), LX(TX("Yeni de\u011Fer")), LX("Durum"), LX(TX("T\u00FCr")))
+    b = 6
+    If m > 0 Then b = WriteGroups(ws, items, m, yer)
     For i = 0 To 9
-        ws.Cells(5, i + 1).Value = heads(i)
+        ws.Cells(b - 1, i + 1).Value = heads(i)
     Next i
-    ws.Range("A5:J5").Font.Bold = True
-    ws.Range("A5:J5").Font.Color = RGB(255, 255, 255)
-    ws.Range("A5:J5").Interior.Color = RGB(22, 32, 44)
-    r = 6
+    With ws.Range(ws.Cells(b - 1, 1), ws.Cells(b - 1, 10))
+        .Font.Bold = True
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(22, 32, 44)
+    End With
+    r = b
     If m > 0 Then
-        ws.Range(ws.Cells(6, 1), ws.Cells(5 + m, 2)).NumberFormat = "@"
-        ws.Range(ws.Cells(6, 8), ws.Cells(5 + m, 8)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 2)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).NumberFormat = "@"
     End If
     For i = 1 To m
         ws.Cells(r, 1).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate)
@@ -6169,15 +6299,17 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
         If items(i).Reason = "Listede yok" Then ws.Cells(r, 8).Value = ""
         ' Tur: degistirilecek hucrenin eski turu ve yeni degerin turu
         ws.Cells(r, 10).Value = TypeLetter(items(i).KeyIsNum, items(i).KeyIsDate) & TypeLetter(items(i).ListIsNum, items(i).ListIsDate)
+        If yer(i) > 0 Then ws.Cells(r, 11).Value = yer(i)
         r = r + 1
     Next i
     On Error Resume Next
     If m > 0 Then
-        ws.Range(ws.Cells(6, 6), ws.Cells(5 + m, 7)).Interior.Color = RGB(255, 242, 204)
-        ws.Range(ws.Cells(6, 8), ws.Cells(5 + m, 8)).Interior.Color = RGB(255, 242, 204)
-        ReportValidation ws, m
+        ws.Range(ws.Cells(b, 6), ws.Cells(b - 1 + m, 7)).Interior.Color = RGB(255, 242, 204)
+        ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).Interior.Color = RGB(255, 242, 204)
+        ReportValidation ws, m, b
     End If
     ws.Columns(10).Hidden = True
+    ws.Columns(11).Hidden = True
     ws.Columns(1).ColumnWidth = 26
     ws.Columns(2).ColumnWidth = 26
     ws.Columns(3).ColumnWidth = 7
@@ -6226,15 +6358,16 @@ Private Function FirstDateFormat(ByVal rng As Object) As String
 End Function
 
 
-Private Sub ReportValidation(ByVal ws As Object, ByVal m As Long)
+Private Sub ReportValidation(ByVal ws As Object, ByVal m As Long, ByVal b As Long)
     ws.Range("L1").Value = "Evet"
     ws.Range("L2").Value = LX(TX("Hay\u0131r"))
     ws.Range("M1").Value = LX("Bu tablo")
     ws.Range("M2").Value = "Liste"
     ws.Columns(12).Hidden = True
     ws.Columns(13).Hidden = True
-    ws.Range(ws.Cells(6, 6), ws.Cells(5 + m, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
-    ws.Range(ws.Cells(6, 7), ws.Cells(5 + m, 7)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$M$1:$M$2"
+    ws.Range(ws.Cells(b, 6), ws.Cells(b - 1 + m, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
+    ws.Range(ws.Cells(b, 7), ws.Cells(b - 1 + m, 7)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$M$1:$M$2"
+    If b > 6 Then ws.Range(ws.Cells(7, 6), ws.Cells(b - 3, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
 End Sub
 
 Public Sub F_EslesmeUygula()
@@ -6325,17 +6458,22 @@ End Sub
 
 Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
     Dim keyRng As Object, listRng As Object, r As Long, lastR As Long, changed As Long, total As Long, side As String, tp As String, oldT As String, newT As String, keyNum As Boolean, listNum As Boolean, again As Long
-    Dim keys As Variant, list As Variant, items() As MisItem, i As Long, rowsLeft As Long, skipped As Long, keyDate As Boolean, listDate As Boolean, okD As Boolean
+    Dim keys As Variant, list As Variant, items() As MisItem, i As Long, rowsLeft As Long, skipped As Long, keyDate As Boolean, listDate As Boolean, okD As Boolean, b As Long, ev As Boolean
     Set keyRng = ReadCellRef(ws, 2)
     Set listRng = ReadCellRef(ws, 3)
     mFixN = 0
     Set mUndoSheet = Nothing
-    lastR = 5
+    b = 6
+    If Val(CStr(ws.Cells(1, 10).Value)) > 6 Then b = Val(CStr(ws.Cells(1, 10).Value))
+    lastR = b - 1
     Do While Len(CStr(ws.Cells(lastR + 1, 1).Formula)) > 0
         lastR = lastR + 1
     Loop
-    For r = 6 To lastR
-        If IsYes(ws.Cells(r, 6).Value) And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
+    For r = b To lastR
+        ev = IsYes(ws.Cells(r, 6).Value)
+        i = Val(CStr(ws.Cells(r, 11).Value))
+        If Not ev And i > 0 Then ev = IsYes(ws.Cells(i, 6).Value)
+        If ev And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
             newT = CStr(ws.Cells(r, 8).Value)
             If Len(newT) > 0 Then
                 side = CStr(ws.Cells(r, 7).Value)
@@ -26764,8 +26902,8 @@ End Function
 ' fixIt ise farkli yazilmis hucrelere dogru yazim yazilir. ex: ilk ornek, notes: sutun basina not (vbLf ile).
 Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef notes As String) As Long
     Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, n As Long, k As String
-    Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, best As Long, vv() As String, vc() As Long
-    Dim i As Long, nMul As Long, colEx As String, shown As Long, exSp As String
+    Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, vv() As String, vc() As Long
+    Dim i As Long, nMul As Long, colEx As String, exSp As String, nAp As Long, apEx As String
     Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
     If rng.Cells.Count = 1 Then Exit Function
     v = rng.Value
@@ -26808,28 +26946,13 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                 End If
             Next r
             If nG > 0 Then
-                ReDim gTo(1 To nG)
+                ReDim gTo(1 To 16, 1 To nG)
                 nMul = 0
+                nAp = 0
                 colEx = ""
+                apEx = ""
                 For i = 1 To nG
-                    best = 1
-                    For j = 2 To gN(i)
-                        If OzVarBetter(vv(j, i), vc(j, i), vv(best, i), vc(best, i)) Then best = j
-                    Next j
-                    gTo(i) = vv(best, i)
-                    If gN(i) > 1 Then
-                        nMul = nMul + 1
-                        If Len(colEx) = 0 Then
-                            shown = 0
-                            For j = 1 To gN(i)
-                                If j <> best And shown < 3 Then
-                                    colEx = colEx & IIf(shown > 0, ", ", "") & vv(j, i)
-                                    shown = shown + 1
-                                End If
-                            Next j
-                            colEx = colEx & TX(" \u2192 ") & gTo(i)
-                        End If
-                    End If
+                    OzVarSplit i, gN(i), vv, vc, gTo, nMul, colEx, nAp, apEx
                 Next i
                 For r = 1 To UBound(v, 1)
                     If VarType(v(r, c)) = vbString Then
@@ -26837,11 +26960,22 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                             k = OzVarKey(OzVarClean(CStr(v(r, c))))
                             If Len(k) > 0 Then
                                 ix = IndexGet(m, k)
-                                If CStr(v(r, c)) <> gTo(ix) Then
+                                t = OzVarClean(CStr(v(r, c)))
+                                For j = 1 To gN(ix)
+                                    If vv(j, ix) = t Then Exit For
+                                Next j
+                                ' Tabloya sigmayan (17. ve sonrasi) yazim: uyan ilk kumeye, yoksa oldugu gibi
+                                If j > gN(ix) Then
+                                    For j = 1 To gN(ix)
+                                        If SameSpell(OzVarEdge(gTo(j, ix)), OzVarEdge(t)) Then Exit For
+                                    Next j
+                                End If
+                                If j <= gN(ix) Then t = gTo(j, ix)
+                                If CStr(v(r, c)) <> t Then
                                     n = n + 1
                                     ' Tek fark fazla bosluksa da ornek yazilir; bosluk gorunsun diye tirnakla
-                                    If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & TX(""" \u2192 """) & gTo(ix) & """"
-                                    If fixIt Then rng.Cells(r, c).Value = gTo(ix)
+                                    If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & TX(""" \u2192 """) & t & """"
+                                    If fixIt Then rng.Cells(r, c).Value = t
                                 End If
                             End If
                         End If
@@ -26851,11 +26985,95 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                     notes = notes & mPNames(c) & ": " & nMul & T2(TX(" de\u011Ferin farkl\u0131 yaz\u0131mlar\u0131 birle\u015Fti. \u00D6rnek: "), " values had spelling variants merged. Example: ") & colEx & vbLf
                     If Len(ex) = 0 Then ex = mPNames(c) & ": " & colEx
                 End If
+                If nAp > 0 Then notes = notes & mPNames(c) & ": " & nAp & T2(TX(" de\u011Fer yaln\u0131z i\u015Faretle ya da T\u00FCrk\u00E7e harfle ayr\u0131l\u0131yor; ayr\u0131 say\u0131ld\u0131. \u00D6rnek: "), " values differ only by a sign or a Turkish letter; they were counted separately. Example: ") & apEx & vbLf
             End If
         End If
     Next c
     If Len(ex) = 0 Then ex = exSp
     OzVarScan = n
+End Function
+
+
+' Sade hli ayni olan yazimlari kumeler ve her yazimin dogrusunu gTo'ya yazar. Yazim bir kumeye ancak kumedeki her yazimla ayniysa
+' girer (SameSpell); 250 ile -250, KIL ile KIL ayri kalir. Web'deki esi: clusterSpell
+Private Sub OzVarSplit(ByVal g As Long, ByVal n As Long, ByRef vv() As String, ByRef vc() As Long, ByRef gTo() As String, ByRef nMul As Long, ByRef colEx As String, ByRef nAp As Long, ByRef apEx As String)
+    Dim o(1 To 16) As Long, kn(1 To 16) As Long, lw(1 To 16) As String, i As Long, j As Long, k As Long, nK As Long, x As Long, ok As Boolean, sh As Long, t As String
+    If n = 1 Then
+        gTo(1, g) = vv(1, g)
+        Exit Sub
+    End If
+    ' Once en iyi yazim
+    For i = 1 To n
+        x = i
+        j = i - 1
+        Do While j >= 1
+            If Not OzVarBetter(vv(x, g), vc(x, g), vv(o(j), g), vc(o(j), g)) Then Exit Do
+            o(j + 1) = o(j)
+            j = j - 1
+        Loop
+        o(j + 1) = x
+    Next i
+    For i = 1 To n
+        lw(i) = OzTrLower(OzVarEdge(vv(o(i), g)))
+    Next i
+    ' Buyuk/kucuk harfi farkli olanlar birlikte; sinif bir kumeye ancak oradaki her yazimla ayniysa girer
+    For i = 1 To n
+        If kn(i) = 0 Then
+            For k = 1 To nK + 1
+                ok = True
+                For j = 1 To n
+                    If kn(j) = k Then
+                        For x = i To n
+                            If ok And lw(x) = lw(i) Then ok = SameSpell(OzVarEdge(vv(o(j), g)), OzVarEdge(vv(o(x), g)))
+                        Next x
+                    End If
+                Next j
+                If ok Then Exit For
+            Next k
+            If k > nK Then nK = k
+            For x = i To n
+                If lw(x) = lw(i) Then kn(x) = k
+            Next x
+        End If
+    Next i
+    For k = 1 To nK
+        x = 0
+        sh = 0
+        t = ""
+        For i = 1 To n
+            If kn(i) = k Then
+                If x = 0 Then
+                    x = o(i)
+                Else
+                    If sh < 3 Then t = t & IIf(sh > 0, ", ", "") & vv(o(i), g)
+                    sh = sh + 1
+                End If
+                gTo(o(i), g) = vv(x, g)
+            End If
+        Next i
+        If sh > 0 Then
+            nMul = nMul + 1
+            If Len(colEx) = 0 Then colEx = t & TX(" \u2192 ") & vv(x, g)
+        End If
+        If nK > 1 And nAp = 0 And k <= 3 Then apEx = apEx & IIf(k > 1, ", ", "") & vv(x, g)
+    Next k
+    If nK > 1 Then nAp = nAp + 1
+End Sub
+
+
+' Bastaki ve sondaki madde isareti, unlem ve uc nokta sayilmaz. Web'deki esi: edgeTrim
+Private Function OzVarEdge(ByVal s As String) As String
+    Dim z As String
+    z = " " & ChrW$(8226) & ChrW$(183) & ChrW$(8230) & "!?"
+    Do While Len(s) > 0
+        If InStr(z, Left$(s, 1)) = 0 Then Exit Do
+        s = Mid$(s, 2)
+    Loop
+    Do While Len(s) > 0
+        If InStr(z, Right$(s, 1)) = 0 Then Exit Do
+        s = Left$(s, Len(s) - 1)
+    Loop
+    OzVarEdge = s
 End Function
 
 
@@ -26894,6 +27112,9 @@ Private Function OzVarAlnum(ByVal ch As String) As Boolean
     Dim a As Long
     a = AscW(ch)
     OzVarAlnum = (a >= 48 And a <= 57) Or (a >= 97 And a <= 122) Or (a >= 65 And a <= 90) Or a > 127
+    ' Madde isareti, tire, para ve matematik isaretleri harf degildir (tarayicidaki \p{L} ve \p{N} gibi)
+    If (a >= 161 And a <= 191 And InStr("|170|178|179|181|185|186|188|189|190|", "|" & a & "|") = 0) Or a = 215 Or a = 247 Then OzVarAlnum = False
+    If (a >= 8208 And a <= 8303) Or (a >= 8352 And a <= 8399) Or a = 8470 Or a = 8482 Or (a >= 8592 And a <= 9311) Or (a >= 9472 And a <= 10101) Then OzVarAlnum = False
 End Function
 
 
@@ -34314,7 +34535,6 @@ Private Sub LxLoad4()
     LxAdd TX("H\u00FCcreleri de\u011Fi\u015Ftir, Uygula d\u00FC\u011Fmesine bas. De\u011Fi\u015Fiklik mevcut panoya i\u015Flenir."), "Change the cells and press Apply. The change is applied to the current dashboard."
     LxAdd TX("H\u0131zl\u0131"), "Quick"
     LxAdd TX("H\u0131zl\u0131 tablo bi\u00E7imlendir"), "Quick table format"
-    LxAdd TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."), "Dotted or dotless I differs; it may be another value."
     LxAdd TX("Is\u0131 tablosu"), "Heat table"
     LxAdd TX("Japonya haritas\u0131"), "Japan map"
     LxAdd TX("KAREK\u00D6K"), "SQRT"
@@ -34375,10 +34595,10 @@ Private Sub LxLoad4()
     LxAdd TX("Ka\u00E7 i\u015F g\u00FCn\u00FC?"), "How many working days?"
     LxAdd TX("Ka\u00E7 karakter al\u0131ns\u0131n?"), "How many characters to take?"
     LxAdd TX("Ka\u00E7 kez"), "How many times"
+    LxAdd TX("Ka\u00E7 sat\u0131rl\u0131k ortalama?"), "Average over how many rows?"
 End Sub
 
 Private Sub LxLoad5()
-    LxAdd TX("Ka\u00E7 sat\u0131rl\u0131k ortalama?"), "Average over how many rows?"
     LxAdd TX("Ka\u00E7a b\u00F6l\u00FCns\u00FCn?"), "Divide into how many?"
     LxAdd TX("Ka\u00E7\u0131nc\u0131 karakterden ba\u015Flas\u0131n?"), "Start at which character?"
     LxAdd TX("Kelime say\u0131s\u0131"), "Word count"
@@ -34547,7 +34767,7 @@ Private Sub LxLoad5()
     LxAdd TX("Rakamlar ayn\u0131 ama ayr\u0131ld\u0131klar\u0131 yer farkl\u0131; ba\u015Fka bir kod olabilir. \u00D6nerileni kontrol et."), "Same digits but split at different places; it may be another code. Check the suggestion."
     LxAdd "Rapor", "Report"
     LxAdd "Rapor filtresi", "Report filter"
-    LxAdd TX("Rapor sayfas\u0131nda D\u00FCzelt s\u00FCtununu Evet veya Hay\u0131r yap, gerekirse \u00F6nerilen de\u011Feri de\u011Fi\u015Ftir. Sonra men\u00FCden E\u015Fle\u015Fme d\u00FCzeltmelerini uygula'y\u0131 se\u00E7."), TX("On the report sheet set the D\u00FCzelt column to Evet or Hay\u0131r, and change the suggested value if needed. Then choose Apply match fixes in the menu.")
+    LxAdd TX("Rapor sayfas\u0131n\u0131n ba\u015F\u0131ndaki toplu onayda bir t\u00FCr\u00FCn hepsini birden, listede tek tek D\u00FCzelt s\u00FCtununu Evet veya Hay\u0131r yap, gerekirse \u00F6nerilen de\u011Feri de\u011Fi\u015Ftir. Sonra men\u00FCden E\u015Fle\u015Fme d\u00FCzeltmelerini uygula'y\u0131 se\u00E7."), TX("Set the D\u00FCzelt column to Evet or Hay\u0131r: for a whole kind at the top of the report sheet, or one by one in the list. Change the suggested value if needed. Then choose Apply match fixes from the menu.")
     LxAdd TX("Rapordaki toplamlar\u0131 denetle (tutuyor mu)"), "Check the totals in the report (do they add up)"
     LxAdd "Raporlar", "Reports"
     LxAdd TX("Renge g\u00F6re say ve topla"), "Count and sum by colour"
@@ -34558,10 +34778,10 @@ Private Sub LxLoad5()
     LxAdd TX("Resimli do\u011Frulama"), "Picture validation"
     LxAdd TX("SAYIYA\u00C7EV\u0130R"), "NUMBERVALUE"
     LxAdd TX("SA\u011EDAN"), "RIGHT"
+    LxAdd TX("SER\u0130AY: ay sonu"), "EOMONTH: month end"
 End Sub
 
 Private Sub LxLoad6()
-    LxAdd TX("SER\u0130AY: ay sonu"), "EOMONTH: month end"
     LxAdd TX("SER\u0130TAR\u0130H: ay ekle"), "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
     LxAdd "STDSAPMA", "STDEV"
@@ -34736,6 +34956,7 @@ Private Sub LxLoad6()
     LxAdd TX("Toplam sat\u0131r\u0131: ek"), "Total row: more"
     LxAdd TX("Toplamlar\u0131 denetle"), "Check totals"
     LxAdd TX("Toplam\u0131n"), "Share of total"
+    LxAdd TX("Toplu onay: D\u00FCzelt = Evet yap\u0131lan t\u00FCr\u00FCn b\u00FCt\u00FCn sat\u0131rlar\u0131 d\u00FCzelir. Tek tek bakmak i\u00E7in a\u015Fa\u011F\u0131daki listeyi kullan."), TX("Group approval: set D\u00FCzelt to Evet and every row of that kind is fixed. Use the list below to check one by one.")
     LxAdd TX("Tutars\u0131z form\u00FCl"), "Inconsistent formula"
     LxAdd TX("Tutars\u0131z form\u00FClleri se\u00E7"), "Select inconsistent formulas"
     LxAdd TX("Tutars\u0131z form\u00FClleri vurgula"), "Highlight inconsistent formulas"
@@ -34750,6 +34971,7 @@ Private Sub LxLoad7()
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk harf"), "Turkish upper case"
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk harf (i \u2192 \u0130, \u0131 \u2192 I)"), TX("Turkish upper case (i \u2192 \u0130, \u0131 \u2192 I)")
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk/k\u00FC\u00E7\u00FCk harf, say\u0131y\u0131 yaz\u0131yla: Metin ve Say\u0131 men\u00FCleri"), "Turkish upper/lower case, number in words: Text and Number menus"
+    LxAdd TX("T\u00FCrk\u00E7e harfi farkl\u0131; ba\u015Fka de\u011Fer olabilir."), "A Turkish letter differs; it may be another value."
     LxAdd TX("T\u00FCrk\u00E7e karakter fark\u0131"), "Turkish character difference"
     LxAdd TX("T\u00FCrk\u00E7e kelime ba\u015F\u0131 b\u00FCy\u00FCk"), "Turkish title case"
     LxAdd TX("T\u00FCrk\u00E7e k\u00FC\u00E7\u00FCk harf"), "Turkish lower case"
@@ -34923,10 +35145,10 @@ Private Sub LxLoad7()
     LxAdd TX("hatal\u0131 form\u00FCl"), "formula with error"
     LxAdd TX("hatal\u0131 h\u00FCcre"), "error cell"
     LxAdd TX("hatal\u0131 sat\u0131r h\u00FCcresi"), "cell in a row with errors"
-    LxAdd "hesap", "calc"
 End Sub
 
 Private Sub LxLoad8()
+    LxAdd "hesap", "calc"
     LxAdd TX("h\u00FCcre de\u011Fere \u00E7evrildi; bu h\u00FCcreler art\u0131k kendili\u011Finden g\u00FCncellenmez."), "cells converted to values; they will no longer update by themselves."
     LxAdd TX("h\u00FCcre de\u011Fi\u015Fti. Ctrl+Z ile geri alabilirsin."), "cells changed. Undo with Ctrl+Z."
     LxAdd TX("h\u00FCcre d\u00FCzeltildi"), "cells fixed"
@@ -35106,10 +35328,10 @@ Private Sub LxLoad8()
     LxAdd "{h} konum", "{h} position"
     LxAdd "{h} mutlak", "{h} absolute"
     LxAdd TX("{h} par\u00E7a"), "{h} part"
-    LxAdd TX("{h} pay\u0131"), "{h} share"
 End Sub
 
 Private Sub LxLoad9()
+    LxAdd TX("{h} pay\u0131"), "{h} share"
     LxAdd TX("{h} say\u0131"), "{h} number"
     LxAdd TX("{h} say\u0131 m\u0131"), "{h} is number?"
     LxAdd "{h} son kelime", "{h} last word"

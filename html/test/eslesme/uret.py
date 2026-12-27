@@ -83,7 +83,7 @@ tire=[lambda n:'\u2013'+n,lambda n:'\u2014'+n,lambda n:'\u2010'+n,lambda n:'\u20
 sayi=[str(301+17*i) for i in range(len(tire))]
 ekle('işaret tuzağı: kısa, uzun, kesmesiz çizgi, --N, -(N), [-N] ile sayı',[f(n) for f,n in zip(tire,sayi)],[int(n) for n in sayi]+[99],[(f(n),n) for f,n in zip(tire,sayi)],'Noktalama farkı',False,'tablo',ayrinti=EKSI)
 # Harf (K3): I ve İ ayrı harftir. Türkçe ya da düz küçültmede eşitse güvenli; yalnız I/İ farkı kendiliğinden düzeltilmez
-NOKTA='I/İ farklı; başka değer olabilir.'
+NOKTA='Türkçe harfi farklı; başka değer olabilir.'
 ekle('harf tuzağı: KİL ile KIL, sır ile sir',['KİL','sır','RAF-İ1'],['KIL','sir','RAF-I1','VIDA'],[('KİL','KIL'),('sır','sir'),('RAF-İ1','RAF-I1')],'Türkçe karakter farkı',False,'liste',ayrinti=NOKTA)
 ekle('harf tuzağı: SINIR ile SİNİR, KIT-7 ile KİT-7',['SINIR','KIT-7'],['SİNİR','KİT-7','VIDA'],[('SINIR','SİNİR'),('KIT-7','KİT-7')],'Türkçe karakter farkı',False,'tablo',ayrinti=NOKTA)
 ekle('harf tuzağı: işaret de farklıysa',['KİL20'],['KIL-20','VIDA'],[('KİL20','KIL-20')],'Noktalama farkı',False,'tablo',ayrinti=NOKTA)
@@ -116,6 +116,16 @@ GK=[('Boru 28 2 mm','Boru 28.2 mm'),('M.2.5','M-2-5'),('12.5-13.5','12-5-13-5'),
 ekle('grup ve yüzde tuzağı: tek ayırıcı, karışık ayırıcı, işaret',[a for a,_ in GK],[b for _,b in GK],GK,'Noktalama farkı',False,'tablo',ayrinti=ISR)
 ekle('grup tuzağı: gruplar farklı',['264 06 009'],['26 406 009','ZZ 1'],[('264 06 009','26 406 009')],'Noktalama farkı',False,'tablo',ayrinti=KES)
 ekle('grup ve yüzde: listede iki yazım da varsa onay',['264 06 008','% 70'],['264.06.008','264-06-008','70%','%70'],[('264 06 008','264.06.008'),('% 70','70%')],'Noktalama farkı',False,'tablo',ayrinti='Birden fazla benzer değer var. Önerileni kontrol et.')
+# Güçlendirme turu (27 Aralık 2026): beklenenler elle
+AY=[('21827227','218.27.227'),('770-01-015','77001015'),('264 06 008','26406008'),('4410533','44-10-533'),('D.13.03','D1303'),('19 05 2207','19052207')]
+ekle('grup ayırıcısı: bir yanda hiç ayırıcı yok, güvenli',[a for a,_ in AY],[b for _,b in AY],AY,'Noktalama farkı',True,'tablo',ayrinti='Harfler aynı, nokta veya işaretler farklı.')
+COK='Birden fazla benzer değer var. Önerileni kontrol et.'
+ekle('ayırıcısız yazım tuzağı: listede başka gruplanış da var',['21827227'],['218.27.227','21.827.227'],[('21827227','218.27.227')],'Noktalama farkı',False,'tablo',ayrinti=COK)
+ekle('ayırıcısız yazım tuzağı: bu tabloda iki gruplanış var',['1-2-34','12-3-4'],['1234','ZZ'],[('1-2-34','1234'),('12-3-4','1234')],'Noktalama farkı',False,'tablo',ayrinti=COK)
+TK=[('282','28.2'),('10-5','105'),('475','47.5')]
+ekle('ayırıcısız yazım tuzağı: tek ayırıcı güvenli değil',[a for a,_ in TK],[b for _,b in TK],TK,'Noktalama farkı',False,'tablo')
+ekle('harf tuzağı: iki yazım da Türkçe harfli (Eğe ile Ege)',['Ege Yapı','Koç Kalıp','Oz Işık'],['Eğe Yapı','Köç Kalıp','Öz Işık'],[('Ege Yapı','Eğe Yapı'),('Koç Kalıp','Köç Kalıp'),('Oz Işık','Öz Işık')],'Türkçe karakter farkı',False,'tablo',ayrinti=NOKTA)
+ekle('kısa kodda harf farkı yazım hatası değil',['F-11-12','KB 2040','RAF-07-3'],['E-11-12','KD 2040','RAK-07-3'],[],'',False,'tablo',yok=['F-11-12','KB 2040','RAF-07-3'])
 ekle('eski kural: yazım hatası',['Kadıköy Şubesi Depo','Bornova Aktarma Merkezi'],['Kadıkyö Şubesi Depo','Bornova Aktarma Merkzi','Karşıyaka Depo'],[('Kadıköy Şubesi Depo','Kadıkyö Şubesi Depo'),('Bornova Aktarma Merkezi','Bornova Aktarma Merkzi')],'Olası yazım hatası',False,'tablo')
 pathlib.Path(__file__).with_name('durumlar.json').write_text(json.dumps(D,ensure_ascii=False,indent=0)+'\n',encoding='utf-8')
 print(len(D),'durum',sum(len(x['cift'])+len(x['yok']) for x in D),'anahtar')

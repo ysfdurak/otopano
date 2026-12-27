@@ -1105,14 +1105,52 @@ Public Function DotSame(ByVal a As String, ByVal b As String) As Boolean
     a = DropPlaces(a)
     b = DropPlaces(b)
     DotSame = True
+    ' ç, ğ, ö, ş, ü farkı ancak bir taraf bütünüyle Türkçe harfsizse yazım eksiğidir: Cagdas Yapi. Ege Yapı ile Eğe Yapı iki ayrı addır
+    If BareLetters(a) <> BareLetters(b) Then
+        DotSeq a, True, p1, q1
+        DotSeq b, True, p2, q2
+        DotSame = Not (p1 And p2)
+        Exit Function
+    End If
     If DotSeq(a, True, p1, q1) = DotSeq(b, True, p2, q2) Then Exit Function
     If DotSeq(a, False, p1, q1) = DotSeq(b, False, p2, q2) Then Exit Function
-    DotSame = (Not p1 And q2) Or (Not p2 And q1)
+    DotSame = False
+End Function
+
+' Yan yana en az dört harf var mı
+Private Function LongWord(ByVal s As String) As Boolean
+    Dim i As Long, n As Long
+    For i = 1 To Len(s)
+        If IsDg(Mid$(s, i, 1)) Then n = 0 Else n = n + 1
+        If n >= 4 Then LongWord = True
+    Next i
+End Function
+
+' Yalnız harfler, küçük, I/İ ayrımı olmadan
+Private Function BareLetters(ByVal s As String) As String
+    Dim i As Long, c As String, r As String
+    s = LCase$(Replace(Replace(s, ChrW$(304), "i"), ChrW$(305), "i"))
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        If UCase$(c) <> c Then r = r & c
+    Next i
+    BareLetters = r
+End Function
+
+' Okurken "farklı yazım" sayılıp tek değere indirilebilir mi: harf farkı güvenli ve anlam taşıyan işaretler aynı. 250 ile -250, C ile C++,
+' KIL ile KİL ayrı kalır (27 Aralık 2026). Web'deki eşi: sameSpell
+Public Function SameSpell(ByVal a As String, ByVal b As String) As Boolean
+    Dim e As Boolean
+    e = SignNeg(a)
+    If e <> SignNeg(b) Then Exit Function
+    If Not DotSame(a, b) Then Exit Function
+    SameSpell = (MarkSig(BareNeg(FoldTr(a), e), True) = MarkSig(BareNeg(FoldTr(b), e), True))
 End Function
 
 ' Yer adları (EsIl) I/İ karşılaştırmasına girmez: ISTANBUL başka bir sözcük olamaz. Web'deki eşi: dropPlaces
 Private Function DropPlaces(ByVal s As String) As String
     Dim i As Long, ch As String, cur As String, r As String
+    If Len(mEsIl) = 0 Then mEsIl = EsIl()
     s = Replace(s, ChrW$(775), "")
     For i = 1 To Len(s) + 1
         ch = Mid$(s, i, 1)
@@ -1590,8 +1628,38 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
             End If
         End If
     Next r
+    KeyClash items, n
     DiagnoseKeys = n
 End Function
+
+' Bu tabloda aynı rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin doğru olduğu bilinemez; sorulur
+Private Sub KeyClash(ByRef items() As MisItem, ByVal n As Long)
+    Dim ilk As Object, cak As Object, i As Long, k As Long, tur As Long, f As String, z As String
+    Set ilk = NewSet()
+    Set cak = NewSet()
+    For tur = 1 To 2
+        For i = 1 To n
+            If items(i).Reason = "Noktalama farkı" And items(i).Safe Then
+                f = FoldTr(items(i).KeyRaw)
+                z = ChainOf(f)
+                If Len(z) > 0 Then
+                    f = AlnumOnly(f)
+                    k = IndexGet(ilk, f)
+                    If tur = 2 Then
+                        If IndexGet(cak, f) > 0 Then
+                            items(i).Safe = False
+                            items(i).Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+                        End If
+                    ElseIf k = 0 Then
+                        IndexPut ilk, f, i
+                    ElseIf ChainOf(FoldTr(items(k).KeyRaw)) <> z Then
+                        IndexPut cak, f, 1
+                    End If
+                End If
+            End If
+        Next i
+    Next tur
+End Sub
 
 Private Sub CopyItem(ByRef dst As MisItem, ByRef src As MisItem)
     dst.KeyRaw = src.KeyRaw
@@ -2132,7 +2200,7 @@ Private Function ClassifyNames(ByRef it As MisItem, ByRef lRaw() As String, ByRe
 End Function
 
 Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum() As Boolean, ByRef lFold() As String, ByVal nL As Long, ByVal mClean As Object, ByVal mPlain As Object, ByVal mFold As Object, ByVal mAlnum As Object)
-    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String, cutA As String, cutB As String, pk As String
+    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String, cutA As String, cutB As String, pk As String, z As String
 
     s = it.KeyRaw
     f = FoldTr(s)
@@ -2194,7 +2262,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
         If IndexGet(mEsFoldDup, f) > 0 Then
             it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
         ElseIf Not it.Safe Then
-            it.Detail = "I/İ farklı; başka değer olabilir."
+            it.Detail = "Türkçe harfi farklı; başka değer olabilir."
         End If
         Exit Sub
     End If
@@ -2210,13 +2278,15 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             cutA = DigitCuts(f)
             cutB = DigitCuts(lFold(idx))
+            ' Aynı gruplar başka ayırıcıyla ya da bir yanda hiç ayırıcısız (218.27.227 ile 21827227)
             pk = ChainOf(f)
-            If Len(pk) > 0 And pk = ChainOf(lFold(idx)) And Not lNum(idx) Then
+            z = ChainOf(lFold(idx))
+            If (Len(pk) > 0 And (pk = z Or fa = lFold(idx))) Or (Len(z) > 0 And fa = f) Then
                 it.Safe = (IndexGet(mEsAlDup, fa) = 0) And DotSame(s, CStr(it.ListRaw))
                 If IndexGet(mEsAlDup, fa) > 0 Then
                     it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
                 ElseIf Not it.Safe Then
-                    it.Detail = "I/İ farklı; başka değer olabilir."
+                    it.Detail = "Türkçe harfi farklı; başka değer olabilir."
                 Else
                     it.Detail = "Harfler aynı, nokta veya işaretler farklı."
                 End If
@@ -2240,7 +2310,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = "I/İ farklı; başka değer olabilir."
+                it.Detail = "Türkçe harfi farklı; başka değer olabilir."
             Else
                 it.Safe = True
                 it.Detail = "Harfler aynı, nokta veya işaretler farklı."
@@ -2264,7 +2334,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = it.Detail & " " & "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = it.Detail & " " & "I/İ farklı; başka değer olabilir."
+                it.Detail = it.Detail & " " & "Türkçe harfi farklı; başka değer olabilir."
             End If
             Exit Sub
         End If
@@ -2286,8 +2356,9 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             Exit Sub
         End If
     End If
-    ' Olası yazım hatası: kısa kodlarda ve rakamı farklı değerlerde önerilmez
-    If Len(fa) >= 4 Then
+    ' Olası yazım hatası: kısa kodlarda ve rakamı farklı değerlerde önerilmez. Kodda (rakam var, uzun sözcük yok) bir harf farkı
+    ' başka koddur: F-11-12 ile E-11-12
+    If Len(fa) >= 4 And (Len(DigitsIn(fa)) = 0 Or LongWord(fa)) Then
         If Len(fa) >= 8 Then limit = 2 Else limit = 1
         best = limit + 1
         For i = 1 To nL
@@ -2463,7 +2534,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         ApplyFixes wsR, True
     Else
         wsR.Activate
-        Say "Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç."
+        Say "Rapor sayfasının başındaki toplu onayda bir türün hepsini birden, listede tek tek Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç."
     End If
 End Sub
 
@@ -2480,8 +2551,57 @@ Private Function ReadCellRef(ByVal ws As Object, ByVal rowN As Long) As Object
     Set ReadCellRef = Application.Workbooks(CStr(ws.Cells(rowN, 2).Value)).Worksheets(CStr(ws.Cells(rowN, 3).Value)).Range(CStr(ws.Cells(rowN, 4).Value))
 End Function
 
+' Aynı türden onaylar tek onayda toplanır; aday belirsizse ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups
+Private Function GroupOf(ByRef it As MisItem) As String
+    If it.Safe Or it.Reason = "Listede yok" Then Exit Function
+    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, "yer değiştirmiş olabilir") > 0 Then Exit Function
+    GroupOf = it.Reason
+    If it.Reason = "Noktalama farkı" Then GroupOf = it.Reason & "|" & it.Detail
+End Function
+
+' Raporun başına tür başına tek satır: Düzelt = Evet olursa o türün bütün satırları düzelir. yer(i): i. satırın türünün satırı; dönen: ilk ayrıntı satırı
+Private Function WriteGroups(ByVal ws As Object, ByRef items() As MisItem, ByVal m As Long, ByRef yer() As Long) As Long
+    Dim s As Object, i As Long, g As Long, k As Long, t As String, heads As Variant
+    Set s = NewSet()
+    ReDim yer(1 To m)
+    WriteGroups = 6
+    For i = 1 To m
+        t = GroupOf(items(i))
+        If Len(t) > 0 Then
+            k = IndexGet(s, t)
+            If k = 0 Then
+                g = g + 1
+                k = g
+                IndexPut s, t, g
+                ws.Cells(6 + g, 1).Value = items(i).Reason
+                ws.Cells(6 + g, 2).NumberFormat = "@"
+                ws.Cells(6 + g, 2).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate) & " → " & ShowRaw(items(i).ListRaw, items(i).ListIsDate)
+                ws.Cells(6 + g, 3).Value = 0
+                ws.Cells(6 + g, 4).Value = 0
+                If items(i).Reason = "Noktalama farkı" Then ws.Cells(6 + g, 5).Value = items(i).Detail
+                ws.Cells(6 + g, 6).Value = "Hayır"
+            End If
+            yer(i) = 6 + k
+            ws.Cells(6 + k, 3).Value = ws.Cells(6 + k, 3).Value + items(i).Cnt
+            ws.Cells(6 + k, 4).Value = ws.Cells(6 + k, 4).Value + 1
+        End If
+    Next i
+    If g = 0 Then Exit Function
+    ws.Cells(5, 1).Value = "Toplu onay: Düzelt = Evet yapılan türün bütün satırları düzelir. Tek tek bakmak için aşağıdaki listeyi kullan."
+    ws.Cells(5, 1).Font.Bold = True
+    heads = Array("Neden", "Örnek", "Satır", "Değer", "Açıklama", "Düzelt")
+    For i = 0 To 5
+        ws.Cells(6, i + 1).Value = heads(i)
+    Next i
+    ws.Range("A6:F6").Font.Bold = True
+    ws.Range(ws.Cells(7, 6), ws.Cells(6 + g, 6)).Interior.Color = RGB(255, 242, 204)
+    WriteGroups = 9 + g
+    ' İlk ayrıntı satırı uygulama sırasında buradan okunur (sütun gizli)
+    ws.Cells(1, 10).Value = 9 + g
+End Function
+
 Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal keyRng As Object, ByVal listRng As Object, ByVal safeOnly As Boolean) As Object
-    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, nm As String
+    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, nm As String, b As Long, yer() As Long
     Set wb = keyRng.Worksheet.Parent
     nm = "Eslesme_Raporu"
     Application.DisplayAlerts = False
@@ -2499,16 +2619,20 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
     ws.Cells(3, 1).Value = "Liste"
     PutCellRef ws, 3, listRng
     heads = Array("Bu tablodaki değer", "Listedeki değer", "Satır", "Neden", "Açıklama", "Düzelt", "Değişecek taraf", "Yeni değer", "Durum", "Tür")
+    b = 6
+    If m > 0 Then b = WriteGroups(ws, items, m, yer)
     For i = 0 To 9
-        ws.Cells(5, i + 1).Value = heads(i)
+        ws.Cells(b - 1, i + 1).Value = heads(i)
     Next i
-    ws.Range("A5:J5").Font.Bold = True
-    ws.Range("A5:J5").Font.Color = RGB(255, 255, 255)
-    ws.Range("A5:J5").Interior.Color = RGB(22, 32, 44)
-    r = 6
+    With ws.Range(ws.Cells(b - 1, 1), ws.Cells(b - 1, 10))
+        .Font.Bold = True
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(22, 32, 44)
+    End With
+    r = b
     If m > 0 Then
-        ws.Range(ws.Cells(6, 1), ws.Cells(5 + m, 2)).NumberFormat = "@"
-        ws.Range(ws.Cells(6, 8), ws.Cells(5 + m, 8)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 2)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).NumberFormat = "@"
     End If
     For i = 1 To m
         ws.Cells(r, 1).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate)
@@ -2531,15 +2655,17 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
         If items(i).Reason = "Listede yok" Then ws.Cells(r, 8).Value = ""
         ' Tür: değiştirilecek hücrenin eski türü ve yeni değerin türü
         ws.Cells(r, 10).Value = TypeLetter(items(i).KeyIsNum, items(i).KeyIsDate) & TypeLetter(items(i).ListIsNum, items(i).ListIsDate)
+        If yer(i) > 0 Then ws.Cells(r, 11).Value = yer(i)
         r = r + 1
     Next i
     On Error Resume Next
     If m > 0 Then
-        ws.Range(ws.Cells(6, 6), ws.Cells(5 + m, 7)).Interior.Color = RGB(255, 242, 204)
-        ws.Range(ws.Cells(6, 8), ws.Cells(5 + m, 8)).Interior.Color = RGB(255, 242, 204)
-        ReportValidation ws, m
+        ws.Range(ws.Cells(b, 6), ws.Cells(b - 1 + m, 7)).Interior.Color = RGB(255, 242, 204)
+        ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).Interior.Color = RGB(255, 242, 204)
+        ReportValidation ws, m, b
     End If
     ws.Columns(10).Hidden = True
+    ws.Columns(11).Hidden = True
     ws.Columns(1).ColumnWidth = 26
     ws.Columns(2).ColumnWidth = 26
     ws.Columns(3).ColumnWidth = 7
@@ -2584,15 +2710,16 @@ Private Function FirstDateFormat(ByVal rng As Object) As String
     Next r
 End Function
 
-Private Sub ReportValidation(ByVal ws As Object, ByVal m As Long)
+Private Sub ReportValidation(ByVal ws As Object, ByVal m As Long, ByVal b As Long)
     ws.Range("L1").Value = "Evet"
     ws.Range("L2").Value = "Hayır"
     ws.Range("M1").Value = "Bu tablo"
     ws.Range("M2").Value = "Liste"
     ws.Columns(12).Hidden = True
     ws.Columns(13).Hidden = True
-    ws.Range(ws.Cells(6, 6), ws.Cells(5 + m, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
-    ws.Range(ws.Cells(6, 7), ws.Cells(5 + m, 7)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$M$1:$M$2"
+    ws.Range(ws.Cells(b, 6), ws.Cells(b - 1 + m, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
+    ws.Range(ws.Cells(b, 7), ws.Cells(b - 1 + m, 7)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$M$1:$M$2"
+    If b > 6 Then ws.Range(ws.Cells(7, 6), ws.Cells(b - 3, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
 End Sub
 
 Public Sub F_EslesmeUygula()
@@ -2673,17 +2800,22 @@ End Sub
 
 Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
     Dim keyRng As Object, listRng As Object, r As Long, lastR As Long, changed As Long, total As Long, side As String, tp As String, oldT As String, newT As String, keyNum As Boolean, listNum As Boolean, again As Long
-    Dim keys As Variant, list As Variant, items() As MisItem, i As Long, rowsLeft As Long, skipped As Long, keyDate As Boolean, listDate As Boolean, okD As Boolean
+    Dim keys As Variant, list As Variant, items() As MisItem, i As Long, rowsLeft As Long, skipped As Long, keyDate As Boolean, listDate As Boolean, okD As Boolean, b As Long, ev As Boolean
     Set keyRng = ReadCellRef(ws, 2)
     Set listRng = ReadCellRef(ws, 3)
     mFixN = 0
     Set mUndoSheet = Nothing
-    lastR = 5
+    b = 6
+    If Val(CStr(ws.Cells(1, 10).Value)) > 6 Then b = Val(CStr(ws.Cells(1, 10).Value))
+    lastR = b - 1
     Do While Len(CStr(ws.Cells(lastR + 1, 1).Formula)) > 0
         lastR = lastR + 1
     Loop
-    For r = 6 To lastR
-        If IsYes(ws.Cells(r, 6).Value) And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
+    For r = b To lastR
+        ev = IsYes(ws.Cells(r, 6).Value)
+        i = Val(CStr(ws.Cells(r, 11).Value))
+        If Not ev And i > 0 Then ev = IsYes(ws.Cells(i, 6).Value)
+        If ev And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
             newT = CStr(ws.Cells(r, 8).Value)
             If Len(newT) > 0 Then
                 side = CStr(ws.Cells(r, 7).Value)

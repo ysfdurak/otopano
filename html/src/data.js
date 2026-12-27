@@ -6,6 +6,20 @@ const enKucuk=a=>{let m=Infinity;for(const x of a){const v=+x;if(v!==v)return Na
 const hepsiniEkle=(hedef,kaynak)=>{for(const x of kaynak)hedef.push(x);return hedef};
 /* ---------- Metin yardımcıları ---------- */
 /* Aynı değerler tablo boyunca binlerce kez geçer: sade hâlleri bellekte tutulur (300 bin satırda süre yarıya iner) */
+/* Sade hâli aynı olan yazımları kümeler. Büyük/küçük harfi farklı olanlar birliktedir; bir yazım başka bir kümeye ancak oradaki her yazımla aynıysa girer (sameSpell geçişli değildir: "kil"
+   hem KİL hem KIL ile uyar). Baştaki ve sondaki madde işareti, ünlem ve üç nokta sayılmaz. Eklentideki eşi: OzVarScan. */
+const edgeTrim=s=>String(s).replace(/^[\s•·…!?]+|[\s•·…!?]+$/g,'');
+function clusterSpell(list){
+  const out=[],sinif=new Map();
+  for(const s of list){const l=edgeTrim(s).replace(/\s+/g,' ').toLocaleLowerCase('tr');if(sinif.has(l)) sinif.get(l).push(s);else sinif.set(l,[s])}
+  for(const g of sinif.values()){
+    const k=out.find(c=>c.every(x=>g.every(y=>sameSpell(edgeTrim(x),edgeTrim(y)))));
+    if(k) k.push(...g);else out.push(g);
+  }
+  const sira=new Map(list.map((s,i)=>[s,i]));
+  out.forEach(k=>k.sort((a,b)=>sira.get(a)-sira.get(b)));
+  return out;
+}
 const FOLD_MEM=new Map();
 const fold = s => {s=String(s);let f=FOLD_MEM.get(s);if(f===undefined){f=foldRaw(s);if(s.length<=60){if(FOLD_MEM.size>200000)FOLD_MEM.clear();FOLD_MEM.set(s,f)}}return f};
 const foldRaw = s => s.normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g')
@@ -376,6 +390,7 @@ function buildDataset(){
       const m=col.merged[0];
       notes.push({k:col.name+':',t:`${col.merged.length} değerin farklı yazımları birleşti. Örnek: ${m.variants.slice(0,3).join(', ')} → ${m.to}`});
     }
+    if(col.apart&&col.apart.length&&opts.mergeVariants) notes.push({k:col.name+':',t:tt(`${fmtInt(col.apart.length)} değer yalnız işaretle ya da Türkçe harfle ayrılıyor; ayrı sayıldı. Örnek: ${col.apart[0].slice(0,3).join(', ')}`,`${fmtInt(col.apart.length)} values differ only by a sign or a Turkish letter; they were counted separately. Example: ${col.apart[0].slice(0,3).join(', ')}`)});
     if(col.ambig) notes.push({k:col.name+':',t:col.ambig});
     if(col.sem) notes.push({k:col.name+':',t:tt(col.sem[0].charAt(0).toUpperCase()+col.sem[0].slice(1)+'. Yanlışsa sütun tipini değiştir.',col.sem[1].charAt(0).toUpperCase()+col.sem[1].slice(1)+'. Change the column type if this is wrong.'),sem:1});
     if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
@@ -708,23 +723,19 @@ function buildColumn(name,c,rows,fileVote,override){
       if(!spell.has(k))spell.set(k,new Map());
       const m=spell.get(k);m.set(s,(m.get(s)||0)+1);
     }
-    const canon=new Map();
+    const canon=new Map();col.apart=[];
     const isMixed=s=>s!==s.toLocaleUpperCase('tr')&&s!==s.toLocaleLowerCase('tr');
     const trLetters=s=>(s.toLocaleLowerCase('tr').match(/[çğıöşü]/g)||[]).length+(/İ/.test(s)&&isMixed(s)?1:0);
-    for(const [k,m] of spell){
+    for(const m of spell.values()){
+      if(m.size===1){const s=m.keys().next().value;canon.set(s,s);continue}
       /* Önce düzgün büyük/küçük harf, sonra Türkçe karakter, sonra en sık yazım */
       const arr=[...m.entries()].sort((a,b)=>(isMixed(b[0])-isMixed(a[0]))||(trLetters(b[0])-trLetters(a[0]))||(b[1]-a[1]));
-      const to=arr[0][0];
-      canon.set(k,to);
-      if(m.size>1) col.merged.push({to,variants:[...m.keys()].filter(x=>x!==to)});
+      const kume=clusterSpell(arr.map(x=>x[0]));
+      for(const k of kume){k.forEach(v=>canon.set(v,k[0]));if(k.length>1) col.merged.push({to:k[0],variants:k.slice(1)})}
+      if(kume.length>1) col.apart.push(kume.map(k=>k[0]));
     }
     const merge=STATE.opts.mergeVariants;
-    for(let i=0;i<N;i++){
-      const v=raw[i];
-      if(v===null){vals[i]=null;continue}
-      const s=String(v);
-      vals[i]=merge?canon.get(fold(s).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')):s;
-    }
+    for(let i=0;i<N;i++){const v=raw[i];vals[i]=v===null?null:merge?canon.get(String(v)):String(v)}
     const counts=new Map();
     for(const v of vals){if(v!==null)counts.set(v,(counts.get(v)||0)+1)}
     col.counts=counts;col.uniq=counts.size;

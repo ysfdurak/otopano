@@ -2778,8 +2778,8 @@ End Function
 ' fixIt ise farklı yazılmış hücrelere doğru yazım yazılır. ex: ilk örnek, notes: sütun başına not (vbLf ile).
 Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef notes As String) As Long
     Dim rng As Object, v As Variant, fm As Variant, r As Long, c As Long, t As String, n As Long, k As String
-    Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, best As Long, vv() As String, vc() As Long
-    Dim i As Long, nMul As Long, colEx As String, shown As Long, exSp As String
+    Dim m As Object, ix As Long, nG As Long, gN() As Long, gTo() As String, j As Long, vv() As String, vc() As Long
+    Dim i As Long, nMul As Long, colEx As String, exSp As String, nAp As Long, apEx As String
     Set rng = mPWs.Range(mPWs.Cells(mPFirst, mPCol1), mPWs.Cells(mPLast, mPCol1 + mPN - 1))
     If rng.Cells.Count = 1 Then Exit Function
     v = rng.Value
@@ -2822,28 +2822,13 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                 End If
             Next r
             If nG > 0 Then
-                ReDim gTo(1 To nG)
+                ReDim gTo(1 To 16, 1 To nG)
                 nMul = 0
+                nAp = 0
                 colEx = ""
+                apEx = ""
                 For i = 1 To nG
-                    best = 1
-                    For j = 2 To gN(i)
-                        If OzVarBetter(vv(j, i), vc(j, i), vv(best, i), vc(best, i)) Then best = j
-                    Next j
-                    gTo(i) = vv(best, i)
-                    If gN(i) > 1 Then
-                        nMul = nMul + 1
-                        If Len(colEx) = 0 Then
-                            shown = 0
-                            For j = 1 To gN(i)
-                                If j <> best And shown < 3 Then
-                                    colEx = colEx & IIf(shown > 0, ", ", "") & vv(j, i)
-                                    shown = shown + 1
-                                End If
-                            Next j
-                            colEx = colEx & " → " & gTo(i)
-                        End If
-                    End If
+                    OzVarSplit i, gN(i), vv, vc, gTo, nMul, colEx, nAp, apEx
                 Next i
                 For r = 1 To UBound(v, 1)
                     If VarType(v(r, c)) = vbString Then
@@ -2851,11 +2836,22 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                             k = OzVarKey(OzVarClean(CStr(v(r, c))))
                             If Len(k) > 0 Then
                                 ix = IndexGet(m, k)
-                                If CStr(v(r, c)) <> gTo(ix) Then
+                                t = OzVarClean(CStr(v(r, c)))
+                                For j = 1 To gN(ix)
+                                    If vv(j, ix) = t Then Exit For
+                                Next j
+                                ' Tabloya sığmayan (17. ve sonrası) yazım: uyan ilk kümeye, yoksa olduğu gibi
+                                If j > gN(ix) Then
+                                    For j = 1 To gN(ix)
+                                        If SameSpell(OzVarEdge(gTo(j, ix)), OzVarEdge(t)) Then Exit For
+                                    Next j
+                                End If
+                                If j <= gN(ix) Then t = gTo(j, ix)
+                                If CStr(v(r, c)) <> t Then
                                     n = n + 1
                                     ' Tek fark fazla boşluksa da örnek yazılır; boşluk görünsün diye tırnakla
-                                    If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & """ → """ & gTo(ix) & """"
-                                    If fixIt Then rng.Cells(r, c).Value = gTo(ix)
+                                    If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & """ → """ & t & """"
+                                    If fixIt Then rng.Cells(r, c).Value = t
                                 End If
                             End If
                         End If
@@ -2865,11 +2861,93 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                     notes = notes & mPNames(c) & ": " & nMul & T2(" değerin farklı yazımları birleşti. Örnek: ", " values had spelling variants merged. Example: ") & colEx & vbLf
                     If Len(ex) = 0 Then ex = mPNames(c) & ": " & colEx
                 End If
+                If nAp > 0 Then notes = notes & mPNames(c) & ": " & nAp & T2(" değer yalnız işaretle ya da Türkçe harfle ayrılıyor; ayrı sayıldı. Örnek: ", " values differ only by a sign or a Turkish letter; they were counted separately. Example: ") & apEx & vbLf
             End If
         End If
     Next c
     If Len(ex) = 0 Then ex = exSp
     OzVarScan = n
+End Function
+
+' Sade hâli aynı olan yazımları kümeler ve her yazımın doğrusunu gTo'ya yazar. Yazım bir kümeye ancak kümedeki her yazımla aynıysa
+' girer (SameSpell); 250 ile -250, KIL ile KİL ayrı kalır. Web'deki eşi: clusterSpell
+Private Sub OzVarSplit(ByVal g As Long, ByVal n As Long, ByRef vv() As String, ByRef vc() As Long, ByRef gTo() As String, ByRef nMul As Long, ByRef colEx As String, ByRef nAp As Long, ByRef apEx As String)
+    Dim o(1 To 16) As Long, kn(1 To 16) As Long, lw(1 To 16) As String, i As Long, j As Long, k As Long, nK As Long, x As Long, ok As Boolean, sh As Long, t As String
+    If n = 1 Then
+        gTo(1, g) = vv(1, g)
+        Exit Sub
+    End If
+    ' Önce en iyi yazım
+    For i = 1 To n
+        x = i
+        j = i - 1
+        Do While j >= 1
+            If Not OzVarBetter(vv(x, g), vc(x, g), vv(o(j), g), vc(o(j), g)) Then Exit Do
+            o(j + 1) = o(j)
+            j = j - 1
+        Loop
+        o(j + 1) = x
+    Next i
+    For i = 1 To n
+        lw(i) = OzTrLower(OzVarEdge(vv(o(i), g)))
+    Next i
+    ' Büyük/küçük harfi farklı olanlar birlikte; sınıf bir kümeye ancak oradaki her yazımla aynıysa girer
+    For i = 1 To n
+        If kn(i) = 0 Then
+            For k = 1 To nK + 1
+                ok = True
+                For j = 1 To n
+                    If kn(j) = k Then
+                        For x = i To n
+                            If ok And lw(x) = lw(i) Then ok = SameSpell(OzVarEdge(vv(o(j), g)), OzVarEdge(vv(o(x), g)))
+                        Next x
+                    End If
+                Next j
+                If ok Then Exit For
+            Next k
+            If k > nK Then nK = k
+            For x = i To n
+                If lw(x) = lw(i) Then kn(x) = k
+            Next x
+        End If
+    Next i
+    For k = 1 To nK
+        x = 0
+        sh = 0
+        t = ""
+        For i = 1 To n
+            If kn(i) = k Then
+                If x = 0 Then
+                    x = o(i)
+                Else
+                    If sh < 3 Then t = t & IIf(sh > 0, ", ", "") & vv(o(i), g)
+                    sh = sh + 1
+                End If
+                gTo(o(i), g) = vv(x, g)
+            End If
+        Next i
+        If sh > 0 Then
+            nMul = nMul + 1
+            If Len(colEx) = 0 Then colEx = t & " → " & vv(x, g)
+        End If
+        If nK > 1 And nAp = 0 And k <= 3 Then apEx = apEx & IIf(k > 1, ", ", "") & vv(x, g)
+    Next k
+    If nK > 1 Then nAp = nAp + 1
+End Sub
+
+' Baştaki ve sondaki madde işareti, ünlem ve üç nokta sayılmaz. Web'deki eşi: edgeTrim
+Private Function OzVarEdge(ByVal s As String) As String
+    Dim z As String
+    z = " " & ChrW$(8226) & ChrW$(183) & ChrW$(8230) & "!?"
+    Do While Len(s) > 0
+        If InStr(z, Left$(s, 1)) = 0 Then Exit Do
+        s = Mid$(s, 2)
+    Loop
+    Do While Len(s) > 0
+        If InStr(z, Right$(s, 1)) = 0 Then Exit Do
+        s = Left$(s, Len(s) - 1)
+    Loop
+    OzVarEdge = s
 End Function
 
 ' Boşlukları tek boşluğa indirip baştan/sondan kırpar (tarayıcı okurken aynısını yapar)
@@ -2905,6 +2983,9 @@ Private Function OzVarAlnum(ByVal ch As String) As Boolean
     Dim a As Long
     a = AscW(ch)
     OzVarAlnum = (a >= 48 And a <= 57) Or (a >= 97 And a <= 122) Or (a >= 65 And a <= 90) Or a > 127
+    ' Madde işareti, tire, para ve matematik işaretleri harf değildir (tarayıcıdaki \p{L} ve \p{N} gibi)
+    If (a >= 161 And a <= 191 And InStr("|170|178|179|181|185|186|188|189|190|", "|" & a & "|") = 0) Or a = 215 Or a = 247 Then OzVarAlnum = False
+    If (a >= 8208 And a <= 8303) Or (a >= 8352 And a <= 8399) Or a = 8470 Or a = 8482 Or (a >= 8592 And a <= 9311) Or (a >= 9472 And a <= 10101) Then OzVarAlnum = False
 End Function
 
 ' Türkçe kurala göre küçük harf (I → ı, İ → i)

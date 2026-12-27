@@ -34,6 +34,7 @@ const FX=path.join(__dirname,'fx2'),SHOT=path.join(__dirname,'shots');
  await form('lookup');await lab('Nereye yazılsın').selectOption('right');await lab('Aranacak değer').selectOption('Şehir');await lab('Hangi listede').selectOption({label:'sehirler'});await lab('Listede eşleşen sütun').selectOption('Şehir');await lab('Getirilecek sütun').selectOption('Bölge');await add();
  await page.click('button:has-text("Nedenini gör ve düzelt")');await page.waitForTimeout(120);
  await page.click('button:has-text("Kesin olan")');await page.waitForTimeout(120);
+ await page.evaluate(()=>document.querySelectorAll('details.mxdet').forEach(d=>{d.open=true}));await page.waitForTimeout(100);
  await page.locator('table.mx tbody tr',{hasText:'Ankra'}).locator('input[type=checkbox]').check();
  await page.click('button:has-text("İşaretlileri uygula")');await page.waitForTimeout(150);
  console.log('sira',await page.evaluate(()=>getWS('A').cols.filter(c=>c.spec).map(c=>c.name+(c.out?'@'+c.out:''))));

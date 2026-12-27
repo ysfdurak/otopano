@@ -117,6 +117,9 @@ td.bad{color:#d03b3b}
 .mxsum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);align-items:baseline}
 .mxsum b{font-size:18px;color:var(--ink)}
 table.mx td{vertical-align:top}
+.mxgrp{border-top:1px solid var(--hair);margin-top:12px;padding-top:10px}
+.mxgrp p{margin:4px 0}
+.mxdet summary{cursor:pointer;font-size:13px;color:var(--ink2);padding:4px 0}
 @media (max-width:980px){.fxgrid{grid-template-columns:minmax(0,1fr)}}
 
 .fxord{color:var(--ink2);font-size:14px}

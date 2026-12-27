@@ -106,3 +106,67 @@ Bad:
     Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
     Close #1
 End Sub
+' Y sayfalarında farklı yazımlar birleştirilir (tarayıcı okurken aynısını yapar), A sütunu yazdırılır
+Public Sub RunYazim(ByVal outPath As String)
+    Dim k As Long, r As Long, ex As String, nt As String, n As Long
+    Open outPath For Output As #1
+    On Error GoTo Bad
+    For k = 1 To ActiveWorkbook.Worksheets.Count
+        If Left$(ActiveWorkbook.Worksheets(k).Name, 1) = "Y" Then
+            Set mPWs = ActiveWorkbook.Worksheets(k)
+            mPFirst = 2
+            mPLast = LastRow(mPWs, 1)
+            mPCol1 = 1
+            mPN = 2
+            ReDim mPKind(1 To 2)
+            ReDim mPNames(1 To 2)
+            mPKind(1) = K_TEXT
+            mPKind(2) = K_NUM
+            mPNames(1) = "Ad"
+            n = OzVarScan(True, ex, nt)
+            Print #1, "NOT|" & n & "|" & Replace(nt, vbLf, " / ")
+            For r = 2 To mPLast
+                Print #1, "YAZ|" & mPWs.Name & "|" & mPWs.Cells(r, 1).Value
+            Next r
+        End If
+    Next k
+    Print #1, "BITTI"
+    Close #1
+    Exit Sub
+Bad:
+    Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
+    Close #1
+End Sub
+' T1: rapor açılır, ilk türün toplu onayı Evet yapılıp uygulanır
+Public Sub RunToplu(ByVal outPath As String)
+    Dim ws As Object, w As Object, r As Long
+    Open outPath For Output As #1
+    On Error GoTo Bad
+    Set ws = ActiveWorkbook.Worksheets("T1")
+    Set w = WriteReportOf(ws)
+    r = 7
+    Do While Len(CStr(w.Cells(r, 1).Value)) > 0
+        Print #1, "GRP|" & w.Cells(r, 1).Value & "|" & w.Cells(r, 3).Value & "|" & w.Cells(r, 4).Value & "|" & w.Cells(r, 6).Value
+        r = r + 1
+    Loop
+    w.Cells(7, 6).Value = "Evet"
+    ApplyFixes w, False
+    For r = 2 To LastRow(ws, 1)
+        Print #1, "TOP|" & ws.Cells(r, 1).Value
+    Next r
+    Print #1, "BITTI"
+    Close #1
+    Exit Sub
+Bad:
+    Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
+    Close #1
+End Sub
+Private Function WriteReportOf(ByVal ws As Object) As Object
+    Dim a As Object, b As Object, keys As Variant, list As Variant, items() As MisItem, n As Long
+    Set a = ws.Range(ws.Cells(2, 1), ws.Cells(LastRow(ws, 1), 1))
+    Set b = ws.Range(ws.Cells(2, 2), ws.Cells(LastRow(ws, 2), 2))
+    keys = ColumnArray(a)
+    list = ColumnArray(b)
+    n = DiagnoseKeys(keys, list, items)
+    Set WriteReportOf = WriteReport(items, n, a, b, False)
+End Function

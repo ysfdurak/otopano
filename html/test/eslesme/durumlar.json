@@ -5203,7 +5203,7 @@
 ]
 ],
 "yok": [],
-"ayrinti": "I/İ farklı; başka değer olabilir."
+"ayrinti": "Türkçe harfi farklı; başka değer olabilir."
 },
 {
 "ad": "harf tuzağı: SINIR ile SİNİR, KIT-7 ile KİT-7",
@@ -5230,7 +5230,7 @@
 ]
 ],
 "yok": [],
-"ayrinti": "I/İ farklı; başka değer olabilir."
+"ayrinti": "Türkçe harfi farklı; başka değer olabilir."
 },
 {
 "ad": "harf tuzağı: işaret de farklıysa",
@@ -5251,7 +5251,7 @@
 ]
 ],
 "yok": [],
-"ayrinti": "I/İ farklı; başka değer olabilir."
+"ayrinti": "Türkçe harfi farklı; başka değer olabilir."
 },
 {
 "ad": "harf: Türkçe harfsiz yazım güvenli kalır",
@@ -5680,7 +5680,7 @@
 ]
 ],
 "yok": [],
-"ayrinti": "I/İ farklı; başka değer olabilir."
+"ayrinti": "Türkçe harfi farklı; başka değer olabilir."
 },
 {
 "ad": "listede iki ayrı kayıt varsa kontrol",
@@ -5899,6 +5899,188 @@
 ],
 "yok": [],
 "ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
+},
+{
+"ad": "grup ayırıcısı: bir yanda hiç ayırıcı yok, güvenli",
+"anahtar": [
+"21827227",
+"770-01-015",
+"264 06 008",
+"4410533",
+"D.13.03",
+"19 05 2207"
+],
+"liste": [
+"218.27.227",
+"77001015",
+"26406008",
+"44-10-533",
+"D1303",
+"19052207"
+],
+"neden": "Noktalama farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"21827227",
+"218.27.227"
+],
+[
+"770-01-015",
+"77001015"
+],
+[
+"264 06 008",
+"26406008"
+],
+[
+"4410533",
+"44-10-533"
+],
+[
+"D.13.03",
+"D1303"
+],
+[
+"19 05 2207",
+"19052207"
+]
+],
+"yok": [],
+"ayrinti": "Harfler aynı, nokta veya işaretler farklı."
+},
+{
+"ad": "ayırıcısız yazım tuzağı: listede başka gruplanış da var",
+"anahtar": [
+"21827227"
+],
+"liste": [
+"218.27.227",
+"21.827.227"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"21827227",
+"218.27.227"
+]
+],
+"yok": [],
+"ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
+},
+{
+"ad": "ayırıcısız yazım tuzağı: bu tabloda iki gruplanış var",
+"anahtar": [
+"1-2-34",
+"12-3-4"
+],
+"liste": [
+"1234",
+"ZZ"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"1-2-34",
+"1234"
+],
+[
+"12-3-4",
+"1234"
+]
+],
+"yok": [],
+"ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
+},
+{
+"ad": "ayırıcısız yazım tuzağı: tek ayırıcı güvenli değil",
+"anahtar": [
+"282",
+"10-5",
+"475"
+],
+"liste": [
+"28.2",
+"105",
+"47.5"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"282",
+"28.2"
+],
+[
+"10-5",
+"105"
+],
+[
+"475",
+"47.5"
+]
+],
+"yok": []
+},
+{
+"ad": "harf tuzağı: iki yazım da Türkçe harfli (Eğe ile Ege)",
+"anahtar": [
+"Ege Yapı",
+"Koç Kalıp",
+"Oz Işık"
+],
+"liste": [
+"Eğe Yapı",
+"Köç Kalıp",
+"Öz Işık"
+],
+"neden": "Türkçe karakter farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"Ege Yapı",
+"Eğe Yapı"
+],
+[
+"Koç Kalıp",
+"Köç Kalıp"
+],
+[
+"Oz Işık",
+"Öz Işık"
+]
+],
+"yok": [],
+"ayrinti": "Türkçe harfi farklı; başka değer olabilir."
+},
+{
+"ad": "kısa kodda harf farkı yazım hatası değil",
+"anahtar": [
+"F-11-12",
+"KB 2040",
+"RAF-07-3"
+],
+"liste": [
+"E-11-12",
+"KD 2040",
+"RAK-07-3"
+],
+"neden": "",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [],
+"yok": [
+"F-11-12",
+"KB 2040",
+"RAF-07-3"
+]
 },
 {
 "ad": "eski kural: yazım hatası",
