@@ -61,12 +61,12 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   const r=await q.evaluate(L=>L.map(([t])=>looksNumeric(t)?parseNum(t,','):null),S);ok(S.every((x,i)=>x[1]===r[i]),'eksi sayının yazımları',S.map((x,i)=>[...x,r[i]]).filter(x=>x[1]!==x[2]));await q.close()}
  /* Aynı türden onaylar tek satırda; toplu onay yalnız o türü uygular, aday belirsizse toplu düğme yok */
  {const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
-  await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['Ak Gıda Ltd','Boz Yapı','Can Plastik','28.2','10-5','ZZZ']),yaz('liste.xlsx','Kod',['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','282','105','Vida'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
+  await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['Ak Gıda Ltd','Boz Yapı','Can Plastik','28.2','10-5','ZZZ','-64']),yaz('liste.xlsx','Kod',['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','282','105','Vida','64'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
   const r=await q.evaluate(()=>{let gk,gl;for(const g of groupsOn()){const w=getWS(g);if(wsOf(w,'Anahtar'))gk=g;if(wsOf(w,'Kod'))gl=g}
    MODEL.active=gk;setMode('match');MATCH.key='Anahtar';MATCH.g=gl;MATCH.list='Kod';MATCH.items=diagnose(wsOf(getWS(gk),'Anahtar'),wsOf(getWS(gl),'Kod'));renderMatch();
    const gr=()=>[...document.querySelectorAll('#matchPanel .mxgrp')].map(x=>[x.querySelector('b').textContent,x.querySelector('.mxsum span').textContent,!!x.querySelector('button'),x.querySelector('details').open]);
    const o={once:gr()};[...document.querySelectorAll('#matchPanel .mxgrp')].find(x=>x.dataset.k==='Ek veya kısaltma farkı').querySelector('button').click();o.v=[...wsOf(getWS(gk),'Anahtar').values];o.sonra=gr();return o});
   ok(r.once[0][0]==='Ek veya kısaltma farkı'&&r.once[0][1]==='3 değer, 3 satır'&&r.once[0][2]&&!r.once.some(x=>x[3])&&r.once.at(-1)[0]==='Listede yok'&&!r.once.at(-1)[2],'onaylar türe göre tek satırda, ayrıntı kapalı',r);
-  ok(JSON.stringify(r.v)===JSON.stringify(['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','28.2','10-5','ZZZ'])&&r.sonra.length===r.once.length-1,'toplu onay yalnız kendi türünü eşleştiriyor',r);await q.close()}
+  ok(JSON.stringify(r.v)===JSON.stringify(['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','28.2','10-5','ZZZ','-64'])&&r.once.filter(x=>x[0]==='Noktalama farkı'&&!x[2]).length===1&&r.sonra.length===r.once.length-1,'toplu onay yalnız kendi türünü eşleştiriyor',r);await q.close()}
  ok(!e.length,'sayfa hatası yok',e);
  await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

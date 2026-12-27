@@ -1321,7 +1321,7 @@ function matchReadFixes(lc){
     el('tbody',null,na.map(([v,t,n])=>el('tr',null,el('td',{text:showSpaces(v)}),el('td',{text:t}),el('td',{class:'n',text:fmtInt(n)}),el('td',{text:'#YOK'})))))));
   return wrap;
 }
-/* Aynı türden onaylar tek onayda toplanır; aday belirsizse toplu onay düğmesi verilmez (eklentideki eşi: GroupOf) */
+/* Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da eksi farkıysa toplu onay düğmesi verilmez (eklentideki eşi: GroupOf) */
 const MATCH_AMBIG=/ birden fazla | yer değiştirmiş olabilir|^Birden fazla /;
 function matchGroups(items){
   const m=new Map();
@@ -1330,7 +1330,8 @@ function matchGroups(items){
     const yok=it.reason==='Listede yok',cok=!yok&&MATCH_AMBIG.test(it.detail),ozel=it.reason==='Noktalama farkı'&&!cok;
     const k=yok?'yok':cok?'cok':it.reason+(ozel?'|'+it.detail:'');
     let g=m.get(k);
-    if(!g){g={k,items:[],rows:0,bulk:!yok&&!cok,title:cok?tt('Birden fazla aday var','More than one candidate'):it.reason,note:ozel?it.detail:''};m.set(k,g)}
+    if(!g){g={k,items:[],rows:0,bulk:!yok&&!cok&&!/^Eksi işareti/.test(it.detail),title:cok?tt('Birden fazla aday var','More than one candidate'):it.reason,note:yok||cok?'':it.detail};m.set(k,g)}
+    if(g.note!==it.detail) g.note='';
     g.items.push(it);g.rows+=it.cnt;
   }
   return [...m.values()].sort((a,b)=>(a.k==='yok')-(b.k==='yok')||(b.bulk-a.bulk)||b.rows-a.rows);

@@ -34,7 +34,7 @@ E=json.loads((root.parent/'html/test/eslesme/eksi_sayi.json').read_text(encoding
 ws=wb.create_sheet('N1');ws.append(['Yazım','Sıra'])
 for r,(t,_) in enumerate(E): hucre(ws,r+2,1,t)
 ws=wb.create_sheet('T1');ws.append(['Anahtar','Liste'])
-for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
+for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida'),('-64','64')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
 for r,(k,l) in enumerate([(4711,'0000004711'),(90210,'0000090210'),(668835601,'0668835601'),(12,'0000000012')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 yol=os.path.join(scr,'eslesme.xlsx');wb.save(yol)
@@ -120,7 +120,7 @@ try:
     txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])
     r=[l.split('|')[1] for l in txt.split('\n') if l.startswith('TOP|')];g=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]
     ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==2,'raporda aynı türden onaylar tek satır',g)
-    ok(r==['Ak Gıda','Boz Yapı A.Ş.','28.2','Can Plastik San','ZZZ'],'toplu Evet yalnız kendi türünü düzeltiyor',r)
+    ok(r==['Ak Gıda','Boz Yapı A.Ş.','28.2','Can Plastik San','ZZZ','-64'],'toplu Evet yalnız kendi türünü düzeltiyor',r)
 finally:
     try: desk.terminate()
     except Exception: pass

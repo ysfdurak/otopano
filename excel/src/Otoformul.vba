@@ -2551,10 +2551,10 @@ Private Function ReadCellRef(ByVal ws As Object, ByVal rowN As Long) As Object
     Set ReadCellRef = Application.Workbooks(CStr(ws.Cells(rowN, 2).Value)).Worksheets(CStr(ws.Cells(rowN, 3).Value)).Range(CStr(ws.Cells(rowN, 4).Value))
 End Function
 
-' Aynı türden onaylar tek onayda toplanır; aday belirsizse ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups
+' Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da eksi farkıysa ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups
 Private Function GroupOf(ByRef it As MisItem) As String
     If it.Safe Or it.Reason = "Listede yok" Then Exit Function
-    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, "yer değiştirmiş olabilir") > 0 Then Exit Function
+    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, "yer değiştirmiş olabilir") > 0 Or Left$(it.Detail, 12) = "Eksi işareti" Then Exit Function
     GroupOf = it.Reason
     If it.Reason = "Noktalama farkı" Then GroupOf = it.Reason & "|" & it.Detail
 End Function
@@ -2578,10 +2578,11 @@ Private Function WriteGroups(ByVal ws As Object, ByRef items() As MisItem, ByVal
                 ws.Cells(6 + g, 2).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate) & " → " & ShowRaw(items(i).ListRaw, items(i).ListIsDate)
                 ws.Cells(6 + g, 3).Value = 0
                 ws.Cells(6 + g, 4).Value = 0
-                If items(i).Reason = "Noktalama farkı" Then ws.Cells(6 + g, 5).Value = items(i).Detail
+                ws.Cells(6 + g, 5).Value = items(i).Detail
                 ws.Cells(6 + g, 6).Value = "Hayır"
             End If
             yer(i) = 6 + k
+            If CStr(ws.Cells(6 + k, 5).Value) <> items(i).Detail Then ws.Cells(6 + k, 5).Value = ""
             ws.Cells(6 + k, 3).Value = ws.Cells(6 + k, 3).Value + items(i).Cnt
             ws.Cells(6 + k, 4).Value = ws.Cells(6 + k, 4).Value + 1
         End If
