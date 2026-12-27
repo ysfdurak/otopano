@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-sql397I9vDIyi4s2Glxd08rUQoKc7L8+Oih7t7a8k2c=' 'sha256-oxBsyvhp2mP1jZVwQ3ybAjgp/ebugSCMhh+EcZN3Bro=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-kWhDo9DktZdRMocN4fORMZp0++HOMstHODIKQFW5Iqc='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-PbambisjFQK4mTmpBI8pX0X+qqQC5NPTjg+LllrUa5c=' 'sha256-oxBsyvhp2mP1jZVwQ3ybAjgp/ebugSCMhh+EcZN3Bro=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-kWhDo9DktZdRMocN4fORMZp0++HOMstHODIKQFW5Iqc='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -2619,7 +2619,7 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.forceId||[]).includes(name)) auto='id';
   /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
   col.dots=type==='id'&&kod;
-  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta===nP&&duzey>2)){
+  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:!noktaKotu&&nokta===nP&&duzey>2)){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`)}
   col.autoType=auto;

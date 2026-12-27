@@ -680,7 +680,7 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.forceId||[]).includes(name)) auto='id';
   /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
   col.dots=type==='id'&&kod;
-  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta===nP&&duzey>2)){
+  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:!noktaKotu&&nokta===nP&&duzey>2)){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`)}
   col.autoType=auto;
