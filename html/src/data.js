@@ -296,6 +296,8 @@ function detectUnit(vals){
 const ID_TOKENS=new Set(['id','no','kod','kodu','code','numara','numarasi','number','nr','tc','tckn','telefon','tel','phone','sku','uuid','guid','barkod','barcode','posta','zip','plaka','eposta','email','mail','iban','key','anahtar']);
 /* Başka bir kaydı gösteren numara: from_station, "Varış İstasyonu", referred_by. Adı bir yeri ya da kişiyi söyler, numarası toplanmaz (eklentideki IsRefName ile aynı) */
 const refName=toks=>toks.length>0&&(['station','istasyon','istasyonu'].includes(toks[toks.length-1])||(toks.length>1&&toks[toks.length-1]==='by'));
+/* Noktalı değeri kod olan başlıklar (eklentideki IsCodeName ile aynı liste); "Hesap Bakiyesi" ölçüdür, sayılmaz */
+const CODE_HEAD=new Set('hesap hesabi account gl ledger malzeme material parca part urun product item sku lokasyon location raf adres address seri serial surum version'.split(' '));
 const HOUR_WORDS=new Set(['saat','hour','of','day','dilimi','gun']);
 const DIM_TOKENS=new Set(['saat','hour','yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
 const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
@@ -613,7 +615,7 @@ function buildColumn(name,c,rows,fileVote,override){
   const dInfo=dateOrder(present.slice(0,5000));
   if(dInfo.ambiguous) dInfo.order=guessOrder(present.slice(0,5000),fileVote.ord);
   if(override==='date_dmy'||override==='date_mdy'){dInfo.order=override.slice(5);dInfo.ambiguous=false;override='date'}
-  let dateHits=0,numHits=0,leadZero=0,allNumType=true,kotu=0,nokta=0,noktaKotu=0,baska=0,duzey=0;const kotuSet=new Set();
+  let dateHits=0,numHits=0,leadZero=0,allNumType=true,kotu=0,nokta=0,noktaKotu=0,baska=0,duzey=0,tek=0,tekBin=0;const kotuSet=new Set();
   for(const v of present){
     if(typeof v==='number'){numHits++;continue}
     allNumType=false;
@@ -623,6 +625,7 @@ function buildColumn(name,c,rows,fileVote,override){
     const ok=sepsOk(v);if(!ok) kotu++;
     if(dotted(v)){if(tarih) continue;nokta++;const d=v.split('.').length;duzey=!duzey||duzey===d?d:-1;if(!ok){noktaKotu++;if(kotuSet.size<2) kotuSet.add(v)}}
     else if(ok&&/[^\d.\s]/.test(v)) baska++;
+    else if(/^\s*\d+\.\d+\s*$/.test(v)){tek++;if(/^\s*[1-9]\d{0,2}\.\d{3}\s*$/.test(v)) tekBin++}
   }
   let type;
   const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name)||refName(toks);
@@ -642,8 +645,11 @@ function buildColumn(name,c,rows,fileVote,override){
     }
   }
   /* Noktalı kod sütunu (Hesap, Material: 150.6.19.177): binlik yazımına uymayan noktalı değer varsa ve sütun noktalı yazılardan oluşuyorsa kod.
-     Tutar sütunundaki tek tük bozuk yazım (1.250.00) sütunu kod yapmaz, okunamadı diye satırıyla yazılır (eklentideki eşi: DotCodeCol) */
-  const kod=noktaKotu>0&&nokta>baska&&(nokta*2>=nP||(kotuSet.size>1&&nokta>nP*.05))&&!(measureHint&&noktaKotu<=nP*.15);
+     Tutar sütunundaki tek tük bozuk yazım (1.250.00) sütunu kod yapmaz, okunamadı diye satırıyla yazılır (eklentideki eşi: ConvertColumn, kod).
+     Başlık kod demiyorsa ve en az 20 noktalı değerin %95'i geçerli binlikse sütun sayıdır: kod sütununda geçersiz yazım çoğunluktadır */
+  const kodBaslik=!measureHint&&(idHint||toks.some(t=>CODE_HEAD.has(t)));
+  const binlik=noktaKotu>0&&!kodBaslik&&nokta+tek>=20&&(nokta-noktaKotu+tekBin)*100>=(nokta+tek)*95;
+  const kod=!binlik&&noktaKotu>0&&nokta>baska&&(nokta*2>=nP||(kotuSet.size>1&&nokta>nP*.05))&&!(measureHint&&noktaKotu<=nP*.15);
   if(!nP) type='text';
   else if(dateHits/nP>=.85) type='date';
   else if(kod&&numHits/nP>=.85) type='id';
@@ -664,8 +670,8 @@ function buildColumn(name,c,rows,fileVote,override){
     const ints=nums.every(Number.isInteger);
     const u=new Set(nums).size;
     if(idHint&&ints) auto='id';
-    else if(ints&&nums.length>=5&&(()=>{const L=String(Math.abs(nums[0])).length;return L>=8&&nums.every(v=>String(Math.abs(v)).length===L)})()&&!measureHint) auto='id'; /* barkod, sicil gibi hep aynı uzunlukta uzun numara: tekrar etse de kimlik */
-    else if(ints&&u===nums.length&&nums.length>20&&!measureHint){
+    else if(!binlik&&ints&&nums.length>=5&&(()=>{const L=String(Math.abs(nums[0])).length;return L>=8&&nums.every(v=>String(Math.abs(v)).length===L)})()&&!measureHint) auto='id'; /* barkod, sicil gibi hep aynı uzunlukta uzun numara: tekrar etse de kimlik */
+    else if(!binlik&&ints&&u===nums.length&&nums.length>20&&!measureHint){
       /* Değerden: sıralı/yoğun numara ya da hep aynı uzunlukta uzun numara ise kimlik */
       let mn=Infinity,mx=-Infinity;for(const v of nums){if(v<mn)mn=v;if(v>mx)mx=v}
       const lens=new Set(nums.map(v=>String(Math.abs(v)).length));
@@ -680,9 +686,10 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.forceId||[]).includes(name)) auto='id';
   /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
   col.dots=type==='id'&&kod;
-  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:!noktaKotu&&nokta===nP&&duzey>2)){
+  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta>noktaKotu&&nokta===nP&&duzey>2)){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
-    col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`)}
+    col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);
+    col.kodSor=auto==='id'&&!kodBaslik}
   col.autoType=auto;
   col.type=override||auto;
   /* dönüştürme */

@@ -135,6 +135,7 @@ try:
     for i,d in enumerate(K):
         o=next((p for p in L if p[:2]==['KOL',f'K{i+1}']),None);v=[p[2] for p in L if p[:2]==['DEG',f'K{i+1}']]
         dog=o and o[2]=={'id':'Kimlik','number':'Sayı','date':'Tarih'}[d['tur']] and o[3]==str(d['okunamayan']) and (f" {d['not']} okundu" in o[5] if d['not'] else o[5]=='')
+        dog=dog and (o[6]=='1')==d.get('ekran',False)
         dog=dog and (v==d['girdi'] if d['tur']=='id' else [say(x) for x in v]==[None if x is None else float(x) for x in d['deger']] if 'deger' in d else True)
         ok(dog and (o[4]==''.join(f',{r+1}' for r,x in enumerate(d.get('deger',[])) if x is None)),'noktalı sütun: '+d['ad'],(o,v))
     txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])

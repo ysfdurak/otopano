@@ -65,10 +65,15 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
  const csv=(f,o)=>{const y=path.join(tmp,f);fs.writeFileSync(y,'\ufeff'+o.map(r=>r.map(v=>'"'+v+'"').join(';')).join('\r\n')+'\r\n');return y};
  const yukle=async f=>{const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);await q.setInputFiles('#file',f);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(150);return q};
  for(const d of JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','kod_sutunu.json'),'utf8'))){
-  const q=await yukle(csv('kod.csv',[['Ad',d.baslik],...d.girdi.map((v,i)=>['Kayıt '+'abcdefghijklmnopqrstuvwxyz'[i],v])]));
-  const r=await q.evaluate(n=>{const c=STATE.byName.get(n);return {tur:c.type,v:Array.from(c.values),kotu:c.invalid,not:c.kodNot||'',n:STATE.notes.filter(x=>x.k===n+':').map(x=>x.t).join(' '),ray:document.querySelector('.railcols').textContent}},d.baslik);
+  const q=await yukle(csv('kod.csv',[['Ad',d.baslik],...d.girdi.map((v,i)=>['Kayıt '+'abcdefghijklmnopqrstuvwxyz'[i%26]+(i<26?'':'x'),v])]));
+  const r=await q.evaluate(n=>{const c=STATE.byName.get(n);return {tur:c.type,v:Array.from(c.values),kotu:c.invalid,not:c.kodNot||'',n:STATE.notes.filter(x=>x.k===n+':').map(x=>x.t).join(' '),ray:document.querySelector('.railcols').textContent,ekran:(x=>x&&x.offsetParent?x.innerText:'')(document.getElementById('kodSor'))}},d.baslik);
   const bek=d.tur==='id'?d.girdi:d.deger||r.v,sat=d.girdi.map((v,i)=>i+2).filter((_,i)=>d.deger&&d.deger[i]===null);
-  ok(r.tur===d.tur&&JSON.stringify(r.v)===JSON.stringify(bek)&&r.kotu===d.okunamayan&&(d.not?r.not.includes(' '+d.not+' okundu')&&r.ray.includes(r.not):!r.not)&&(!sat.length||r.n.includes(`Satır: ${sat.join(', ')}.`)),'noktalı sütun: '+d.ad,r);await q.close()}
+  ok(r.tur===d.tur&&JSON.stringify(r.v)===JSON.stringify(bek)&&r.kotu===d.okunamayan&&(d.not?r.not.includes(' '+d.not+' okundu')&&r.ray.includes(r.not):!r.not)&&(d.ekran?r.ekran.includes(d.baslik+': ')&&r.ekran.includes(r.not):!r.ekran)&&(!sat.length||r.n.includes(`Satır: ${sat.join(', ')}.`)),'noktalı sütun: '+d.ad,r);await q.close()}
+ /* İlk ekrandaki soru: Sayı yap sütunu sayıya çevirir, Kod kalsın soruyu kapatır */
+ {const d=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','kod_sutunu.json'),'utf8')).find(x=>x.ekran),V=d.girdi.map(v=>/^\d{1,3}(\.\d{3})+$/.test(v)?+v.replace(/\./g,''):null),f=csv('sor.csv',[['Ad',d.baslik],...d.girdi.map((v,i)=>['Kayıt '+'abcdefghijklmnopqrstuvwxyz'[i],v])]);
+  for(const [i,tur] of [[0,'number'],[1,'id']]){const q=await yukle(f);await q.click(`#kodSor button >> nth=${i}`,{timeout:3000}).catch(()=>{});await q.waitForTimeout(200);
+   const r=await q.evaluate(n=>({tur:STATE.byName.get(n).type,ws:wsOf(getWS(MODEL.active),n).type,v:Array.from(STATE.byName.get(n).values),acik:!(document.getElementById('kodSor')||{hidden:true}).hidden,ov:STATE.overrides[n]}),d.baslik);
+   ok(r.tur===tur&&r.ws===tur&&!r.acik&&r.ov===tur&&(i||JSON.stringify(r.v)===JSON.stringify(V)),'ilk ekrandaki soru: '+(i?'Kod kalsın':'Sayı yap'),r);await q.close()}}
  /* Tür elle Kimlik yapılınca eşleşme ekranı da yazıldığı gibi okur; tablodaki başka düzeltme yerinde kalır */
  {const H=['150.100.200','15.100.300','150.200.100','1.100.400'],q=await yukle([csv('t.csv',[['Fiş','Hesap','Ad'],...[...H,...H].map((v,i)=>['F'+i,v,i%2?'Akın ':'Akin'])]),csv('l.csv',[['Kod','Unvan'],...H.map((v,i)=>[v,'Kayıt '+'abcd'[i]]),['7.01.002','Akın']])]);
   const r=await q.evaluate(async()=>{let gk,gl;for(const g of groupsOn()){const w=getWS(g);if(wsOf(w,'Hesap'))gk=g;if(wsOf(w,'Kod'))gl=g}

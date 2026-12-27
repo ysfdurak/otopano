@@ -160,5 +160,8 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
   en çok bir ondalık kısım (`1.250.000`, `1.250,50`; virgülle Hint yazımı `12,34,567` de). Sütun noktalı yazılardan oluşuyor ve biri buna uymuyorsa
   (`150.6.19.177`) sütun koddur, yazıldığı gibi kalır. Sayı sütunundaki tek tük bozuk yazım (`14..75`, `4.5.6,7`, `1.250.00`) boş sayılır, satır
   numarasıyla yazılır. Hepsi üçlü öbekli sütun (`150.100.200`) belirsizdir: tür seçiminin yanında nasıl okunduğu yazar.
+  Başlık kod demiyorsa (Hesap, Material, Ürün, Kodu gibi değilse) ve en az 20 noktalı değerin %95'i geçerli binlikse sütun sayı kalır: `Net` sütununda tek
+  `1.250.00` bütün sütunu kod yapmaz. Değer azsa ya da oran arada kalıyorsa sütun kod okunur ve ilk ekranda "Sayı yap" / "Kod kalsın" diye sorulur;
+  eklentide aynı not özet sayfasının başında ve pano kurulunca çıkan iletide yazar.
 - Tarayıcıda türü elle Kimlik yapınca eşleşme ve formül ekranı da sütunu yazıldığı gibi okur; tablodaki öteki düzeltmeler durur. Dört haneli ilk
   öbeği yıl gibi okunabilen kodun (`3764.2.9`) hepsi geçerli tarihse sütun tarih sanılır (önceden de böyleydi); tür elle seçilir.

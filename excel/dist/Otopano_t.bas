@@ -40,6 +40,7 @@ Private Type ColInfo
     MaxV As Double
     BadAt As String
     KodNot As String
+    KodSor As Boolean
 End Type
 
 Private mMissing As String
@@ -47,6 +48,7 @@ Private mFoldM As Object
 Private mStripM As Object
 Private mSrcRow() As Long
 Private mSrcNo() As Long
+Private mKodSor As String
 Private mMemoOff As Boolean
 ' Sozluk kurulamadiysa (Mac, LibreOffice) True. Tur her aramada TypeName ile sorulmaz: Excel'de Dictionary icin
 ' tek TypeName 0,5 ms surer, 5.000 satirlik listede ozet 3 dakikayi buluyordu (Excel denemesi, 22 Aralik 2026)
@@ -1206,6 +1208,13 @@ Private Function IsIdName(ByVal toks As Variant) As Boolean
 End Function
 
 
+' Noktali degeri kod olan basliklar (tarayicidaki CODE_HEAD ile ayni liste); "Hesap Bakiyesi" olcudur, sayilmaz
+Private Function IsCodeName(ByVal toks As Variant) As Boolean
+    If IsMeasureName(toks) Then Exit Function
+    IsCodeName = IsIdName(toks) Or IsRefName(toks) Or TokenHit(toks, "hesap hesabi account gl ledger malzeme material parca part urun product item sku lokasyon location raf adres address seri serial surum version", "")
+End Function
+
+
 ' Baska bir kaydi gosteren numara: from_station, "Varis Istasyonu", referred_by. Numarasi toplanmaz (tarayicidaki refName ile ayni)
 Private Function IsRefName(ByVal toks As Variant) As Boolean
     Dim t As String
@@ -1280,7 +1289,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     Dim vc As Long, vd As Long, ambC As Long, ambD As Long, s As String, order As String, vote As String
     Dim decSep As String, toks As Variant, auto As Long, allInt As Boolean, seen As Object, u As Long, nNum As Long
     Dim parsed As Variant, nMin As Double, nMax As Double, lenA As Long, lenOk As Boolean
-    Dim kotu As Long, nokta As Long, nKotu As Long, baska As Long, duzey As Long, ilkK As String, ikiK As Boolean, kod As Boolean, orn As String, g As String, tarih As Boolean, gok As Boolean
+    Dim kotu As Long, nokta As Long, nKotu As Long, baska As Long, duzey As Long, ilkK As String, ikiK As Boolean, kod As Boolean, orn As String, g As String, tarih As Boolean, gok As Boolean, tek As Long, tekBin As Long, binlik As Boolean
 
     toks = NameTokens(SplitCamel(info.Nm))
     order = DateOrderOf(data, c, nRows)
@@ -1320,6 +1329,9 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                         End If
                     ElseIf gok And Not OnlyDigits(Replace(Replace(s, ".", ""), " ", "")) Then
                         baska = baska + 1
+                    ElseIf CountChar(s, ".") = 1 And OnlyDigits(Replace(Trim$(s), ".", "")) Then
+                        tek = tek + 1
+                        If GroupedThree(Trim$(s), ".") Then tekBin = tekBin + 1
                     End If
                     vote = ""
                     If gok Then vote = DecimalVote(s)
@@ -1353,7 +1365,10 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
 
     ' Noktali kod sutunu (Hesap, Material: 150.6.19.177): binlik yazimina uymayan noktali deger varsa ve sutun noktali yazilardan olusuyorsa
     ' kod. Tutar sutunundaki tek tuk bozuk yazim (1.250.00) sutunu kod yapmaz, okunamadi diye satiriyla yazilir. Web'deki esi: buildColumn, kod
-    kod = nKotu > 0 And nokta > baska And (nokta * 2 >= nP Or (ikiK And nokta > nP * 0.05))
+    ' Baslik kod demiyorsa ve en az 20 noktali degerin %95'i gecerli binlikse sutun sayidir: kod sutununda gecersiz yazim cogunluktadir
+    If nKotu > 0 And nokta + tek >= 20 Then binlik = (nokta - nKotu + tekBin) * 100 >= (nokta + tek) * 95
+    If binlik Then binlik = Not IsCodeName(toks)
+    kod = Not binlik And nKotu > 0 And nokta > baska And (nokta * 2 >= nP Or (ikiK And nokta > nP * 0.05))
     If kod And nKotu <= nP * 0.15 Then kod = Not IsMeasureName(toks)
 
     If nP = 0 Then
@@ -1397,10 +1412,10 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
         Next r
         If (IsIdName(toks) Or IsRefName(toks)) And allInt Then
             auto = K_ID
-        ElseIf allInt And nNum >= 5 And lenOk And lenA >= 8 And Not IsMeasureName(toks) Then
+        ElseIf Not binlik And allInt And nNum >= 5 And lenOk And lenA >= 8 And Not IsMeasureName(toks) Then
             ' Barkod, sicil gibi hep ayni uzunlukta uzun numara: tekrar etse de kimlik
             auto = K_ID
-        ElseIf allInt And u = nNum And nNum > 20 And Not IsMeasureName(toks) And (nMax - nMin + 1 <= 3 * u Or (lenOk And lenA >= 7)) Then
+        ElseIf Not binlik And allInt And u = nNum And nNum > 20 And Not IsMeasureName(toks) And (nMax - nMin + 1 <= 3 * u Or (lenOk And lenA >= 7)) Then
             ' Degerden: sirali/yogun numara ya da hep ayni uzunlukta uzun numara ise kimlik
             auto = K_ID
         ElseIf allInt And IsDimName(toks) And Not IsMeasureName(toks) And DimFits(toks, nMin, nMax, u) Then
@@ -1414,13 +1429,14 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
 
     ' Hepsi gecerli binlik ama hepsi ayni sayida noktali (150.100.200): kod da olabilir; karar tur seciminin yaninda yazar
     If forceKind = 0 And nP > 1 And Len(orn) > 0 And (auto = K_NUM Or auto = K_ID Or (auto = K_CAT And info.Ordered)) Then
-        If (kod And nokta > 2 * nKotu) Or (Not kod And nokta = nP And duzey > 1) Then
+        If (kod And nokta > 2 * nKotu) Or (Not kod And nokta > nKotu And nokta = nP And duzey > 1) Then
             If Not (IsMeasureName(toks) Or IsIdName(toks) Or IsRefName(toks)) Then
                 If auto = K_NUM Then
                     info.KodNot = orn & T2(TX(" gibi de\u011Ferler say\u0131 okundu. Kodsa Kimlik se\u00E7."), " and similar were read as numbers. If they are codes, choose Kimlik.")
                 Else
                     info.KodNot = orn & T2(TX(" gibi de\u011Ferler kod okundu. Say\u0131ysa Say\u0131 se\u00E7."), TX(" and similar were read as codes. If they are numbers, choose Say\u0131."))
                 End If
+                info.KodSor = (auto = K_ID And Not IsCodeName(toks))
             End If
         End If
     End If
@@ -2527,12 +2543,19 @@ Public Sub Otopano_Birlestir()
     MergeAll wb
     EndWork
     SheetByName(wb, SH_REPORT).Activate
+    SayKodSor
     Exit Sub
 Fail:
     Dim m As String
     m = Err.Description
     EndWork
     MsgBox LX(TX("Birle\u015Ftirme durdu: ")) & m, vbExclamation, "Otopano"
+End Sub
+
+
+' Tutar da olabilecek sutun kod okunduysa panodan duser; bu, is bitince soylenir
+Private Sub SayKodSor()
+    If Len(mKodSor) > 0 Then MsgBox mKodSor & vbCrLf & T2(TX("T\u00FCr, S\u00FCtunlar sayfas\u0131n\u0131n Tip s\u00FCtunundan de\u011Fi\u015Fir."), "Change it in the Tip column of the Sutunlar sheet."), vbInformation, "Otopano"
 End Sub
 
 
@@ -2547,6 +2570,7 @@ Public Sub Otopano_BirlestirVePano()
     BuildAllDashboards wb
     EndWork
     ActivateFirstPano wb
+    SayKodSor
     Exit Sub
 Fail:
     Dim m As String
@@ -2707,6 +2731,7 @@ Private Sub MergeAll(ByVal wb As Object)
     Set wsS = wb.Worksheets.Add(After:=wsR)
     wsS.Name = SH_COLS
     PrepareReport wsR, wsS
+    mKodSor = ""
     reportRow = 4
     colRow = 4
     For i = 1 To nG
@@ -2871,6 +2896,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
         If infos(c).MergedKeys > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).MergedKeys & LX(TX(" de\u011Ferin farkl\u0131 yaz\u0131mlar\u0131 birle\u015Fti."))
         If infos(c).Invalid > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).Invalid & LX(TX(" de\u011Fer okunamad\u0131, bo\u015F say\u0131ld\u0131.")) & BadRows(infos(c).BadAt, infos(c).Invalid, tops, files, nSrc)
         If Len(infos(c).KodNot) > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).KodNot
+        If infos(c).KodSor Then mKodSor = mKodSor & infos(c).Nm & ": " & infos(c).KodNot & vbCrLf
     Next c
 
     ' Yardimci donem sutunlari

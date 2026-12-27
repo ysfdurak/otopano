@@ -265,7 +265,19 @@ function showStart(){$('start').hidden=false;$('app').hidden=true}
 
 /* ---------- Sol ray ---------- */
 const TYPE_LABEL={number:'Sayı',date:'Tarih',category:'Kategori',text:'Serbest metin',id:'Kimlik (grafikte yok)'};
+/* Tutar da olabilecek sütun kod okunduysa özetten düşer; bu, ilk ekranda sorulur */
+function renderKodSor(){
+  const box=$('kodSor');if(!box) return;
+  const L=STATE.columns.filter(c=>c.kodSor);box.textContent='';box.hidden=!L.length;
+  L.forEach(c=>box.append(el('div',null,el('span',null,el('b',{translate:'no',text:c.name+': '}),c.kodNot),
+    ...[['number',tt('Sayı yap','Make it a number')],['id',tt('Kod kalsın','Keep as a code')]].map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
+}
+function setColType(name,v){
+  if(v===null) delete STATE.overrides[name];else STATE.overrides[name]=v;
+  saveLayout();if(!retypeWS(name)) rebuild(true);
+}
 function renderRail(){
+  renderKodSor();
   const r=$('rail');r.textContent='';
   r.append(el('div',null,
     el('div',{class:'file-name',text:STATE.fileName}),
@@ -284,8 +296,7 @@ function renderRail(){
     const sel=el('select',{'aria-label':c.name+' tipi',onchange:e=>{
       const v=e.target.value;
       if(v===c.autoType&&!STATE.overrides[c.name]) return;
-      if(v===c.autoType) delete STATE.overrides[c.name]; else STATE.overrides[c.name]=v;
-      saveLayout();if(!retypeWS(c.name)) rebuild(true);
+      setColType(c.name,v===c.autoType?null:v);
     }},Object.entries(c.dateOrd?{...TYPE_LABEL,date_dmy:'Tarih: gün.ay.yıl',date_mdy:'Tarih: ay/gün/yıl'}:TYPE_LABEL).map(([k,l])=>el('option',{value:k,text:l})));
     sel.value=STATE.overrides[c.name]&&/^date_/.test(STATE.overrides[c.name])&&c.dateOrd?STATE.overrides[c.name]:c.type;
     const ctl=el('div',{class:'colctl'},sel);
