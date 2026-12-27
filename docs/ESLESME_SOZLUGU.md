@@ -126,7 +126,7 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
 - Eklentide 500 anahtar, 2.000 satırlık listede yazım hatası araması LibreOffice'te iki dakika sürdü; gerçek Excel'de süre ölçülmedi.
 - **I ve İ (27 Aralık 2026):** iki yazım Türkçe küçültmede (`ISI`, `ısı`) ya da düz küçültmede (`IST-01`, `ist-01`) eşitse fark güvenlidir.
   Yalnız I/İ/ı/i ile ayrılan öteki çiftler (`KIL` ile `KİL`, `sır` ile `sir`) başka bir değer olabilir: öneri çıkar,
-  kendiliğinden uygulanmaz. Bir taraf bütünüyle Türkçe harfsizse ve öbüründe ç, ğ, ö, ş, ü varsa (`Cagdas Yapi`) fark yine güvenlidir.
+  kendiliğinden uygulanmaz. Bir taraf bütünüyle Türkçe harfsizse ve öbüründe ç, ğ, ö, ş, ü varsa (`Cagdas Yapi`) fark yine güvenlidir. İki taraf da Türkçe harfliyse (`Ege Yapı` ile `Eğe Yapı`) sorulur.
 - **Eksi işareti:** tire biçimlerinin hepsi (`-`, `–`, `—`, `‑`, `−`), `--N`, `-(N)`, `[-N]`, `'-N` ve sondaki tire eksidir; işaretsiz sayıyla güvenli sayılmaz.
 - **Yer adları:** `ISTANBUL`, `IZMIR`, `DIYARBAKIR`, `Aydin` gibi 13 yer adında I/İ farkı güvenlidir (sözlükte `il`): bu yazım başka bir sözcük olamaz.
   Genel kural yapılamaz, çünkü `KIL` ile `KİL` da aynı görünür. Listede aynı adın iki ayrı kaydı varsa öneri yine onay ister.
@@ -136,3 +136,10 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
 - **Kesin zararsız iki fark:** grupları aynı olup en az iki yerde aynı ayırıcıyla bölünen kod (`264 06 008`, `264.06.008`, `264-06-008`; `D.13.03`, `D-13-03`)
   ve yüzde işaretinin yeri (`%70`, `70%`, `% 70`) güvenlidir. Tek ayırıcıda (`28.2` ile `28 2`), karışık ayırıcıda (`12.5-13.5`) ve listede iki yazım da
   ayrı kayıtsa onay istenir. `28.2` ile `28,2` de onay ister.
+- **Okurken birleştirme (27 Aralık 2026):** bir sütunda `250` ile `-250`, `C` ile `C++`, `KIL` ile `KİL`, `Ege` ile `Eğe` artık tek yazıma inmez; ayrı sayılır
+  ve notta yazılır. Eksinin yazımları (`-250`, `(250)`, `250-`, U+2212) aynı değerdir. Yazım kümeye ancak oradaki her yazımla uyuşuyorsa girer.
+- **Ayırıcısız yazım:** `21827227` ile `218.27.227` güvenlidir (öteki yanda en az iki ayırıcı). Aynı rakamların başka gruplanışı listede ya da
+  tabloda varsa sorulur. Tek ayırıcıda (`28.2` ile `282`) her zaman sorulur.
+- **Kısa kodda harf farkı:** rakamlı ve yan yana dört harfi olmayan kodda (`F-11-12` ile `E-11-12`) yazım hatası önerilmez. Bedeli: `KLR-20` yerine
+  `KRL-20` yazılmışsa da öneri çıkmaz, "Listede yok" görünür.
+- **Toplu onay:** aynı türden onaylar tek satırdadır. Birden fazla adayı olan değerlerde toplu onay verilmez, tek tek bakılır.

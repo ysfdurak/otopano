@@ -1373,7 +1373,7 @@ function renderMatch(){
   const rows=items.reduce((a,x)=>a+x.cnt,0);
   const sum={};items.forEach(x=>{sum[x.reason]=(sum[x.reason]||0)+x.cnt});
   box.append(el('div',{class:'mxsum'},el('b',{text:`${fmtInt(rows)} satır eşleşmedi`}),Object.entries(sum).map(([k,v])=>el('span',{text:`${k}: ${fmtInt(v)}`}))));
-  const say=(n,r)=>tt(`${fmtInt(n)} değer, ${fmtInt(r)} satır`,`${fmtInt(n)} values, ${fmtInt(r)} rows`);
+  const say=(n,r)=>tt(`${fmtInt(n)} değer, ${fmtInt(r)} satır`,`${fmtInt(n)} ${n===1?'value':'values'}, ${fmtInt(r)} ${r===1?'row':'rows'}`);
   const safeN=items.filter(x=>x.safe).reduce((a,x)=>a+x.cnt,0);
   const actions=el('div',{class:'fxactions'});
   if(safeN) actions.append(el('button',{class:'btn main',type:'button',text:`Kesin olan ${fmtInt(safeN)} satırı düzelt`,onclick:()=>applyMatch(true)}));
