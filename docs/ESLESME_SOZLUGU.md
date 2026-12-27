@@ -14,9 +14,9 @@ dört kuralı, sözlüğün nereden geldiğini ve gerçek veride ne ölçüldü�
 | 3 | Baştaki sıfır eksik | İki taraf da yalnız rakam, baştaki sıfırlar atılınca aynı | Evet; listede buna uyan iki değer varsa hayır |
 | 4 | Telefon farklı yazılmış | Son 10 hane aynı; baştaki 0, ülke kodu ya da işaretler farklı (`0532 123 45 67`, `+90 (532) 123-4567`, `5321234567`) | Evet; sütunda birden fazla ülke kodu varsa hayır |
 | 5 | Boşluk, Türkçe harf, büyük/küçük harf | Önceki kurallar | Evet |
-| 6 | Noktalama farkı | İşaretler atılınca aynı (`A0103` ile `A-01-03`, `34ABC123` ile `34 ABC 123`) | Evet; aşağıdaki dört durumda hayır |
+| 6 | Noktalama farkı | İşaretler atılınca aynı (`A0103` ile `A-01-03`, `34ABC123` ile `34 ABC 123`) | Evet; aşağıdaki durumlarda hayır |
 | 7 | Baştaki sıfır eksik (kod parçasında) | Harf ve rakam öbekleri aynı, rakam öbeklerinde yalnız baştaki sıfır farklı (`A-1-3` ile `A-01-03`) | Evet; listede iki aday varsa hayır |
-| 8 | Ek veya kısaltma farkı | Şirket türü eki, kısaltma ya da genel sözcük dışında aynı ad | Hayır, öneri olarak çıkar |
+| 8 | Ek veya kısaltma farkı | Şirket türü eki, kısaltma ya da genel sözcük dışında aynı ad | Hayır, öneri olarak çıkar; şirket türü farklıysa (`A.Ş.` ile `Ltd. Şti.`) ayrı açıklamayla |
 | 9 | Sözcük sırası farklı | Yalnız harften oluşan aynı sözcükler başka sırada (`Yılmaz, Ayşe` ile `Ayşe Yılmaz`) | Hayır |
 | 10 | Olası yazım hatası | Bir iki harf farklı | Hayır |
 
@@ -27,6 +27,15 @@ uygulanmaz, eğer: (1) iki tarafta rakamların arasına işaret düşen yerler �
 (4) **İşaret ve parantez (27 Aralık 2026):** bir taraf eksi yazılmış sayıysa (`-250`, `−250`, `250-`, muhasebe yazımıyla `(250)`) ve öbür taraf
 değilse. Eskiden metin `-250` ve `(250)` listedeki 250'ye "kesin" düzeltiliyordu; eksi işareti noktalama değildir, değerin kendisidir.
 Artı işareti (`+45`) değeri değiştirmediği için bu kurala girmez.
+
+**Uzun kodda ayırıcı farkı veriye bakılarak kesin sayılır (27 Aralık 2026):** `TR-31936/L` ile `TR31936L`, `2026/90161` ile `2026-90161`,
+`320.06.3215` ile `320.6.3215`. Koşullar: (1) değer kod biçiminde: `. - / \ _` ya da boşlukla ayrılmış harf ve rakam öbekleri, en az 5 harf ve
+rakam, en az 3'ü rakam, harf öbeği en çok 4 harf; (2) listede aynı harf ve rakamlarla başka kayıt yok; (3) bu tablonun bütün değerlerinde (listede
+aynen bulunanlar dahil) aynı harf ve rakamlar başka yerden bölünmemiş. Çakışma varsa o değerlerin hepsi tek tek sorulur; `AB12-345` ile `AB1-2345`
+tabloda birlikteyken listedeki `AB12345`e eskiden ikisi de kendiliğinden bağlanıyordu. Aynı yerden bölünmüş iki yazım (`2026/90161`, `2026-90161`)
+bir tabloda birlikte geçiyorsa tek kayıt sayılır; listede ikisi de varsa sorulur.
+Girmeyenler: ondalık olabilen (`12.505`, `1250.75`), ölçü (`6/9 "`, `M10-80`, `4x250/75`, birimle biten), kısa kod, yalnız rakamdan oluşup tek
+ayırıcısı düşmüş yazı (`202690161` ile `2026/90161`; öneri çıkar, toplu onaylanabilir), harf ve eksi farkı.
 
 **Telefonda ülke kodu:** yalnız `+` ya da `00` ile yazılmışsa tanınır; `869 532 123 45 67` gibi 13 haneli bir kod telefon sayılmaz.
 
@@ -142,4 +151,4 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
   tabloda varsa sorulur. Tek ayırıcıda (`28.2` ile `282`) her zaman sorulur.
 - **Kısa kodda harf farkı:** rakamlı ve yan yana dört harfi olmayan kodda (`F-11-12` ile `E-11-12`) yazım hatası önerilmez. Bedeli: `KLR-20` yerine
   `KRL-20` yazılmışsa da öneri çıkmaz, "Listede yok" görünür.
-- **Toplu onay:** aynı türden onaylar tek satırdadır. Birden fazla adayı olan ya da harf (`KIL`, `KİL`), eksi, ondalık farkı olan değerlerde toplu onay verilmez, tek tek bakılır.
+- **Toplu onay:** aynı türden onaylar tek satırdadır. Birden fazla adayı olan ya da harf (`KIL`, `KİL`), şapka (`Kar`, `Kâr`), eksi, ondalık, ayrılma yeri (`10-20`, `1020`) ya da şirket türü (`A.Ş.`, `Ltd. Şti.`) farkı olan değerlerde toplu onay verilmez, tek tek bakılır.

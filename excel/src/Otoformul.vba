@@ -1336,6 +1336,10 @@ Private Function CodeShape(ByVal f As String, ByRef n As Long, ByRef dd As Strin
                 End If
             End If
             If IsDg(c) Then
+                If ek = "x" And Len(sep) = 0 And i > 2 Then
+                    ' 4x250/75 ölçüdür
+                    If IsDg(Mid$(f, i - 2, 1)) Then Exit Function
+                End If
                 rk = rk + 1
                 ek = ""
             Else
@@ -1366,7 +1370,9 @@ Private Function CodeSame(ByVal a As String, ByVal b As String, ByVal tur As Lon
         CodeSame = CutsIn(d1 & l1, d2 & l2) Or CutsIn(d2 & l2, d1 & l1)
         Exit Function
     End If
-    If Left$(a, 1) = "m" And IsDg(Mid$(a, 2, 1)) And (Not IsDg(Mid$(a, 3, 1)) Or Not IsDg(Mid$(a, 4, 1))) Then Exit Function
+    If Left$(a, 1) = "m" And IsDg(Mid$(a, 2, 1)) And (Not IsDg(Mid$(a, 3, 1)) Or Not IsDg(Mid$(a, 4, 1))) Then
+        If n > 3 And IsDigits(AlnumOnly(Mid$(a, 2))) And Len(a) = n + 1 Then Exit Function
+    End If
     If InStr(s1, ".") > 0 And (Len(s1) < 2 Or Len(Replace(s1, ".", "")) > 0) Then Exit Function
     If InStr(s2, ".") > 0 And (Len(s2) < 2 Or Len(Replace(s2, ".", "")) > 0) Then Exit Function
     If tur = 2 Then
@@ -1374,7 +1380,9 @@ Private Function CodeSame(ByVal a As String, ByVal b As String, ByVal tur As Lon
         Exit Function
     End If
     If Not (CutsIn(l1, l2) Or CutsIn(l2, l1)) Or (Len(t1) <> Len(t2) And InStr(t1 & t2, "/") > 0) Then Exit Function
-    CodeSame = (d1 = d2) Or (Len(s1) * Len(s2) = 0 And Len(s1) + Len(s2) > 1 And n > 6)
+    CodeSame = (d1 = d2)
+    ' Bir yanda hiç ayırıcı yok: en az iki ayırıcı düşmüş ya da harfli kodda nokta olmayan tek ayırıcı (SIP/24/66441 = SIP2466441)
+    If Not CodeSame And Len(s1) * Len(s2) = 0 And n > 6 Then CodeSame = Len(s1) + Len(s2) > 1 Or (s1 & s2 <> "." And Not IsDigits(AlnumOnly(a)))
 End Function
 
 ' Bir yanda rakam arasında nokta var, öbür yanda aynı yerde başka bir ayırıcı yok mu
@@ -1747,7 +1755,7 @@ Private Sub KeyClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As
     Set gr = NewSet()
     Set gor = NewSet()
     For i = 1 To n
-        If items(i).Reason = "Noktalama farkı" And items(i).Safe Then
+        If items(i).Reason = "Noktalama farkı" And SignNeg(items(i).KeyRaw) = SignNeg(items(i).ListRaw) Then
             IndexPut gr, AlnumOnly(FoldTr(items(i).KeyRaw)), i
             k = k + 1
         End If
@@ -1774,7 +1782,7 @@ Private Sub KeyClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As
         End If
     Next i
     For i = 1 To n
-        If items(i).Reason = "Noktalama farkı" And items(i).Safe Then
+        If items(i).Reason = "Noktalama farkı" And SignNeg(items(i).KeyRaw) = SignNeg(items(i).ListRaw) Then
             If cak(IndexGet(gr, AlnumOnly(FoldTr(items(i).KeyRaw)))) Then
                 items(i).Safe = False
                 items(i).Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
@@ -2451,6 +2459,9 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             ElseIf SignNeg(s) <> SignNeg(CStr(it.ListRaw)) Then
                 it.Safe = False
                 it.Detail = "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et."
+            ElseIf IndexGet(mEsAlDup, fa) > 0 Then
+                it.Safe = False
+                it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
             ElseIf Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then
                 it.Safe = False
                 it.Detail = "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
@@ -2463,9 +2474,6 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             ElseIf Not SplitSame(f, lFold(idx)) Then
                 it.Safe = False
                 it.Detail = "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
-            ElseIf IndexGet(mEsAlDup, fa) > 0 Then
-                it.Safe = False
-                it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
                 it.Detail = "Türkçe harfi farklı; başka değer olabilir."
@@ -2727,6 +2735,7 @@ Private Function GroupOf(ByRef it As MisItem) As String
     tek = tek Or HasNote(d, "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.")
     tek = tek Or HasNote(d, "Sayının yazımı farklı; ondalık yerini kontrol et.")
     tek = tek Or HasNote(d, "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.")
+    tek = tek Or HasNote(d, "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.")
     yakin = HasNote(d, "Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.")
     If tek Then Exit Function
     If it.Reason = "Noktalama farkı" And Not yakin And (DecIn(it.KeyRaw) Or DecIn(it.ListRaw)) Then Exit Function

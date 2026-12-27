@@ -67,7 +67,7 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
    const gr=()=>[...document.querySelectorAll('#matchPanel .mxgrp')].map(x=>[x.querySelector('b').textContent,x.querySelector('.mxsum span').textContent,!!x.querySelector('button'),x.querySelector('details').open]);
    const o={once:gr(),toplu:matchGroups(MATCH.items).filter(g=>g.bulk).flatMap(g=>g.items.map(x=>x.keyRaw)).sort()};[...document.querySelectorAll('#matchPanel .mxgrp')].find(x=>x.dataset.k==='Ek veya kısaltma farkı').querySelector('button').click();o.v=[...wsOf(getWS(gk),'Anahtar').values];o.sonra=gr();return o});
   ok(r.once[0][0]==='Ek veya kısaltma farkı'&&r.once[0][1]==='3 değer, 3 satır'&&r.once[0][2]&&!r.once.some(x=>x[3])&&r.once.at(-1)[0]==='Listede yok'&&!r.once.at(-1)[2],'onaylar türe göre tek satırda, ayrıntı kapalı',r);
-  ok(JSON.stringify(r.toplu)===JSON.stringify(['10-5','2026.57512','202690161','7-51','Ak Gıda Ltd','Boz Yapı','Can Plastik']),'harf, eksi, ondalık, şapka ve şirket türü farkı toplu düğmeye girmiyor',r.toplu);
+  ok(JSON.stringify(r.toplu)===JSON.stringify(['2026.57512','202690161','Ak Gıda Ltd','Boz Yapı','Can Plastik']),'harf, eksi, ondalık, ayrılma yeri, şapka ve şirket türü farkı toplu düğmeye girmiyor',r.toplu);
   ok(JSON.stringify(r.v)===JSON.stringify(['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','28.2','10-5','ZZZ','-64','KIL','KIL Döküm','0,75 lt','7-51','Akarsu Cam A.Ş.','Kar payı','202690161','2026.57512'])&&r.sonra.length===r.once.length-1,'toplu onay yalnız kendi türünü eşleştiriyor',r);await q.close()}
  /* İngilizcede düzeltme iletisi baştan sona İngilizce; Türkçede yazılıp dil değişince de */
  {const q=await b.newPage({locale:'en-US'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);

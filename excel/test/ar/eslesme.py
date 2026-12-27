@@ -124,7 +124,7 @@ try:
     ok(N==[('' if v is None else f'{v:g}' if abs(v)<1e6 else str(v)) for _,v in E],'eksi sayının yazımları',list(zip(E,N)))
     txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])
     r=[l.split('|')[1] for l in txt.split('\n') if l.startswith('TOP|')];g=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]
-    ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==3 and ['Noktalama farkı','2','2','Hayır'] in g,'raporda aynı türden onaylar tek satır; şirket türü, eksi, ondalık, harf ve şapka toplu onaya girmiyor',g)
+    ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==2 and ['Noktalama farkı','2','2','Hayır'] in g,'raporda aynı türden onaylar tek satır; şirket türü, ayrılma yeri, eksi, ondalık, harf ve şapka toplu onaya girmiyor',g)
     ok(r==['Ak Gıda','Boz Yapı A.Ş.','28.2','Can Plastik San','ZZZ','-64','KIL','KIL Döküm','0,75 lt','10-5','Akarsu Cam A.Ş.','Kar payı','202690161','2026.57512'],'toplu Evet yalnız kendi türünü düzeltiyor',r)
     # İngilizce arayüzde açıklamalar İngilizce yazılır; toplu onayın ayrımı yine aynı olmalı
     txt=kos('RunToplu',modEn);ok('BITTI' in txt and 'OOPS' not in txt,'İngilizce arayüz: toplu onay bitti',txt[-600:])
