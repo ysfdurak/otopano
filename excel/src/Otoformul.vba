@@ -1027,29 +1027,88 @@ Public Function AlnumOnly(ByVal s As String) As String
     AlnumOnly = r
 End Function
 
-' Eksi yazılmış sayı: "-250", "−250", "250-", "(250)" (muhasebe yazımı). İşaret ve parantez anlam taşır: "-250" ile 250
-' aynı değer değildir, noktalama farkı diye kendiliğinden düzeltilmez (27 Aralık 2026). Web'deki eşi: signNeg (fx.js).
+' Eksi yazılmış sayı: "-250", "250-", "(250)", "[-250]", "-(250)", "'-250". Tire biçimlerinin hepsi eksidir (Word ve PDF'ten
+' kopyalanan eksi çoğunlukla kısa ya da uzun çizgidir). İşaret ve parantez anlam taşır, "-250" ile 250 noktalama farkı diye
+' kendiliğinden düzeltilmez (27 Aralık 2026). Web'deki eşi: signNeg (fx.js).
+Private Function IsDash(ByVal ch As String) As Boolean
+    Select Case AscW(ch) And &HFFFF&
+        Case 45, 173, 8208, 8209, 8210, 8211, 8212, 8213, 8722, 65112, 65123, 65293
+            IsDash = True
+    End Select
+End Function
+
+Private Function IsSignSkip(ByVal ch As String) As Boolean
+    Select Case AscW(ch) And &HFFFF&
+        Case 32, 160, 8239, 9, 39, 34, 8216, 8217, 8220, 8221
+            IsSignSkip = True
+    End Select
+End Function
+
 Public Function SignNeg(ByVal v As String) As Boolean
-    Dim t As String, ch As String, i As Long
+    Dim t As String, a As String, z As String, ch As String, i As Long, neg As Boolean
     SignNeg = False
-    t = Trim$(v)
-    If Len(t) < 2 Then Exit Function
-    If Left$(t, 1) = "-" Or Left$(t, 1) = ChrW$(8722) Then
-        t = Trim$(Mid$(t, 2))
-    ElseIf Right$(t, 1) = "-" Then
-        t = Trim$(Left$(t, Len(t) - 1))
-    ElseIf Left$(t, 1) = "(" And Right$(t, 1) = ")" Then
-        t = Trim$(Mid$(t, 2, Len(t) - 2))
-    Else
-        Exit Function
-    End If
-    If Len(t) = 0 Then Exit Function
+    t = v
+    Do While Len(t) > 0
+        a = Left$(t, 1)
+        z = Right$(t, 1)
+        If IsSignSkip(a) Then
+            t = Mid$(t, 2)
+        ElseIf IsSignSkip(z) Then
+            t = Left$(t, Len(t) - 1)
+        ElseIf IsDash(a) Then
+            neg = True
+            t = Mid$(t, 2)
+        ElseIf IsDash(z) Then
+            neg = True
+            t = Left$(t, Len(t) - 1)
+        ElseIf Len(t) > 2 And ((a = "(" And z = ")") Or (a = "[" And z = "]")) Then
+            neg = True
+            t = Mid$(t, 2, Len(t) - 2)
+        Else
+            Exit Do
+        End If
+    Loop
+    If Not neg Or Len(t) = 0 Then Exit Function
     If InStr("0123456789", Left$(t, 1)) = 0 Then Exit Function
     For i = 1 To Len(t)
         ch = Mid$(t, i, 1)
-        If InStr("0123456789., ", ch) = 0 Then Exit Function
+        If InStr("0123456789., ", ch) = 0 And AscW(ch) <> 160 And AscW(ch) <> 8239 Then Exit Function
     Next i
     SignNeg = True
+End Function
+
+' I, İ, ı, i farkı güvenli mi: Türkçe küçültmede (I=ı, İ=i) ya da düz küçültmede (I=i) aynıysa evet. KIL ile KİL ayrı sözcüktür.
+' Bir taraf bütünüyle Türkçe harfsiz yazılmış, öbüründe ç, ğ, ö, ş, ü varsa fark yazım eksiğidir, yine güvenlidir. Web'deki eşi: dotSame (fx.js).
+Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef anyTr As Boolean, ByRef rich As Boolean) As String
+    Dim i As Long, r As String
+    anyTr = False
+    rich = False
+    For i = 1 To Len(s)
+        Select Case AscW(Mid$(s, i, 1))
+            Case 73
+                If tr Then r = r & "1" Else r = r & "0"
+            Case 105
+                r = r & "0"
+            Case 305
+                r = r & "1"
+                anyTr = True
+            Case 304
+                If tr Then r = r & "0" Else r = r & "2"
+                anyTr = True
+            Case 231, 199, 287, 286, 246, 214, 351, 350, 252, 220
+                anyTr = True
+                rich = True
+        End Select
+    Next i
+    DotSeq = r
+End Function
+
+Public Function DotSame(ByVal a As String, ByVal b As String) As Boolean
+    Dim ta As Boolean, ra As Boolean, tb As Boolean, rb As Boolean
+    DotSame = True
+    If DotSeq(a, True, ta, ra) = DotSeq(b, True, tb, rb) Then Exit Function
+    If DotSeq(a, False, ta, ra) = DotSeq(b, False, tb, rb) Then Exit Function
+    DotSame = (Not ta And rb) Or (Not tb And ra)
 End Function
 
 Public Function DigitsIn(ByVal s As String) As String
@@ -1897,7 +1956,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
     idx = IndexGet(mFold, f)
     If idx > 0 Then
         SetMatch it, idx, lRaw, lNum
-        it.Safe = True
+        it.Safe = DotSame(s, CStr(it.ListRaw))
         If UpperTr(CleanInvisible(s)) = UpperTr(CleanInvisible(it.ListRaw)) Then
             it.Reason = "Büyük/küçük harf farkı"
         Else
@@ -1910,6 +1969,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             it.Detail = "Bu tablodaki yazım eksik görünüyor: " & s
         End If
+        If Not it.Safe Then it.Detail = "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
         Exit Sub
     End If
     ' Noktalama
@@ -1936,6 +1996,9 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             ElseIf IndexGet(mEsAlDup, fa) > 0 Then
                 it.Safe = False
                 it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+            ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
+                it.Safe = False
+                it.Detail = "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
             Else
                 it.Safe = True
                 it.Detail = "Harfler aynı, nokta veya işaretler farklı."
@@ -1952,7 +2015,12 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.Safe = (IndexGet(mEsPartDup, pk) = 0)
             it.FixKey = (Len(fa) < Len(AlnumOnly(lFold(idx))))
             it.Detail = "Kodun parçalarında baştaki sıfır farklı."
-            If Not it.Safe Then it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
+            If Not it.Safe Then
+                it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
+            ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
+                it.Safe = False
+                it.Detail = it.Detail & " " & "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+            End If
             Exit Sub
         End If
     End If

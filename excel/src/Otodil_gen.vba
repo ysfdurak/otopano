@@ -443,6 +443,7 @@ Private Sub LxLoad3()
     LxAdd "Eklenecek sütundan bir hücre seç.", "Select a cell in the column to add."
     LxAdd "Eklenen satır", "Rows added"
     LxAdd "Eklenti kuruldu ama sekme eklenemedi. Düğmeler Eklentiler sekmesinde, Otopano menüsünde.", "The add-in was installed but the tab could not be added. The buttons are on the Add-ins tab, in the Otopano menu."
+    LxAdd "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.", "The minus sign or parentheses differ; it may be a negative value. Check the suggestion."
     LxAdd "Eksik:", "Missing:"
     LxAdd "En az gereken Excel", "Minimum Excel needed"
     LxAdd "En az?", "Minimum?"
@@ -543,9 +544,9 @@ Private Sub LxLoad3()
     LxAdd "Formülleri metin olarak çıkar", "Export formulas as text"
     LxAdd "Formülleri vurgula", "Highlight formulas"
     LxAdd "Formüllü hücreleri seç", "Select formula cells"
-    LxAdd "Fransa haritası", "France map"
 End Sub
 Private Sub LxLoad4()
+    LxAdd "Fransa haritası", "France map"
     LxAdd "Gauge hedefi kartı", "Gauge target card"
     LxAdd "Gelişim", "Development"
     LxAdd "Genel rapor", "General report"
@@ -725,9 +726,9 @@ Private Sub LxLoad4()
     LxAdd "Kaç kez", "How many times"
     LxAdd "Kaç satırlık ortalama?", "Average over how many rows?"
     LxAdd "Kaça bölünsün?", "Divide into how many?"
-    LxAdd "Kaçıncı karakterden başlasın?", "Start at which character?"
 End Sub
 Private Sub LxLoad5()
+    LxAdd "Kaçıncı karakterden başlasın?", "Start at which character?"
     LxAdd "Kelime sayısı", "Word count"
     LxAdd "Kilitli hücreleri vurgula", "Highlight locked cells"
     LxAdd "Kilitsiz hücreleri vurgula", "Highlight unlocked cells"
@@ -907,9 +908,9 @@ Private Sub LxLoad5()
     LxAdd "SAĞDAN", "RIGHT"
     LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
     LxAdd "SERİTARİH: ay ekle", "EDATE: add months"
-    LxAdd "SOLDAN", "LEFT"
 End Sub
 Private Sub LxLoad6()
+    LxAdd "SOLDAN", "LEFT"
     LxAdd "STDSAPMA", "STDEV"
     LxAdd "Sabit", "Constant"
     LxAdd "Sabit değerleri seç", "Select constants"
@@ -1089,9 +1090,9 @@ Private Sub LxLoad6()
     LxAdd "Tüm grafikler", "All charts"
     LxAdd "Tür", "Type"
     LxAdd "Türkiye il ve bölge haritası", "Turkey province and region map"
-    LxAdd "Türkçe baş harfleri büyük", "Turkish title case"
 End Sub
 Private Sub LxLoad7()
+    LxAdd "Türkçe baş harfleri büyük", "Turkish title case"
     LxAdd "Türkçe büyük harf", "Turkish upper case"
     LxAdd "Türkçe büyük harf (i → İ, ı → I)", "Turkish upper case (i → İ, ı → I)"
     LxAdd "Türkçe büyük/küçük harf, sayıyı yazıyla: Metin ve Sayı menüleri", "Turkish upper/lower case, number in words: Text and Number menus"
@@ -1123,6 +1124,7 @@ Private Sub LxLoad7()
     LxAdd "YUVARLA", "ROUND"
     LxAdd "Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.", "No close value found. If you know the right one, type it in the new value column."
     LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
+    LxAdd "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et.", "Only a dotted or dotless I differs; it may be another value. Check the suggestion."
     LxAdd "Yalnız bu listede", "Only in this list"
     LxAdd "Yalnız bu listede:", "Only in this list:"
     LxAdd "Yalnız diğer listede", "Only in the other list"
@@ -1270,10 +1272,10 @@ Private Sub LxLoad7()
     LxAdd "hatalı satır hücresi", "cell in a row with errors"
     LxAdd "hesap", "calc"
     LxAdd "hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.", "cells converted to values; they will no longer update by themselves."
-    LxAdd "hücre değişti. Ctrl+Z ile geri alabilirsin.", "cells changed. Undo with Ctrl+Z."
-    LxAdd "hücre düzeltildi", "cells fixed"
 End Sub
 Private Sub LxLoad8()
+    LxAdd "hücre değişti. Ctrl+Z ile geri alabilirsin.", "cells changed. Undo with Ctrl+Z."
+    LxAdd "hücre düzeltildi", "cells fixed"
     LxAdd "hücre düzeltildi.", "cells fixed."
     LxAdd "hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin.", "cells fixed. All rows matched. Undo with Ctrl+Z."
     LxAdd "hücre düzeltmeden sonra değiştiği için dokunulmadı.", "cells were left alone because they changed after the fix."
@@ -1452,10 +1454,10 @@ Private Sub LxLoad8()
     LxAdd "{h} parça", "{h} part"
     LxAdd "{h} payı", "{h} share"
     LxAdd "{h} sayı", "{h} number"
-    LxAdd "{h} sayı mı", "{h} is number?"
-    LxAdd "{h} son kelime", "{h} last word"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "{h} sayı mı", "{h} is number?"
+    LxAdd "{h} son kelime", "{h} last word"
     LxAdd "{h} son {n}", "{h} last {n}"
     LxAdd "{h} sonrası", "{h} after"
     LxAdd "{h} sırası", "{h} rank"

@@ -29,53 +29,51 @@ function decodeText(buf){
   try{return IceAktarma.metinCoz(buf).metin}
   catch(e){
     if(e.kod==='bos') return '';
+    if(e.kod==='kodlama') throw csvError(e);
     if(e.kod==='xlsx') throw new Error(tt('Bu bir Excel çalışma kitabı; uzantısını .xlsx yapıp yeniden seç','This is an Excel workbook; change its extension to .xlsx and choose it again'));
     throw new Error(tt('metin dosyası değil ya da bozuk','not a text file, or damaged'));
   }
 }
+/* Bozuk dosya sessizce okunmaz (ortak kural K4). Ayraç ve tırnak burada, alan sayısı denetimi tablo tablo splitTables'ta (csvCheck):
+   bir dosyada alt alta genişliği farklı tablolar ve üstünde rapor adı olabilir. Metinler ShiftFlow'dakiyle (shiftflow/engine/io.py) aynıdır. */
+function csvError(e){
+  if(!(e instanceof IceAktarma.IceAktarmaHatasi)) return e;
+  const d=e.ayrinti||{};
+  if(e.kod==='kapanmayan-tirnak'){const k=d.dosyaSatiri||d.satir;return new Error(tt(`Satır ${k}: açılan tırnak kapanmamış; dosyanın kalanı tek hücre olarak okunurdu. Tırnağı kapatıp ya da silip yeniden deneyin.`,`Row ${k}: a quotation mark is opened but never closed; the rest of the file would be read as one cell. Close or remove the quotation mark and try again.`))}
+  if(e.kod==='baslik-uyusmuyor') return new Error(tt(`Başlık satırı veriyle uyuşmuyor: ${fmtInt(d.veri)} satırın ${fmtInt(d.sayi)} tanesinde başlıktakinden fazla alan var (başlıkta ${d.beklenen}, satırlarda ${d.bulunan}). Tırnaksız yazılmış ayraç ya da eksik başlık olabilir; dosya okunmadı.`,`The header row does not match the data: ${fmtInt(d.sayi)} of ${fmtInt(d.veri)} rows have more fields than the header (header ${d.beklenen}, rows ${d.bulunan}). There may be an unquoted delimiter or a missing column name; the file was not read.`));
+  return new Error(IceAktarma.kodMetni(e.kod,tt('tr','en')));
+}
+const csvNote=(t,o)=>({k:tt('Bozuk satır:','Broken rows:'),t,...o});
+const csvUyari=u=>csvNote(IceAktarma.uyariMetni(u,tt('tr','en')),{csv:u.kod,k:tt('Dosya okunurken:','While reading the file:')});
 function parseDelimited(text,sep){
-  const t=IceAktarma.satirlaraAyir(text,sep);
-  const k=unclosedQuoteLine(text,t.ayrac);
-  if(k) throw new Error(tt(`Satır ${k}: açılan tırnak kapanmamış; dosyanın kalanı tek hücre olarak okunurdu. Tırnağı kapatıp ya da silip yeniden deneyin.`,`Row ${k}: a quotation mark is opened but never closed; the rest of the file would be read as one cell. Close or remove the quotation mark and try again.`));
-  return {rows:fieldCountCheck(t.satirlar),delimiter:t.ayrac};
-}
-/* Bozuk dosya sessizce okunmaz (ortak kural K4, 27 Aralık 2026). Kural ve üç metin ShiftFlow'dakiyle (shiftflow/engine/io.py) sözcüğü sözcüğüne aynıdır. */
-function unclosedQuoteLine(text,sep){
-  /* Hücre başında açılıp kapanmayan tırnağın dosya satırı (yoksa 0): okuyucu böyle bir tırnakta dosyanın kalanını tek hücreye toplar */
-  if(!text.includes('"')) return 0;
-  const start=new RegExp('(?:^|[\\r\\n'+sep.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'])"','g'),close=/(?:[^"]|"")*"/y;
-  start.lastIndex=text.charCodeAt(0)===0xFEFF?1:0;
-  for(;;){
-    const m=start.exec(text);
-    if(!m) return 0;
-    close.lastIndex=start.lastIndex;
-    if(!close.test(text)){const head=text.slice(0,start.lastIndex).replace(/\r\n/g,'\n');return head.split(/[\r\n]/).length}
-    start.lastIndex=close.lastIndex;
-  }
-}
-function fieldCountCheck(rows){
-  /* Alan sayısı başlıkla tutmayan satırlar: fazla alanlı satır alınmaz (sütunlar kaydırılmaz), eksik alanlı satır sonu boş alınır;
-     ikisi de satır sayısı ve ilk örnek satır numarasıyla bildirilir. Başlık ilk dolu satırdır; satırların yarısından çoğu ondan
-     genişse (üstte rapor adı satırı var) en sık görülen alan sayısı ölçü olur. Sondaki boş alanlar fazla sayılmaz. */
-  const filled=r=>{let k=r.length;while(k&&!String(r[k-1]).trim())k--;return k};
+  let t;try{t=IceAktarma.satirlariOku(text,sep?{ayrac:sep}:{})}catch(e){throw csvError(e)}
+  /* satır numarası dosyadakidir: hücre içindeki satır sonları sayılır, boş satırlar da */
   const nl=c=>{let n=0;for(let i=0;i<c.length;i++){const ch=c.charCodeAt(i);if(ch===10||(ch===13&&c.charCodeAt(i+1)!==10))n++}return n};
-  const body=[];let line=1;
-  rows.forEach(r=>{const here=line;line+=1+r.reduce((a,c)=>a+nl(String(c)),0);const n=filled(r);if(n){r.no=here;body.push({here,n,r})}});
-  if(!body.length){const out=[];out.csvNotes=[];return out}
-  let wide=body[0].r.length,least=body[0].n;
-  if(body.filter(b=>b.n>wide).length*2>body.length){
-    const lens=new Map();body.forEach(b=>lens.set(b.r.length,(lens.get(b.r.length)||0)+1));
-    let best=0;lens.forEach((c,k)=>{if(c>(lens.get(best)||0)||(c===lens.get(best)&&k>best))best=k});
-    wide=least=best;
+  let line=1;const rows=[];
+  t.satirlar.forEach(r=>{r.no=line;let k=1;for(const c of r) if(c.length>1) k+=nl(c);line+=k;rows.push(r)});
+  rows.csv={ayrac:t.ayrac};rows.csvNotes=t.uyarilar.map(csvUyari);
+  return {rows,delimiter:t.ayrac};
+}
+/* Bir tablonun alan sayısı denetimi. head: başlığın parça içindeki sırası; üstündeki satırlar, toplam satırları ve tek yazılık dip
+   notlar denetlenmez. Döner: {rows: alınan satırlar, notes}; çoğu fazla alanlıysa hata. */
+function csvCheck(rows,head,ayrac){
+  const list=[],dolu=r=>r.filter(v=>!isBlank(v)&&String(v).trim());
+  rows.forEach((r,i)=>{if(i<head) return;const d=dolu(r);if(!d.length) return;
+    if(i>head&&(TOTAL_RE.test(fold(d[0]))||(d.length===1&&!/\d/.test(d[0])))) return;list.push(r)});
+  let d;try{d=IceAktarma.alanSayisiDenetle(list,0,ayrac)}catch(e){throw csvError(e)}
+  const no=k=>list[k-1].no,notes=[],atla=new Set(d.atlananlar.map(a=>list[a.satir-1]));
+  for(const u of d.uyarilar){
+    const n=fmtInt(u.sayi);
+    if(u.kod==='alan-sayisi'){
+      const o=fmtInt(u.veri-u.sayi),rowsOut=d.atlananlar.map(a=>({no:no(a.satir),neden:a.neden,hucreler:[...a.hucreler]}));
+      const kisa=r=>{const t=r.hucreler.join(ayrac==='\t'?' ':ayrac).replace(/\s+/g,' ').trim();return r.no+': '+(t.length>80?t.slice(0,79)+'…':t)};
+      notes.push(csvNote(tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${no(u.ilk)}. Başlıkta ${u.beklenen} alan var (${fmtInt(u.fazla)} satırda fazla, ${fmtInt(u.eksik)} satırda eksik). Sütunlar kaymasın diye bu satırlar alınmadı: okunan ${o}, atlanan ${n}. Bütün sütunların toplamı bu satırlar kadar eksiktir.`,`The field count of ${n} rows does not match the header; first example: row ${no(u.ilk)}. The header has ${u.beklenen} fields (too many in ${fmtInt(u.fazla)} rows, missing in ${fmtInt(u.eksik)}). These rows were not loaded so that columns do not shift: read ${o}, skipped ${n}. The totals of all columns are short by these rows.`),{csv:'atlanan',err:true,n:u.sayi,rows:rowsOut}));
+      notes.push(csvNote(rowsOut.slice(0,10).map(kisa).join(' · ')+(rowsOut.length>10?' · …':''),{k:tt('Alınmayan satırlar:','Rows not loaded:'),csv:'satirlar'}));
+    }else if(u.kod==='alan-dolduruldu') notes.push(csvNote(tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${no(u.ilk)}. Başlıkta ${u.beklenen} alan var, bu satırlarda daha az. Bu satırlar alındı, eksik alanlar satır sonunda boş bırakıldı.`,`The field count of ${n} rows does not match the header; first example: row ${no(u.ilk)}. The header has ${u.beklenen} fields, these rows have fewer. These rows were loaded, the missing fields at the end of the row were left empty.`),{csv:'eksik',n:u.sayi}));
+    else if(u.kod==='onay-gerekir') notes.push(csvNote(tt('Satırların çoğunda başlıktakinden az alan var; ortadan bir sütun düşmüş olabilir. Sütunları önizlemede kontrol edin.','Most rows have fewer fields than the header; a column may be missing from the middle. Check the columns in the preview.'),{csv:'onay'}));
+    else notes.push(csvUyari({...u,ilk:no(u.ilk)}));
   }
-  const kept=[],extra=[],missing=[];
-  body.forEach(b=>{if(b.n>wide){extra.push(b.here);return}if(b.r.length<least)missing.push(b.here);kept.push(b.r)});
-  kept.csvNotes=[];
-  if(extra.length){const n=fmtInt(extra.length),o=fmtInt(Math.max(kept.length-1,0));
-    kept.csvNotes.push({k:tt('Bozuk satır:','Broken rows:'),csv:'fazla',err:true,n:extra.length,t:tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${extra[0]}. Başlıkta ${wide} alan var, bu satırlarda daha fazla. Fazla alanın hangi sütuna ait olduğu bilinemediği için bu satırlar alınmadı: okunan ${o}, atlanan ${n}.`,`The field count of ${n} rows does not match the header; first example: row ${extra[0]}. The header has ${wide} fields, these rows have more. It cannot be known which column the extra field belongs to, so these rows were not loaded: read ${o}, skipped ${n}.`)})}
-  if(missing.length){const n=fmtInt(missing.length);
-    kept.csvNotes.push({k:tt('Bozuk satır:','Broken rows:'),csv:'eksik',n:missing.length,t:tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${missing[0]}. Başlıkta ${least} alan var, bu satırlarda daha az. Bu satırlar alındı, eksik alanlar satır sonunda boş bırakıldı.`,`The field count of ${n} rows does not match the header; first example: row ${missing[0]}. The header has ${least} fields, these rows have fewer. These rows were loaded, the missing fields at the end of the row were left empty.`)})}
-  return kept;
+  return {rows:atla.size?rows.filter(r=>!atla.has(r)):rows,notes};
 }
 /* Excel hata kodları; adlar Türkçe Excel'de göründüğü gibi */
 const XL_ERR={0:'#BOŞ!',7:'#SAYI/0!',15:'#DEĞER!',23:'#BAŞV!',29:'#AD?',36:'#SAYI!',42:'#YOK'};

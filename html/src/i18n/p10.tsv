@@ -41,3 +41,5 @@ Geri al	Undo
 Nerede	Where
 ${fmtInt(back)} hücre eski değerine döndü.	${fmtInt(back)} cells restored to their old value.
 ${fmtInt(back)} hücre eski değerine döndü. ${fmtInt(skip)} hücre düzeltmeden sonra değiştiği için dokunulmadı.	${fmtInt(back)} cells restored to their old value. ${fmtInt(skip)} cells were left alone because they changed after the fix.
+Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et.	Only a dotted or dotless I differs; it may be another value. Check the suggestion.
+Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.	The minus sign or parentheses differ; it may be a negative value. Check the suggestion.

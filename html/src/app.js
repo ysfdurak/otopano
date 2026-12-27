@@ -53,11 +53,12 @@ function makeTables(file,sheet,rows){
   const parts=splitTables(rows),out=[];
   parts.forEach(p=>{p.rows.merged=merged;const t=makeTable(file,sheet,p.rows);if(!t) return;t.base=sheet||null;
     if(p.joined>1) t.notes.push({k:tt('Bölünmüş tablo:','Split table:'),t:tt(`Aynı başlıkla tekrar eden ${p.joined} parça tek tabloda toplandı${p.named?'; üstlerindeki ad Bölüm sütununa yazıldı':''}.`,`${p.joined} parts repeating the same heading were joined into one table${p.named?'; the title above each part became the Section column':''}.`)});
+    if(p.csvNotes&&p.csvNotes.length) t.notes.unshift(...p.csvNotes);
     out.push(t)});
   if(out.length>1){const nm=t=>t.names.slice(0,3).join(', ');
     out.forEach((t,i)=>{const n=parts.find(p=>p.rows&&p.title&&makeTitle(p,t));t.partName=n?n.title:nm(t);t.split=file+'|'+(sheet||'');t.sheet=(sheet?sheet+' · ':'')+t.partName;
       t.notes.unshift({k:tt(`Bu sayfada ${out.length} ayrı tablo var.`,`This sheet holds ${out.length} separate tables.`),t:tt(`Gösterilen: ${nm(t)}. Ötekine Özet sayfasının üstünden geçilir.`,`Showing: ${nm(t)}. Switch to the others at the top of the Summary.`)})});}
-  /* CSV'de alan sayısı tutmayan satırların uyarısı (parseDelimited) her tablonun notlarının başına gelir */
+  /* CSV'nin bütün dosyayı ilgilendiren uyarısı (ayraç) her tablonun notlarının başına gelir; satır uyarıları kendi tablosundadır (csvCheck) */
   if(rows.csvNotes&&rows.csvNotes.length) out.forEach(t=>t.notes.unshift(...rows.csvNotes));
   return out;
 }

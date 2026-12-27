@@ -124,3 +124,7 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
 - Ay adıyla yazılmış tarih (`1 Ocak 2026`) tanınmaz.
 - Baş harflerden oluşan kısaltma (`OSB` ile Organize Sanayi Bölgesi) tanınmaz.
 - Eklentide 500 anahtar, 2.000 satırlık listede yazım hatası araması LibreOffice'te iki dakika sürdü; gerçek Excel'de süre ölçülmedi.
+- **I ve İ (27 Aralık 2026):** iki yazım Türkçe küçültmede (`ISI`, `ısı`) ya da düz küçültmede (`IST-01`, `ist-01`) eşitse fark güvenlidir.
+  Yalnız I/İ/ı/i ile ayrılan öteki çiftler (`KIL` ile `KİL`, `sır` ile `sir`, `DIYARBAKIR` ile `Diyarbakır`) başka bir değer olabilir: öneri çıkar,
+  kendiliğinden uygulanmaz. Bir taraf bütünüyle Türkçe harfsizse ve öbüründe ç, ğ, ö, ş, ü varsa (`Cagdas Yapi`) fark yine güvenlidir.
+- **Eksi işareti:** tire biçimlerinin hepsi (`-`, `–`, `—`, `‑`, `−`), `--N`, `-(N)`, `[-N]`, `'-N` ve sondaki tire eksidir; işaretsiz sayıyla güvenli sayılmaz.

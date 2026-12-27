@@ -67,19 +67,31 @@ function splitSide(rows){
   return twin||enBuyuk(len)-enKucuk(len)>=2?parts:[rows];
 }
 /* Sayfayı tablolara ayırır. Başlığı aynı olan parçalar tek tabloda toplanır; üstlerindeki ad "Bölüm" sütunu olur */
+/* CSV'nin alan sayısı denetimi (K4) her tabloda ayrı ve parçalar birleşmeden önce koşar; başlık parçanın içinde aranır */
+function csvHead(rows){
+  const i=rows.findIndex((r,k)=>headAt(rows,k));if(i>=0) return i;
+  const say=new Map();rows.slice(0,500).forEach(r=>{if(rowFill(r))say.set(r.length,(say.get(r.length)||0)+1)});
+  const usual=[...say].sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];
+  return usual?Math.max(0,rows.findIndex(r=>rowFill(r)*5>=usual[0]*3)):0;
+}
 function splitTables(rows){
-  const parts=splitSide(rows).flatMap(splitVert);
-  if(parts.length<2) return [{rows,title:null}];
+  const csv=rows.csv,notes=[];
+  let side=splitSide(rows);
+  if(csv&&side.length>1){const c=csvCheck(rows,csvHead(rows),csv.ayrac);notes.push(...c.notes);if(c.rows!==rows)side=splitSide(c.rows)}
+  const parts=side.flatMap(splitVert);
+  if(csv&&side.length===1) parts.forEach(p=>{const c=csvCheck(p.rows,p.head===undefined?csvHead(p.rows):p.head,csv.ayrac);p.rows=c.rows;p.csvNotes=c.notes});
+  const ek=(o,g)=>{o.csvNotes=[...notes,...g.flatMap(p=>p.csvNotes||[])];return o};
+  if(parts.length<2) return [ek({rows:csv&&side.length===1?parts[0].rows:rows,title:null},parts)];
   const by=new Map();
   parts.forEach(p=>{const k=p.head===undefined?'#'+by.size:headKey(p.rows[p.head]);if(!by.has(k))by.set(k,[]);by.get(k).push(p)});
   const out=[...by.values()].map(g=>{
-    if(g.length===1) return {rows:g[0].rows,title:g[0].title,joined:1};
+    if(g.length===1) return ek({rows:g[0].rows,title:g[0].title,joined:1},g);
     const names=g.map(p=>p.title),named=names.every(Boolean)&&new Set(names.map(fold)).size===g.length;
     const res=[];
     g.forEach((p,k)=>{p.rows.slice(k?p.head+1:p.head).forEach((r,i)=>{const o=r.slice();o.no=r.no;
       if(r.cur){o.cur=named?Object.fromEntries(Object.entries(r.cur).map(([c,v])=>[+c+1,v])):r.cur}
       if(named) o.unshift(!k&&!i?tt('Bölüm','Section'):rowFill(r)?p.title:null);res.push(o)})});
-    return {rows:res,title:null,joined:g.length,named};
+    return ek({rows:res,title:null,joined:g.length,named},g);
   });
   return out.sort((a,b)=>b.rows.length-a.rows.length);
 }

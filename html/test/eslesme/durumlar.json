@@ -5074,6 +5074,206 @@
 "ayrinti": "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et."
 },
 {
+"ad": "işaret tuzağı: kısa, uzun, kesmesiz çizgi, --N, -(N), [-N] ile sayı",
+"anahtar": [
+"–301",
+"—318",
+"‐335",
+"‑352",
+"‒369",
+"－386",
+"--403",
+"'-420",
+"-(437)",
+"[-454]",
+"[471]",
+"488–",
+"– 505",
+"(-522)"
+],
+"liste": [
+301,
+318,
+335,
+352,
+369,
+386,
+403,
+420,
+437,
+454,
+471,
+488,
+505,
+522,
+99
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"–301",
+"301"
+],
+[
+"—318",
+"318"
+],
+[
+"‐335",
+"335"
+],
+[
+"‑352",
+"352"
+],
+[
+"‒369",
+"369"
+],
+[
+"－386",
+"386"
+],
+[
+"--403",
+"403"
+],
+[
+"'-420",
+"420"
+],
+[
+"-(437)",
+"437"
+],
+[
+"[-454]",
+"454"
+],
+[
+"[471]",
+"471"
+],
+[
+"488–",
+"488"
+],
+[
+"– 505",
+"505"
+],
+[
+"(-522)",
+"522"
+]
+],
+"yok": [],
+"ayrinti": "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et."
+},
+{
+"ad": "harf tuzağı: KİL ile KIL, sır ile sir",
+"anahtar": [
+"KİL",
+"sır",
+"RAF-İ1"
+],
+"liste": [
+"KIL",
+"sir",
+"RAF-I1",
+"VIDA"
+],
+"neden": "Türkçe karakter farkı",
+"guvenli": false,
+"taraf": "liste",
+"cift": [
+[
+"KİL",
+"KIL"
+],
+[
+"sır",
+"sir"
+],
+[
+"RAF-İ1",
+"RAF-I1"
+]
+],
+"yok": [],
+"ayrinti": "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+},
+{
+"ad": "harf tuzağı: SINIR ile SİNİR, KIT-7 ile KİT-7",
+"anahtar": [
+"SINIR",
+"KIT-7"
+],
+"liste": [
+"SİNİR",
+"KİT-7",
+"VIDA"
+],
+"neden": "Türkçe karakter farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"SINIR",
+"SİNİR"
+],
+[
+"KIT-7",
+"KİT-7"
+]
+],
+"yok": [],
+"ayrinti": "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+},
+{
+"ad": "harf tuzağı: işaret de farklıysa",
+"anahtar": [
+"KİL20"
+],
+"liste": [
+"KIL-20",
+"VIDA"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"KİL20",
+"KIL-20"
+]
+],
+"yok": [],
+"ayrinti": "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+},
+{
+"ad": "harf: Türkçe harfsiz yazım güvenli kalır",
+"anahtar": [
+"Isik Ambalaj Sti"
+],
+"liste": [
+"Işık Ambalaj Şti",
+"VIDA"
+],
+"neden": "Türkçe karakter farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"Isik Ambalaj Sti",
+"Işık Ambalaj Şti"
+]
+],
+"yok": []
+},
+{
 "ad": "işaret: iki tarafta da eksi varsa noktalama farkı güvenli kalır",
 "anahtar": [
 "-1 250",

@@ -777,17 +777,34 @@ const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,c
 const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
 const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
 const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
-/* Eksi yazılmış sayı: "-250", "−250", "250-", "(250)" (muhasebe yazımı). İşaret ve parantez anlam taşır: "-250" ile 250
-   aynı değer değildir, noktalama farkı diye kendiliğinden düzeltilmez (27 Aralık 2026, ortak kural K3). Eklentideki eşi: SignNeg. */
+/* Eksi yazılmış sayı: "-250", "250-", "(250)", "[-250]", "-(250)", "'-250". Tire biçimlerinin hepsi eksidir: Word ve PDF'ten kopyalanan
+   eksi çoğunlukla kısa ya da uzun çizgidir. İşaret ve parantez anlam taşır, "-250" ile 250 noktalama farkı diye kendiliğinden
+   düzeltilmez (27 Aralık 2026, ortak kural K3). Eklentideki eşi: SignNeg. */
+const DASHES='-\u00ad\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d',SIGN_SKIP=' \u00a0\u202f\t\'"\u2018\u2019\u201c\u201d';
 function signNeg(v){
-  let t=String(v==null?'':v).trim();
-  if(t.length<2) return false;
-  if(t[0]==='-'||t[0]==='\u2212') t=t.slice(1).trim();
-  else if(t[t.length-1]==='-') t=t.slice(0,-1).trim();
-  else if(t[0]==='('&&t[t.length-1]===')') t=t.slice(1,-1).trim();
-  else return false;
-  return /^[0-9][0-9., ]*$/.test(t);
+  let t=String(v==null?'':v),neg=false;
+  while(t.length){
+    const a=t[0],z=t[t.length-1];
+    if(SIGN_SKIP.includes(a)) t=t.slice(1);
+    else if(SIGN_SKIP.includes(z)) t=t.slice(0,-1);
+    else if(DASHES.includes(a)){neg=true;t=t.slice(1)}
+    else if(DASHES.includes(z)){neg=true;t=t.slice(0,-1)}
+    else if(t.length>2&&(a==='('&&z===')'||a==='['&&z===']')){neg=true;t=t.slice(1,-1)}
+    else break;
+  }
+  return neg&&/^[0-9][0-9., \u00a0\u202f]*$/.test(t);
 }
+/* I, İ, ı, i farkı güvenli mi (ortak kural K3 "Harf", eklentideki eşi: DotSame). Türkçe küçültmede (I=ı, İ=i) ya da düz küçültmede
+   (I=i) aynıysa evet: ISI ile ısı, IST-01 ile ist-01. KIL ile KİL ayrı sözcüktür. Bir taraf bütünüyle Türkçe harfsiz yazılmış, öbüründe
+   ç, ğ, ö, ş, ü varsa (Cagdas Yapi, Çağdaş Yapı) fark yazım eksiğidir, yine güvenlidir. */
+function dotSame(a,b){
+  a=String(a).normalize('NFC');b=String(b).normalize('NFC');
+  const pick=s=>s.replace(/[^Iİıi]/g,''),tr=s=>pick(s).replace(/I/g,'ı').replace(/İ/g,'i'),pl=s=>pick(s).replace(/I/g,'i');
+  if(tr(a)===tr(b)||pl(a)===pl(b)) return true;
+  const plain=s=>!/[çğıöşüÇĞİÖŞÜ]/.test(s),rich=s=>/[çğöşüÇĞÖŞÜ]/.test(s);
+  return plain(a)&&rich(b)||plain(b)&&rich(a);
+}
+const DOT_NOTE='Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et.';
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
   if(Math.abs(a.length-b.length)>limit) return limit+1;
@@ -1045,10 +1062,11 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
   const f=foldKey(s);
   o=byFold.get(f);
   if(o){
-    hit(o);it.safe=true;
+    hit(o);it.safe=dotSame(s,o.raw);
     it.reason=lowerTr(cleanInvisible(s))===lowerTr(cleanInvisible(o.raw))?'Büyük/küçük harf farkı':'Türkçe karakter farkı';
     if(trScore(s)>trScore(o.raw)){it.fixKey=false;it.detail=`Listedeki yazım eksik görünüyor: ${o.raw}`}
     else{it.fixKey=true;it.detail=`Bu tablodaki yazım eksik görünüyor: ${s}`}
+    if(!it.safe) it.detail=DOT_NOTE;
     return;
   }
   const fa=alnumOnly(f);
@@ -1056,16 +1074,16 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     /* İşaretler atılınca aynı kalan iki kod aynı kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralık 2026).
        Rakamların ayrıldığı yer çelişiyorsa, karşı taraf sayıysa ya da listede iki aday varsa öneri kendiliğinden uygulanmaz. */
     const o2=byAl.get(fa);hit(o2);it.reason='Noktalama farkı';it.fixKey=true;
-    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw);
-    it.safe=!(sgn||cut||num||dup);
-    it.detail=sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':'Harfler aynı, nokta veya işaretler farklı.';
+    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw),dot=!dotSame(s,o2.raw);
+    it.safe=!(sgn||cut||num||dup||dot);
+    it.detail=sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?'Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.':num?'Sayının yazımı farklı; ondalık yerini kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
   const pk=partKey(s);
   if(pk&&X.parts.has(pk)){
-    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';it.safe=X.partN.get(pk)===1;
+    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';it.safe=X.partN.get(pk)===1&&dotSame(s,o2.raw);
     it.fixKey=fa.length<alnumOnly(o2.fold).length;
-    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(it.safe?'':' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
+    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(X.partN.get(pk)===1?it.safe?'':' '+DOT_NOTE:' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
     return;
   }
   if(classifyNames(it,s,X)) return;

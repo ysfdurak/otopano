@@ -77,6 +77,17 @@ ekle('eski kural: Türkçe harf',['Cagdas Yapi','Gunes Insaat','Ozgur Sut'],['Ç
 # İşaret ve parantez anlam taşır (27 Aralık 2026, zor veri turu): metin "-250", "(250)", "250-" listedeki 250 değildir; öneri çıkar ama uygulanmaz
 ekle('işaret tuzağı: metin -250, (250), 250- ve −61 ile sayı 250, 61',['-250','(250)','250-','\u221261'],[250,61,999],[('-250','250'),('(250)','250'),('250-','250'),('\u221261','61')],'Noktalama farkı',False,'tablo',ayrinti='Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.')
 ekle('işaret tuzağı: metin -123 ile metin 123',['-123','(77)'],['123','77','999'],[('-123','123'),('(77)','77')],'Noktalama farkı',False,'tablo',ayrinti='Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.')
+EKSI='Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.'
+# İkinci tur: Word ve PDF'ten kopyalanan tireler, çift işaret, köşeli ayraç; 14 biçimin her biri başka bir sayıyla
+tire=[lambda n:'\u2013'+n,lambda n:'\u2014'+n,lambda n:'\u2010'+n,lambda n:'\u2011'+n,lambda n:'\u2012'+n,lambda n:'\uff0d'+n,lambda n:'--'+n,lambda n:"'-"+n,lambda n:f'-({n})',lambda n:f'[-{n}]',lambda n:f'[{n}]',lambda n:n+'\u2013',lambda n:'\u2013 '+n,lambda n:f'(-{n})']
+sayi=[str(301+17*i) for i in range(len(tire))]
+ekle('işaret tuzağı: kısa, uzun, kesmesiz çizgi, --N, -(N), [-N] ile sayı',[f(n) for f,n in zip(tire,sayi)],[int(n) for n in sayi]+[99],[(f(n),n) for f,n in zip(tire,sayi)],'Noktalama farkı',False,'tablo',ayrinti=EKSI)
+# Harf (K3): I ve İ ayrı harftir. Türkçe ya da düz küçültmede eşitse güvenli; yalnız I/İ farkı kendiliğinden düzeltilmez
+NOKTA='Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et.'
+ekle('harf tuzağı: KİL ile KIL, sır ile sir',['KİL','sır','RAF-İ1'],['KIL','sir','RAF-I1','VIDA'],[('KİL','KIL'),('sır','sir'),('RAF-İ1','RAF-I1')],'Türkçe karakter farkı',False,'liste',ayrinti=NOKTA)
+ekle('harf tuzağı: SINIR ile SİNİR, KIT-7 ile KİT-7',['SINIR','KIT-7'],['SİNİR','KİT-7','VIDA'],[('SINIR','SİNİR'),('KIT-7','KİT-7')],'Türkçe karakter farkı',False,'tablo',ayrinti=NOKTA)
+ekle('harf tuzağı: işaret de farklıysa',['KİL20'],['KIL-20','VIDA'],[('KİL20','KIL-20')],'Noktalama farkı',False,'tablo',ayrinti=NOKTA)
+ekle('harf: Türkçe harfsiz yazım güvenli kalır',['Isik Ambalaj Sti'],['Işık Ambalaj Şti','VIDA'],[('Isik Ambalaj Sti','Işık Ambalaj Şti')],'Türkçe karakter farkı',True,'tablo')
 ekle('işaret: iki tarafta da eksi varsa noktalama farkı güvenli kalır',['-1 250','A-01-03'],['-1250','A0103','999'],[('-1 250','-1250'),('A-01-03','A0103')],'Noktalama farkı',True,'tablo')
 ekle('eski kural: noktalama',['AY101','KL.20-B','P/R 7'],['AY-101','KL20B','PR7'],[('AY101','AY-101'),('KL.20-B','KL20B'),('P/R 7','PR7')],'Noktalama farkı',True,'tablo')
 ekle('eski kural: yazım hatası',['Kadıköy Şubesi Depo','Bornova Aktarma Merkezi'],['Kadıkyö Şubesi Depo','Bornova Aktarma Merkzi','Karşıyaka Depo'],[('Kadıköy Şubesi Depo','Kadıkyö Şubesi Depo'),('Bornova Aktarma Merkezi','Bornova Aktarma Merkzi')],'Olası yazım hatası',False,'tablo')
