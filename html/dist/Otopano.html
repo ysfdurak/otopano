@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-PbambisjFQK4mTmpBI8pX0X+qqQC5NPTjg+LllrUa5c=' 'sha256-oxBsyvhp2mP1jZVwQ3ybAjgp/ebugSCMhh+EcZN3Bro=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-kWhDo9DktZdRMocN4fORMZp0++HOMstHODIKQFW5Iqc='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-PbambisjFQK4mTmpBI8pX0X+qqQC5NPTjg+LllrUa5c=' 'sha256-jkvnAAPjWptPfvXkQxJ3rTlpyNG3tp+FD+vMjFg0gOE=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-kWhDo9DktZdRMocN4fORMZp0++HOMstHODIKQFW5Iqc='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -4691,6 +4691,14 @@ function partKey(s){
   if(!m||m.length<2||!m.some(x=>isDig(x[0]))) return '';
   return m.map(x=>isDig(x[0])?(x.replace(/^0+/,'')||'0'):x).join('|');
 }
+/* Kodun kalıbı (harf ve rakam öbeklerinin sırası) ve öbeklerin uzunluğu: 320.06.3215 → ['999', [3,2,4]] */
+const codeWidths=s=>{const m=foldKey(s).match(/[a-z]+|[0-9]+/g)||[];return [m.map(x=>isDig(x[0])?'9':'a').join(''),m.map(x=>x.length)]};
+/* Farklı olan öbek, listede aynı kalıptaki en az 20 kodun hepsinde aynı uzunlukta mı (eklentideki eşi: WidthFixed) */
+function widthFixed(list,it){
+  if(!list.genis){const g=list.genis=new Map();for(const o of list){const [k,w]=codeWidths(o.raw),e=g.get(k);if(!e) g.set(k,{n:1,w});else{e.n++;e.w=e.w.map((x,i)=>x===w[i]?x:-1)}}}
+  const [k,a]=codeWidths(it.keyRaw),[k2,b]=codeWidths(it.listRaw),e=list.genis.get(k);
+  return k===k2&&!!e&&e.n>=20&&a.every((x,i)=>x===b[i]||e.w[i]>0);
+}
 const zeroKey=s=>stripZeros(cleanInvisible(s))||partKey(s);
 /* Telefon: son 10 hane ve önek ('', '0' ya da '+90'). Ülke kodu yalnız + ya da 00 ile yazılmışsa tanınır. */
 function phoneOf(v,s){
@@ -4779,8 +4787,8 @@ function diagnoseCols(keyCol,listCol){
     }
     for(const [x,al] of nk) if(cak.has(al)){x.safe=false;x.detail='Birden fazla benzer değer var. Önerileni kontrol et.'}
   }
-  /* Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur
-     (eklentideki eşi: ZeroClash) */
+  /* Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur.
+     Listedeki kodlar o parçayı hep aynı hanede yazıyorsa kısa yazım başka kod olamaz, kesin kalır (eklentideki eşi: ZeroClash) */
   const zk=items.filter(x=>x.safe&&x.reason==='Baştaki sıfır eksik').map(x=>[x,zeroKey(x.keyRaw)]);
   if(zk.length){
     const yz=new Map(zk.map(x=>[x[1],new Set()])),gor=new Set();
@@ -4788,7 +4796,7 @@ function diagnoseCols(keyCol,listCol){
       const v=plainOf(keyCol,i);if(v===null||gor.has(v)) continue;gor.add(v);
       const s=typeof v==='number'?excelStr(v):String(v),l=yz.get(zeroKey(s));if(l) l.add(alnumOnly(foldKey(s)));
     }
-    for(const [x,k] of zk) if(yz.get(k).size>1){x.safe=false;x.detail=ZERO_NOTE}
+    for(const [x,k] of zk) if(yz.get(k).size>1&&!widthFixed(list,x)){x.safe=false;x.detail=ZERO_NOTE}
   }
   items.forEach(x=>{x.apply=x.safe});
   return items;

@@ -154,6 +154,8 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
 - **Toplu onay:** aynı türden onaylar tek satırdadır. Birden fazla adayı olan ya da harf (`KIL`, `KİL`), şapka (`Kar`, `Kâr`), eksi, ondalık, ayrılma yeri (`10-20`, `1020`) ya da şirket türü (`A.Ş.`, `Ltd. Şti.`) farkı olan değerlerde toplu onay verilmez, tek tek bakılır.
 - **Düşen sıfır, iki yazım birlikte (27 Aralık 2026):** `320.6.3215` ile `320.06.3215` kontrol edilen tabloda birlikte geçiyorsa iki ayrı kod olabilir;
   kesin sayılmaz, tek toplu onayla sorulur. Yalnız biri varsa ve listede tek adayı varsa kesindir.
+  Listedeki aynı kalıpta (harf ve rakam öbeklerinin sırası aynı) en az 20 kod varsa ve farklı olan öbek hepsinde aynı uzunluktaysa kısa yazım başka kod
+  sayılmaz, kesin kalır. Sınırı: listede hiç bulunmayan gerçek bir kısa kod bu durumda uzun koda bağlanır.
 - **Noktalı kod sütunu (27 Aralık 2026):** birden çok ayraçlı yazı yalnız geçerli binlikse sayıdır: ilk öbek 1-3 hane ve sıfırla başlamaz, sonrakiler üç hane,
   en çok bir ondalık kısım (`1.250.000`, `1.250,50`; virgülle Hint yazımı `12,34,567` de). Sütun noktalı yazılardan oluşuyor ve biri buna uymuyorsa
   (`150.6.19.177`) sütun koddur, yazıldığı gibi kalır. Sayı sütunundaki tek tük bozuk yazım (`14..75`, `4.5.6,7`, `1.250.00`) boş sayılır, satır

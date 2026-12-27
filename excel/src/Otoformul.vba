@@ -1745,7 +1745,7 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
         End If
     Next r
     KeyClash keys, items, n
-    ZeroClash keys, items, n
+    ZeroClash keys, items, n, lRaw, nL
     DiagnoseKeys = n
 End Function
 
@@ -1794,8 +1794,8 @@ End Sub
 
 ' Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur.
 ' Web'deki eşi: diagnose'un son bölümü
-Private Sub ZeroClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As Long)
-    Dim gr As Object, ilk() As String, cak() As Boolean, i As Long, k As Long, s As String, isNum As Boolean, z As String
+Private Sub ZeroClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As Long, ByRef lRaw() As String, ByVal nL As Long)
+    Dim gr As Object, ilk() As String, cak() As Boolean, i As Long, k As Long, s As String, isNum As Boolean, z As String, gM As Object, gN() As Long, gW() As String
     Set gr = NewSet()
     For i = 1 To n
         If items(i).Safe And items(i).Reason = "Baştaki sıfır eksik" Then
@@ -1823,12 +1823,89 @@ Private Sub ZeroClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n A
     For i = 1 To n
         If items(i).Safe And items(i).Reason = "Baştaki sıfır eksik" Then
             If cak(IndexGet(gr, ZeroKey(items(i).KeyRaw))) Then
-                items(i).Safe = False
-                items(i).Detail = "Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et."
+                If gM Is Nothing Then CodeWidthMap lRaw, nL, gM, gN, gW
+                If Not WidthFixed(items(i).KeyRaw, items(i).ListRaw, gM, gN, gW) Then
+                    items(i).Safe = False
+                    items(i).Detail = "Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et."
+                End If
             End If
         End If
     Next i
 End Sub
+
+' Kodun kalıbı (harf ve rakam öbeklerinin sırası) ve w: öbeklerin uzunluğu. 320.06.3215: "999", "3,2,4"
+Private Function CodeWidths(ByVal s As String, ByRef w As String) As String
+    Dim f As String, i As Long, t As String, son As String, n As Long
+    f = FoldTr(s)
+    w = ""
+    For i = 1 To Len(f) + 1
+        t = Mid$(f, i, 1)
+        If Len(t) = 0 Then
+            t = ""
+        ElseIf IsDg(t) Then
+            t = "9"
+        ElseIf InStr("abcdefghijklmnopqrstuvwxyz", t) > 0 Then
+            t = "a"
+        Else
+            t = ""
+        End If
+        If t <> son And n > 0 Then
+            If Len(w) > 0 Then w = w & ","
+            w = w & n
+            n = 0
+        End If
+        If Len(t) > 0 Then
+            If n = 0 Then CodeWidths = CodeWidths & t
+            n = n + 1
+        End If
+        son = t
+    Next i
+End Function
+
+' Listedeki her kalıbın kod sayısı ve öbek uzunlukları; uzunluğu değişen öbek -1 olur
+Private Sub CodeWidthMap(ByRef lRaw() As String, ByVal nL As Long, ByRef gM As Object, ByRef gN() As Long, ByRef gW() As String)
+    Dim i As Long, j As Long, k As Long, nG As Long, z As String, w As String, a As Variant, b As Variant
+    Set gM = NewSet()
+    ReDim gN(1 To nL)
+    ReDim gW(1 To nL)
+    For i = 1 To nL
+        z = CodeWidths(lRaw(i), w)
+        If Len(z) > 0 Then
+            k = IndexGet(gM, z)
+            If k = 0 Then
+                nG = nG + 1
+                k = nG
+                IndexPut gM, z, k
+                gW(k) = w
+            ElseIf gW(k) <> w Then
+                a = Split(gW(k), ",")
+                b = Split(w, ",")
+                For j = 0 To UBound(a)
+                    If a(j) <> b(j) Then a(j) = "-1"
+                Next j
+                gW(k) = Join(a, ",")
+            End If
+            gN(k) = gN(k) + 1
+        End If
+    Next i
+End Sub
+
+' Farklı olan öbek, listede aynı kalıptaki en az 20 kodun hepsinde aynı uzunlukta mı. Web'deki eşi: widthFixed
+Private Function WidthFixed(ByVal x As String, ByVal y As String, ByVal gM As Object, ByRef gN() As Long, ByRef gW() As String) As Boolean
+    Dim z As String, w1 As String, w2 As String, k As Long, j As Long, a As Variant, b As Variant, g As Variant
+    z = CodeWidths(x, w1)
+    If z <> CodeWidths(y, w2) Or Len(z) = 0 Then Exit Function
+    k = IndexGet(gM, z)
+    If k = 0 Then Exit Function
+    If gN(k) < 20 Then Exit Function
+    a = Split(w1, ",")
+    b = Split(w2, ",")
+    g = Split(gW(k), ",")
+    For j = 0 To UBound(a)
+        If a(j) <> b(j) And g(j) = "-1" Then Exit Function
+    Next j
+    WidthFixed = True
+End Function
 
 Private Function ZeroKey(ByVal s As String) As String
     ZeroKey = StripZeros(CleanInvisible(s))

@@ -139,6 +139,17 @@ SB='Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod
 ekle('düşen sıfır: iki yazım aynı tabloda, kontrol',['320.6.3215','320.06.3215','120-7-05110','120-07-05110','47','0047'],['320.06.3215','120-07-05110','0047','ZZ'],[('320.6.3215','320.06.3215'),('120-7-05110','120-07-05110'),('47','0047')],'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
 ekle('düşen sıfır: iki yazım tabloda, ikisi de listede yok, kontrol',['320.6.3215','320.06.3215'],['320.006.3215','ZZ'],[('320.6.3215','320.006.3215'),('320.06.3215','320.006.3215')],'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
 ekle('düşen sıfır: başka kodun iki yazımı ötekini etkilemez, güvenli',['320.6.3215','150.6.4410','150.06.4410'],['320.06.3215','150.06.4410','150.6.4410'],[('320.6.3215','320.06.3215')],'Baştaki sıfır eksik',True,'tablo')
+# Listede parça genişliği sabitse (aynı kalıpta en az 20 kod, o parça hepsinde aynı hanede) kısa yazım başka kod olamaz: kesin
+GN=[f'320.{i:02d}.{3100+i}' for i in range(1,21)]                    # ikinci parça hep iki hane
+GA=['320.6.3106','320.06.3106','320.9.3109','320.09.3109','ZZ'];GC=[('320.6.3106','320.06.3106'),('320.9.3109','320.09.3109')]
+SK='Kodun parçalarında baştaki sıfır farklı.'
+ekle('düşen sıfır, sabit genişlik: 20 kod, kesin',GA[:4],GN,GC,'Baştaki sıfır eksik',True,'tablo',ayrinti=SK)
+ekle('düşen sıfır, sabit genişlik tuzağı: 19 kod kanıt değil, kontrol',GA[:4],GN[:19],GC,'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
+ekle('düşen sıfır, sabit genişlik tuzağı: listede tek kod kısa, kontrol',GA[:4],GN+['320.7.3199'],GC,'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
+ekle('düşen sıfır, sabit genişlik: öteki parça değişken, kesin',GA[:4],GN+['320.44.7','320.45.81234'],GC,'Baştaki sıfır eksik',True,'tablo',ayrinti=SK)
+ekle('düşen sıfır, sabit genişlik tuzağı: 20 kodun yarısı başka kalıpta, kontrol',GA[:4],GN[:10]+[f'A-{i:02d}' for i in range(10)],GC,'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
+ekle('düşen sıfır, sabit genişlik: yalnız rakam, kesin',['4711','0000004711','85','0000000085'],[f'{x:010d}' for x in [4711,85]+list(range(700,718))],[('4711','0000004711'),('85','0000000085')],'Baştaki sıfır eksik',True,'tablo')
+ekle('düşen sıfır, sabit genişlik tuzağı: yalnız rakam, bir kod kısa, kontrol',['4711','0000004711'],[f'{x:010d}' for x in [4711,85]+list(range(700,718))]+['123456'],[('4711','0000004711')],'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
 YK='Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.'
 NR=[('202690161','2026/90161'),('2026.57512','2026/57512'),('8810-4471','88104471')]
 ekle('uzun kod: tek ayırıcı düşmüş ya da nokta, kontrol',[a for a,_ in NR],[b for _,b in NR],NR,'Noktalama farkı',False,'tablo',ayrinti=YK)

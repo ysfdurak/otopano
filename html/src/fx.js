@@ -1075,6 +1075,14 @@ function partKey(s){
   if(!m||m.length<2||!m.some(x=>isDig(x[0]))) return '';
   return m.map(x=>isDig(x[0])?(x.replace(/^0+/,'')||'0'):x).join('|');
 }
+/* Kodun kalıbı (harf ve rakam öbeklerinin sırası) ve öbeklerin uzunluğu: 320.06.3215 → ['999', [3,2,4]] */
+const codeWidths=s=>{const m=foldKey(s).match(/[a-z]+|[0-9]+/g)||[];return [m.map(x=>isDig(x[0])?'9':'a').join(''),m.map(x=>x.length)]};
+/* Farklı olan öbek, listede aynı kalıptaki en az 20 kodun hepsinde aynı uzunlukta mı (eklentideki eşi: WidthFixed) */
+function widthFixed(list,it){
+  if(!list.genis){const g=list.genis=new Map();for(const o of list){const [k,w]=codeWidths(o.raw),e=g.get(k);if(!e) g.set(k,{n:1,w});else{e.n++;e.w=e.w.map((x,i)=>x===w[i]?x:-1)}}}
+  const [k,a]=codeWidths(it.keyRaw),[k2,b]=codeWidths(it.listRaw),e=list.genis.get(k);
+  return k===k2&&!!e&&e.n>=20&&a.every((x,i)=>x===b[i]||e.w[i]>0);
+}
 const zeroKey=s=>stripZeros(cleanInvisible(s))||partKey(s);
 /* Telefon: son 10 hane ve önek ('', '0' ya da '+90'). Ülke kodu yalnız + ya da 00 ile yazılmışsa tanınır. */
 function phoneOf(v,s){
@@ -1163,8 +1171,8 @@ function diagnoseCols(keyCol,listCol){
     }
     for(const [x,al] of nk) if(cak.has(al)){x.safe=false;x.detail='Birden fazla benzer değer var. Önerileni kontrol et.'}
   }
-  /* Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur
-     (eklentideki eşi: ZeroClash) */
+  /* Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur.
+     Listedeki kodlar o parçayı hep aynı hanede yazıyorsa kısa yazım başka kod olamaz, kesin kalır (eklentideki eşi: ZeroClash) */
   const zk=items.filter(x=>x.safe&&x.reason==='Baştaki sıfır eksik').map(x=>[x,zeroKey(x.keyRaw)]);
   if(zk.length){
     const yz=new Map(zk.map(x=>[x[1],new Set()])),gor=new Set();
@@ -1172,7 +1180,7 @@ function diagnoseCols(keyCol,listCol){
       const v=plainOf(keyCol,i);if(v===null||gor.has(v)) continue;gor.add(v);
       const s=typeof v==='number'?excelStr(v):String(v),l=yz.get(zeroKey(s));if(l) l.add(alnumOnly(foldKey(s)));
     }
-    for(const [x,k] of zk) if(yz.get(k).size>1){x.safe=false;x.detail=ZERO_NOTE}
+    for(const [x,k] of zk) if(yz.get(k).size>1&&!widthFixed(list,x)){x.safe=false;x.detail=ZERO_NOTE}
   }
   items.forEach(x=>{x.apply=x.safe});
   return items;
