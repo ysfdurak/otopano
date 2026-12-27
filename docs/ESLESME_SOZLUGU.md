@@ -133,3 +133,6 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
 - **Anlam taşıyan işaretler:** ondalık nokta ve virgül, `/`, `:`, inç, `+`, `%`, `*`, `×`, `#`, `&`, `°`, eksi ve tanınmayan her işaret iki yanda aynı yerde
   değilse fark güvenli değildir (`83,5 mm` ile `835 mm`, `C++` ile `C`). Zararsız sayılanlar: boşluk, tire, sözcük noktası, tırnak, ayraç, alt çizgi.
   Rakamların arasındaki tire yalnız öbür yazım hiç ayraçsızsa (`A0103` ile `A-01-03`) zararsızdır; aralıkta (`3322-33225`) değildir.
+- **Kesin zararsız iki fark:** grupları aynı olup en az iki yerde aynı ayırıcıyla bölünen kod (`264 06 008`, `264.06.008`, `264-06-008`; `D.13.03`, `D-13-03`)
+  ve yüzde işaretinin yeri (`%70`, `70%`, `% 70`) güvenlidir. Tek ayırıcıda (`28.2` ile `28 2`), karışık ayırıcıda (`12.5-13.5`) ve listede iki yazım da
+  ayrı kayıtsa onay istenir. `28.2` ile `28,2` de onay ister.

@@ -107,6 +107,15 @@ YR=[('ISTANBUL','İstanbul'),('IZMIR','İzmir'),('DIYARBAKIR','Diyarbakır'),('B
 ekle('yer adı: ISTANBUL, IZMIR gibi yazımlar güvenli',[a for a,_ in YR],[b for _,b in YR]+['Ankara'],YR,'Türkçe karakter farkı',True,'tablo')
 ekle('yer adı değilse I/İ farkı yine kontrol',['SINIR DEPO ISTANBUL'],['SİNİR DEPO İSTANBUL','Ankara'],[('SINIR DEPO ISTANBUL','SİNİR DEPO İSTANBUL')],'Türkçe karakter farkı',False,'tablo',ayrinti=NOKTA)
 ekle('listede iki ayrı kayıt varsa kontrol',['ISTANBUL DEPÖ'],['İstanbul Depo','Istanbul depo'],[('ISTANBUL DEPÖ','İstanbul Depo')],'Türkçe karakter farkı',False,'tablo',ayrinti='Birden fazla benzer değer var. Önerileni kontrol et.')
+# Tur 8 denetimi: kesin zararsız iki fark. Aynı gruplar başka ayırıcıyla (en az iki ayırıcı) ve yüzde işaretinin yeri
+GR=[('264 06 008','264.06.008'),('770-01-015','770.01.015'),('D.13.03','D-13-03'),('1.250.000','1 250 000'),('153_02_004','153.02.004')]
+ekle('grup ayırıcısı: 264 06 008 ile 264.06.008 güvenli',[a for a,_ in GR],[b for _,b in GR],GR,'Noktalama farkı',True,'tablo')
+YZ=[('%70','70%'),('% 65','65%'),('Vida %12','Vida 12%'),('Kâğıt 8,5%','Kâğıt %8,5'),('-%4','-4%')]
+ekle('yüzde işaretinin yeri güvenli',[a for a,_ in YZ],[b for _,b in YZ],YZ,'Noktalama farkı',True,'tablo')
+GK=[('Boru 28 2 mm','Boru 28.2 mm'),('M.2.5','M-2-5'),('12.5-13.5','12-5-13-5'),('%31 40','31 %40'),('%-9','%9'),('-$6','$6'),('%77','77'),('5.3.1 mm','5 3 1 mm')]
+ekle('grup ve yüzde tuzağı: tek ayırıcı, karışık ayırıcı, işaret',[a for a,_ in GK],[b for _,b in GK],GK,'Noktalama farkı',False,'tablo',ayrinti=ISR)
+ekle('grup tuzağı: gruplar farklı',['264 06 009'],['26 406 009','ZZ 1'],[('264 06 009','26 406 009')],'Noktalama farkı',False,'tablo',ayrinti=KES)
+ekle('grup ve yüzde: listede iki yazım da varsa onay',['264 06 008','% 70'],['264.06.008','264-06-008','70%','%70'],[('264 06 008','264.06.008'),('% 70','70%')],'Noktalama farkı',False,'tablo',ayrinti='Birden fazla benzer değer var. Önerileni kontrol et.')
 ekle('eski kural: yazım hatası',['Kadıköy Şubesi Depo','Bornova Aktarma Merkezi'],['Kadıkyö Şubesi Depo','Bornova Aktarma Merkzi','Karşıyaka Depo'],[('Kadıköy Şubesi Depo','Kadıkyö Şubesi Depo'),('Bornova Aktarma Merkezi','Bornova Aktarma Merkzi')],'Olası yazım hatası',False,'tablo')
 pathlib.Path(__file__).with_name('durumlar.json').write_text(json.dumps(D,ensure_ascii=False,indent=0)+'\n',encoding='utf-8')
 print(len(D),'durum',sum(len(x['cift'])+len(x['yok']) for x in D),'anahtar')

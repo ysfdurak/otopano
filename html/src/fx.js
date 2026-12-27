@@ -812,7 +812,41 @@ const oneRec=(a,b)=>{const g=s=>lowerTr(cleanInvisible(s)).replace(/ı/g,'i').re
 /* Anlam taşıyan işaretler (eklentideki eşi: MarkSig). Zararsız sayılan: boşluk, tire (eksi değilse), sözcük içindeki nokta, virgül, kesme, ayraç,
    alt çizgi, noktalı virgül. Geri kalan her işaret (ondalık nokta ve virgül, kesir, inç, + % * # & × ° …) harf ve rakam sırasındaki yeriyle yazılır;
    iki yazının işaretleri aynı değilse fark güvenli değildir: "83,5 mm" ile "835 mm", "C++" ile "C", "-25 C" ile "25 C" (tur 6 denetimi). */
+/* Yüzde işareti sayının önünde de arkasında da aynıdır: "%70", "70%", "% 70" → "70%" (eklentideki eşi: PctNorm) */
+function pctNorm(f){
+  if(!f.includes('%')) return f;
+  const dg=c=>c!==undefined&&c.length===1&&c>='0'&&c<='9';let out='';
+  for(let i=0;i<f.length;i++){
+    if(f[i]!=='%'){out+=f[i];continue}
+    let j=i+1;while(f[j]===' ')j++;
+    const b=j;while(j<f.length&&DASHES.includes(f[j]))j++;
+    const onda=f[i-1]===' '?f[i-2]:f[i-1];
+    if(!dg(f[j])||dg(f[i-1])||(dg(onda)&&f[i+1]===' ')){out+='%';continue}
+    while(dg(f[j])||((f[j]==='.'||f[j]===',')&&dg(f[j+1])))j++;
+    out+=f.slice(b,j)+'%';i=j-1;
+  }
+  return out;
+}
+/* Grup ayırıcısı: bütün yazı tek tür ayırıcıyla (boşluk, nokta, tire, alt çizgi) bölünmüş en az üç gruptan oluşuyorsa gruplar, değilse ''.
+   264 06 008 = 264.06.008 = 264-06-008. İlk grup kısa harf kodu olabilir (D.13.03), o zaman rakam grupları en az iki haneli: M.2.5 ondalık
+   olabilir. Tek ayırıcıda (28.2) ve karışık ayırıcıda (12.5-13.5) uygulanmaz (eklentideki eşi: ChainOf). */
+function chainOf(f){
+  const g=[];let cur='',ay='';
+  for(let i=0;i<=f.length;i++){
+    let c=i<f.length?f[i]:'';
+    if(c>='a'&&c<='z'&&c.length===1||c>='0'&&c<='9'&&c.length===1){cur+=c;continue}
+    if(!/^([a-z]{1,4}|[0-9]+)$/.test(cur)) return '';
+    g.push(cur);cur='';if(!c) break;
+    if(DASHES.includes(c)) c='-';
+    if(!' .-_'.includes(c)||(ay&&ay!==c)) return '';ay=c;
+  }
+  if(g.length<3) return '';
+  const harf=/[a-z]/.test(g[0]);
+  if(g.some((x,i)=>i&&(/[a-z]/.test(x)||harf&&x.length<2))) return '';
+  return g.join('|');
+}
 function markSig(f){
+  f=pctNorm(f);
   let out='',n=0,q=0,harf=false;const dg=c=>c>='0'&&c<='9'&&c.length===1,al=c=>c.length===1&&(dg(c)||c>='a'&&c<='z');
   for(const c of f) if(c>='a'&&c<='z') harf=true;
   for(let i=0;i<f.length;i++){
@@ -821,8 +855,8 @@ function markSig(f){
     if(c===' ') continue;
     if(DASHES.includes(c)){
       let j=i+1;while(j<f.length&&(DASHES.includes(f[j])||f[j]===' '&&!n))j++;
-      const bas=!i||p===' '||p==='('||p==='[',k=j<f.length?f[j]:'';
-      if(bas&&dg(k)||!k&&dg(p)) out+=n+'-|';
+      const bas=!i||' ([$\u20ac\u20ba\u00a3'.includes(p),k=j<f.length?f[j]:'';
+      if(bas&&(dg(k)||k&&'$\u20ac\u20ba\u00a3'.includes(k))||!k&&dg(p)) out+=n+'-|';
       i=j-1;continue}
     if('"\'\u2019\u201c\u201d\u2032\u2033'.includes(c)){if(dg(p)&&q%2===0) out+=n+'"|';else q++;continue}
     if(c==='.'||c===','){if(dg(s)&&(dg(p)||!i||p===' ')) out+=n+c+'|';continue}
@@ -1126,8 +1160,9 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     /* iki yanda da eksi olan sayıda eksinin yazımı (-250, (250), 250-) fark sayılmaz */
     const eksi=signNeg(s)&&signNeg(o2.raw),bare=t=>eksi?t.replace(/[^0-9., ]/g,'').trim():t;
     const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),ayri=!splitSame(f,o2.fold),mark=markSig(bare(f))!==markSig(bare(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw),dot=!dotSame(s,o2.raw);
-    it.safe=!(sgn||cut||num||mark||ayri||dup||dot);
-    it.detail=sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
+    const zincir=chainOf(f),grup=!!zincir&&zincir===chainOf(o2.fold);
+    it.safe=!((sgn||cut||mark||ayri)&&!grup||num||dup||dot);
+    it.detail=grup&&!num?dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.':sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
   const pk=partKey(s);

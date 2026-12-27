@@ -4732,6 +4732,7 @@ End Function
 ' Anlam tasiyan isaretler (ondalik, kesir, eksi, inc, + % * # & ...), harf ve rakam sirasindaki yeriyle. Kurallar web'deki esinde: markSig
 Private Function MarkSig(ByVal f As String, ByVal yer As Boolean) As String
     Dim i As Long, j As Long, n As Long, q As Long, c As String, p As String, s As String, k As String, m As String, harf As Boolean, r As String
+    f = PctNorm(f)
     For i = 1 To Len(f)
         If InStr("abcdefghijklmnopqrstuvwxyz", Mid$(f, i, 1)) > 0 Then harf = True
     Next i
@@ -4753,7 +4754,7 @@ Private Function MarkSig(ByVal f As String, ByVal yer As Boolean) As String
                 If ChKind(k) = 1 Or (k = " " And n = 0) Then j = j + 1 Else Exit Do
             Loop
             k = Mid$(f, j, 1)
-            If (i = 1 Or p = " " Or p = "(" Or p = "[") And IsDg(k) Then m = "-"
+            If (i = 1 Or p = " " Or p = "(" Or p = "[" Or IsPara(p)) And (IsDg(k) Or IsPara(k)) Then m = "-"
             If Len(k) = 0 And IsDg(p) Then m = "-"
             i = j - 1
         ElseIf InStr(ChrW$(34) & "'" & ChrW$(8217) & ChrW$(8220) & ChrW$(8221) & ChrW$(8242) & ChrW$(8243), c) > 0 Then
@@ -4788,6 +4789,80 @@ Private Function BareNeg(ByVal f As String, ByVal eksi As Boolean) As String
         If InStr("0123456789., ", Mid$(f, i, 1)) > 0 Then r = r & Mid$(f, i, 1)
     Next i
     BareNeg = Trim$(r)
+End Function
+
+
+Private Function IsPara(ByVal c As String) As Boolean
+    If Len(c) = 1 Then IsPara = (InStr("$" & ChrW$(8364) & ChrW$(8378) & ChrW$(163), c) > 0)
+End Function
+
+
+' Yuzde isareti sayinin onunde de arkasinda da aynidir: "%70", "70%", "% 70" -> "70%". Web'deki esi: pctNorm
+Private Function PctNorm(ByVal f As String) As String
+    Dim i As Long, j As Long, b As Long, p As String, o As String, r As String
+    i = 1
+    Do While i <= Len(f)
+        If Mid$(f, i, 1) <> "%" Then
+            r = r & Mid$(f, i, 1)
+        Else
+            j = i + 1
+            Do While Mid$(f, j, 1) = " "
+                j = j + 1
+            Loop
+            b = j
+            Do While j <= Len(f)
+                If ChKind(Mid$(f, j, 1)) = 1 Then j = j + 1 Else Exit Do
+            Loop
+            p = ""
+            o = ""
+            If i > 1 Then p = Mid$(f, i - 1, 1)
+            o = p
+            If p = " " And i > 2 Then o = Mid$(f, i - 2, 1)
+            If Not IsDg(Mid$(f, j, 1)) Or IsDg(p) Or (IsDg(o) And Mid$(f, i + 1, 1) = " ") Then
+                r = r & "%"
+            Else
+                Do While IsDg(Mid$(f, j, 1)) Or ((Mid$(f, j, 1) = "." Or Mid$(f, j, 1) = ",") And IsDg(Mid$(f, j + 1, 1)))
+                    j = j + 1
+                Loop
+                r = r & Mid$(f, b, j - b) & "%"
+                i = j - 1
+            End If
+        End If
+        i = i + 1
+    Loop
+    PctNorm = r
+End Function
+
+
+' Grup ayiricisi: 264 06 008 = 264.06.008 = 264-06-008. Tek tur ayirici, en az uc grup; kurallar web'deki esinde: chainOf
+Private Function ChainOf(ByVal f As String) As String
+    Dim i As Long, n As Long, c As String, cur As String, sep As String, r As String, harf As Boolean, hd As Boolean, ha As Boolean
+    For i = 1 To Len(f) + 1
+        c = Mid$(f, i, 1)
+        If Len(c) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", c) > 0 Then
+            cur = cur & c
+            ha = True
+        ElseIf IsDg(c) Then
+            cur = cur & c
+            hd = True
+        Else
+            If Len(cur) = 0 Or (ha And hd) Then Exit Function
+            If ha And (n > 0 Or Len(cur) > 4) Then Exit Function
+            If n = 0 Then harf = ha
+            If n > 0 And harf And Len(cur) < 2 Then Exit Function
+            n = n + 1
+            r = r & cur & "|"
+            cur = ""
+            ha = False
+            hd = False
+            If Len(c) > 0 Then
+                If ChKind(c) = 1 Then c = "-"
+                If InStr(" .-_", c) = 0 Or (Len(sep) > 0 And sep <> c) Then Exit Function
+                sep = c
+            End If
+        End If
+    Next i
+    If n >= 3 Then ChainOf = r
 End Function
 
 
@@ -5765,7 +5840,17 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             cutA = DigitCuts(f)
             cutB = DigitCuts(lFold(idx))
-            If SignNeg(s) <> SignNeg(CStr(it.ListRaw)) Then
+            pk = ChainOf(f)
+            If Len(pk) > 0 And pk = ChainOf(lFold(idx)) And Not lNum(idx) Then
+                it.Safe = (IndexGet(mEsAlDup, fa) = 0) And DotSame(s, CStr(it.ListRaw))
+                If IndexGet(mEsAlDup, fa) > 0 Then
+                    it.Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
+                ElseIf Not it.Safe Then
+                    it.Detail = LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
+                Else
+                    it.Detail = LX(TX("Harfler ayn\u0131, nokta veya i\u015Faretler farkl\u0131."))
+                End If
+            ElseIf SignNeg(s) <> SignNeg(CStr(it.ListRaw)) Then
                 it.Safe = False
                 it.Detail = LX(TX("Eksi i\u015Fareti ya da parantez farkl\u0131; eksi bir de\u011Fer olabilir. \u00D6nerileni kontrol et."))
             ElseIf Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then

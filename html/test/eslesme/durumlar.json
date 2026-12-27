@@ -5704,6 +5704,203 @@
 "ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
 },
 {
+"ad": "grup ayırıcısı: 264 06 008 ile 264.06.008 güvenli",
+"anahtar": [
+"264 06 008",
+"770-01-015",
+"D.13.03",
+"1.250.000",
+"153_02_004"
+],
+"liste": [
+"264.06.008",
+"770.01.015",
+"D-13-03",
+"1 250 000",
+"153.02.004"
+],
+"neden": "Noktalama farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"264 06 008",
+"264.06.008"
+],
+[
+"770-01-015",
+"770.01.015"
+],
+[
+"D.13.03",
+"D-13-03"
+],
+[
+"1.250.000",
+"1 250 000"
+],
+[
+"153_02_004",
+"153.02.004"
+]
+],
+"yok": []
+},
+{
+"ad": "yüzde işaretinin yeri güvenli",
+"anahtar": [
+"%70",
+"% 65",
+"Vida %12",
+"Kâğıt 8,5%",
+"-%4"
+],
+"liste": [
+"70%",
+"65%",
+"Vida 12%",
+"Kâğıt %8,5",
+"-4%"
+],
+"neden": "Noktalama farkı",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"%70",
+"70%"
+],
+[
+"% 65",
+"65%"
+],
+[
+"Vida %12",
+"Vida 12%"
+],
+[
+"Kâğıt 8,5%",
+"Kâğıt %8,5"
+],
+[
+"-%4",
+"-4%"
+]
+],
+"yok": []
+},
+{
+"ad": "grup ve yüzde tuzağı: tek ayırıcı, karışık ayırıcı, işaret",
+"anahtar": [
+"Boru 28 2 mm",
+"M.2.5",
+"12.5-13.5",
+"%31 40",
+"%-9",
+"-$6",
+"%77",
+"5.3.1 mm"
+],
+"liste": [
+"Boru 28.2 mm",
+"M-2-5",
+"12-5-13-5",
+"31 %40",
+"%9",
+"$6",
+"77",
+"5 3 1 mm"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"Boru 28 2 mm",
+"Boru 28.2 mm"
+],
+[
+"M.2.5",
+"M-2-5"
+],
+[
+"12.5-13.5",
+"12-5-13-5"
+],
+[
+"%31 40",
+"31 %40"
+],
+[
+"%-9",
+"%9"
+],
+[
+"-$6",
+"$6"
+],
+[
+"%77",
+"77"
+],
+[
+"5.3.1 mm",
+"5 3 1 mm"
+]
+],
+"yok": [],
+"ayrinti": "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
+},
+{
+"ad": "grup tuzağı: gruplar farklı",
+"anahtar": [
+"264 06 009"
+],
+"liste": [
+"26 406 009",
+"ZZ 1"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"264 06 009",
+"26 406 009"
+]
+],
+"yok": [],
+"ayrinti": "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
+},
+{
+"ad": "grup ve yüzde: listede iki yazım da varsa onay",
+"anahtar": [
+"264 06 008",
+"% 70"
+],
+"liste": [
+"264.06.008",
+"264-06-008",
+"70%",
+"%70"
+],
+"neden": "Noktalama farkı",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"264 06 008",
+"264.06.008"
+],
+[
+"% 70",
+"70%"
+]
+],
+"yok": [],
+"ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
+},
+{
 "ad": "eski kural: yazım hatası",
 "anahtar": [
 "Kadıköy Şubesi Depo",
