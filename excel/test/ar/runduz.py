@@ -40,7 +40,8 @@ if os.environ.get('OZEN'):
     mod='\n'.join(l for l in mod.split('\n') if not l.lstrip().startswith('LxAdd ') or keep(l))
 else: mod=re.sub(r'(?ms)^(Private Sub LxLoad\d+\(\)\n).*?^(End Sub)',r'\1\2',mod)
 # LibreOffice bir modülde yaklaşık 64 bin karakter ad ve metin tutar; aşınca dosyaların birinde çöküyor (27 Aralık 2026). Türkçe denemede
-# T2'nin İngilizce yarısı hiç okunmaz, modüle girmez
+# T2'nin İngilizce yarısı hiç okunmaz, modüle girmez; sondaki İngilizce bölüm tam modülle (modEn) koşar
+modEn=mod
 if not any(os.environ.get(x) for x in ('OZEN','LXDBG')): mod=re.sub(r'(\bT2\((?:TX\()?"(?:[^"\n]|"")*"\)?, )"(?:[^"\n]|"")*"\)',r'\1"")',mod)
 open(scr+'/ozmod.txt','w').write(mod)
 print('metin',sum(len(x) for x in re.findall(r'"[^"\n]*"',mod)))
@@ -123,7 +124,7 @@ if len(sys.argv)<2 or 'ingilizce' in sys.argv[1:]:
     doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,())
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-    libs.getByName('Standard').insertByName('Of',mod)
+    libs.getByName('Standard').insertByName('Of',modEn)
     out=os.path.join(scr,'en.txt')
     if os.path.exists(out): os.remove(out)
     doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunEn?language=Basic&location=document').invoke((out,),(),())
