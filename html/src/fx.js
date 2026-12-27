@@ -774,8 +774,12 @@ function downloadXlsx(){
 
 /* ---------- Eşleşme teşhisi ---------- */
 const MATCH={open:new Set(),key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,changes:[],seq:0};
-const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
-const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
+const cleanInvisible0=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
+/* Eşleşme hesabı sürerken aynı değerin sadeleştirilmiş hâli yeniden hesaplanmaz (diagnose açar ve kapatır) */
+let ES_MEMO=null;
+const memo=(ad,fn)=>s=>{if(!ES_MEMO||typeof s!=='string') return fn(s);const m=ES_MEMO[ad]||(ES_MEMO[ad]=new Map());let v=m.get(s);if(v===undefined){v=fn(s);m.set(s,v)}return v};
+const cleanInvisible=memo('c',cleanInvisible0);
+const foldKey=memo('f',s=>fold(cleanInvisible(s)).replace(/̇/g,''));
 const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
 /* Eksi yazılmış sayı: "-250", "250-", "(250)", "[-250]", "-(250)", "'-250". Tire biçimlerinin hepsi eksidir: Word ve PDF'ten kopyalanan
    eksi çoğunlukla kısa ya da uzun çizgidir. İşaret ve parantez anlam taşır, "-250" ile 250 noktalama farkı diye kendiliğinden
@@ -1075,7 +1079,8 @@ function isSubseq(x,y){let j=0;for(let i=0;i<y.length&&j<x.length;i++) if(y[i]==
    noktasızsa sözlükte olmalı ve karşı sözcük sözlükteki karşılığıyla başlamalı (TIC → Ticaret; TEL → Tekstil olmaz). */
 const abbrevOf=(x,y)=>x.t.length>=2&&x.t.length<y.t.length&&x.t[0]===y.t[0]&&/^[a-z]+$/.test(x.t)&&(x.dot?isSubseq(x.t,y.t):Object.prototype.hasOwnProperty.call(ES_KIS,x.t)&&ES_KIS[x.t].some(k=>y.t.startsWith(k)));
 const tokensMatch=(A,B)=>A.length===B.length&&A.length>0&&A.reduce((n,x)=>n+x.t.length,0)>=2&&A.every((a,i)=>a.t===B[i].t||(i>0&&(abbrevOf(a,B[i])||abbrevOf(B[i],a))));
-function diagnose(keyCol,listCol){
+function diagnose(keyCol,listCol){ES_MEMO={};try{return diagnoseCols(keyCol,listCol)}finally{ES_MEMO=null}}
+function diagnoseCols(keyCol,listCol){
   const list=[],exact=new Set(),clean=new Map(),other=new Map(),byFold=new Map(),byAl=new Map();
   const kD=keyCol.type==='date',lD=listCol.type==='date',kOrd=esDateOrder(keyCol),lOrd=esDateOrder(listCol);
   const X={dates:new Map(),zeros:new Map(),zeroN:new Map(),names:null,list,kD,kOrd,alN:new Map(),foldDup:new Set(),parts:new Map(),partN:new Map(),phones:new Map(),phoneN:new Map(),codes:new Set(),ords:new Map(),ordN:new Map()};
@@ -1088,7 +1093,7 @@ function diagnose(keyCol,listCol){
     exact.add(tag);
     const o={raw:s,isN,val:v,fold:foldKey(s)};
     list.push(o);
-    if(!isN&&!clean.has(lowerTr(cleanInvisible(s)))) clean.set(lowerTr(cleanInvisible(s)),o);
+    if(!isN){const ct=lowerTr(cleanInvisible(s));if(!clean.has(ct)) clean.set(ct,o)}
     other.set((isN?'n:':'s:')+cleanInvisible(s),other.get((isN?'n:':'s:')+cleanInvisible(s))||o);
     if(!byFold.has(o.fold)) byFold.set(o.fold,o);else if(!oneRec(byFold.get(o.fold).raw,s)) X.foldDup.add(o.fold);
     const al=alnumOnly(o.fold);if(al&&!byAl.has(al)) byAl.set(al,o);
@@ -1123,9 +1128,9 @@ function diagnose(keyCol,listCol){
      doğru olduğu bilinemez; sorulur (eklentideki eşi: KeyClash) */
   const nk=items.filter(x=>x.reason==='Noktalama farkı'&&!x.detail.startsWith('Eksi ')).map(x=>[x,alnumOnly(foldKey(x.keyRaw))]);
   if(nk.length){
-    const gr=new Map(nk.map(x=>[x[1],[]])),gor=new Set(),cak=new Set();
+    const gr=new Map(nk.map(x=>[x[1],[]])),rk=new Set(nk.map(x=>digitsIn(x[1]))),gor=new Set(),cak=new Set();
     for(let i=0;i<keyCol.values.length;i++){
-      const v=keyCol.values[i];if(typeof v!=='string'||gor.has(v)) continue;gor.add(v);
+      const v=keyCol.values[i];if(typeof v!=='string'||gor.has(v)) continue;gor.add(v);if(!rk.has(digitsIn(v))) continue; /* rakamı tutmayan sadeleştirilmez: süre */
       const f=foldKey(v),l=gr.get(alnumOnly(f));if(!l) continue;
       const c=codeCuts(f);if(l.some(y=>!cutsOk(y,c))) cak.add(alnumOnly(f));l.push(c);
     }
