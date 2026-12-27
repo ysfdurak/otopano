@@ -33,6 +33,12 @@ for i,d in enumerate(Y):
 E=json.loads((root.parent/'html/test/eslesme/eksi_sayi.json').read_text(encoding='utf-8'))
 ws=wb.create_sheet('N1');ws.append(['Yazım','Sıra'])
 for r,(t,_) in enumerate(E): hucre(ws,r+2,1,t)
+S=json.loads((root.parent/'html/test/eslesme/sayi_yazimi.json').read_text(encoding='utf-8'));K=json.loads((root.parent/'html/test/eslesme/kod_sutunu.json').read_text(encoding='utf-8'))
+ws=wb.create_sheet('N2');ws.append(['Yazım'])
+for r,(t,_) in enumerate(S): hucre(ws,r+2,1,t)
+for i,d in enumerate(K):
+    ws=wb.create_sheet(f'K{i+1}');ws.append([d['baslik']])
+    for r,v in enumerate(d['girdi']): hucre(ws,r+2,1,v)
 ws=wb.create_sheet('T1');ws.append(['Anahtar','Liste'])
 for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida'),('-64','64'),('KIL','KİL'),('KIL Döküm','KİL Döküm Ltd'),('0,75 lt','075 lt'),('10-5','105'),('Akarsu Cam A.Ş.','Akarsu Cam Ltd. Şti.'),('Kar payı','Kâr payı'),('202690161','2026/90161'),('2026.57512','2026/57512')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
@@ -122,6 +128,15 @@ try:
         ok(r==d['beklenen'],'okurken yazım: '+d['ad'],r)
     N=[l.split('|')[2] for l in txt.split('\n') if l.startswith('SAYI|')]
     ok(N==[('' if v is None else f'{v:g}' if abs(v)<1e6 else str(v)) for _,v in E],'eksi sayının yazımları',list(zip(E,N)))
+    # Noktalı kod sütunu ve sayı yazımları (tarayıcıyla ortak iki dosya)
+    txt=kos('RunKod');ok('BITTI' in txt and 'OOPS' not in txt,'noktalı sütunlar bitti',txt[-600:])
+    L=[l.split('|') for l in txt.split('\n')];Z=[p[1] for p in L if p[0]=='YZ'];say=lambda x:None if x=='' else float(x)
+    ok(len(Z)==len(S) and all(say(z)==(None if v is None else float(v)) for z,(_,v) in zip(Z,S)),f'sayı yazımı: {len(S)} yazım, binliğe uymayan sayı değil',[(t,v,z) for z,(t,v) in zip(Z,S) if say(z)!=v])
+    for i,d in enumerate(K):
+        o=next((p for p in L if p[:2]==['KOL',f'K{i+1}']),None);v=[p[2] for p in L if p[:2]==['DEG',f'K{i+1}']]
+        dog=o and o[2]=={'id':'Kimlik','number':'Sayı','date':'Tarih'}[d['tur']] and o[3]==str(d['okunamayan']) and (f" {d['not']} okundu" in o[5] if d['not'] else o[5]=='')
+        dog=dog and (v==d['girdi'] if d['tur']=='id' else [say(x) for x in v]==[None if x is None else float(x) for x in d['deger']] if 'deger' in d else True)
+        ok(dog and (o[4]==''.join(f',{r+1}' for r,x in enumerate(d.get('deger',[])) if x is None)),'noktalı sütun: '+d['ad'],(o,v))
     txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])
     r=[l.split('|')[1] for l in txt.split('\n') if l.startswith('TOP|')];g=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]
     ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==2 and ['Noktalama farkı','2','2','Hayır'] in g,'raporda aynı türden onaylar tek satır; şirket türü, ayrılma yeri, eksi, ondalık, harf ve şapka toplu onaya girmiyor',g)

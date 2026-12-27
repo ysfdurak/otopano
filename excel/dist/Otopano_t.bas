@@ -38,11 +38,15 @@ Private Type ColInfo
     Dec As String
     MinV As Double
     MaxV As Double
+    BadAt As String
+    KodNot As String
 End Type
 
 Private mMissing As String
 Private mFoldM As Object
 Private mStripM As Object
+Private mSrcRow() As Long
+Private mSrcNo() As Long
 Private mMemoOff As Boolean
 ' Sozluk kurulamadiysa (Mac, LibreOffice) True. Tur her aramada TypeName ile sorulmaz: Excel'de Dictionary icin
 ' tek TypeName 0,5 ms surer, 5.000 satirlik listede ozet 3 dakikayi buluyordu (Excel denemesi, 22 Aralik 2026)
@@ -172,6 +176,7 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
+Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
 Private mPOrd() As Boolean
@@ -722,7 +727,64 @@ Private Function OnlyDigits(ByVal s As String) As Boolean
 End Function
 
 
+' Birden cok ayrac yalniz gecerli binlik yaziminda sayidir: ilk obek 1-3 hane ve sifirla baslamaz, sonrakiler uc hane, en cok bir
+' ondalik kisim (1.250.000, 1.250,50; virgulle Hint yazimi 12,34,567). 150.6.19.177, 14..75 ve 4.5.6,7 sayi degildir. Web'deki esi: GROUPED
+Private Function GroupedOk(ByVal s As String) As Boolean
+    Dim p As Variant, i As Long, n As Long, g As String, a As Boolean, b As Boolean
+    If CountChar(s, ".") + CountChar(s, ",") < 2 Then
+        GroupedOk = True
+        Exit Function
+    End If
+    If CountChar(s, ".") > 0 And CountChar(s, ",") > 0 Then
+        i = InStrRev(s, ".")
+        g = ","
+        If InStrRev(s, ",") > i Then
+            i = InStrRev(s, ",")
+            g = "."
+        End If
+        If Not OnlyDigits(Mid$(s, i + 1)) Then Exit Function
+        s = Left$(s, i - 1)
+    ElseIf CountChar(s, ".") > 0 Then
+        g = "."
+    Else
+        g = ","
+    End If
+    p = Split(s, g)
+    n = UBound(p)
+    If n < 1 Or Left$(s, 1) = "0" Then Exit Function
+    a = Len(p(0)) <= 3
+    b = (g = "," And n > 1 And Len(p(0)) <= 2)
+    For i = 0 To n
+        If Not OnlyDigits(CStr(p(i))) Then Exit Function
+        If i > 0 Then
+            If Len(p(i)) <> 3 Then a = False
+            If Len(p(i)) <> IIf(i = n, 3, 2) Then b = False
+        End If
+    Next i
+    GroupedOk = a Or b
+End Function
+
+
+' Yalniz rakam ve en az iki nokta: hesap ve malzeme kodu, surum numarasi, ama 1.250.000 da boyledir
+Private Function Dotted(ByVal s As String) As Boolean
+    Dim p As Variant, i As Long
+    p = Split(Trim$(s), ".")
+    If UBound(p) < 2 Then Exit Function
+    For i = 0 To UBound(p)
+        If Not OnlyDigits(CStr(p(i))) Then Exit Function
+    Next i
+    Dotted = True
+End Function
+
+
 Public Function LooksNumeric(ByVal v As String) As Boolean
+    Dim g As String
+    If NumShape(v, g) Then LooksNumeric = GroupedOk(g)
+End Function
+
+
+' Rakam, nokta ve virgulden olusan yazi (kod da boyledir); g: isaret ve us disinda kalan govde
+Private Function NumShape(ByVal v As String, ByRef g As String) As Boolean
     Dim s As String, i As Long, ch As String, p As Long, e As String
     If Not (v Like "*[0-9]*") Then Exit Function
     s = StripNum(v)
@@ -743,7 +805,8 @@ Public Function LooksNumeric(ByVal v As String) As Boolean
     Next i
     If Not OnlyDigits(Right$(s, 1)) Then Exit Function
     If Not OnlyDigits(Replace(Replace(s, ".", ""), ",", "")) Then Exit Function
-    LooksNumeric = True
+    g = s
+    NumShape = True
 End Function
 
 
@@ -1217,6 +1280,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     Dim vc As Long, vd As Long, ambC As Long, ambD As Long, s As String, order As String, vote As String
     Dim decSep As String, toks As Variant, auto As Long, allInt As Boolean, seen As Object, u As Long, nNum As Long
     Dim parsed As Variant, nMin As Double, nMax As Double, lenA As Long, lenOk As Boolean
+    Dim kotu As Long, nokta As Long, nKotu As Long, baska As Long, duzey As Long, ilkK As String, ikiK As Boolean, kod As Boolean, orn As String, g As String, tarih As Boolean, gok As Boolean
 
     toks = NameTokens(SplitCamel(info.Nm))
     order = DateOrderOf(data, c, nRows)
@@ -1234,11 +1298,31 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
             Case vbString
                 nP = nP + 1
                 s = CStr(v)
-                If Not IsEmpty(ParseDateText(s, order)) Then dateHits = dateHits + 1
-                If LooksNumeric(s) Then
+                tarih = Not IsEmpty(ParseDateText(s, order))
+                If tarih Then dateHits = dateHits + 1
+                If NumShape(s, g) Then
                     numHits = numHits + 1
                     If Len(s) > 1 And Left$(s, 1) = "0" And OnlyDigits(s) Then leadZero = leadZero + 1
-                    vote = DecimalVote(s)
+                    gok = GroupedOk(g)
+                    If Not gok Then kotu = kotu + 1
+                    If Dotted(s) Then
+                        If Not tarih Then
+                            nokta = nokta + 1
+                            If duzey = 0 Then duzey = CountChar(s, ".")
+                            If duzey <> CountChar(s, ".") Then duzey = -1
+                            If gok Then
+                                If Len(orn) = 0 Then orn = Trim$(s)
+                            Else
+                                nKotu = nKotu + 1
+                                If Len(ilkK) = 0 Then ilkK = s
+                                If ilkK <> s Then ikiK = True
+                            End If
+                        End If
+                    ElseIf gok And Not OnlyDigits(Replace(Replace(s, ".", ""), " ", "")) Then
+                        baska = baska + 1
+                    End If
+                    vote = ""
+                    If gok Then vote = DecimalVote(s)
                     If vote = "," Then
                         vc = vc + 1
                     ElseIf vote = "." Then
@@ -1267,11 +1351,18 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     End If
     info.Dec = decSep
 
+    ' Noktali kod sutunu (Hesap, Material: 150.6.19.177): binlik yazimina uymayan noktali deger varsa ve sutun noktali yazilardan olusuyorsa
+    ' kod. Tutar sutunundaki tek tuk bozuk yazim (1.250.00) sutunu kod yapmaz, okunamadi diye satiriyla yazilir. Web'deki esi: buildColumn, kod
+    kod = nKotu > 0 And nokta > baska And (nokta * 2 >= nP Or (ikiK And nokta > nP * 0.05))
+    If kod And nKotu <= nP * 0.15 Then kod = Not IsMeasureName(toks)
+
     If nP = 0 Then
         auto = K_TEXT
     ElseIf dateHits / nP >= 0.85 Then
         auto = K_DATE
-    ElseIf numHits / nP >= 0.85 Then
+    ElseIf kod And numHits / nP >= 0.85 Then
+        auto = K_ID
+    ElseIf numHits / nP >= 0.85 And kotu * 2 <= numHits Then
         If leadZero / nP > 0.2 Then auto = K_ID Else auto = K_NUM
     Else
         auto = K_CAT
@@ -1321,6 +1412,18 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
         End If
     End If
 
+    ' Hepsi gecerli binlik ama hepsi ayni sayida noktali (150.100.200): kod da olabilir; karar tur seciminin yaninda yazar
+    If forceKind = 0 And nP > 1 And Len(orn) > 0 And (auto = K_NUM Or auto = K_ID Or (auto = K_CAT And info.Ordered)) Then
+        If (kod And nokta > 2 * nKotu) Or (Not kod And nokta = nP And duzey > 1) Then
+            If Not (IsMeasureName(toks) Or IsIdName(toks) Or IsRefName(toks)) Then
+                If auto = K_NUM Then
+                    info.KodNot = orn & T2(TX(" gibi de\u011Ferler say\u0131 okundu. Kodsa Kimlik se\u00E7."), " and similar were read as numbers. If they are codes, choose Kimlik.")
+                Else
+                    info.KodNot = orn & T2(TX(" gibi de\u011Ferler kod okundu. Say\u0131ysa Say\u0131 se\u00E7."), TX(" and similar were read as codes. If they are numbers, choose Say\u0131."))
+                End If
+            End If
+        End If
+    End If
     info.AutoKind = auto
     If forceKind > 0 Then info.Kind = forceKind Else info.Kind = auto
 
@@ -1363,6 +1466,7 @@ Private Sub ConvertNumber(ByRef data As Variant, ByVal c As Long, ByVal nRows As
             p = ParseNum(data(r, c), decSep)
             If IsEmpty(p) Then
                 info.Invalid = info.Invalid + 1
+                If info.Invalid <= 5 Then info.BadAt = info.BadAt & "," & r
                 data(r, c) = Empty
             Else
                 x = CDbl(p)
@@ -1559,11 +1663,11 @@ End Function
 ' ---------- Tablo sekli ----------
 
 Private Function IsTextHeaderCell(ByVal v As Variant) As Boolean
-    Dim s As String
+    Dim s As String, k As String
     If VarType(v) <> vbString Then Exit Function
     s = CStr(v)
     If Len(s) = 0 Then Exit Function
-    If LooksNumeric(s) Then Exit Function
+    If NumShape(s, k) Then Exit Function
     If Not IsEmpty(ParseDateText(s, "dmy")) Then Exit Function
     IsTextHeaderCell = True
 End Function
@@ -1736,6 +1840,8 @@ Public Sub CombineSources(ByRef srcs As Variant, ByRef hdrs As Variant, ByRef fi
     nRows = total
     If total = 0 Then Exit Sub
     ReDim outData(1 To total, 1 To nCols + 2)
+    ReDim mSrcRow(1 To total)
+    ReDim mSrcNo(1 To total)
     Dim o As Long, fl As Variant, mm As Variant
     For i = 1 To nSrc
         arr = srcs(i)
@@ -1746,6 +1852,8 @@ Public Sub CombineSources(ByRef srcs As Variant, ByRef hdrs As Variant, ByRef fi
         For r = hdrs(i) + 1 To nR
             If fl(r) = 1 Then
                 o = o + 1
+                mSrcRow(o) = r
+                mSrcNo(o) = i
                 For c = 1 To nC
                     If mm(c) > 0 Then outData(o, mm(c)) = NormCell(arr(r, c))
                 Next c
@@ -2657,7 +2765,7 @@ End Function
 
 Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As Long, ByRef colRow As Long, ByVal wsR As Object, ByVal wsS As Object, ByVal saved As Object, ByRef savedKinds() As String, ByRef savedAggs() As String)
     Dim wsC As Object, row As Long, lastRow As Long, nSrc As Long, srcs() As Variant, hdrs() As Variant, files() As Variant, sheetsIn() As Variant, notes() As String, cap As Long
-    Dim wb2 As Object, wasOpen As Boolean, errMsg As String, ws As Object, arr As Variant, top As Long, hdrAbs As Long, path As String, shName As String
+    Dim wb2 As Object, wasOpen As Boolean, errMsg As String, ws As Object, arr As Variant, top As Long, hdrAbs As Long, path As String, shName As String, tops() As Long
     Set wsC = SheetByName(wb, SH_CTRL)
     lastRow = LastRowOf(wsC, 3)
     cap = lastRow - CTRL_FIRST + 1
@@ -2665,6 +2773,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
     ReDim hdrs(1 To cap)
     ReDim files(1 To cap)
     ReDim sheetsIn(1 To cap)
+    ReDim tops(1 To cap)
     For row = CTRL_FIRST To lastRow
         If Fold(CStr(wsC.Cells(row, 1).Value)) = "evet" And Fold(CStr(wsC.Cells(row, 2).Value)) = Fold(g) Then
             path = CStr(wsC.Cells(row, 9).Value)
@@ -2684,6 +2793,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
                     top = ReadUsed(ws, arr)
                     nSrc = nSrc + 1
                     srcs(nSrc) = arr
+                    tops(nSrc) = top
                     hdrAbs = 0
                     If IsNumeric(wsC.Cells(row, 5).Value) Then hdrAbs = CLng(wsC.Cells(row, 5).Value)
                     If hdrAbs > 0 Then hdrs(nSrc) = hdrAbs - top + 1 Else hdrs(nSrc) = 0
@@ -2759,7 +2869,8 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
     AddReport wsR, reportRow, g, LX(TX("Grup \u00F6zeti")), "", nKeep, 0, LX(TX("Filtreyle \u00E7\u0131kan: ")) & nFiltered & LX(". Yinelenen: ") & nDup & IIf(dropDup, LX(TX(" (\u00E7\u0131kar\u0131ld\u0131).")), LX(TX(" (tutuldu, istersen Otopano sayfas\u0131ndan \u00E7\u0131kar).")))
     For c = 1 To nCols
         If infos(c).MergedKeys > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).MergedKeys & LX(TX(" de\u011Ferin farkl\u0131 yaz\u0131mlar\u0131 birle\u015Fti."))
-        If infos(c).Invalid > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).Invalid & LX(TX(" de\u011Fer okunamad\u0131, bo\u015F say\u0131ld\u0131."))
+        If infos(c).Invalid > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).Invalid & LX(TX(" de\u011Fer okunamad\u0131, bo\u015F say\u0131ld\u0131.")) & BadRows(infos(c).BadAt, infos(c).Invalid, tops, files, nSrc)
+        If Len(infos(c).KodNot) > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).KodNot
     Next c
 
     ' Yardimci donem sutunlari
@@ -2853,6 +2964,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
         wsS.Cells(colRow, 6).Value = infos(c).Invalid
         wsS.Cells(colRow, 7).Value = infos(c).Uniq
         wsS.Cells(colRow, 8).Value = KindName(infos(c).AutoKind)
+        If Len(infos(c).KodNot) > 0 Then wsS.Cells(colRow, 9).Value = "'" & infos(c).KodNot
         colRow = colRow + 1
     Next c
 End Sub
@@ -2886,6 +2998,19 @@ Private Function NumFormatFor(ByRef info As ColInfo) As String
     Else
         NumFormatFor = "#,##0.##"
     End If
+End Function
+
+
+' Okunamayan degerlerin dosyadaki satirlari: " Satir: 14, 27"; birden cok kaynakta dosya adiyla
+Private Function BadRows(ByVal at As String, ByVal n As Long, ByRef tops() As Long, ByRef files() As Variant, ByVal nSrc As Long) As String
+    Dim p As Variant, i As Long, r As Long
+    If Len(at) = 0 Then Exit Function
+    p = Split(Mid$(at, 2), ",")
+    For i = 0 To UBound(p)
+        r = CLng(p(i))
+        BadRows = BadRows & IIf(i > 0, ", ", "") & IIf(nSrc > 1, files(mSrcNo(r)) & " ", "") & (mSrcRow(r) + tops(mSrcNo(r)) - 1)
+    Next i
+    BadRows = T2(TX(" Sat\u0131r: "), " Row: ") & BadRows & IIf(n > 5, ", ...", "") & "."
 End Function
 
 
@@ -5375,6 +5500,7 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
         End If
     Next r
     KeyClash keys, items, n
+    ZeroClash keys, items, n
     DiagnoseKeys = n
 End Function
 
@@ -5421,6 +5547,51 @@ Private Sub KeyClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As
         End If
     Next i
 End Sub
+
+
+' Dusen sifir: iki yazim (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayri kod olabilir; tek toplu onayla sorulur.
+' Web'deki esi: diagnose'un son bolumu
+Private Sub ZeroClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As Long)
+    Dim gr As Object, ilk() As String, cak() As Boolean, i As Long, k As Long, s As String, isNum As Boolean, z As String
+    Set gr = NewSet()
+    For i = 1 To n
+        If items(i).Safe And items(i).Reason = TX("Ba\u015Ftaki s\u0131f\u0131r eksik") Then
+            IndexPut gr, ZeroKey(items(i).KeyRaw), i
+            k = 1
+        End If
+    Next i
+    If k = 0 Then Exit Sub
+    ReDim ilk(1 To n)
+    ReDim cak(1 To n)
+    For i = 1 To UBound(keys, 1)
+        s = CellPlain(keys(i, 1), isNum)
+        If Len(s) > 0 Then
+            z = ZeroKey(s)
+            If Len(z) > 0 Then
+                k = IndexGet(gr, z)
+                If k > 0 Then
+                    z = AlnumOnly(FoldTr(s))
+                    If Len(ilk(k)) = 0 Then ilk(k) = z
+                    If ilk(k) <> z Then cak(k) = True
+                End If
+            End If
+        End If
+    Next i
+    For i = 1 To n
+        If items(i).Safe And items(i).Reason = TX("Ba\u015Ftaki s\u0131f\u0131r eksik") Then
+            If cak(IndexGet(gr, ZeroKey(items(i).KeyRaw))) Then
+                items(i).Safe = False
+                items(i).Detail = LX(TX("S\u0131f\u0131rl\u0131 ve s\u0131f\u0131rs\u0131z yaz\u0131m bu tabloda birlikte ge\u00E7iyor; iki ayr\u0131 kod olabilir. \u00D6nerileni kontrol et."))
+            End If
+        End If
+    Next i
+End Sub
+
+
+Private Function ZeroKey(ByVal s As String) As String
+    ZeroKey = StripZeros(CleanInvisible(s))
+    If Len(ZeroKey) = 0 Then ZeroKey = PartKey(s)
+End Function
 
 
 Private Sub CopyItem(ByRef dst As MisItem, ByRef src As MisItem)
@@ -7846,6 +8017,7 @@ Private Function ProfileActive() As Boolean
     mPN = nC
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
+    ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
     ReDim mPOrd(1 To nC)
@@ -7886,7 +8058,7 @@ End Function
 
 
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
-    Dim info As ColInfo
+    Dim info As ColInfo, p As Variant, i As Long, s As String
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2(TX("S\u00FCtun "), "Column ") & c
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
@@ -7897,6 +8069,15 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     mPOrd(c) = info.Ordered
     mPMin(c) = info.MinV
     mPMax(c) = info.MaxV
+    ' Okunamayan deger ve belirsiz tur Ozet'in notlarinda sayfa satiriyla yazilir
+    mPBad(c) = info.KodNot
+    If Len(info.BadAt) > 0 Then
+        p = Split(Mid$(info.BadAt, 2), ",")
+        For i = 0 To UBound(p)
+            s = s & IIf(i > 0, ", ", "") & (t.firstRow + CLng(p(i)) - 1)
+        Next i
+        mPBad(c) = info.Invalid & T2(TX(" de\u011Fer say\u0131 olarak okunamad\u0131, bo\u015F say\u0131ld\u0131. Sat\u0131r: "), " values could not be read as numbers and were treated as blank. Row: ") & s & IIf(info.Invalid > 5, ", ...", "") & "."
+    End If
     If Left$(info.Nm, 1) = "_" Then mPKind(c) = K_TEXT
     If mPKind(c) = K_NUM Or mPKind(c) = K_DATE Then
         If ClockCol(t, c, nR) Then mPKind(c) = K_CLOCK
@@ -18450,7 +18631,12 @@ Private Sub OzBuild()
         If AskYesUI(T2(nt & TX(" h\u00FCcrede say\u0131 ya da tarih metin olarak yaz\u0131lm\u0131\u015F (\u00F6r. ") & ntEx & TX("). Excel bunlar\u0131 toplayamaz, \u00F6zet eksik \u00E7\u0131kar.") & vbCrLf & vbCrLf & TX("Sayfan\u0131n kopyas\u0131nda ger\u00E7ek say\u0131ya \u00E7evireyim mi? Senin sayfana dokunulmaz."), nt & " cells hold numbers or dates as text (e.g. " & ntEx & "). Excel cannot add them up, so the summary would be short." & vbCrLf & vbCrLf & "Convert them in a copy of the sheet? Your sheet is not touched.")) Then
             OzCopySheet
             nt = OzTxtScan(True, ntEx)
+            ln = mPBad
             If Not ProfileActive() Then Exit Sub
+            ' Sayiya cevrilen kod olabilecek sutunun notu (150.100.200) ikinci okumada kaybolmasin
+            For mz = 1 To mPN
+                If Len(mPBad(mz)) = 0 And mPKind(mz) = K_NUM Then mPBad(mz) = ln(mz)
+            Next mz
         End If
     End If
     ListProgress T2(TX("3/4: \u00F6l\u00E7\u00FC ve k\u0131r\u0131l\u0131mlar se\u00E7iliyor\u2026"), TX("3/4: choosing measures and breakdowns\u2026"))
@@ -18495,6 +18681,9 @@ Private Sub OzBuild()
         If Len(ln) > 0 Then OzNoteAdd CStr(ln)
     Next ln
     If Len(mDzErr) > 0 Then OzNoteAdd mDzErr
+    For mz = 1 To mPN
+        If Len(mPBad(mz)) > 0 Then OzNoteAdd mPNames(mz) & ": " & mPBad(mz)
+    Next mz
     If mDnOk > 0 And mDnBad = 0 Then OzNoteAdd DnSummary()
     If oAsked And oMain > 0 Then
         OzNoteAdd T2(TX("Ana say\u0131y\u0131 sen se\u00E7tin: ") & mPNames(oMain) & IIf(oAgg = "mean", LX(TX(" ortalamas\u0131")), TX(" toplam\u0131")) & ".", "You chose the main number: " & IIf(oAgg = "mean", "average", "sum") & " of " & mPNames(oMain) & ".")
@@ -26127,6 +26316,7 @@ Private Sub LxLoad6()
     LxAdd TX("S\u00FCtunlar"), "Columns"
     LxAdd TX("S\u00FCtunlar:"), "Columns:"
     LxAdd TX("S\u00FCtunlar\u0131 birle\u015Ftir"), "Combine columns"
+    LxAdd TX("S\u0131f\u0131rl\u0131 ve s\u0131f\u0131rs\u0131z yaz\u0131m bu tabloda birlikte ge\u00E7iyor; iki ayr\u0131 kod olabilir. \u00D6nerileni kontrol et."), "The code appears in this table both with and without the zero; they may be two different codes. Check the suggestion."
     LxAdd TX("S\u0131namada \u00E7al\u0131\u015Fmad\u0131"), "Failed the test"
     LxAdd TX("S\u0131namada \u00E7al\u0131\u015Fmad\u0131\u011F\u0131 i\u00E7in kald\u0131r\u0131ld\u0131:"), "Removed because it failed the test:"
     LxAdd TX("S\u0131n\u0131f"), "Class"
@@ -26209,10 +26399,10 @@ Private Sub LxLoad6()
     LxAdd TX("Tutars\u0131z form\u00FCl"), "Inconsistent formula"
     LxAdd TX("Tutars\u0131z form\u00FClleri se\u00E7"), "Select inconsistent formulas"
     LxAdd TX("Tutars\u0131z form\u00FClleri vurgula"), "Highlight inconsistent formulas"
-    LxAdd TX("T\u00FCm de\u011Ferler listede bulundu."), "All values were found in the list."
 End Sub
 
 Private Sub LxLoad7()
+    LxAdd TX("T\u00FCm de\u011Ferler listede bulundu."), "All values were found in the list."
     LxAdd TX("T\u00FCm grafikler"), "All charts"
     LxAdd TX("T\u00FCr"), "Type"
     LxAdd TX("T\u00FCrkiye il ve b\u00F6lge haritas\u0131"), "Turkey province and region map"
@@ -26392,10 +26582,10 @@ Private Sub LxLoad7()
     LxAdd TX("harf farkl\u0131. \u00D6nerileni kontrol et."), "letters differ. Check the suggestion."
     LxAdd TX("haritas\u0131"), "map"
     LxAdd TX("hatal\u0131 form\u00FCl"), "formula with error"
-    LxAdd TX("hatal\u0131 h\u00FCcre"), "error cell"
 End Sub
 
 Private Sub LxLoad8()
+    LxAdd TX("hatal\u0131 h\u00FCcre"), "error cell"
     LxAdd TX("hatal\u0131 sat\u0131r h\u00FCcresi"), "cell in a row with errors"
     LxAdd "hesap", "calc"
     LxAdd TX("h\u00FCcre de\u011Fere \u00E7evrildi; bu h\u00FCcreler art\u0131k kendili\u011Finden g\u00FCncellenmez."), "cells converted to values; they will no longer update by themselves."
@@ -26575,10 +26765,10 @@ Private Sub LxLoad8()
     LxAdd TX("{h} kelime say\u0131s\u0131"), "{h} word count"
     LxAdd "{h} kontrol", "{h} check"
     LxAdd "{h} konum", "{h} position"
-    LxAdd "{h} mutlak", "{h} absolute"
 End Sub
 
 Private Sub LxLoad9()
+    LxAdd "{h} mutlak", "{h} absolute"
     LxAdd TX("{h} par\u00E7a"), "{h} part"
     LxAdd TX("{h} pay\u0131"), "{h} share"
     LxAdd TX("{h} say\u0131"), "{h} number"

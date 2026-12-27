@@ -1,0 +1,21 @@
+[
+{"ad":"hesap kodu, tek kodun sıfırı düşük","baslik":"Hesap","girdi":["150.6.19.177","150.1.27.076","150.4.08.112","150.2.31.940","150.7.11.305","150.3.90.218","150.1.27.76"],"tur":"id","not":"","okunamayan":0},
+{"ad":"malzeme kodu, üçlü öbekli, tek sıfır düşük","baslik":"Material","girdi":["100.200.310","100.200.325","110.200.330","120.210.045","120.210.46"],"tur":"id","not":"kod","okunamayan":0},
+{"ad":"hesap planı: düzeyler değişken","baslik":"Hesap","girdi":["100","100.01","100.01.001","100.01.002","120","120.01","120.01.001","320.01.014"],"tur":"id","not":"","okunamayan":0},
+{"ad":"hepsi 0 ile başlayan öbekli","baslik":"Malzeme","girdi":["7.01.001","7.01.002","7.02.001","7.02.014"],"tur":"id","not":"","okunamayan":0},
+{"ad":"sürüm numarası","baslik":"Sürüm","girdi":["10.0.19045","10.0.22631","10.0.22000","11.2.4"],"tur":"id","not":"","okunamayan":0},
+{"ad":"IP adresi","baslik":"Adres","girdi":["192.168.1.10","192.168.1.24","10.0.0.7","192.168.100.200"],"tur":"id","not":"","okunamayan":0},
+{"ad":"tek tür yazım, hepsi geçersiz","baslik":"Parça","girdi":["12.3456.78","14.5521.90","12.3456.79"],"tur":"id","not":"","okunamayan":0},
+{"ad":"belirsiz: hepsi üçlü öbek","baslik":"Hesap","girdi":["150.100.200","1.100.300","150.200.100","15.100.400"],"tur":"number","deger":[150100200,1100300,150200100,15100400],"not":"sayı","okunamayan":0},
+{"ad":"belirsiz: aynı uzunlukta üçlü öbek","baslik":"Hesap","girdi":["150.100.200","150.100.300","150.200.100","150.300.400","151.100.500"],"tur":"id","not":"kod","okunamayan":0},
+{"ad":"tutar: binlik milyonlar","baslik":"Tutar","girdi":["1.250.000","950.000","2.300.000","14.700.500"],"tur":"number","deger":[1250000,950000,2300000,14700500],"not":"","okunamayan":0},
+{"ad":"tutar: bozuk tek değer","baslik":"Tutar","girdi":["1.250,50","980,00","14..75","2.300,10","4.5.6,7","75,25","12,00","18,40","22,10","31,00","44,90","51,00","63,15","77,30"],"tur":"number","deger":[1250.5,980,null,2300.1,null,75.25,12,18.4,22.1,31,44.9,51,63.15,77.3],"not":"","okunamayan":2},
+{"ad":"tutar: noktalı yazım hatası sütunu kod yapmaz","baslik":"Tutar","girdi":["1.250.000","950.000.000","1.250.00","2.300.000","3.100.000","7.400.000","8.000.000"],"tur":"number","deger":[1250000,950000000,null,2300000,3100000,7400000,8000000],"not":"","okunamayan":1},
+{"ad":"ölçü: başlıksız anlamda tek yazım hatası","baslik":"Değer","girdi":["12.5","13.2","1.2.5","14.1","15.8","12.9","13.7"],"tur":"number","deger":[12.5,13.2,null,14.1,15.8,12.9,13.7],"not":"","okunamayan":1},
+{"ad":"ondalık nokta","baslik":"Boy","girdi":["12.5","13.25","7.75","120.5"],"tur":"number","deger":[12.5,13.25,7.75,120.5],"not":"","okunamayan":0},
+{"ad":"ondalık virgül ve binlik nokta","baslik":"Bakiye","girdi":["1.250,50","12,75","3.400.500,10","-250,00"],"tur":"number","deger":[1250.5,12.75,3400500.1,-250],"not":"","okunamayan":0},
+{"ad":"İngilizce yazım","baslik":"Amount","girdi":["1,250.50","12.75","3,400,500.10","1,000,000"],"tur":"number","deger":[1250.5,12.75,3400500.1,1000000],"not":"","okunamayan":0},
+{"ad":"Hint binliği","baslik":"Amount","girdi":["12,34,567","1,23,456","45,67,890.50","99,999"],"tur":"number","deger":[1234567,123456,4567890.5,99999],"not":"","okunamayan":0},
+{"ad":"tarih","baslik":"Tarih","girdi":["12.05.2026","13.05.2026","01.06.2026","28.06.2026"],"tur":"date","not":"","okunamayan":0},
+{"ad":"tarih, iki haneli yıl","baslik":"Tarih","girdi":["12.05.26","13.05.26","1.6.26","28.06.26"],"tur":"date","not":"","okunamayan":0}
+]

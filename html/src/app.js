@@ -188,6 +188,7 @@ function mergeTables(tabs){
     t.data.forEach(r=>{
       const o=new Array(names.length).fill(null);
       for(let i=0;i<map.length;i++) o[map[i]]=r[i]===undefined?null:r[i];
+      if(r.no!==undefined) o.no=multi?t.file+' '+r.no:r.no;
       if(pc) o[core-1]=pc.iso[ti];
       if(fileCol) o[core]=t.file;
       if(sheetCol) o[core+1]=t.sheet||'';
@@ -244,7 +245,9 @@ function activate(){
 }
 let START_GOAL=null;
 function layoutKey(){STATE.key=(EMBED?`otopano.dosya${EMBED.id}:`:'otopano.layout:')+STATE.names.join('|')}
+const OV_MEM={}; /* tür seçimleri: eşleşme ve formül ekranı öteki tabloların seçimini de buradan okur */
 function saveLayout(){
+  OV_MEM[STATE.key]={...STATE.overrides};
   if(STATE.customized||Object.keys(STATE.overrides).length||Object.keys(STATE.aggOverride).length)
     store(STATE.key,JSON.stringify({specs:STATE.customized?STATE.specs:null,overrides:STATE.overrides,aggs:STATE.aggOverride}));
   else store(STATE.key,null);
@@ -282,7 +285,7 @@ function renderRail(){
       const v=e.target.value;
       if(v===c.autoType&&!STATE.overrides[c.name]) return;
       if(v===c.autoType) delete STATE.overrides[c.name]; else STATE.overrides[c.name]=v;
-      saveLayout();rebuild(true);
+      saveLayout();if(!retypeWS(c.name)) rebuild(true);
     }},Object.entries(c.dateOrd?{...TYPE_LABEL,date_dmy:'Tarih: gün.ay.yıl',date_mdy:'Tarih: ay/gün/yıl'}:TYPE_LABEL).map(([k,l])=>el('option',{value:k,text:l})));
     sel.value=STATE.overrides[c.name]&&/^date_/.test(STATE.overrides[c.name])&&c.dateOrd?STATE.overrides[c.name]:c.type;
     const ctl=el('div',{class:'colctl'},sel);
@@ -297,7 +300,8 @@ function renderRail(){
     cl.append(el('div',{class:'colrow'},
       el('div',{class:'colname',text:c.name}),ctl,
       el('div',{class:'fill',title:tt(`Dolu oran: ${pctS(pct)}`,`Filled: ${pctS(pct)}`)},el('i',null,el('b',{style:`width:${pct}%`})),el('span',{text:tt(`${pctS(pct)} dolu`,`${pctS(pct)} filled`)})),
-      detail?el('div',{class:'fill',text:detail}):null
+      detail?el('div',{class:'fill',text:detail}):null,
+      c.kodNot?el('div',{class:'caption',text:c.kodNot}):null
     ));
   });
   r.append(cl);

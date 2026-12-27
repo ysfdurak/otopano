@@ -73,3 +73,4 @@ Rapor sayfasının başındaki toplu onayda bir türün hepsini birden, listede 
 Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et.	The company type differs (such as A.Ş. and Ltd. Şti.); it may be another company. Check the suggestion.
 Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.	The letters and digits of the code are the same; the separator differs or is on one side only. Check the suggestion.
 Önerileni kontrol et.	Check the suggestion.
+Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et.	The code appears in this table both with and without the zero; they may be two different codes. Check the suggestion.

@@ -6316,6 +6316,91 @@
 "ayrinti": "Birden fazla benzer değer var. Önerileni kontrol et."
 },
 {
+"ad": "düşen sıfır: iki yazım aynı tabloda, kontrol",
+"anahtar": [
+"320.6.3215",
+"320.06.3215",
+"120-7-05110",
+"120-07-05110",
+"47",
+"0047"
+],
+"liste": [
+"320.06.3215",
+"120-07-05110",
+"0047",
+"ZZ"
+],
+"neden": "Baştaki sıfır eksik",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"320.6.3215",
+"320.06.3215"
+],
+[
+"120-7-05110",
+"120-07-05110"
+],
+[
+"47",
+"0047"
+]
+],
+"yok": [],
+"ayrinti": "Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et."
+},
+{
+"ad": "düşen sıfır: iki yazım tabloda, ikisi de listede yok, kontrol",
+"anahtar": [
+"320.6.3215",
+"320.06.3215"
+],
+"liste": [
+"320.006.3215",
+"ZZ"
+],
+"neden": "Baştaki sıfır eksik",
+"guvenli": false,
+"taraf": "tablo",
+"cift": [
+[
+"320.6.3215",
+"320.006.3215"
+],
+[
+"320.06.3215",
+"320.006.3215"
+]
+],
+"yok": [],
+"ayrinti": "Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et."
+},
+{
+"ad": "düşen sıfır: başka kodun iki yazımı ötekini etkilemez, güvenli",
+"anahtar": [
+"320.6.3215",
+"150.6.4410",
+"150.06.4410"
+],
+"liste": [
+"320.06.3215",
+"150.06.4410",
+"150.6.4410"
+],
+"neden": "Baştaki sıfır eksik",
+"guvenli": true,
+"taraf": "tablo",
+"cift": [
+[
+"320.6.3215",
+"320.06.3215"
+]
+],
+"yok": []
+},
+{
 "ad": "uzun kod: tek ayırıcı düşmüş ya da nokta, kontrol",
 "anahtar": [
 "202690161",

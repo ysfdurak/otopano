@@ -144,6 +144,51 @@ Bad:
     Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
     Close #1
 End Sub
+' K sayfaları: noktalı sütunun türü ve değerleri; N2: sayı yazımları (tarayıcıyla ortak dosyalar)
+Public Sub RunKod(ByVal outPath As String)
+    Dim ws As Object, k As Long, r As Long, p As Variant
+    Open outPath For Output As #1
+    On Error GoTo Bad
+    For k = 1 To ActiveWorkbook.Worksheets.Count
+        Set ws = ActiveWorkbook.Worksheets(k)
+        If Left$(ws.Name, 1) = "K" Then
+            KodYaz ws
+        ElseIf ws.Name = "N2" Then
+            For r = 2 To LastRow(ws, 1)
+                p = Empty
+                If LooksNumeric(CStr(ws.Cells(r, 1).Value)) Then p = ParseNum(CStr(ws.Cells(r, 1).Value), ",")
+                If IsEmpty(p) Then Print #1, "YZ|" Else Print #1, "YZ|" & Trim$(Str$(p))
+            Next r
+        End If
+    Next k
+    Print #1, "BITTI"
+    Close #1
+    Exit Sub
+Bad:
+    Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
+    Close #1
+End Sub
+Private Sub KodYaz(ByVal ws As Object)
+    Dim r As Long, n As Long, info As ColInfo, d As Variant, vC As Long, vD As Long
+    n = LastRow(ws, 1) - 1
+    ReDim d(1 To n, 1 To 1)
+    For r = 1 To n
+        d(r, 1) = NormCell(ws.Cells(r + 1, 1).Value)
+    Next r
+    info.Nm = CStr(ws.Cells(1, 1).Value)
+    GroupVotes d, n, 1, vC, vD
+    ConvertColumn d, 1, n, info, vC, vD, False, 0
+    Print #1, "KOL|" & ws.Name & "|" & KindName(info.Kind) & "|" & info.Invalid & "|" & info.BadAt & "|" & info.KodNot
+    For r = 1 To n
+        If IsEmpty(d(r, 1)) Then
+            Print #1, "DEG|" & ws.Name & "|"
+        ElseIf VarType(d(r, 1)) = vbDouble Then
+            Print #1, "DEG|" & ws.Name & "|" & Trim$(Str$(d(r, 1)))
+        Else
+            Print #1, "DEG|" & ws.Name & "|" & d(r, 1)
+        End If
+    Next r
+End Sub
 ' T1: rapor açılır, ilk türün toplu onayı Evet yapılıp uygulanır
 Public Sub RunToplu(ByVal outPath As String)
     Dim ws As Object, w As Object, r As Long

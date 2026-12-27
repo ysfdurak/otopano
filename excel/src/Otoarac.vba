@@ -22,6 +22,7 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
+Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
 Private mPOrd() As Boolean
@@ -81,6 +82,7 @@ Private Function ProfileActive() As Boolean
     mPN = nC
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
+    ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
     ReDim mPOrd(1 To nC)
@@ -119,7 +121,7 @@ Private Function ClockCol(ByRef t As TableCtx, ByVal c As Long, ByVal nR As Long
 End Function
 
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
-    Dim info As ColInfo
+    Dim info As ColInfo, p As Variant, i As Long, s As String
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2("Sütun ", "Column ") & c
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
@@ -130,6 +132,15 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     mPOrd(c) = info.Ordered
     mPMin(c) = info.MinV
     mPMax(c) = info.MaxV
+    ' Okunamayan değer ve belirsiz tür Özet'in notlarında sayfa satırıyla yazılır
+    mPBad(c) = info.KodNot
+    If Len(info.BadAt) > 0 Then
+        p = Split(Mid$(info.BadAt, 2), ",")
+        For i = 0 To UBound(p)
+            s = s & IIf(i > 0, ", ", "") & (t.firstRow + CLng(p(i)) - 1)
+        Next i
+        mPBad(c) = info.Invalid & T2(" değer sayı olarak okunamadı, boş sayıldı. Satır: ", " values could not be read as numbers and were treated as blank. Row: ") & s & IIf(info.Invalid > 5, ", ...", "") & "."
+    End If
     If Left$(info.Nm, 1) = "_" Then mPKind(c) = K_TEXT
     If mPKind(c) = K_NUM Or mPKind(c) = K_DATE Then
         If ClockCol(t, c, nR) Then mPKind(c) = K_CLOCK

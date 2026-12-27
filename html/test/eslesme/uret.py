@@ -135,6 +135,10 @@ ekle('uzun kod çakışması: listede iki kayıt da var',['2026 90161','TR31936L
 ekle('uzun kod çakışması: bu tabloda başka gruplanış var',['AB12-345','AB1-2345'],['AB12345','ZZ'],[('AB12-345','AB12345'),('AB1-2345','AB12345')],'Noktalama farkı',False,'tablo',ayrinti=COK)
 ekle('uzun kod çakışması: başka gruplanış listede de aynen var',['TRX4410','TR-X4410','T-RX4410'],['TR-X/4410','ZZ'],[('TRX4410','TR-X/4410'),('TR-X4410','TR-X/4410'),('T-RX4410','TR-X/4410')],'Noktalama farkı',False,'tablo',ayrinti=COK)
 ekle('uzun kod çakışması: bitişik yazım, bu tabloda iki gruplanış (tek ayırıcı)',['6545921','65-45921','6545-921'],['65-45921','ZZ'],[('6545921','65-45921'),('6545-921','65-45921')],'Noktalama farkı',False,'tablo',ayrinti=COK)
+SB='Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et.'
+ekle('düşen sıfır: iki yazım aynı tabloda, kontrol',['320.6.3215','320.06.3215','120-7-05110','120-07-05110','47','0047'],['320.06.3215','120-07-05110','0047','ZZ'],[('320.6.3215','320.06.3215'),('120-7-05110','120-07-05110'),('47','0047')],'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
+ekle('düşen sıfır: iki yazım tabloda, ikisi de listede yok, kontrol',['320.6.3215','320.06.3215'],['320.006.3215','ZZ'],[('320.6.3215','320.006.3215'),('320.06.3215','320.006.3215')],'Baştaki sıfır eksik',False,'tablo',ayrinti=SB)
+ekle('düşen sıfır: başka kodun iki yazımı ötekini etkilemez, güvenli',['320.6.3215','150.6.4410','150.06.4410'],['320.06.3215','150.06.4410','150.6.4410'],[('320.6.3215','320.06.3215')],'Baştaki sıfır eksik',True,'tablo')
 YK='Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.'
 NR=[('202690161','2026/90161'),('2026.57512','2026/57512'),('8810-4471','88104471')]
 ekle('uzun kod: tek ayırıcı düşmüş ya da nokta, kontrol',[a for a,_ in NR],[b for _,b in NR],NR,'Noktalama farkı',False,'tablo',ayrinti=YK)

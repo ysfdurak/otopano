@@ -1745,6 +1745,7 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
         End If
     Next r
     KeyClash keys, items, n
+    ZeroClash keys, items, n
     DiagnoseKeys = n
 End Function
 
@@ -1790,6 +1791,49 @@ Private Sub KeyClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As
         End If
     Next i
 End Sub
+
+' Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur.
+' Web'deki eşi: diagnose'un son bölümü
+Private Sub ZeroClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As Long)
+    Dim gr As Object, ilk() As String, cak() As Boolean, i As Long, k As Long, s As String, isNum As Boolean, z As String
+    Set gr = NewSet()
+    For i = 1 To n
+        If items(i).Safe And items(i).Reason = "Baştaki sıfır eksik" Then
+            IndexPut gr, ZeroKey(items(i).KeyRaw), i
+            k = 1
+        End If
+    Next i
+    If k = 0 Then Exit Sub
+    ReDim ilk(1 To n)
+    ReDim cak(1 To n)
+    For i = 1 To UBound(keys, 1)
+        s = CellPlain(keys(i, 1), isNum)
+        If Len(s) > 0 Then
+            z = ZeroKey(s)
+            If Len(z) > 0 Then
+                k = IndexGet(gr, z)
+                If k > 0 Then
+                    z = AlnumOnly(FoldTr(s))
+                    If Len(ilk(k)) = 0 Then ilk(k) = z
+                    If ilk(k) <> z Then cak(k) = True
+                End If
+            End If
+        End If
+    Next i
+    For i = 1 To n
+        If items(i).Safe And items(i).Reason = "Baştaki sıfır eksik" Then
+            If cak(IndexGet(gr, ZeroKey(items(i).KeyRaw))) Then
+                items(i).Safe = False
+                items(i).Detail = "Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et."
+            End If
+        End If
+    Next i
+End Sub
+
+Private Function ZeroKey(ByVal s As String) As String
+    ZeroKey = StripZeros(CleanInvisible(s))
+    If Len(ZeroKey) = 0 Then ZeroKey = PartKey(s)
+End Function
 
 Private Sub CopyItem(ByRef dst As MisItem, ByRef src As MisItem)
     dst.KeyRaw = src.KeyRaw

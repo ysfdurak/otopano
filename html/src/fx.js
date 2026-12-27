@@ -12,12 +12,36 @@ function buildWS(g){
   STATE.sourceNames=m.sourceNames;STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums||[]:[]);
   if(saved.opts) STATE.opts=saved.opts;
   buildDataset();
+  const ov=typedReads();if(ov){STATE.overrides=ov;buildDataset()}
   const cols=STATE.columns.map(c=>({name:c.name,type:c.type,values:c.values.slice(),unit:c.unit,source:!!c.source}));
   const N=STATE.N;
   Object.keys(STATE).forEach(k=>delete STATE[k]);
   Object.assign(STATE,saved);
   const label=tabs.length===1?tabs[0].file.replace(/\.[^.]+$/,'')+(tabs[0].sheet&&MODEL.tables.filter(t=>t.file===tabs[0].file).length>1?' '+tabs[0].sheet:''):`Grup ${g}`;
   return {g,key,label,cols,N,summary:[],dirty:false};
+}
+/* Elle seçilen tür, yalnız yazımı koruyacaksa bu tabloya da geçer: Kimlik seçilince 150.6.19.177 ve 0047 yazıldığı gibi kalır,
+   kod okunan 1.250.000 Sayı seçilince sayı olur. Öteki seçimler panoya aittir, hücreleri değiştirmez. */
+function typedReads(){
+  layoutKey();let ov=OV_MEM[STATE.key];
+  if(!ov){try{ov=(JSON.parse(store(STATE.key)||'null')||{}).overrides}catch(e){}}
+  const o={};for(const n in ov||{}){const c=STATE.byName.get(n);if(!c) continue;
+    if(ov[n]==='id'?c.type==='number'&&STATE.rawData.some(r=>typeof r[c.index]==='string'&&r[c.index].trim()!==String(parseNum(r[c.index],c.dec))):ov[n]==='number'&&c.dots&&c.type!=='number') o[n]=ov[n]}
+  return Object.keys(o).length?o:null;
+}
+/* Rayda tür değişince eşleşme ve formül ekranındaki sütun da yeniden okunur. Tabloda düzeltme ya da formül varsa onlar kalır, yalnız bu sütun
+   yenilenir (true döner: pano yeniden kurulmuştur). */
+function retypeWS(name){
+  const g=MODEL.active,w=WS[g];MATCH.items=null;MATCH.msg=null;
+  if(!w||w.key!==tablesKey(g)||!w.dirty){delete WS[g];if(MODE==='match') renderMatch();return false}
+  const f=buildWS(g),a=wsOf(w,name),b=wsOf(f,name);
+  if(a&&b&&!a.spec&&f.N===w.N&&a.type!==b.type){
+    a.type=b.type;a.values=b.values;
+    MATCH.changes=MATCH.changes.filter(c=>!c.cells.some(x=>x[0]===a));
+    if((MATCH.undo||[]).some(x=>x[0]===a)) MATCH.undo=MATCH.undoEntry=null;
+    recomputeAll();
+  }
+  activate();return true;
 }
 function getWS(g){
   const key=tablesKey(g);
@@ -69,6 +93,7 @@ function numberLiteral(s){
   if(t[0]==='-'){neg=true;t=t.slice(1)}
   if(!t||(/^0\d+$/.test(t))) return null;
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
+  if(!sepsOk(t)) return null;
   if(c&&d) t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
   else if(c===1) t=t.replace(',','.');
   else if(c>1) t=t.replace(/,/g,'');
@@ -943,6 +968,7 @@ const codeCuts=f=>{const q=codeShape(f);return q?q.dd.concat(q.ll).map(t=>t[0]).
 const SPLIT_NOTE='Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.';
 const NEAR_NOTE='Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.';
 const MARK_NOTE='Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.';
+const ZERO_NOTE='Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et.';
 const DOT_NOTE='Türkçe harfi farklı; başka değer olabilir.';
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
@@ -1049,6 +1075,7 @@ function partKey(s){
   if(!m||m.length<2||!m.some(x=>isDig(x[0]))) return '';
   return m.map(x=>isDig(x[0])?(x.replace(/^0+/,'')||'0'):x).join('|');
 }
+const zeroKey=s=>stripZeros(cleanInvisible(s))||partKey(s);
 /* Telefon: son 10 hane ve önek ('', '0' ya da '+90'). Ülke kodu yalnız + ya da 00 ile yazılmışsa tanınır. */
 function phoneOf(v,s){
   if(typeof v==='number') return Number.isInteger(v)&&s.length===10?{nat:s,pre:''}:null;
@@ -1135,6 +1162,17 @@ function diagnoseCols(keyCol,listCol){
       const c=codeCuts(f);if(l.some(y=>!cutsOk(y,c))) cak.add(alnumOnly(f));l.push(c);
     }
     for(const [x,al] of nk) if(cak.has(al)){x.safe=false;x.detail='Birden fazla benzer değer var. Önerileni kontrol et.'}
+  }
+  /* Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur
+     (eklentideki eşi: ZeroClash) */
+  const zk=items.filter(x=>x.safe&&x.reason==='Baştaki sıfır eksik').map(x=>[x,zeroKey(x.keyRaw)]);
+  if(zk.length){
+    const yz=new Map(zk.map(x=>[x[1],new Set()])),gor=new Set();
+    for(let i=0;i<keyCol.values.length;i++){
+      const v=plainOf(keyCol,i);if(v===null||gor.has(v)) continue;gor.add(v);
+      const s=typeof v==='number'?excelStr(v):String(v),l=yz.get(zeroKey(s));if(l) l.add(alnumOnly(foldKey(s)));
+    }
+    for(const [x,k] of zk) if(yz.get(k).size>1){x.safe=false;x.detail=ZERO_NOTE}
   }
   items.forEach(x=>{x.apply=x.safe});
   return items;

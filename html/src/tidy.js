@@ -80,7 +80,7 @@ function joinHeads(top,sub){
 const yearSub=r=>{let n=0;for(const v of r)if(typeof v==='number'){if(!Number.isInteger(v)||v<1990||v>2100)return false;n++}return n>=2};
 /* Girintili kalem adları: her düzey ayrı sütunda, satırda yalnız biri dolu. Tek sütunda toplanır */
 function mergeIndent(names,data,keep,header){
-  const cs=[];for(let k=0;k<names.length&&k<8;k++){let t=0,num=0;for(const r of data){const v=r[k];if(isBlank(v))continue;if(typeof v==='string'&&!looksNumeric(v))t++;else num++}
+  const cs=[];for(let k=0;k<names.length&&k<8;k++){let t=0,num=0;for(const r of data){const v=r[k];if(isBlank(v))continue;if(typeof v==='string'&&!numShape(v))t++;else num++}
     if(isBlank(header[keep[k]])&&t&&!num&&(!cs.length||cs[cs.length-1]===k-1))cs.push(k);else if(cs.length)break}
   if(cs.length<2) return null;
   let two=0,one=0;for(const r of data){const n=cs.filter(k=>!isBlank(r[k])).length;if(n>1)two++;else if(n)one++}
@@ -93,8 +93,8 @@ function mergeIndent(names,data,keep,header){
 /* Uzun başlık iki satıra bölünmüş: "Total U.S." altında "enrollment". Her sütunun üstü de altı da dolu */
 function wrapHeads(top,sub){
   const w=Math.max(top.length,sub.length);let t=0,s=0;
-  for(let c=0;c<w;c++){if(!isBlank(sub[c])){if(typeof sub[c]!=='string'||looksNumeric(sub[c])) return null;s++}
-    if(!isBlank(top[c])){if(typeof top[c]!=='string'||looksNumeric(top[c])||isBlank(sub[c])||top[c].length>40) return null;t++}}
+  for(let c=0;c<w;c++){if(!isBlank(sub[c])){if(typeof sub[c]!=='string'||numShape(sub[c])) return null;s++}
+    if(!isBlank(top[c])){if(typeof top[c]!=='string'||numShape(top[c])||isBlank(sub[c])||top[c].length>40) return null;t++}}
   if(t<3||t<s*.7) return null;
   return Array.from({length:w},(_,c)=>isBlank(top[c])||isBlank(sub[c])||fold(top[c])===fold(sub[c])?sub[c]:`${String(top[c]).trim()} ${sub[c]}`);
 }

@@ -189,7 +189,7 @@ function shapeTable(rows,ctx){
   {const g=h>=0&&mergeIndent(names,data,keep,header);if(g) notes.push(g)}
   notes.push(...fillOutline(names,data),...durationCols(names,data));
   const T=auditTotals(names,data,body.map(r=>r.no)),A=applyTotals(names,data,body,T),aud=T.audit;data=A.data;body=A.body;notes.push(...A.notes);if(A.shift) keep.unshift(-1);
-  const nos=body.map(r=>r.no);
+  const nos=body.map(r=>r.no);data.forEach((r,i)=>{r.no=nos[i]}); /* okunamayan değer satırıyla yazılır */
   const cn=currencyCol(names,data,body,keep);if(cn) notes.push(cn);
   const wide=unpivotPeriods(names,data,{...(ctx||{}),nos,additive:!!(aud&&aud.ok)||!!T.up,above:above.flat().filter(v=>!isBlank(v)).map(String)})||unpivotSurvey(names,data);
   if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,survey:wide.survey||null,ids:wide.ids||[],kind:wide.kind||null,ind:wide.ind||null,audit:auditJoin([aud,wide.audit]),alt:{names,data,notes}};
@@ -243,7 +243,15 @@ function guessOrder(vals,fileOrd){
 /* ---------- Sayı ---------- */
 /* Sayının başındaki ya da sonundaki tipografik eksi (U+2212, kısa çizgi) düz eksiye çevrilir; yoksa hücre boş sayılıp toplamdan düşüyordu */
 const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'').replace(/^(\(?)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d](?=[\d.,])/,'$1-').replace(/(\d)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d]$/,'$1-');
-const looksNumeric=s=>{let t=stripNum(s);if(/^\(.*\)$/.test(t))t=t.slice(1,-1);return /^[+-]?(\d[\d.,]*\d|\d)(e[+-]?\d+)?$/i.test(t)||/^[+-]?[.,]\d+$/.test(t)||/^\d[\d.,]*\d?-$/.test(t)};
+/* Rakam, nokta ve virgülden oluşan yazı: tablonun şekli (başlık mı, veri mi) için. Kod da (150.6.19.177) böyledir. */
+const numShape=s=>{let t=stripNum(s);if(/^\(.*\)$/.test(t))t=t.slice(1,-1);return /^[+-]?(\d[\d.,]*\d|\d)(e[+-]?\d+)?$/i.test(t)||/^[+-]?[.,]\d+$/.test(t)||/^\d[\d.,]*\d?-$/.test(t)};
+/* Birden çok ayraç yalnız geçerli binlik yazımında sayıdır: ilk öbek 1-3 hane ve sıfırla başlamaz, sonrakiler üç hane, en çok bir ondalık kısım
+   (1.250.000, 1.250,50, 1,250.5; virgülle Hint yazımı 12,34,567). 150.6.19.177, 14..75 ve 4.5.6,7 sayı değildir (eklentideki eşi: GroupedOk) */
+const GROUPED=/^(?:[1-9]\d{0,2}(?:(?:\.\d{3})+,\d+|(?:,\d{3})+\.\d+|(?:\.\d{3}){2,}|(?:,\d{3}){2,})|[1-9]\d?(?:,\d\d)+,\d{3}(?:\.\d+)?)$/;
+const sepsOk=s=>!/[.,].*[.,]/.test(s)||GROUPED.test(stripNum(s).replace(/^\(|\)$/g,'').replace(/^[+-]|-$/g,'').replace(/e[+-]?\d+$/i,''));
+const looksNumeric=s=>numShape(s)&&sepsOk(s);
+/* Yalnız rakam ve en az iki noktadan oluşan yazı: hesap ve malzeme kodu, sürüm numarası, ama 1.250.000 da böyledir */
+const dotted=s=>/^\s*\d+(?:\.\d+){2,}\s*$/.test(s);
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
@@ -258,6 +266,7 @@ const textDec=s=>{const v=decimalVote(s);return v===','||v==='.'?v:LANG==='en'?'
 function parseNum(v,dec){
   if(typeof v==='number') return Number.isFinite(v)?v:null;
   let t=String(v).trim(),neg=false;
+  if(!sepsOk(t)) return null;
   t=stripNum(t);
   if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1)}
   if(/-$/.test(t)){neg=true;t=t.slice(0,-1)}
@@ -386,13 +395,14 @@ function buildDataset(){
     if(col.mojibake) notes.push({k:col.name+':',t:STATE.opts.fixText!==false?tt(`${fmtInt(col.mojibake)} hücrede bozuk Türkçe karakter onarıldı. Örnek: ${col.mojEx[0]} → ${col.mojEx[1]}`,`Broken Turkish characters were repaired in ${fmtInt(col.mojibake)} cells. Example: ${col.mojEx[0]} → ${col.mojEx[1]}`):tt(`${fmtInt(col.mojibake)} hücrede bozuk Türkçe karakter var (onarma kapalı). Örnek: ${col.mojEx[0]}`,`${fmtInt(col.mojibake)} cells have broken Turkish characters (repair is off). Example: ${col.mojEx[0]}`)});
   });
   columns.forEach(col=>{
-    if(col.invalid) notes.push({k:col.name+':',t:tt(`${fmtInt(col.invalid)} değer ${col.type==='date'?'tarih':'sayı'} olarak okunamadı, boş sayıldı.`,`${fmtInt(col.invalid)} values could not be read as ${col.type==='date'?'dates':'numbers'} and were treated as blank.`),ex:col.invalidEx});
+    if(col.invalid) notes.push({k:col.name+':',t:tt(`${fmtInt(col.invalid)} değer ${col.type==='date'?'tarih':'sayı'} olarak okunamadı, boş sayıldı.`,`${fmtInt(col.invalid)} values could not be read as ${col.type==='date'?'dates':'numbers'} and were treated as blank.`)+((col.invalidAt||[]).length?tt(` Satır: ${col.invalidAt.join(', ')}${col.invalid>5?', …':''}.`,` Row: ${col.invalidAt.join(', ')}${col.invalid>5?', …':''}.`):''),ex:col.invalidEx});
     if(col.merged&&col.merged.length&&opts.mergeVariants){
       const m=col.merged[0];
       notes.push({k:col.name+':',t:`${col.merged.length} değerin farklı yazımları birleşti. Örnek: ${m.variants.slice(0,3).join(', ')} → ${m.to}`});
     }
     if(col.apart&&col.apart.length&&opts.mergeVariants) notes.push({k:col.name+':',t:tt(`${fmtInt(col.apart.length)} değer yalnız işaretle ya da Türkçe harfle ayrılıyor; ayrı sayıldı. Örnek: ${col.apart[0].slice(0,3).join(', ')}`,`${fmtInt(col.apart.length)} values differ only by a sign or a Turkish letter; they were counted separately. Example: ${col.apart[0].slice(0,3).join(', ')}`)});
     if(col.ambig) notes.push({k:col.name+':',t:col.ambig});
+    if(col.kodNot) notes.push({k:col.name+':',t:col.kodNot});
     if(col.sem) notes.push({k:col.name+':',t:tt(col.sem[0].charAt(0).toUpperCase()+col.sem[0].slice(1)+'. Yanlışsa sütun tipini değiştir.',col.sem[1].charAt(0).toUpperCase()+col.sem[1].slice(1)+'. Change the column type if this is wrong.'),sem:1});
     if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
   });
@@ -603,12 +613,16 @@ function buildColumn(name,c,rows,fileVote,override){
   const dInfo=dateOrder(present.slice(0,5000));
   if(dInfo.ambiguous) dInfo.order=guessOrder(present.slice(0,5000),fileVote.ord);
   if(override==='date_dmy'||override==='date_mdy'){dInfo.order=override.slice(5);dInfo.ambiguous=false;override='date'}
-  let dateHits=0,numHits=0,leadZero=0,allNumType=true;
+  let dateHits=0,numHits=0,leadZero=0,allNumType=true,kotu=0,nokta=0,noktaKotu=0,baska=0,duzey=0;const kotuSet=new Set();
   for(const v of present){
     if(typeof v==='number'){numHits++;continue}
     allNumType=false;
-    if(parseDateLoose(v,dInfo.order)!==null) dateHits++;
-    if(looksNumeric(v)){numHits++; if(/^0\d+$/.test(v.trim())) leadZero++}
+    const tarih=parseDateLoose(v,dInfo.order)!==null;if(tarih) dateHits++;
+    if(!numShape(v)) continue;
+    numHits++;if(/^0\d+$/.test(v.trim())) leadZero++;
+    const ok=sepsOk(v);if(!ok) kotu++;
+    if(dotted(v)){if(tarih) continue;nokta++;const d=v.split('.').length;duzey=!duzey||duzey===d?d:-1;if(!ok){noktaKotu++;if(kotuSet.size<2) kotuSet.add(v)}}
+    else if(ok&&/[^\d.\s]/.test(v)) baska++;
   }
   let type;
   const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name)||refName(toks);
@@ -627,9 +641,13 @@ function buildColumn(name,c,rows,fileVote,override){
       col.ambig=`${ambD?'1.234':'1,234'} gibi değerler binlik ayraçlı kabul edildi. Yanlışsa sütun tipini değiştir veya dosyayı kontrol et.`;
     }
   }
+  /* Noktalı kod sütunu (Hesap, Material: 150.6.19.177): binlik yazımına uymayan noktalı değer varsa ve sütun noktalı yazılardan oluşuyorsa kod.
+     Tutar sütunundaki tek tük bozuk yazım (1.250.00) sütunu kod yapmaz, okunamadı diye satırıyla yazılır (eklentideki eşi: DotCodeCol) */
+  const kod=noktaKotu>0&&nokta>baska&&(nokta*2>=nP||(kotuSet.size>1&&nokta>nP*.05))&&!(measureHint&&noktaKotu<=nP*.15);
   if(!nP) type='text';
   else if(dateHits/nP>=.85) type='date';
-  else if(numHits/nP>=.85){
+  else if(kod&&numHits/nP>=.85) type='id';
+  else if(numHits/nP>=.85&&kotu*2<=numHits){
     if(leadZero/nP>.2) type='id';
     else type='number';
   }else{
@@ -660,20 +678,25 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.sourceNames||[]).includes(name)){auto='category';col.source=true;col.ordered=false}
   if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
   if((STATE.forceId||[]).includes(name)) auto='id';
+  /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
+  col.dots=type==='id'&&kod;
+  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta===nP&&duzey>2)){
+    const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
+    col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`)}
   col.autoType=auto;
   col.type=override||auto;
   /* dönüştürme */
   const vals=new Array(N);
   if(col.type==='number'){
-    let inv=0;const ex=[];
+    let inv=0;const ex=[],at=[];
     for(let i=0;i<N;i++){
       const v=raw[i];
       if(v===null){vals[i]=null;continue}
       const n=parseNum(v,dec);
-      if(n===null){inv++;if(ex.length<3&&!ex.includes(String(v)))ex.push(String(v))}
+      if(n===null){inv++;if(ex.length<3&&!ex.includes(String(v)))ex.push(String(v));if(at.length<5&&rows[i].no!==undefined)at.push(rows[i].no)}
       vals[i]=n;
     }
-    col.invalid=inv;col.invalidEx=ex;
+    col.invalid=inv;col.invalidEx=ex;col.invalidAt=at;
     col.unit=detectUnit(strPres);
     const clean=vals.filter(v=>v!==null);
     const means=hasPrefix(toks,MEAN_PREFIX)||col.unit==='%'||(clean.length>0&&clean.every(v=>v>=0&&v<=1)&&clean.some(v=>v>0&&v<1));

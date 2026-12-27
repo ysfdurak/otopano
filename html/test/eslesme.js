@@ -59,6 +59,26 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   ok(JSON.stringify(r.v)===JSON.stringify(d.beklenen),'okurken yazım: '+d.ad,r);await q.close()}
  {const S=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','eksi_sayi.json'),'utf8')),q=await b.newPage({locale:'tr-TR'});await q.goto(HTML);await q.waitForFunction(()=>typeof diagnose==='function');
   const r=await q.evaluate(L=>L.map(([t])=>looksNumeric(t)?parseNum(t,','):null),S);ok(S.every((x,i)=>x[1]===r[i]),'eksi sayının yazımları',S.map((x,i)=>[...x,r[i]]).filter(x=>x[1]!==x[2]));await q.close()}
+ /* Noktalı kod sütunu ve sayı yazımları (27 Aralık 2026): beklenenler elle; eklenti aynı iki dosyayı kullanır */
+ {const S=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','sayi_yazimi.json'),'utf8')),q=await b.newPage({locale:'tr-TR'});await q.goto(HTML);await q.waitForFunction(()=>typeof diagnose==='function');
+  const r=await q.evaluate(L=>L.map(([t])=>[looksNumeric(t)?parseNum(t,','):null,parseNum(t,'.')]),S);ok(S.every((x,i)=>x[1]===r[i][0]&&(x[1]!==null||r[i][1]===null)),`sayı yazımı: ${S.length} yazım, binliğe uymayan sayı değil`,S.map((x,i)=>[...x,...r[i]]).filter(x=>x[1]!==x[2]||x[1]===null&&x[3]!==null));await q.close()}
+ const csv=(f,o)=>{const y=path.join(tmp,f);fs.writeFileSync(y,'\ufeff'+o.map(r=>r.map(v=>'"'+v+'"').join(';')).join('\r\n')+'\r\n');return y};
+ const yukle=async f=>{const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);await q.setInputFiles('#file',f);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(150);return q};
+ for(const d of JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','kod_sutunu.json'),'utf8'))){
+  const q=await yukle(csv('kod.csv',[['Ad',d.baslik],...d.girdi.map((v,i)=>['Kayıt '+'abcdefghijklmnopqrstuvwxyz'[i],v])]));
+  const r=await q.evaluate(n=>{const c=STATE.byName.get(n);return {tur:c.type,v:Array.from(c.values),kotu:c.invalid,not:c.kodNot||'',n:STATE.notes.filter(x=>x.k===n+':').map(x=>x.t).join(' '),ray:document.querySelector('.railcols').textContent}},d.baslik);
+  const bek=d.tur==='id'?d.girdi:d.deger||r.v,sat=d.girdi.map((v,i)=>i+2).filter((_,i)=>d.deger&&d.deger[i]===null);
+  ok(r.tur===d.tur&&JSON.stringify(r.v)===JSON.stringify(bek)&&r.kotu===d.okunamayan&&(d.not?r.not.includes(' '+d.not+' okundu')&&r.ray.includes(r.not):!r.not)&&(!sat.length||r.n.includes(`Satır: ${sat.join(', ')}.`)),'noktalı sütun: '+d.ad,r);await q.close()}
+ /* Tür elle Kimlik yapılınca eşleşme ekranı da yazıldığı gibi okur; tablodaki başka düzeltme yerinde kalır */
+ {const H=['150.100.200','15.100.300','150.200.100','1.100.400'],q=await yukle([csv('t.csv',[['Fiş','Hesap','Ad'],...[...H,...H].map((v,i)=>['F'+i,v,i%2?'Akın ':'Akin'])]),csv('l.csv',[['Kod','Unvan'],...H.map((v,i)=>[v,'Kayıt '+'abcd'[i]]),['7.01.002','Akın']])]);
+  const r=await q.evaluate(async()=>{let gk,gl;for(const g of groupsOn()){const w=getWS(g);if(wsOf(w,'Hesap'))gk=g;if(wsOf(w,'Kod'))gl=g}
+   MODEL.active=gk;activate();setMode('match');MATCH.key='Hesap';MATCH.g=gl;MATCH.list='Kod';const say=()=>diagnose(wsOf(getWS(gk),'Hesap'),wsOf(getWS(gl),'Kod')).length;MATCH.items=diagnose(wsOf(getWS(gk),'Hesap'),wsOf(getWS(gl),'Kod'));renderMatch();
+   const o={once:say(),panel:document.querySelectorAll('#matchPanel .mxgrp').length};
+   const w=getWS(gk),ad=wsOf(w,'Ad');ad.values[0]='Akın Ltd';w.dirty=true;w.edited=true;
+   const s=[...document.querySelectorAll('.railcols .colrow')].find(x=>x.querySelector('.colname').textContent==='Hesap').querySelector('select');s.value='id';s.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(z=>setTimeout(z,200));
+   o.sonra=say();o.deger=wsOf(getWS(gk),'Hesap').values.slice(0,2);o.ad=wsOf(getWS(gk),'Ad').values[0];o.pano=STATE.byName.get('Hesap').values[0];o.bayat=MATCH.items;
+   const s2=[...document.querySelectorAll('.railcols .colrow')].find(x=>x.querySelector('.colname').textContent==='Hesap').querySelector('select');s2.value='number';s2.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(z=>setTimeout(z,200));o.geri=wsOf(getWS(gk),'Hesap').values.slice(0,2);return o});
+  ok(r.once===4&&r.sonra===0&&JSON.stringify(r.deger)===JSON.stringify(H.slice(0,2))&&r.ad==='Akın Ltd'&&r.pano===H[0]&&r.bayat===null&&JSON.stringify(r.geri)==='[150100200,15100300]','tür elle Kimlik yapılınca eşleşme de yazıldığı gibi okuyor, öteki düzeltme duruyor, geri alınınca sayı',r);await q.close()}
  /* Aynı türden onaylar tek satırda; toplu onay yalnız o türü uygular, aday belirsizse toplu düğme yok */
  {const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
   await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['Ak Gıda Ltd','Boz Yapı','Can Plastik','28.2','10-5','ZZZ','-64','KIL','KIL Döküm','0,75 lt','7-51','Akarsu Cam A.Ş.','Kar payı','202690161','2026.57512']),yaz('liste.xlsx','Kod',['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','282','105','Vida','64','KİL','KİL Döküm Ltd','075 lt','751','Akarsu Cam Ltd. Şti.','Kâr payı','2026/90161','2026/57512'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);

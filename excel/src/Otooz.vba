@@ -3055,7 +3055,12 @@ Private Sub OzBuild()
         If AskYesUI(T2(nt & " hücrede sayı ya da tarih metin olarak yazılmış (ör. " & ntEx & "). Excel bunları toplayamaz, özet eksik çıkar." & vbCrLf & vbCrLf & "Sayfanın kopyasında gerçek sayıya çevireyim mi? Senin sayfana dokunulmaz.", nt & " cells hold numbers or dates as text (e.g. " & ntEx & "). Excel cannot add them up, so the summary would be short." & vbCrLf & vbCrLf & "Convert them in a copy of the sheet? Your sheet is not touched.")) Then
             OzCopySheet
             nt = OzTxtScan(True, ntEx)
+            ln = mPBad
             If Not ProfileActive() Then Exit Sub
+            ' Sayıya çevrilen kod olabilecek sütunun notu (150.100.200) ikinci okumada kaybolmasın
+            For mz = 1 To mPN
+                If Len(mPBad(mz)) = 0 And mPKind(mz) = K_NUM Then mPBad(mz) = ln(mz)
+            Next mz
         End If
     End If
     ListProgress T2("3/4: ölçü ve kırılımlar seçiliyor…", "3/4: choosing measures and breakdowns…")
@@ -3100,6 +3105,9 @@ Private Sub OzBuild()
         If Len(ln) > 0 Then OzNoteAdd CStr(ln)
     Next ln
     If Len(mDzErr) > 0 Then OzNoteAdd mDzErr
+    For mz = 1 To mPN
+        If Len(mPBad(mz)) > 0 Then OzNoteAdd mPNames(mz) & ": " & mPBad(mz)
+    Next mz
     If mDnOk > 0 And mDnBad = 0 Then OzNoteAdd DnSummary()
     If oAsked And oMain > 0 Then
         OzNoteAdd T2("Ana sayıyı sen seçtin: " & mPNames(oMain) & IIf(oAgg = "mean", " ortalaması", " toplamı") & ".", "You chose the main number: " & IIf(oAgg = "mean", "average", "sum") & " of " & mPNames(oMain) & ".")

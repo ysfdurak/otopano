@@ -1007,6 +1007,7 @@ Private Sub LxLoad6()
     LxAdd "Sütunlar", "Columns"
     LxAdd "Sütunlar:", "Columns:"
     LxAdd "Sütunları birleştir", "Combine columns"
+    LxAdd "Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et.", "The code appears in this table both with and without the zero; they may be two different codes. Check the suggestion."
     LxAdd "Sınamada çalışmadı", "Failed the test"
     LxAdd "Sınamada çalışmadığı için kaldırıldı:", "Removed because it failed the test:"
     LxAdd "Sınıf", "Class"
@@ -1089,9 +1090,9 @@ Private Sub LxLoad6()
     LxAdd "Tutarsız formül", "Inconsistent formula"
     LxAdd "Tutarsız formülleri seç", "Select inconsistent formulas"
     LxAdd "Tutarsız formülleri vurgula", "Highlight inconsistent formulas"
-    LxAdd "Tüm değerler listede bulundu.", "All values were found in the list."
 End Sub
 Private Sub LxLoad7()
+    LxAdd "Tüm değerler listede bulundu.", "All values were found in the list."
     LxAdd "Tüm grafikler", "All charts"
     LxAdd "Tür", "Type"
     LxAdd "Türkiye il ve bölge haritası", "Turkey province and region map"
@@ -1271,9 +1272,9 @@ Private Sub LxLoad7()
     LxAdd "harf farklı. Önerileni kontrol et.", "letters differ. Check the suggestion."
     LxAdd "haritası", "map"
     LxAdd "hatalı formül", "formula with error"
-    LxAdd "hatalı hücre", "error cell"
 End Sub
 Private Sub LxLoad8()
+    LxAdd "hatalı hücre", "error cell"
     LxAdd "hatalı satır hücresi", "cell in a row with errors"
     LxAdd "hesap", "calc"
     LxAdd "hücre değere çevrildi; bu hücreler artık kendiliğinden güncellenmez.", "cells converted to values; they will no longer update by themselves."
@@ -1453,9 +1454,9 @@ Private Sub LxLoad8()
     LxAdd "{h} kelime sayısı", "{h} word count"
     LxAdd "{h} kontrol", "{h} check"
     LxAdd "{h} konum", "{h} position"
-    LxAdd "{h} mutlak", "{h} absolute"
 End Sub
 Private Sub LxLoad9()
+    LxAdd "{h} mutlak", "{h} absolute"
     LxAdd "{h} parça", "{h} part"
     LxAdd "{h} payı", "{h} share"
     LxAdd "{h} sayı", "{h} number"

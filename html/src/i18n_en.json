@@ -218,6 +218,7 @@
 "Kodun parçalarında baştaki sıfır farklı. Önerileni kontrol et.": "Leading zeros differ inside the parts of the code. Check the suggestion.",
 "Kodun parçalarında baştaki sıfır farklı. Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.": "Leading zeros differ inside the parts of the code. A meaningful sign differs (decimal, fraction, minus, + and the like). Check the suggestion.",
 "Kodun parçalarında baştaki sıfır farklı. Türkçe harfi farklı; başka değer olabilir.": "Leading zeros differ inside the parts of the code. A Turkish letter differs; it may be another value.",
+"Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et.": "The code appears in this table both with and without the zero; they may be two different codes. Check the suggestion.",
 "${tabs.length} tablo birleşik": "${tabs.length} tables combined",
 "${title}: 10 kişiden ${nf} kadın": "${title}: ${nf} in 10 people are women",
 "${up?'▲':'▼'} %${nf2.format(Math.abs(cmp.pct))} ${cmp.label}, ${GRAIN_PREV[cmp.grain]} göre": "${up?'▲':'▼'} ${nf2.format(Math.abs(cmp.pct))}% ${cmp.label}, vs ${GRAIN_PREV[cmp.grain]}",
