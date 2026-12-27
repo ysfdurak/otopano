@@ -681,7 +681,7 @@ End Function
 
 
 Private Function StripNumRaw(ByVal v As String) As String
-    Dim s As String, i As Long, toks As Variant
+    Dim s As String, i As Long, toks As Variant, p As Long
     s = v
     s = Replace(s, " ", "")
     s = Replace(s, ChrW$(160), "")
@@ -691,7 +691,22 @@ Private Function StripNumRaw(ByVal v As String) As String
         s = StripPrefix(s, CStr(toks(i)))
         s = StripSuffix(s, CStr(toks(i)))
     Next i
+    ' Sayinin basindaki ya da sonundaki tipografik eksi (U+2212, kisa cizgi) duz eksi olur
+    p = 1
+    If Left$(s, 1) = "(" Then p = 2
+    If Len(s) > p Then
+        If TypoMinus(Mid$(s, p, 1)) And InStr("0123456789.,", Mid$(s, p + 1, 1)) > 0 Then s = Left$(s, p - 1) & "-" & Mid$(s, p + 1)
+        If TypoMinus(Right$(s, 1)) And InStr("0123456789", Mid$(s, Len(s) - 1, 1)) > 0 Then s = Left$(s, Len(s) - 1) & "-"
+    End If
     StripNumRaw = s
+End Function
+
+
+Private Function TypoMinus(ByVal ch As String) As Boolean
+    Select Case AscW(ch) And 65535
+        Case 8208 To 8211, 8722, 65112, 65123, 65293
+            TypoMinus = True
+    End Select
 End Function
 
 
@@ -800,7 +815,7 @@ Public Function ParseNum(ByVal v As Variant, ByVal decSep As String) As Variant
         t = Replace(t, ",", "")
     End If
     If CountChar(t, ".") > 1 Then Exit Function
-    If neg Then ParseNum = -Val(t) Else ParseNum = Val(t)
+    If neg Then ParseNum = -Abs(Val(t)) Else ParseNum = Val(t)
 End Function
 
 

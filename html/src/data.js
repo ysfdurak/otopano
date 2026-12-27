@@ -241,7 +241,8 @@ function guessOrder(vals,fileOrd){
 }
 
 /* ---------- Sayı ---------- */
-const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'');
+/* Sayının başındaki ya da sonundaki tipografik eksi (U+2212, kısa çizgi) düz eksiye çevrilir; yoksa hücre boş sayılıp toplamdan düşüyordu */
+const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'').replace(/^(\(?)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d](?=[\d.,])/,'$1-').replace(/(\d)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d]$/,'$1-');
 const looksNumeric=s=>{let t=stripNum(s);if(/^\(.*\)$/.test(t))t=t.slice(1,-1);return /^[+-]?(\d[\d.,]*\d|\d)(e[+-]?\d+)?$/i.test(t)||/^[+-]?[.,]\d+$/.test(t)||/^\d[\d.,]*\d?-$/.test(t)};
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
@@ -268,7 +269,7 @@ function parseNum(v,dec){
   if(dec===','){t=t.replace(/\./g,'').replace(',','.')}else{t=t.replace(/,/g,'')}
   if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return null;
   const n=parseFloat(t);
-  return Number.isFinite(n)?(neg?-n:n):null;
+  return Number.isFinite(n)?(neg?-Math.abs(n):n):null;
 }
 function detectUnit(vals){
   const c={};let n=0;

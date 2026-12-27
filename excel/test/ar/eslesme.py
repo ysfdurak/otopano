@@ -30,6 +30,9 @@ Y=json.loads((root.parent/'html/test/eslesme/yazimlar.json').read_text(encoding=
 for i,d in enumerate(Y):
     ws=wb.create_sheet(f'Y{i+1}');ws.append(['Ad','Sıra'])
     for r,v in enumerate(d['girdi']): hucre(ws,r+2,1,v);hucre(ws,r+2,2,r+1)
+E=json.loads((root.parent/'html/test/eslesme/eksi_sayi.json').read_text(encoding='utf-8'))
+ws=wb.create_sheet('N1');ws.append(['Yazım','Sıra'])
+for r,(t,_) in enumerate(E): hucre(ws,r+2,1,t)
 ws=wb.create_sheet('T1');ws.append(['Anahtar','Liste'])
 for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
@@ -112,6 +115,8 @@ try:
     for i,d in enumerate(Y):
         r=[l.split('|',2)[2] for l in txt.split('\n') if l.startswith(f'YAZ|Y{i+1}|')]
         ok(r==d['beklenen'],'okurken yazım: '+d['ad'],r)
+    N=[l.split('|')[2] for l in txt.split('\n') if l.startswith('SAYI|')]
+    ok(N==[('' if v is None else f'{v:g}' if abs(v)<1e6 else str(v)) for _,v in E],'eksi sayının yazımları',list(zip(E,N)))
     txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])
     r=[l.split('|')[1] for l in txt.split('\n') if l.startswith('TOP|')];g=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]
     ok(g and g[0]==['Ek veya kısaltma farkı','3','3','Hayır'] and len(g)==2,'raporda aynı türden onaylar tek satır',g)

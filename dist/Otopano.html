@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-tmIjnJXfwBhLPfHuZqgmAlvBqBLvbLV9mNXEYBQJddU=' 'sha256-nPMF3/Nk2o22zCZdTWFqdQu97DHq+m2lQjAO5AW3VOw=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-8hVnvWq8tLnqckpe906bo/NDjG16GEMYHKjVYdW80eQ='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-Wb1noViQWJv1tuL50m6aBHg3L/lBe3dCGmWn3XMKvig=' 'sha256-nPMF3/Nk2o22zCZdTWFqdQu97DHq+m2lQjAO5AW3VOw=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-8hVnvWq8tLnqckpe906bo/NDjG16GEMYHKjVYdW80eQ='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -2180,7 +2180,8 @@ function guessOrder(vals,fileOrd){
 }
 
 /* ---------- Sayı ---------- */
-const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'');
+/* Sayının başındaki ya da sonundaki tipografik eksi (U+2212, kısa çizgi) düz eksiye çevrilir; yoksa hücre boş sayılıp toplamdan düşüyordu */
+const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'').replace(/^(\(?)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d](?=[\d.,])/,'$1-').replace(/(\d)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d]$/,'$1-');
 const looksNumeric=s=>{let t=stripNum(s);if(/^\(.*\)$/.test(t))t=t.slice(1,-1);return /^[+-]?(\d[\d.,]*\d|\d)(e[+-]?\d+)?$/i.test(t)||/^[+-]?[.,]\d+$/.test(t)||/^\d[\d.,]*\d?-$/.test(t)};
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
@@ -2207,7 +2208,7 @@ function parseNum(v,dec){
   if(dec===','){t=t.replace(/\./g,'').replace(',','.')}else{t=t.replace(/,/g,'')}
   if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return null;
   const n=parseFloat(t);
-  return Number.isFinite(n)?(neg?-n:n):null;
+  return Number.isFinite(n)?(neg?-Math.abs(n):n):null;
 }
 function detectUnit(vals){
   const c={};let n=0;

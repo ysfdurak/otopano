@@ -130,6 +130,13 @@ Public Sub RunYazim(ByVal outPath As String)
             Next r
         End If
     Next k
+    Set mPWs = ActiveWorkbook.Worksheets("N1")
+    For r = 2 To LastRow(mPWs, 1)
+        ex = CStr(mPWs.Cells(r, 1).Value)
+        nt = ""
+        If LooksNumeric(ex) Then nt = Trim$(Str$(ParseNum(ex, ",")))
+        Print #1, "SAYI|" & ex & "|" & nt
+    Next r
     Print #1, "BITTI"
     Close #1
     Exit Sub

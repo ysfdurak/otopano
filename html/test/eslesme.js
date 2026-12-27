@@ -57,6 +57,8 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   await q.setInputFiles('#file',yaz('yazim.xlsx','Ad',d.girdi));await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(100);
   const r=await q.evaluate(()=>({v:[...STATE.columns.find(c=>c.name==='Ad').values],n:MODEL.tables.flatMap(t=>t.notes.map(n=>n.k+' '+n.t))}));
   ok(JSON.stringify(r.v)===JSON.stringify(d.beklenen),'okurken yazım: '+d.ad,r);await q.close()}
+ {const S=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','eksi_sayi.json'),'utf8')),q=await b.newPage({locale:'tr-TR'});await q.goto(HTML);await q.waitForFunction(()=>typeof diagnose==='function');
+  const r=await q.evaluate(L=>L.map(([t])=>looksNumeric(t)?parseNum(t,','):null),S);ok(S.every((x,i)=>x[1]===r[i]),'eksi sayının yazımları',S.map((x,i)=>[...x,r[i]]).filter(x=>x[1]!==x[2]));await q.close()}
  /* Aynı türden onaylar tek satırda; toplu onay yalnız o türü uygular, aday belirsizse toplu düğme yok */
  {const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
   await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['Ak Gıda Ltd','Boz Yapı','Can Plastik','28.2','10-5','ZZZ']),yaz('liste.xlsx','Kod',['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','282','105','Vida'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
