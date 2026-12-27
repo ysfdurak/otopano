@@ -664,6 +664,7 @@ Private Sub LxLoad4()
     LxAdd "Hücreleri değiştir, Uygula düğmesine bas. Değişiklik mevcut panoya işlenir.", "Change the cells and press Apply. The change is applied to the current dashboard."
     LxAdd "Hızlı", "Quick"
     LxAdd "Hızlı tablo biçimlendir", "Quick table format"
+    LxAdd "I/İ farklı; başka değer olabilir.", "Dotted or dotless I differs; it may be another value."
     LxAdd "Isı tablosu", "Heat table"
     LxAdd "Japonya haritası", "Japan map"
     LxAdd "KAREKÖK", "SQRT"
@@ -725,9 +726,9 @@ Private Sub LxLoad4()
     LxAdd "Kaç karakter alınsın?", "How many characters to take?"
     LxAdd "Kaç kez", "How many times"
     LxAdd "Kaç satırlık ortalama?", "Average over how many rows?"
-    LxAdd "Kaça bölünsün?", "Divide into how many?"
 End Sub
 Private Sub LxLoad5()
+    LxAdd "Kaça bölünsün?", "Divide into how many?"
     LxAdd "Kaçıncı karakterden başlasın?", "Start at which character?"
     LxAdd "Kelime sayısı", "Word count"
     LxAdd "Kilitli hücreleri vurgula", "Highlight locked cells"
@@ -907,9 +908,9 @@ Private Sub LxLoad5()
     LxAdd "SAYIYAÇEVİR", "NUMBERVALUE"
     LxAdd "SAĞDAN", "RIGHT"
     LxAdd "SERİAY: ay sonu", "EOMONTH: month end"
-    LxAdd "SERİTARİH: ay ekle", "EDATE: add months"
 End Sub
 Private Sub LxLoad6()
+    LxAdd "SERİTARİH: ay ekle", "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
     LxAdd "STDSAPMA", "STDEV"
     LxAdd "Sabit", "Constant"
@@ -1089,9 +1090,9 @@ Private Sub LxLoad6()
     LxAdd "Tüm değerler listede bulundu.", "All values were found in the list."
     LxAdd "Tüm grafikler", "All charts"
     LxAdd "Tür", "Type"
-    LxAdd "Türkiye il ve bölge haritası", "Turkey province and region map"
 End Sub
 Private Sub LxLoad7()
+    LxAdd "Türkiye il ve bölge haritası", "Turkey province and region map"
     LxAdd "Türkçe baş harfleri büyük", "Turkish title case"
     LxAdd "Türkçe büyük harf", "Turkish upper case"
     LxAdd "Türkçe büyük harf (i → İ, ı → I)", "Turkish upper case (i → İ, ı → I)"
@@ -1124,7 +1125,6 @@ Private Sub LxLoad7()
     LxAdd "YUVARLA", "ROUND"
     LxAdd "Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer sütununa yaz.", "No close value found. If you know the right one, type it in the new value column."
     LxAdd "Yalnız Dahil sütununda Evet olan sayfalar birleştirilir ve panoya girer. Sütunu kontrol et, sonra Birleştir ve pano kur düğmesine bas.", "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
-    LxAdd "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et.", "Only a dotted or dotless I differs; it may be another value. Check the suggestion."
     LxAdd "Yalnız bu listede", "Only in this list"
     LxAdd "Yalnız bu listede:", "Only in this list:"
     LxAdd "Yalnız diğer listede", "Only in the other list"

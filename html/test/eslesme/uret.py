@@ -83,7 +83,7 @@ tire=[lambda n:'\u2013'+n,lambda n:'\u2014'+n,lambda n:'\u2010'+n,lambda n:'\u20
 sayi=[str(301+17*i) for i in range(len(tire))]
 ekle('işaret tuzağı: kısa, uzun, kesmesiz çizgi, --N, -(N), [-N] ile sayı',[f(n) for f,n in zip(tire,sayi)],[int(n) for n in sayi]+[99],[(f(n),n) for f,n in zip(tire,sayi)],'Noktalama farkı',False,'tablo',ayrinti=EKSI)
 # Harf (K3): I ve İ ayrı harftir. Türkçe ya da düz küçültmede eşitse güvenli; yalnız I/İ farkı kendiliğinden düzeltilmez
-NOKTA='Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et.'
+NOKTA='I/İ farklı; başka değer olabilir.'
 ekle('harf tuzağı: KİL ile KIL, sır ile sir',['KİL','sır','RAF-İ1'],['KIL','sir','RAF-I1','VIDA'],[('KİL','KIL'),('sır','sir'),('RAF-İ1','RAF-I1')],'Türkçe karakter farkı',False,'liste',ayrinti=NOKTA)
 ekle('harf tuzağı: SINIR ile SİNİR, KIT-7 ile KİT-7',['SINIR','KIT-7'],['SİNİR','KİT-7','VIDA'],[('SINIR','SİNİR'),('KIT-7','KİT-7')],'Türkçe karakter farkı',False,'tablo',ayrinti=NOKTA)
 ekle('harf tuzağı: işaret de farklıysa',['KİL20'],['KIL-20','VIDA'],[('KİL20','KIL-20')],'Noktalama farkı',False,'tablo',ayrinti=NOKTA)

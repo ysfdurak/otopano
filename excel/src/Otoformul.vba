@@ -1030,17 +1030,12 @@ End Function
 ' Eksi yazılmış sayı: "-250", "250-", "(250)", "[-250]", "-(250)", "'-250". Tire biçimlerinin hepsi eksidir (Word ve PDF'ten
 ' kopyalanan eksi çoğunlukla kısa ya da uzun çizgidir). İşaret ve parantez anlam taşır, "-250" ile 250 noktalama farkı diye
 ' kendiliğinden düzeltilmez (27 Aralık 2026). Web'deki eşi: signNeg (fx.js).
-Private Function IsDash(ByVal ch As String) As Boolean
+Private Function ChKind(ByVal ch As String) As Long
     Select Case AscW(ch) And &HFFFF&
         Case 45, 173, 8208, 8209, 8210, 8211, 8212, 8213, 8722, 65112, 65123, 65293
-            IsDash = True
-    End Select
-End Function
-
-Private Function IsSignSkip(ByVal ch As String) As Boolean
-    Select Case AscW(ch) And &HFFFF&
+            ChKind = 1
         Case 32, 160, 8239, 9, 39, 34, 8216, 8217, 8220, 8221
-            IsSignSkip = True
+            ChKind = 2
     End Select
 End Function
 
@@ -1051,14 +1046,14 @@ Public Function SignNeg(ByVal v As String) As Boolean
     Do While Len(t) > 0
         a = Left$(t, 1)
         z = Right$(t, 1)
-        If IsSignSkip(a) Then
+        If ChKind(a) = 2 Then
             t = Mid$(t, 2)
-        ElseIf IsSignSkip(z) Then
+        ElseIf ChKind(z) = 2 Then
             t = Left$(t, Len(t) - 1)
-        ElseIf IsDash(a) Then
+        ElseIf ChKind(a) = 1 Then
             neg = True
             t = Mid$(t, 2)
-        ElseIf IsDash(z) Then
+        ElseIf ChKind(z) = 1 Then
             neg = True
             t = Left$(t, Len(t) - 1)
         ElseIf Len(t) > 2 And ((a = "(" And z = ")") Or (a = "[" And z = "]")) Then
@@ -1079,10 +1074,10 @@ End Function
 
 ' I, İ, ı, i farkı güvenli mi: Türkçe küçültmede (I=ı, İ=i) ya da düz küçültmede (I=i) aynıysa evet. KIL ile KİL ayrı sözcüktür.
 ' Bir taraf bütünüyle Türkçe harfsiz yazılmış, öbüründe ç, ğ, ö, ş, ü varsa fark yazım eksiğidir, yine güvenlidir. Web'deki eşi: dotSame (fx.js).
-Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef anyTr As Boolean, ByRef rich As Boolean) As String
+Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef p As Boolean, ByRef q As Boolean) As String
     Dim i As Long, r As String
-    anyTr = False
-    rich = False
+    p = False
+    q = False
     For i = 1 To Len(s)
         Select Case AscW(Mid$(s, i, 1))
             Case 73
@@ -1091,24 +1086,24 @@ Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef anyTr As B
                 r = r & "0"
             Case 305
                 r = r & "1"
-                anyTr = True
+                p = True
             Case 304
                 If tr Then r = r & "0" Else r = r & "2"
-                anyTr = True
+                p = True
             Case 231, 199, 287, 286, 246, 214, 351, 350, 252, 220
-                anyTr = True
-                rich = True
+                p = True
+                q = True
         End Select
     Next i
     DotSeq = r
 End Function
 
 Public Function DotSame(ByVal a As String, ByVal b As String) As Boolean
-    Dim ta As Boolean, ra As Boolean, tb As Boolean, rb As Boolean
+    Dim p1 As Boolean, q1 As Boolean, p2 As Boolean, q2 As Boolean
     DotSame = True
-    If DotSeq(a, True, ta, ra) = DotSeq(b, True, tb, rb) Then Exit Function
-    If DotSeq(a, False, ta, ra) = DotSeq(b, False, tb, rb) Then Exit Function
-    DotSame = (Not ta And rb) Or (Not tb And ra)
+    If DotSeq(a, True, p1, q1) = DotSeq(b, True, p2, q2) Then Exit Function
+    If DotSeq(a, False, p1, q1) = DotSeq(b, False, p2, q2) Then Exit Function
+    DotSame = (Not p1 And q2) Or (Not p2 And q1)
 End Function
 
 Public Function DigitsIn(ByVal s As String) As String
@@ -1969,7 +1964,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             it.Detail = "Bu tablodaki yazım eksik görünüyor: " & s
         End If
-        If Not it.Safe Then it.Detail = "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+        If Not it.Safe Then it.Detail = "I/İ farklı; başka değer olabilir."
         Exit Sub
     End If
     ' Noktalama
@@ -1998,7 +1993,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+                it.Detail = "I/İ farklı; başka değer olabilir."
             Else
                 it.Safe = True
                 it.Detail = "Harfler aynı, nokta veya işaretler farklı."
@@ -2019,7 +2014,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = it.Detail & " " & "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+                it.Detail = it.Detail & " " & "I/İ farklı; başka değer olabilir."
             End If
             Exit Sub
         End If

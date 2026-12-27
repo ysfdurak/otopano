@@ -4615,18 +4615,12 @@ End Function
 ' Eksi yazilmis sayi: "-250", "250-", "(250)", "[-250]", "-(250)", "'-250". Tire bicimlerinin hepsi eksidir (Word ve PDF'ten
 ' kopyalanan eksi cogunlukla kisa ya da uzun cizgidir). Isaret ve parantez anlam tasir, "-250" ile 250 noktalama farki diye
 ' kendiliginden duzeltilmez (27 Aralik 2026). Web'deki esi: signNeg (fx.js).
-Private Function IsDash(ByVal ch As String) As Boolean
+Private Function ChKind(ByVal ch As String) As Long
     Select Case AscW(ch) And &HFFFF&
         Case 45, 173, 8208, 8209, 8210, 8211, 8212, 8213, 8722, 65112, 65123, 65293
-            IsDash = True
-    End Select
-End Function
-
-
-Private Function IsSignSkip(ByVal ch As String) As Boolean
-    Select Case AscW(ch) And &HFFFF&
+            ChKind = 1
         Case 32, 160, 8239, 9, 39, 34, 8216, 8217, 8220, 8221
-            IsSignSkip = True
+            ChKind = 2
     End Select
 End Function
 
@@ -4638,14 +4632,14 @@ Public Function SignNeg(ByVal v As String) As Boolean
     Do While Len(t) > 0
         a = Left$(t, 1)
         z = Right$(t, 1)
-        If IsSignSkip(a) Then
+        If ChKind(a) = 2 Then
             t = Mid$(t, 2)
-        ElseIf IsSignSkip(z) Then
+        ElseIf ChKind(z) = 2 Then
             t = Left$(t, Len(t) - 1)
-        ElseIf IsDash(a) Then
+        ElseIf ChKind(a) = 1 Then
             neg = True
             t = Mid$(t, 2)
-        ElseIf IsDash(z) Then
+        ElseIf ChKind(z) = 1 Then
             neg = True
             t = Left$(t, Len(t) - 1)
         ElseIf Len(t) > 2 And ((a = "(" And z = ")") Or (a = "[" And z = "]")) Then
@@ -4667,10 +4661,10 @@ End Function
 
 ' I, I, i, i farki guvenli mi: Turkce kucultmede (I=i, I=i) ya da duz kucultmede (I=i) ayniysa evet. KIL ile KIL ayri sozcuktur.
 ' Bir taraf butunuyle Turkce harfsiz yazilmis, oburunde c, g, o, s, u varsa fark yazim eksigidir, yine guvenlidir. Web'deki esi: dotSame (fx.js).
-Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef anyTr As Boolean, ByRef rich As Boolean) As String
+Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef p As Boolean, ByRef q As Boolean) As String
     Dim i As Long, r As String
-    anyTr = False
-    rich = False
+    p = False
+    q = False
     For i = 1 To Len(s)
         Select Case AscW(Mid$(s, i, 1))
             Case 73
@@ -4679,13 +4673,13 @@ Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef anyTr As B
                 r = r & "0"
             Case 305
                 r = r & "1"
-                anyTr = True
+                p = True
             Case 304
                 If tr Then r = r & "0" Else r = r & "2"
-                anyTr = True
+                p = True
             Case 231, 199, 287, 286, 246, 214, 351, 350, 252, 220
-                anyTr = True
-                rich = True
+                p = True
+                q = True
         End Select
     Next i
     DotSeq = r
@@ -4693,11 +4687,11 @@ End Function
 
 
 Public Function DotSame(ByVal a As String, ByVal b As String) As Boolean
-    Dim ta As Boolean, ra As Boolean, tb As Boolean, rb As Boolean
+    Dim p1 As Boolean, q1 As Boolean, p2 As Boolean, q2 As Boolean
     DotSame = True
-    If DotSeq(a, True, ta, ra) = DotSeq(b, True, tb, rb) Then Exit Function
-    If DotSeq(a, False, ta, ra) = DotSeq(b, False, tb, rb) Then Exit Function
-    DotSame = (Not ta And rb) Or (Not tb And ra)
+    If DotSeq(a, True, p1, q1) = DotSeq(b, True, p2, q2) Then Exit Function
+    If DotSeq(a, False, p1, q1) = DotSeq(b, False, p2, q2) Then Exit Function
+    DotSame = (Not p1 And q2) Or (Not p2 And q1)
 End Function
 
 
@@ -5590,7 +5584,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             it.Detail = LX(TX("Bu tablodaki yaz\u0131m eksik g\u00F6r\u00FCn\u00FCyor: ")) & s
         End If
-        If Not it.Safe Then it.Detail = LX(TX("Yaln\u0131z I ve \u0130 harfi farkl\u0131; ba\u015Fka bir de\u011Fer olabilir. \u00D6nerileni kontrol et."))
+        If Not it.Safe Then it.Detail = LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
         Exit Sub
     End If
     ' Noktalama
@@ -5619,7 +5613,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = LX(TX("Birden fazla benzer de\u011Fer var. \u00D6nerileni kontrol et."))
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = LX(TX("Yaln\u0131z I ve \u0130 harfi farkl\u0131; ba\u015Fka bir de\u011Fer olabilir. \u00D6nerileni kontrol et."))
+                it.Detail = LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
             Else
                 it.Safe = True
                 it.Detail = LX(TX("Harfler ayn\u0131, nokta veya i\u015Faretler farkl\u0131."))
@@ -5640,7 +5634,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
                 it.Detail = it.Detail & LX(TX(" Listede buna uyan birden fazla de\u011Fer var. \u00D6nerileni kontrol et."))
             ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
                 it.Safe = False
-                it.Detail = it.Detail & " " & LX(TX("Yaln\u0131z I ve \u0130 harfi farkl\u0131; ba\u015Fka bir de\u011Fer olabilir. \u00D6nerileni kontrol et."))
+                it.Detail = it.Detail & " " & LX(TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."))
             End If
             Exit Sub
         End If
@@ -25041,6 +25035,7 @@ Private Sub LxLoad4()
     LxAdd TX("H\u00FCcreleri de\u011Fi\u015Ftir, Uygula d\u00FC\u011Fmesine bas. De\u011Fi\u015Fiklik mevcut panoya i\u015Flenir."), "Change the cells and press Apply. The change is applied to the current dashboard."
     LxAdd TX("H\u0131zl\u0131"), "Quick"
     LxAdd TX("H\u0131zl\u0131 tablo bi\u00E7imlendir"), "Quick table format"
+    LxAdd TX("I/\u0130 farkl\u0131; ba\u015Fka de\u011Fer olabilir."), "Dotted or dotless I differs; it may be another value."
     LxAdd TX("Is\u0131 tablosu"), "Heat table"
     LxAdd TX("Japonya haritas\u0131"), "Japan map"
     LxAdd TX("KAREK\u00D6K"), "SQRT"
@@ -25102,10 +25097,10 @@ Private Sub LxLoad4()
     LxAdd TX("Ka\u00E7 karakter al\u0131ns\u0131n?"), "How many characters to take?"
     LxAdd TX("Ka\u00E7 kez"), "How many times"
     LxAdd TX("Ka\u00E7 sat\u0131rl\u0131k ortalama?"), "Average over how many rows?"
-    LxAdd TX("Ka\u00E7a b\u00F6l\u00FCns\u00FCn?"), "Divide into how many?"
 End Sub
 
 Private Sub LxLoad5()
+    LxAdd TX("Ka\u00E7a b\u00F6l\u00FCns\u00FCn?"), "Divide into how many?"
     LxAdd TX("Ka\u00E7\u0131nc\u0131 karakterden ba\u015Flas\u0131n?"), "Start at which character?"
     LxAdd TX("Kelime say\u0131s\u0131"), "Word count"
     LxAdd TX("Kilitli h\u00FCcreleri vurgula"), "Highlight locked cells"
@@ -25285,10 +25280,10 @@ Private Sub LxLoad5()
     LxAdd TX("SAYIYA\u00C7EV\u0130R"), "NUMBERVALUE"
     LxAdd TX("SA\u011EDAN"), "RIGHT"
     LxAdd TX("SER\u0130AY: ay sonu"), "EOMONTH: month end"
-    LxAdd TX("SER\u0130TAR\u0130H: ay ekle"), "EDATE: add months"
 End Sub
 
 Private Sub LxLoad6()
+    LxAdd TX("SER\u0130TAR\u0130H: ay ekle"), "EDATE: add months"
     LxAdd "SOLDAN", "LEFT"
     LxAdd "STDSAPMA", "STDEV"
     LxAdd "Sabit", "Constant"
@@ -25468,10 +25463,10 @@ Private Sub LxLoad6()
     LxAdd TX("T\u00FCm de\u011Ferler listede bulundu."), "All values were found in the list."
     LxAdd TX("T\u00FCm grafikler"), "All charts"
     LxAdd TX("T\u00FCr"), "Type"
-    LxAdd TX("T\u00FCrkiye il ve b\u00F6lge haritas\u0131"), "Turkey province and region map"
 End Sub
 
 Private Sub LxLoad7()
+    LxAdd TX("T\u00FCrkiye il ve b\u00F6lge haritas\u0131"), "Turkey province and region map"
     LxAdd TX("T\u00FCrk\u00E7e ba\u015F harfleri b\u00FCy\u00FCk"), "Turkish title case"
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk harf"), "Turkish upper case"
     LxAdd TX("T\u00FCrk\u00E7e b\u00FCy\u00FCk harf (i \u2192 \u0130, \u0131 \u2192 I)"), TX("Turkish upper case (i \u2192 \u0130, \u0131 \u2192 I)")
@@ -25504,7 +25499,6 @@ Private Sub LxLoad7()
     LxAdd "YUVARLA", "ROUND"
     LxAdd TX("Yak\u0131n bir de\u011Fer bulunamad\u0131. Do\u011Frusunu biliyorsan Yeni de\u011Fer s\u00FCtununa yaz."), "No close value found. If you know the right one, type it in the new value column."
     LxAdd TX("Yaln\u0131z Dahil s\u00FCtununda Evet olan sayfalar birle\u015Ftirilir ve panoya girer. S\u00FCtunu kontrol et, sonra Birle\u015Ftir ve pano kur d\u00FC\u011Fmesine bas."), "Only sheets with Evet in the Dahil column are combined and go into the dashboard. Check the column, then press Combine and build dashboard."
-    LxAdd TX("Yaln\u0131z I ve \u0130 harfi farkl\u0131; ba\u015Fka bir de\u011Fer olabilir. \u00D6nerileni kontrol et."), "Only a dotted or dotless I differs; it may be another value. Check the suggestion."
     LxAdd TX("Yaln\u0131z bu listede"), "Only in this list"
     LxAdd TX("Yaln\u0131z bu listede:"), "Only in this list:"
     LxAdd TX("Yaln\u0131z di\u011Fer listede"), "Only in the other list"

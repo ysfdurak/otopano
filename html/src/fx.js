@@ -804,7 +804,7 @@ function dotSame(a,b){
   const plain=s=>!/[çğıöşüÇĞİÖŞÜ]/.test(s),rich=s=>/[çğöşüÇĞÖŞÜ]/.test(s);
   return plain(a)&&rich(b)||plain(b)&&rich(a);
 }
-const DOT_NOTE='Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et.';
+const DOT_NOTE='I/İ farklı; başka değer olabilir.';
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
   if(Math.abs(a.length-b.length)>limit) return limit+1;

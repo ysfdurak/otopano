@@ -5203,7 +5203,7 @@
 ]
 ],
 "yok": [],
-"ayrinti": "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+"ayrinti": "I/İ farklı; başka değer olabilir."
 },
 {
 "ad": "harf tuzağı: SINIR ile SİNİR, KIT-7 ile KİT-7",
@@ -5230,7 +5230,7 @@
 ]
 ],
 "yok": [],
-"ayrinti": "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+"ayrinti": "I/İ farklı; başka değer olabilir."
 },
 {
 "ad": "harf tuzağı: işaret de farklıysa",
@@ -5251,7 +5251,7 @@
 ]
 ],
 "yok": [],
-"ayrinti": "Yalnız I ve İ harfi farklı; başka bir değer olabilir. Önerileni kontrol et."
+"ayrinti": "I/İ farklı; başka değer olabilir."
 },
 {
 "ad": "harf: Türkçe harfsiz yazım güvenli kalır",
