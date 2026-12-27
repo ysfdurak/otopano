@@ -142,4 +142,4 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
   tabloda varsa sorulur. Tek ayırıcıda (`28.2` ile `282`) her zaman sorulur.
 - **Kısa kodda harf farkı:** rakamlı ve yan yana dört harfi olmayan kodda (`F-11-12` ile `E-11-12`) yazım hatası önerilmez. Bedeli: `KLR-20` yerine
   `KRL-20` yazılmışsa da öneri çıkmaz, "Listede yok" görünür.
-- **Toplu onay:** aynı türden onaylar tek satırdadır. Birden fazla adayı olan ya da yalnız eksiyle ayrılan değerlerde toplu onay verilmez, tek tek bakılır.
+- **Toplu onay:** aynı türden onaylar tek satırdadır. Birden fazla adayı olan ya da harf (`KIL`, `KİL`), eksi, ondalık farkı olan değerlerde toplu onay verilmez, tek tek bakılır.

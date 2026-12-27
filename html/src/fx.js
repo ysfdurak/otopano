@@ -1321,16 +1321,20 @@ function matchReadFixes(lc){
     el('tbody',null,na.map(([v,t,n])=>el('tr',null,el('td',{text:showSpaces(v)}),el('td',{text:t}),el('td',{class:'n',text:fmtInt(n)}),el('td',{text:'#YOK'})))))));
   return wrap;
 }
-/* Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da eksi farkıysa toplu onay düğmesi verilmez (eklentideki eşi: GroupOf) */
+/* Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi ya da ondalıksa
+   toplu onay düğmesi verilmez (eklentideki eşi: GroupOf) */
+const wordsOf=s=>String(s).normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const letterRisk=(a,b)=>{const m=new Map(wordsOf(b).map(w=>[foldKey(w),w]));return wordsOf(a).some(w=>m.has(foldKey(w))&&!dotSame(w,m.get(foldKey(w))))};
+const bulkRisk=it=>/^Eksi işareti|ondalık/.test(it.detail)||it.detail.includes(DOT_NOTE)||it.reason==='Noktalama farkı'&&/\d[.,]\d/.test(it.keyRaw+' '+it.listRaw)||letterRisk(it.keyRaw,it.listRaw);
 const MATCH_AMBIG=/ birden fazla | yer değiştirmiş olabilir|^Birden fazla /;
 function matchGroups(items){
   const m=new Map();
   for(const it of items){
     if(it.safe) continue;
     const yok=it.reason==='Listede yok',cok=!yok&&MATCH_AMBIG.test(it.detail),ozel=it.reason==='Noktalama farkı'&&!cok;
-    const k=yok?'yok':cok?'cok':it.reason+(ozel?'|'+it.detail:'');
+    const risk=!yok&&!cok&&bulkRisk(it),k=yok?'yok':cok?'cok':it.reason+(ozel?'|'+it.detail:'')+(risk?'|tek':'');
     let g=m.get(k);
-    if(!g){g={k,items:[],rows:0,bulk:!yok&&!cok&&!/^Eksi işareti/.test(it.detail),title:cok?tt('Birden fazla aday var','More than one candidate'):it.reason,note:yok||cok?'':it.detail};m.set(k,g)}
+    if(!g){g={k,items:[],rows:0,bulk:!yok&&!cok&&!risk,title:cok?tt('Birden fazla aday var','More than one candidate'):it.reason,note:yok||cok?'':it.detail};m.set(k,g)}
     if(g.note!==it.detail) g.note='';
     g.items.push(it);g.rows+=it.cnt;
   }

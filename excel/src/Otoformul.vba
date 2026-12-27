@@ -2551,12 +2551,51 @@ Private Function ReadCellRef(ByVal ws As Object, ByVal rowN As Long) As Object
     Set ReadCellRef = Application.Workbooks(CStr(ws.Cells(rowN, 2).Value)).Worksheets(CStr(ws.Cells(rowN, 3).Value)).Range(CStr(ws.Cells(rowN, 4).Value))
 End Function
 
-' Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da eksi farkıysa ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups
+' Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi ya da
+' ondalıksa ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups, bulkRisk
 Private Function GroupOf(ByRef it As MisItem) As String
     If it.Safe Or it.Reason = "Listede yok" Then Exit Function
-    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, "yer değiştirmiş olabilir") > 0 Or Left$(it.Detail, 12) = "Eksi işareti" Then Exit Function
+    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, "yer değiştirmiş olabilir") > 0 Then Exit Function
+    If Left$(it.Detail, 12) = "Eksi işareti" Or InStr(it.Detail, "ondalık") > 0 Or InStr(it.Detail, "Türkçe harfi farklı") > 0 Then Exit Function
+    If it.Reason = "Noktalama farkı" And (DecIn(it.KeyRaw) Or DecIn(it.ListRaw)) Then Exit Function
+    If LetterRisk(it.KeyRaw, it.ListRaw) Then Exit Function
     GroupOf = it.Reason
     If it.Reason = "Noktalama farkı" Then GroupOf = it.Reason & "|" & it.Detail
+End Function
+
+' İki rakam arasında nokta ya da virgül
+Private Function DecIn(ByVal s As String) As Boolean
+    Dim i As Long, c As String
+    For i = 2 To Len(s) - 1
+        c = Mid$(s, i, 1)
+        If (c = "." Or c = ",") And IsDg(Mid$(s, i - 1, 1)) And IsDg(Mid$(s, i + 1, 1)) Then DecIn = True
+    Next i
+End Function
+
+' Sade hâli aynı bir sözcük iki yanda başka harfle mi yazılmış (KIL, KİL). Web'deki eşi: letterRisk
+Private Function LetterRisk(ByVal a As String, ByVal b As String) As Boolean
+    Dim w1 As Variant, w2 As Variant, i As Long, j As Long, x As String, y As String
+    w1 = Split(WordsOf(a), " ")
+    w2 = Split(WordsOf(b), " ")
+    For i = LBound(w1) To UBound(w1)
+        x = w1(i)
+        For j = LBound(w2) To UBound(w2)
+            y = w2(j)
+            If Len(x) > 0 And FoldTr(x) = FoldTr(y) Then
+                If DotSame(x, y) = False Then LetterRisk = True
+            End If
+        Next j
+    Next i
+End Function
+
+Private Function WordsOf(ByVal s As String) As String
+    Dim i As Long, c As String, r As String
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        ' LCase ve UCase İ harfini değiştirmeyebilir; önce sadeleştirilir
+        If IsDg(c) Or LCase$(FoldTr(c)) <> UCase$(FoldTr(c)) Then r = r & c Else r = r & " "
+    Next i
+    WordsOf = r
 End Function
 
 ' Raporun başına tür başına tek satır: Düzelt = Evet olursa o türün bütün satırları düzelir. yer(i): i. satırın türünün satırı; dönen: ilk ayrıntı satırı

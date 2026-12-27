@@ -6208,12 +6208,54 @@ Private Function ReadCellRef(ByVal ws As Object, ByVal rowN As Long) As Object
 End Function
 
 
-' Ayni turden onaylar tek onayda toplanir; aday belirsizse ya da eksi farkiysa ("" doner) toplu onay verilmez. Web'deki esi: matchGroups
+' Ayni turden onaylar tek onayda toplanir; aday belirsizse ya da fark harf (KIL, KIL), eksi ya da
+' ondaliksa ("" doner) toplu onay verilmez. Web'deki esi: matchGroups, bulkRisk
 Private Function GroupOf(ByRef it As MisItem) As String
     If it.Safe Or it.Reason = "Listede yok" Then Exit Function
-    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, TX("yer de\u011Fi\u015Ftirmi\u015F olabilir")) > 0 Or Left$(it.Detail, 12) = TX("Eksi i\u015Fareti") Then Exit Function
+    If InStr(it.Detail, "irden fazla ") > 0 Or InStr(it.Detail, TX("yer de\u011Fi\u015Ftirmi\u015F olabilir")) > 0 Then Exit Function
+    If Left$(it.Detail, 12) = TX("Eksi i\u015Fareti") Or InStr(it.Detail, TX("ondal\u0131k")) > 0 Or InStr(it.Detail, TX("T\u00FCrk\u00E7e harfi farkl\u0131")) > 0 Then Exit Function
+    If it.Reason = TX("Noktalama fark\u0131") And (DecIn(it.KeyRaw) Or DecIn(it.ListRaw)) Then Exit Function
+    If LetterRisk(it.KeyRaw, it.ListRaw) Then Exit Function
     GroupOf = it.Reason
     If it.Reason = TX("Noktalama fark\u0131") Then GroupOf = it.Reason & "|" & it.Detail
+End Function
+
+
+' Iki rakam arasinda nokta ya da virgul
+Private Function DecIn(ByVal s As String) As Boolean
+    Dim i As Long, c As String
+    For i = 2 To Len(s) - 1
+        c = Mid$(s, i, 1)
+        If (c = "." Or c = ",") And IsDg(Mid$(s, i - 1, 1)) And IsDg(Mid$(s, i + 1, 1)) Then DecIn = True
+    Next i
+End Function
+
+
+' Sade hli ayni bir sozcuk iki yanda baska harfle mi yazilmis (KIL, KIL). Web'deki esi: letterRisk
+Private Function LetterRisk(ByVal a As String, ByVal b As String) As Boolean
+    Dim w1 As Variant, w2 As Variant, i As Long, j As Long, x As String, y As String
+    w1 = Split(WordsOf(a), " ")
+    w2 = Split(WordsOf(b), " ")
+    For i = LBound(w1) To UBound(w1)
+        x = w1(i)
+        For j = LBound(w2) To UBound(w2)
+            y = w2(j)
+            If Len(x) > 0 And FoldTr(x) = FoldTr(y) Then
+                If DotSame(x, y) = False Then LetterRisk = True
+            End If
+        Next j
+    Next i
+End Function
+
+
+Private Function WordsOf(ByVal s As String) As String
+    Dim i As Long, c As String, r As String
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        ' LCase ve UCase I harfini degistirmeyebilir; once sadelestirilir
+        If IsDg(c) Or LCase$(FoldTr(c)) <> UCase$(FoldTr(c)) Then r = r & c Else r = r & " "
+    Next i
+    WordsOf = r
 End Function
 
 
