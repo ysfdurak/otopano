@@ -19,3 +19,4 @@ paket/
 html/test/rastgele/dosyalar/
 html/test/rastgele/dogrula/
 html/test/rastgele/*.json
+.~lock.*#
