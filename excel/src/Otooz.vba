@@ -185,7 +185,11 @@ Private Sub OzPrepCol(ByVal c As Long)
                 If ax - Int(ax / 100) * 100 = 0 Then nr = nr + 1
             End If
         ElseIf Not IsEmpty(v(i)) Then
-            If Len(Trim$(OzKey(v(i)))) > 0 Then bad = True
+            ' Sayı sayılan sütunda tek tük yazı ("bilinmiyor") boş geçilir; yeri nottadır. Bütün sütunu düşürünce özet
+            ' gerçek Excel'de 13 ile duruyordu (28 Aralık 2026)
+            If mPKind(c) <> K_NUM Then
+                If Len(Trim$(OzKey(v(i)))) > 0 Then bad = True
+            End If
         End If
     Next i
     If Not bad And n > 0 Then
@@ -1493,7 +1497,13 @@ Private Sub OzRoles(ByVal keepProf As String)
         Next k
         If oMain = 0 Then
             For c = 1 To mPN
-                If oMain = 0 And mPKind(c) = K_NUM And mPUniq(c) > 1 Then oMain = c
+                If oMain = 0 And mPKind(c) = K_NUM And mPUniq(c) > 1 Then
+                    If OzOk(c) Then
+                        oMain = c
+                    Else
+                        OzNoteAdd mPNames(c) & T2(": bütün sayılar metin olarak yazılmış, toplanamadı.", ": every number is stored as text, so it could not be summed.")
+                    End If
+                End If
             Next c
         End If
     End If

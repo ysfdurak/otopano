@@ -15764,7 +15764,11 @@ Private Sub OzPrepCol(ByVal c As Long)
                 If ax - Int(ax / 100) * 100 = 0 Then nr = nr + 1
             End If
         ElseIf Not IsEmpty(v(i)) Then
-            If Len(Trim$(OzKey(v(i)))) > 0 Then bad = True
+            ' Sayi sayilan sutunda tek tuk yazi ("bilinmiyor") bos gecilir; yeri nottadir. Butun sutunu dusurunce ozet
+            ' gercek Excel'de 13 ile duruyordu (28 Aralik 2026)
+            If mPKind(c) <> K_NUM Then
+                If Len(Trim$(OzKey(v(i)))) > 0 Then bad = True
+            End If
         End If
     Next i
     If Not bad And n > 0 Then
@@ -17114,7 +17118,13 @@ Private Sub OzRoles(ByVal keepProf As String)
         Next k
         If oMain = 0 Then
             For c = 1 To mPN
-                If oMain = 0 And mPKind(c) = K_NUM And mPUniq(c) > 1 Then oMain = c
+                If oMain = 0 And mPKind(c) = K_NUM And mPUniq(c) > 1 Then
+                    If OzOk(c) Then
+                        oMain = c
+                    Else
+                        OzNoteAdd mPNames(c) & T2(TX(": b\u00FCt\u00FCn say\u0131lar metin olarak yaz\u0131lm\u0131\u015F, toplanamad\u0131."), ": every number is stored as text, so it could not be summed.")
+                    End If
+                End If
             Next c
         End If
     End If

@@ -80,5 +80,13 @@
   "olcu_degil": [],
   "toplanmaz": [],
   "oynama": "belirgin"
+ },
+ "anlam_bozuk_hucre.csv": {
+  "ana": "Net",
+  "agg": "sum",
+  "deger": 558615,
+  "sorar": true,
+  "olcu_degil": [],
+  "toplanmaz": []
  }
 }

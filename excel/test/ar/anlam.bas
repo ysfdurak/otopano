@@ -7,6 +7,10 @@ Public Sub RunOz(ByVal outPath As String)
     ActiveWorkbook.Worksheets("Veri").Range("A2").Select
     QSet "1~1~1~1"
     X_YoneticiOzeti
+    ' LibreOffice boş diziyi okuyunca durmaz, gerçek Excel 13 verir: ana sayının değerleri hazır olmalı
+    If oMain > 0 Then
+        If Not OzOk(oMain) Then Print #1, "HATA|ana sayı okunamayan sütun: " & mPNames(oMain)
+    End If
     Set ws = ActiveWorkbook.Worksheets("Yönetici özeti")
     ws.Calculate
     Print #1, "ROL|" & ws.Range("B2").Value

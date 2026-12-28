@@ -12,6 +12,7 @@ def kos(bas,files):
     c=subprocess.run([sys.executable,str(AR/'runoz.py'),*files],capture_output=True,text=True,timeout=900,env={**os.environ,'OZBAS':bas})
     if c.returncode: print(c.stderr[-1500:])
     return dict(re.findall(r'===== (\S+)\n(.*?)(?=\n=====|\Z)',c.stdout,re.S))
+if len(sys.argv)>1: B={k:v for k,v in B.items() if k in sys.argv[1:]}
 bol=kos('anlam.bas',list(B))
 for f,b in B.items():
     t=bol.get(f,'');rol=next((l for l in t.split('\n') if l.startswith('ROL|')),'')

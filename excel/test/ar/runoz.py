@@ -54,7 +54,10 @@ for f in files:
         elif str(d[c].dtype).startswith('datetime'): datecols.append(c)
         elif isS:
             try: d[c]=pd.to_numeric(d[c])
-            except Exception: pass
+            except Exception:
+                # Tek tük yazı bulunan sayı sütunu Excel'de sayı + yazı olarak durur; bütün sütun metin yazılırsa hata görünmez
+                num=pd.to_numeric(d[c],errors='coerce')
+                if num.notna().sum()>=len(d)*.85: d[c]=[x if x==x else y for x,y in zip(num,d[c])]
     hid=PropertyValue();hid.Name='Hidden';hid.Value=False
     doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,(hid,))
     sh=doc.Sheets.getByIndex(0);sh.Name='Veri'
