@@ -18,6 +18,109 @@ Private Function LastRow(ByVal ws As Object, ByVal c As Long) As Long
     Loop
     LastRow = r
 End Function
+' Gerçek Excel'in yazma davranışı (LibreOffice hoş görür): sayı biçimli hücreye yazılan rakamlı metin sayıya, Metin biçimli hücreye yazılan
+' sayı metne döner; başında kesme işareti olan yazı metin kalır. Geri alma önce biçimi doğru kurmazsa sınama kırmızı olur.
+Private Sub PutCell(ByVal cellX As Object, ByVal v As Variant, ByVal asFormula As Boolean)
+    Dim fmt As String
+    fmt = CStr(cellX.NumberFormat)
+    If VarType(v) = vbString Then
+        If Left$(v, 1) = "'" Then
+            cellX.NumberFormat = "@"
+            cellX.Value = Mid$(v, 2)
+            cellX.NumberFormat = fmt
+        ElseIf fmt <> "@" And Len(v) > 0 And IsNumeric(v) Then
+            cellX.Value = Val(v)
+        ElseIf asFormula Then
+            cellX.Formula = v
+        Else
+            cellX.Value = v
+        End If
+    ElseIf fmt = "@" Then
+        cellX.Value = Trim$(Str$(v))
+    Else
+        cellX.Value = v
+    End If
+End Sub
+Private Sub Dok(ByVal et As String, ByVal ws As Object, ByVal nK As Long, ByVal nL As Long)
+    Dim r As Long, c As Long, t As String, v As Variant
+    For c = 1 To 2
+        For r = 2 To IIf(c = 1, nK, nL)
+            v = ws.Cells(r, c).Value
+            t = "n"
+            If VarType(v) = vbString Then t = "s"
+            If VarType(v) = vbDate Then t = "d"
+            If t = "s" Then v = CStr(v) Else v = Trim$(Str$(CDbl(v)))
+            Print #1, et & "|" & IIf(c = 1, "A", "B") & "|" & t & "|" & v & "|" & ws.Cells(r, c).NumberFormat
+        Next r
+    Next c
+End Sub
+' M sayfaları (karisik.json): kesin düzeltme, sonra Ctrl+Z; her aşamada tür, değer ve biçim yazdırılır
+Public Sub RunKarisik(ByVal outPath As String)
+    Dim ws As Object, lg As Object, k As Long, r As Long, nK As Long, nL As Long, names As String, p As Variant, r0 As Long
+    Open outPath For Output As #1
+    On Error GoTo Bad
+    For k = 1 To ActiveWorkbook.Worksheets.Count
+        If Left$(ActiveWorkbook.Worksheets(k).Name, 1) = "M" Then names = names & ActiveWorkbook.Worksheets(k).Name & "|"
+    Next k
+    p = Split(names, "|")
+    r0 = 1
+    For k = 0 To UBound(p) - 1
+        Set ws = ActiveWorkbook.Worksheets(CStr(p(k)))
+        nK = LastRow(ws, 1)
+        nL = LastRow(ws, 2)
+        Print #1, "DURUM|" & ws.Name
+        Dok "ONCE", ws, nK, nL
+        QSet "1"
+        MismatchFlow ws.Range(ws.Cells(2, 1), ws.Cells(nK, 1)), ws.Range(ws.Cells(2, 2), ws.Cells(nL, 2)), ""
+        Dok "SONRA", ws, nK, nL
+        If k Mod 2 = 0 Then
+            Otoformul_GeriAl
+        Else
+            QSet "1"
+            F_EslesmeGeriAl
+        End If
+        Dok "GERI", ws, nK, nL
+        Set lg = ActiveWorkbook.Worksheets("Eslesme_Degisenler")
+        For r = r0 + 1 To LastRow(lg, 1)
+            Print #1, "LOG|" & lg.Cells(r, 3).Value & "|" & lg.Cells(r, 4).Value & "|" & lg.Cells(r, 5).Value & "|" & lg.Cells(r, 8).Value
+        Next r
+        r0 = LastRow(lg, 1)
+    Next k
+    Print #1, "BITTI"
+    Close #1
+    Exit Sub
+Bad:
+    Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
+    Close #1
+End Sub
+' Otoformül'ün geri alması (SaveUndo): karışık türlü alan bozulur, geri alınınca tür, değer, formül ve biçim aynı kalır
+Public Sub RunAlan(ByVal outPath As String)
+    Dim ws As Object, r As Long, rng As Object
+    Open outPath For Output As #1
+    On Error GoTo Bad
+    Set ws = ActiveWorkbook.Worksheets("Z1")
+    Dok "ONCE", ws, LastRow(ws, 1), LastRow(ws, 2)
+    Print #1, "FORMUL|" & ws.Cells(2, 3).Formula & "|" & ws.Cells(2, 3).NumberFormat
+    Set rng = ws.Range(ws.Cells(2, 1), ws.Cells(LastRow(ws, 1), 3))
+    SaveUndo rng
+    For r = 2 To LastRow(ws, 1)
+        ws.Cells(r, 1).NumberFormat = "0.00"
+        ws.Cells(r, 1).Value = 7
+        ws.Cells(r, 2).NumberFormat = "@"
+        ws.Cells(r, 2).Value = "x"
+    Next r
+    ws.Cells(2, 3).Value = 5
+    Otoformul_GeriAl
+    Dok "GERI", ws, LastRow(ws, 1), LastRow(ws, 2)
+    Print #1, "FORMUL|" & ws.Cells(2, 3).Formula & "|" & ws.Cells(2, 3).NumberFormat
+    Print #1, "KORU|" & KeepText("0123") & "|" & KeepText("") & "|" & VarType(KeepText(12)) & "|" & KeepText(ws.Range("A2:B3").Value)(1, 1)
+    Print #1, "BITTI"
+    Close #1
+    Exit Sub
+Bad:
+    Print #1, "HATA|" & Err.Number & "|" & Err.Description & "|" & Erl
+    Close #1
+End Sub
 ' Her S sayfası bir durum: A sütunu anahtar, B sütunu liste (1. satır başlık)
 Public Sub RunEsl(ByVal outPath As String)
     Dim ws As Object, k As Long, keys As Variant, list As Variant, items() As MisItem, n As Long, i As Long

@@ -504,9 +504,9 @@ Private Sub OldExcelCopy(ByVal wb As Object, ByRef addrs() As String, ByVal nA A
         If CellSpills(cl) Then
             Set spr = cl.SpillingToRange
             vv = spr.Value
-            spr.Value = vv
+            spr.Value = KeepText(vv)
         Else
-            cl.Value = cl.Value
+            cl.Value = KeepText(cl.Value)
         End If
     Next i
     For i = cpy.Names.Count To 1 Step -1

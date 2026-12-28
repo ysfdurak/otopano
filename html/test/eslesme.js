@@ -17,6 +17,16 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   const yok=d.yok.filter(k=>!by.get(k)||by.get(k).n!=='Listede yok').map(k=>[k,by.get(k)]);
   ok(!yanlis.length&&!yok.length&&r.length===d.cift.length+d.yok.length,`${d.ad}: ${d.cift.length+d.yok.length} anahtar`,{yanlis:yanlis.slice(0,3),yok:yok.slice(0,3),sayi:r.length});
  }
+ /* Karışık tür (28 Aralık 2026): düzeltme şu an eşleşen satırı bozmaz, geri alınca tür de aynı. Eklenti yarısı aynı dosyayı kullanır. */
+ for(const d of JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','karisik.json'),'utf8'))){
+  const r=await p.evaluate(([k,l])=>{const col=v=>({name:'x',type:v.some(x=>x&&x.d)?'date':'category',values:v.map(x=>x&&x.d?Date.parse(x.d+'T00:00:00Z'):x&&x.g?x.g:x)}),K=col(k),L=col(l);
+   const et=(c,i)=>{const v=plainOf(c,i);return typeof v+':'+lowerTr(excelStr(v))},es=()=>{const s=new Set(L.values.map((_,i)=>et(L,i)));return K.values.map((_,i)=>s.has(et(K,i)))},tur=c=>c.values.map(v=>typeof v==='string'?'s':c.type==='date'?'d':'n').join('');
+   const o={once:es(),ilk:JSON.stringify([K.values,L.values])},lg=[],kx=rowIndex(K),lx=rowIndex(L);
+   o.taraf=[...new Set(diagnose(K,L).filter(x=>x.safe).map(x=>(x.side==='list'?replaceIn(L,x.listVal,x.keyVal,lg,lx):replaceIn(K,x.keyVal,x.listVal,lg,kx),x.side==='list'?'liste':'tablo')))].join();
+   o.sonra=es();o.tur=[tur(K),tur(L)];for(let i=lg.length-1;i>=0;i--) lg[i][0].values[lg[i][1]]=lg[i][2];o.geri=JSON.stringify([K.values,L.values])===o.ilk;return o},[d.anahtar,d.liste]);
+  const say=a=>a.filter(Boolean).length;
+  ok(say(r.once)===d.once&&say(r.sonra)===d.sonra&&!r.once.some((x,i)=>x&&!r.sonra[i])&&r.taraf===d.taraf&&r.tur[0]===d.tabloTur&&r.tur[1]===d.listeTur&&r.geri,`karışık · ${d.ad}: ${d.once} → ${d.sonra}`,r);
+ }
  /* 13 haneli sayı yazıya çevrilirken bozulmaz; küçük ondalıklı sayılarda eski sonuç aynı */
  const es=await p.evaluate(()=>[excelStr(8690696831125),excelStr(8690438248859),excelStr(0.1+0.2),excelStr(1234.5),excelStr(8690696831125.5),excelStr(-12345678901234)]);
  ok(JSON.stringify(es)===JSON.stringify(['8690696831125','8690438248859','0.3','1234.5','8690696831125.5','-12345678901234']),'büyük sayı yazıya çevrilirken bozulmuyor',es);

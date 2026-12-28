@@ -48,6 +48,18 @@ Her düzeltme, eski ve yeni değeriyle bir listeye yazılır; yanlış düzeltil
   son düzeltmenin tamamını geri almayı sorar. Ctrl+Z yine çalışır ama başka bir işlemden sonra kaybolur; sayfa kalıcıdır.
 - **Tarayıcı:** eşleşme ekranında "Değişenler" tablosu çıkar; her satırın **Geri al** düğmesi ve **Tümünü geri al** vardır.
 - İki sürümde de düzeltmeden sonra elle değiştirilmiş hücreye dokunulmaz ve kaç hücrenin atlandığı söylenir.
+- Geri alma hücrenin türünü (metin, sayı, tarih, formül) ve biçimini de döndürür; eklentide Ctrl+Z'den sonra sayfadaki satırların Durum'u
+  "Geri alındı" olur.
+
+## Hangi taraf değişir (28 Aralık 2026)
+
+Bu tablodaki eşleşmeyen değeri listedeki gibi yazmak hiçbir satırı bozmaz; listeyi değiştirmek, o liste değerini kullanan öteki satırları bozar.
+
+- Liste değeri şu an bir satırla eşleşiyorsa ya da iki ayrı değer aynı liste değerine bakıyorsa **bu tablo** değişir.
+- Sayı, metin ve tarih farkında karışık türlü olan taraf düzelir: bu tablo karışıksa bu tablo; yalnız liste karışıksa ve aykırı tür azınlıktaysa liste.
+
+Neden: 100.000 satırlık kitapta barkodun yarısı sayı, yarısı metindi; liste sayıya çevrilince metin olan 50.141 satır eşleşmez oldu. Web'de `sideFix`,
+eklentide `SideFix`; ortak durumlar `html/test/eslesme/karisik.json`. Gerçek Excel'de yeniden denenmedi.
 
 **Tarihte gün mü ay mı:** Noktalı yazım (`1.2.2026`) gün-ay okunur. Eğik çizgi ve tirede (`1/2/2026`) sıra sütunun bütününden anlaşılır:
 sütunda ilk parçası 12'den büyük bir değer varsa gün-ay, ikinci parçası 12'den büyük bir değer varsa ay-gün. Hiçbiri yoksa gün-ay denenir,

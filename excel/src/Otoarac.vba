@@ -3724,7 +3724,7 @@ Public Sub X_AsagiDoldur()
     For col = rng.Column To rng.Column + rng.Columns.Count - 1
         For r = first To last
             If IsEmpty(ws.Cells(r, col).Value) And Not IsEmpty(ws.Cells(r - 1, col).Value) Then
-                ws.Cells(r, col).Value = ws.Cells(r - 1, col).Value
+                ws.Cells(r, col).Value = KeepText(ws.Cells(r - 1, col).Value)
                 n = n + 1
             End If
         Next r

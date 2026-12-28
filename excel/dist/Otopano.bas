@@ -97,6 +97,17 @@ Private Type MisItem
     ListIsDate As Boolean
 End Type
 
+' Eslesme duzeltmesinde bir sutunun bellege alinmis hli: her degerin satirlari (Nxt zinciri), eski bicimler
+Private Type SideData
+    Rng As Object
+    Arr As Variant
+    Raw As Variant
+    Idx As Object
+    Nxt As Variant
+    Fmt As String
+    NoF As Boolean
+End Type
+
 ' Eslesme teshisinin tarih, sifir ve ad dizinleri (DiagnoseKeys kurar)
 Private mEsDate As Object
 Private mEsZero As Object
@@ -152,9 +163,18 @@ Private mRepFix As Boolean
 Private mFixN As Long
 Private mFixCells() As Object
 Private mFixOld() As Variant
+Private mFixShown() As String
+Private mFixSide() As Long
+Private mFixRow() As Long
+Private mLogWs As Object
+Private mLogTop As Long
+Private mLogStamp As String
 Private mUndoSheet As Object
-Private mUndoAddr As String
-Private mUndoData As Variant
+Private mUndoN As Long
+Private mUndoAddr() As String
+Private mUndoF() As Variant
+Private mUndoV() As Variant
+Private mUndoFmt() As Variant
 
 
 Private Type GSpec
@@ -4112,34 +4132,213 @@ End Function
 
 ' ---------- Yazma ve geri alma ----------
 
+Private Function GridOf(ByVal v As Variant) As Variant
+    Dim one(1 To 1, 1 To 1) As Variant
+    If IsArray(v) Then
+        GridOf = v
+    Else
+        one(1, 1) = v
+        GridOf = one
+    End If
+End Function
+
+
+' Metni metin olarak yazdirir: basinda kesme isareti olmayan "0123" Genel bicimli hucrede 123 sayisina doner
+Public Function KeepText(ByVal v As Variant) As Variant
+    Dim r As Long, c As Long
+    If IsArray(v) Then
+        For r = LBound(v, 1) To UBound(v, 1)
+            For c = LBound(v, 2) To UBound(v, 2)
+                If VarType(v(r, c)) = vbString Then
+                    If Len(v(r, c)) > 0 Then v(r, c) = "'" & v(r, c)
+                End If
+            Next c
+        Next r
+    ElseIf VarType(v) = vbString Then
+        If Len(v) > 0 Then v = "'" & v
+    End If
+    KeepText = v
+End Function
+
+
+' Hucreye yazan tek yer (eslesme duzeltmesi ve geri alma); sinama burada gercek Excel'in davranisini taklit eder
+Private Sub PutCell(ByVal cellX As Object, ByVal v As Variant, ByVal asFormula As Boolean)
+    If asFormula Then
+        cellX.Formula = v
+    Else
+        cellX.Value = v
+    End If
+End Sub
+
+
+' Hucreyi eski turu ve bicimiyle geri yazar. kind = "s" metin; degilse sayi, tarih, mantiksal ya da formul.
+' Sayi bicimli hucreye yazilan "8690..." metni sayiya, Metin bicimli hucreye yazilan sayi metne doner (gercek Excel, 28 Aralik 2026);
+' bu yuzden deger once kendi turune uygun bicimde yazilir, eski bicim sonra verilir. Bicim degisince hucredeki degerin turu degismez.
+Private Sub RestoreCell(ByVal cellX As Object, ByVal kind As String, ByVal oldV As Variant, ByVal fmt As String)
+    If kind = "s" Then
+        cellX.NumberFormat = "@"
+        PutCell cellX, "'" & CStr(oldV), False
+    Else
+        cellX.NumberFormat = "General"
+        PutCell cellX, oldV, (VarType(oldV) = vbString)
+    End If
+    If Len(fmt) > 0 Then cellX.NumberFormat = fmt
+End Sub
+
+
+Private Function CalcOff() As Long
+    On Error Resume Next
+    CalcOff = Application.Calculation
+    Application.Calculation = -4135
+    Application.ScreenUpdating = False
+End Function
+
+
+Private Sub CalcOn(ByVal calcOld As Long)
+    On Error Resume Next
+    If calcOld <> 0 Then Application.Calculation = calcOld
+    Application.ScreenUpdating = True
+End Sub
+
+
+' Sutunun bicimi tekse yazisi, karisiksa her satirinki
+Private Function ColFormats(ByVal colRng As Object) As Variant
+    Dim v As Variant, a() As String, r As Long, son As Long
+    v = colRng.NumberFormat
+    If VarType(v) = vbString Then
+        If Len(v) > 0 Then
+            ColFormats = v
+            Exit Function
+        End If
+    End If
+    ' Butun sutun seciliyse bir milyon satirin degil, dolu alanin bicimi okunur; okunmayan satir "" kalir
+    ReDim a(1 To colRng.Rows.Count)
+    son = colRng.Worksheet.UsedRange.Row + colRng.Worksheet.UsedRange.Rows.Count - colRng.Row
+    If son > colRng.Rows.Count Then son = colRng.Rows.Count
+    For r = 1 To son
+        a(r) = CStr(colRng.Cells(r, 1).NumberFormat)
+    Next r
+    ColFormats = a
+End Function
+
+
+Private Sub PutFormats(ByVal rng As Object, ByVal fmts As Variant)
+    Dim c As Long, r As Long, v As Variant
+    For c = 1 To rng.Columns.Count
+        v = fmts(c)
+        If IsArray(v) Then
+            For r = 1 To rng.Rows.Count
+                If Len(v(r)) > 0 Then
+                    If CStr(rng.Cells(r, c).NumberFormat) <> v(r) Then rng.Cells(r, c).NumberFormat = v(r)
+                End If
+            Next r
+        Else
+            rng.Columns(c).NumberFormat = v
+        End If
+    Next c
+End Sub
+
+
 Private Sub SaveUndo(ByVal rng As Object)
+    Dim a As Long, c As Long, ar As Object, f() As Variant
     mFixN = 0
     mStepWrote = True
     Set mUndoSheet = rng.Worksheet
-    mUndoAddr = rng.Address
-    mUndoData = rng.Formula
+    mUndoN = rng.Areas.Count
+    ReDim mUndoAddr(1 To mUndoN)
+    ReDim mUndoF(1 To mUndoN)
+    ReDim mUndoV(1 To mUndoN)
+    ReDim mUndoFmt(1 To mUndoN)
+    For a = 1 To mUndoN
+        Set ar = rng.Areas(a)
+        mUndoAddr(a) = ar.Address
+        mUndoF(a) = GridOf(ar.Formula)
+        mUndoV(a) = GridOf(ar.Value2)
+        ReDim f(1 To ar.Columns.Count)
+        For c = 1 To ar.Columns.Count
+            f(c) = ColFormats(ar.Columns(c))
+        Next c
+        mUndoFmt(a) = f
+    Next a
     On Error Resume Next
     Application.OnUndo TX("Otopano i\u015Flemini geri al"), "'" & ThisWorkbook.Name & "'!Otoformul_GeriAl"
     On Error GoTo 0
 End Sub
 
 
-Public Sub Otoformul_GeriAl()
-    Dim i As Long
-    If mFixN > 0 Then
-        On Error Resume Next
-        For i = mFixN To 1 Step -1
-            mFixCells(i).Formula = mFixOld(i)
-        Next i
-        mFixN = 0
-        On Error GoTo 0
-        Exit Sub
-    End If
-    If mUndoSheet Is Nothing Then Exit Sub
+' Eski icerik topluca yazilir; sonra turu tutmayan hucre (metin "0123" sayiya, metin tarih tarihe donmusse) tek tek duzeltilir
+Private Sub RestoreArea(ByVal rng As Object, ByVal oldF As Variant, ByVal oldV As Variant, ByVal fmts As Variant)
+    Dim nowF As Variant, nowV As Variant, r As Long, c As Long, txt As Boolean, nowTxt As Boolean, bad As Boolean, fm As Variant, one As String
     On Error Resume Next
-    mUndoSheet.Range(mUndoAddr).Formula = mUndoData
-    Set mUndoSheet = Nothing
+    PutFormats rng, fmts
+    rng.Formula = oldF
+    nowF = GridOf(rng.Formula)
+    nowV = GridOf(rng.Value2)
+    For c = 1 To UBound(oldF, 2)
+        fm = fmts(c)
+        For r = 1 To UBound(oldF, 1)
+            txt = IsTextConst(oldF(r, c), oldV(r, c))
+            nowTxt = IsTextConst(nowF(r, c), nowV(r, c))
+            bad = (txt <> nowTxt)
+            If Not bad Then bad = (CStr(nowF(r, c)) <> CStr(oldF(r, c)))
+            If bad Then
+                If IsArray(fm) Then one = fm(r) Else one = fm
+                RestoreCell rng.Cells(r, c), IIf(txt, "s", "n"), oldF(r, c), one
+            End If
+        Next r
+    Next c
+    PutFormats rng, fmts
+End Sub
+
+
+' Hucrede formul ya da sayi degil, yazinin kendisi mi duruyor
+Private Function IsTextConst(ByVal f As Variant, ByVal v As Variant) As Boolean
+    If VarType(v) <> vbString Then Exit Function
+    If Len(v) = 0 Then Exit Function
+    IsTextConst = (CStr(v) = CStr(f))
+End Function
+
+
+Public Sub Otoformul_GeriAl()
+    Dim i As Long, calcOld As Long, done() As Boolean, ar As Object
+    If mFixN = 0 And mUndoSheet Is Nothing Then Exit Sub
+    calcOld = CalcOff()
+    On Error Resume Next
+    If mFixN > 0 Then
+        ReDim done(1 To mFixN)
+        For i = mFixN To 1 Step -1
+            Err.Clear
+            RestoreCell mFixCells(i), mFixType(i), mFixOld(i), mFixFmt(i)
+            done(i) = (Err.Number = 0)
+        Next i
+        MarkUndone done
+        mFixN = 0
+    Else
+        For i = 1 To mUndoN
+            Set ar = Nothing
+            Set ar = mUndoSheet.Range(mUndoAddr(i))
+            If Not ar Is Nothing Then RestoreArea ar, mUndoF(i), mUndoV(i), mUndoFmt(i)
+        Next i
+        Set mUndoSheet = Nothing
+    End If
+    CalcOn calcOld
     On Error GoTo 0
+End Sub
+
+
+' Ctrl+Z'den sonra Eslesme_Degisenler'deki satirlar da "Geri alindi" olur. Sayfa siralanmis ya da silinmisse yalniz tutan satir isaretlenir.
+Private Sub MarkUndone(ByRef done() As Boolean)
+    Dim v As Variant, st As Variant, i As Long, n As Long
+    On Error GoTo Son
+    If mLogWs Is Nothing Then Exit Sub
+    n = UBound(done)
+    v = GridOf(mLogWs.Range(mLogWs.Cells(mLogTop, 1), mLogWs.Cells(mLogTop + n - 1, 3)).Value)
+    st = GridOf(mLogWs.Range(mLogWs.Cells(mLogTop, 8), mLogWs.Cells(mLogTop + n - 1, 8)).Value)
+    For i = 1 To n
+        If done(i) And CStr(v(i, 1)) = mLogStamp And CStr(v(i, 3)) = mFixCells(i).Address(False, False) Then st(i, 1) = LX(TX("Geri al\u0131nd\u0131"))
+    Next i
+    mLogWs.Range(mLogWs.Cells(mLogTop, 8), mLogWs.Cells(mLogTop + n - 1, 8)).Value = st
+Son:
 End Sub
 
 
@@ -5390,7 +5589,7 @@ End Function
 Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRef items() As MisItem) As Long
     Dim nL As Long, lRaw() As String, lNum() As Boolean, lFold() As String, r As Long, s As String, isNum As Boolean, i As Long
     Dim mExact As Object, mClean As Object, mPlain As Object, mFold As Object, mAlnum As Object, seen As Object, idx As Long, n As Long, tagK As String, k As Long
-    Dim cap As Long, c As String, f As String, isDate As Boolean, lOrd As String, dser As Long, amb As Boolean, z As String, pre As String, nat As String, pk As String
+    Dim cap As Long, c As String, f As String, isDate As Boolean, lOrd As String, tut() As Boolean, dser As Long, amb As Boolean, z As String, pre As String, nat As String, pk As String
     Set mEsDate = NewSet()
     Set mEsZero = NewSet()
     Set mEsZeroDup = NewSet()
@@ -5501,11 +5700,15 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
     Next r
     cap = 16
     ReDim items(1 To cap)
+    ReDim tut(0 To nL)
     For r = 1 To UBound(keys, 1)
         s = CellPlain(keys(r, 1), isNum, isDate)
         If Len(s) > 0 Then
             tagK = IIf(isNum, "n:", "s:") & LCase$(s)
-            If IndexGet(mExact, tagK) = 0 Then
+            idx = IndexGet(mExact, tagK)
+            If idx > 0 Then
+                tut(idx) = True
+            Else
                 k = IndexGet(seen, IIf(isNum, "n:", "s:") & s)
                 If k > 0 Then
                     items(k).Cnt = items(k).Cnt + 1
@@ -5527,7 +5730,89 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
     Next r
     KeyClash keys, items, n
     ZeroClash keys, items, n, lRaw, nL
+    SideFix keys, list, items, n, mExact, tut, nL, lOrd
     DiagnoseKeys = n
+End Function
+
+
+' Hangi taraf degisir? Bu tablodaki deger su an eslesmedigi icin onu listedeki gibi yazmak hicbir satiri bozmaz. Listeyi degistirmek, o liste
+' degerini kullanan baska satir varsa onlari bozar (gercek Excel, 28 Aralik 2026: barkodun yarisi sayi yarisi metin; liste sayiya cevrilince metin
+' olan 50.141 satir eslesmez oldu). Kural: liste degeri su an bir satirla eslesiyorsa ya da iki ayri deger ayni liste degerine bakiyorsa bu tablo
+' degisir. Tur farkinda (sayi, metin, tarih) karisik olan taraf duzelir: bu tablo karisiksa bu tablo; yalniz liste karisiksa ve aykiri olan
+' azinliktaysa liste. Web'deki esi: sideFix
+Private Sub SideFix(ByRef keys As Variant, ByRef list As Variant, ByRef items() As MisItem, ByVal n As Long, ByVal mExact As Object, ByRef tut() As Boolean, ByVal nL As Long, ByVal lOrd As String)
+    Dim bak() As Long, i As Long, x As Long, k As Long, bos As Boolean, tur As Boolean, tarih As Boolean, sayildi(0 To 1) As Boolean
+    Dim kN(0 To 1) As Long, kM(0 To 1) As Long, lN(0 To 1) As Long, lM(0 To 1) As Long, azinlik As Boolean
+    If n = 0 Then Exit Sub
+    ReDim bak(0 To nL)
+    For i = 1 To n
+        If items(i).Reason <> "Listede yok" Then
+            x = IndexGet(mExact, IIf(items(i).ListIsNum, "n:", "s:") & LCase$(items(i).ListRaw))
+            If bak(x) = 0 Then
+                bak(x) = i
+            ElseIf bak(x) > 0 Then
+                k = bak(x)
+                If items(k).KeyIsNum <> items(i).KeyIsNum Or LCase$(items(k).KeyRaw) <> LCase$(items(i).KeyRaw) Then bak(x) = -1
+            End If
+        End If
+    Next i
+    For i = 1 To n
+        If items(i).Reason <> "Listede yok" Then
+            x = IndexGet(mExact, IIf(items(i).ListIsNum, "n:", "s:") & LCase$(items(i).ListRaw))
+            bos = (Not tut(x)) And (bak(x) > 0)
+            tarih = (items(i).Reason = TX("Tarih farkl\u0131 yaz\u0131lm\u0131\u015F"))
+            tur = (tarih Or items(i).Reason = TX("Say\u0131 metin olarak kay\u0131tl\u0131")) And (items(i).KeyIsNum <> items(i).ListIsNum)
+            k = IIf(tarih, 1, 0)
+            If tur And bos And Not sayildi(k) Then
+                sayildi(k) = True
+                CountKinds keys, tarih, mEsKOrd, kN(k), kM(k)
+                CountKinds list, tarih, lOrd, lN(k), lM(k)
+            End If
+            If Not items(i).FixKey Then
+                If Not bos Then
+                    items(i).FixKey = True
+                ElseIf tur And kN(k) > 0 And kM(k) > 0 Then
+                    items(i).FixKey = True
+                End If
+            ElseIf tur And bos And items(i).Safe Then
+                azinlik = IIf(items(i).ListIsNum, lN(k) < lM(k), lM(k) < lN(k))
+                If azinlik And lN(k) > 0 And lM(k) > 0 And Not (kN(k) > 0 And kM(k) > 0) Then
+                    If items(i).KeyIsNum Or CleanInvisible(items(i).KeyRaw) = items(i).KeyRaw Then items(i).FixKey = False
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+
+' Sutunda kac hucre gercek sayi (tarih = True: gercek tarih), kaci ayni seyin metin yazimi
+Private Sub CountKinds(ByRef arr As Variant, ByVal tarih As Boolean, ByVal ord As String, ByRef nSayi As Long, ByRef nMetin As Long)
+    Dim r As Long, s As String, isNum As Boolean, isDate As Boolean, amb As Boolean
+    For r = 1 To UBound(arr, 1)
+        s = CellPlain(arr(r, 1), isNum, isDate)
+        If Len(s) > 0 Then
+            If isNum Then
+                If isDate = tarih Then nSayi = nSayi + 1
+            ElseIf tarih Then
+                If DateTextSerial(s, ord, amb) > 0 Then nMetin = nMetin + 1
+            ElseIf NumText(CleanInvisible(s)) Then
+                nMetin = nMetin + 1
+            End If
+        End If
+    Next r
+End Sub
+
+
+Private Function NumText(ByVal s As String) As Boolean
+    Dim p As Long
+    If Left$(s, 1) = "-" Then s = Mid$(s, 2)
+    p = InStr(s, ".")
+    If p = 0 Then p = InStr(s, ",")
+    If p = 0 Then
+        NumText = IsDigits(s)
+    ElseIf IsDigits(Left$(s, p - 1)) Then
+        NumText = IsDigits(Mid$(s, p + 1))
+    End If
 End Function
 
 
@@ -6788,7 +7073,7 @@ End Function
 
 
 Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal keyRng As Object, ByVal listRng As Object, ByVal safeOnly As Boolean) As Object
-    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, nm As String, b As Long, yer() As Long
+    Dim wb As Object, ws As Object, heads As Variant, i As Long, nm As String, b As Long, yer() As Long, a() As Variant
     Set wb = keyRng.Worksheet.Parent
     nm = "Eslesme_Raporu"
     Application.DisplayAlerts = False
@@ -6816,35 +7101,34 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
         .Font.Color = RGB(255, 255, 255)
         .Interior.Color = RGB(22, 32, 44)
     End With
-    r = b
     If m > 0 Then
         ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 2)).NumberFormat = "@"
         ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).NumberFormat = "@"
     End If
-    For i = 1 To m
-        ws.Cells(r, 1).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate)
-        ws.Cells(r, 2).Value = ShowRaw(items(i).ListRaw, items(i).ListIsDate)
-        ws.Cells(r, 3).Value = items(i).Cnt
-        ws.Cells(r, 4).Value = items(i).Reason
-        ws.Cells(r, 5).Value = items(i).Detail
-        If items(i).Safe Then
-            ws.Cells(r, 6).Value = "Evet"
-        Else
-            ws.Cells(r, 6).Value = LX(TX("Hay\u0131r"))
-        End If
-        If items(i).FixKey Then
-            ws.Cells(r, 7).Value = LX("Bu tablo")
-            ws.Cells(r, 8).Value = ShowRaw(items(i).ListRaw, items(i).ListIsDate)
-        Else
-            ws.Cells(r, 7).Value = "Liste"
-            ws.Cells(r, 8).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate)
-        End If
-        If items(i).Reason = "Listede yok" Then ws.Cells(r, 8).Value = ""
-        ' Tur: degistirilecek hucrenin eski turu ve yeni degerin turu
-        ws.Cells(r, 10).Value = TypeLetter(items(i).KeyIsNum, items(i).KeyIsDate) & TypeLetter(items(i).ListIsNum, items(i).ListIsDate)
-        If yer(i) > 0 Then ws.Cells(r, 11).Value = yer(i)
-        r = r + 1
-    Next i
+    If m > 0 Then
+        ReDim a(1 To m, 1 To 11)
+        For i = 1 To m
+            a(i, 1) = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate)
+            a(i, 2) = ShowRaw(items(i).ListRaw, items(i).ListIsDate)
+            a(i, 3) = items(i).Cnt
+            a(i, 4) = items(i).Reason
+            a(i, 5) = items(i).Detail
+            a(i, 6) = LX(TX("Hay\u0131r"))
+            If items(i).Safe Then a(i, 6) = "Evet"
+            If items(i).FixKey Then
+                a(i, 7) = LX("Bu tablo")
+                a(i, 8) = a(i, 2)
+            Else
+                a(i, 7) = "Liste"
+                a(i, 8) = a(i, 1)
+            End If
+            If items(i).Reason = "Listede yok" Then a(i, 8) = ""
+            ' Tur: degistirilecek hucrenin eski turu ve yeni degerin turu
+            a(i, 10) = TypeLetter(items(i).KeyIsNum, items(i).KeyIsDate) & TypeLetter(items(i).ListIsNum, items(i).ListIsDate)
+            If yer(i) > 0 Then a(i, 11) = yer(i)
+        Next i
+        ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 11)).Value = a
+    End If
     On Error Resume Next
     If m > 0 Then
         ws.Range(ws.Cells(b, 6), ws.Cells(b - 1 + m, 7)).Interior.Color = RGB(255, 242, 204)
@@ -6938,39 +7222,81 @@ Fail:
 End Sub
 
 
-Private Sub ReplaceIn(ByVal rng As Object, ByVal oldText As String, ByVal oldIsNum As Boolean, ByVal newText As String, ByVal newIsNum As Boolean, ByRef changed As Long, Optional ByVal dateFmt As String = "")
-    Dim arr As Variant, r As Long, s As String, isNum As Boolean, cellX As Object, nowFormula As Variant
-    arr = ColumnArray(rng)
-    For r = 1 To UBound(arr, 1)
-        s = CellPlain(arr(r, 1), isNum)
-        If isNum = oldIsNum And s = oldText And Len(s) > 0 Then
-            Set cellX = rng.Cells(r, 1)
-            If Not cellX.HasFormula Then
-                RememberFix cellX
-                If Len(dateFmt) > 0 Then
-                    ' Gercek tarihe donen hucre, karsi taraftaki tarihlerin bicimini alir
-                    cellX.NumberFormat = dateFmt
-                    cellX.Value = CDbl(newText)
-                ElseIf newIsNum Then
-                    ' Genel bicim 11 haneden uzun tam sayiyi 8,6907E+12 diye gosterir (13 haneli barkod, gercek Excel, 26 Aralik 2026)
-                    If Abs(CDbl(newText)) >= 100000000000# And CDbl(newText) = Int(CDbl(newText)) Then
-                        cellX.NumberFormat = "0"
-                    Else
-                        cellX.NumberFormat = "General"
-                    End If
-                    cellX.Value = CDbl(newText)
+Private Sub LoadSide(ByRef sd As SideData, ByVal rng As Object)
+    Dim r As Long, h As Long, s As String, isNum As Boolean, nxt() As Long, tail() As Long, v As Variant
+    Set sd.Rng = rng
+    sd.Arr = ColumnArray(rng)
+    sd.Raw = GridOf(rng.Value2)
+    Set sd.Idx = NewSet()
+    ReDim nxt(1 To UBound(sd.Arr, 1))
+    ReDim tail(1 To UBound(sd.Arr, 1))
+    For r = 1 To UBound(sd.Arr, 1)
+        s = CellPlain(sd.Arr(r, 1), isNum)
+        If Len(s) > 0 Then
+            s = IIf(isNum, "n:", "s:") & s
+            h = IndexGet(sd.Idx, s)
+            If h = 0 Then
+                IndexPut sd.Idx, s, r
+                tail(r) = r
+            Else
+                nxt(tail(h)) = r
+                tail(h) = r
+            End If
+        End If
+    Next r
+    sd.Nxt = nxt
+    sd.Fmt = ""
+    v = rng.NumberFormat
+    If VarType(v) = vbString Then sd.Fmt = v
+    sd.NoF = False
+    v = rng.HasFormula
+    If VarType(v) = vbBoolean Then sd.NoF = Not v
+End Sub
+
+
+Private Sub ReplaceIn(ByRef sd As SideData, ByVal sideNo As Long, ByVal oldText As String, ByVal oldIsNum As Boolean, ByVal newText As String, ByVal newIsNum As Boolean, ByRef changed As Long, Optional ByVal dateFmt As String = "")
+    Dim r As Long, s As String, isNum As Boolean, isDate As Boolean, cellX As Object, skip As Boolean, fmt As String, newFmt As String, shown As String
+    If Len(oldText) = 0 Then Exit Sub
+    newFmt = ""
+    shown = newText
+    If Len(dateFmt) > 0 Then
+        ' Gercek tarihe donen hucre, karsi taraftaki tarihlerin bicimini alir
+        newFmt = dateFmt
+        shown = ShowRaw(newText, True)
+    ElseIf newIsNum Then
+        ' Genel bicim 11 haneden uzun tam sayiyi 8,6907E+12 diye gosterir (13 haneli barkod, gercek Excel, 26 Aralik 2026)
+        newFmt = "General"
+        If Abs(CDbl(newText)) >= 100000000000# And CDbl(newText) = Int(CDbl(newText)) Then newFmt = "0"
+    ElseIf oldIsNum Then
+        newFmt = "@"
+    End If
+    r = IndexGet(sd.Idx, IIf(oldIsNum, "n:", "s:") & oldText)
+    Do While r > 0
+        s = CellPlain(sd.Arr(r, 1), isNum, isDate)
+        If isNum = oldIsNum And s = oldText Then
+            Set cellX = sd.Rng.Cells(r, 1)
+            skip = False
+            If Not sd.NoF Then skip = cellX.HasFormula
+            If Not skip Then
+                fmt = sd.Fmt
+                If Len(fmt) = 0 Then fmt = CStr(cellX.NumberFormat)
+                RememberFix cellX, sd.Raw(r, 1), fmt, IIf(isDate, "d", IIf(VarType(sd.Raw(r, 1)) = vbString, "s", "n")), shown, sideNo, r
+                If Len(newFmt) > 0 And newFmt <> fmt Then cellX.NumberFormat = newFmt
+                If newIsNum Or Len(dateFmt) > 0 Then
+                    PutCell cellX, CDbl(newText), False
                 Else
-                    If oldIsNum Then cellX.NumberFormat = "@"
-                    cellX.Value = "'" & newText
+                    PutCell cellX, "'" & newText, False
                 End If
                 changed = changed + 1
             End If
         End If
-    Next r
+        r = sd.Nxt(r)
+    Loop
 End Sub
 
 
-Private Sub RememberFix(ByVal cellX As Object)
+Private Sub RememberFix(ByVal cellX As Object, ByVal oldV As Variant, ByVal fmt As String, ByVal kind As String, ByVal shown As String, ByVal sideNo As Long, ByVal r As Long)
+    Dim cap As Long
     mStepWrote = True
     mFixN = mFixN + 1
     If mFixN = 1 Then
@@ -6979,33 +7305,43 @@ Private Sub RememberFix(ByVal cellX As Object)
         ReDim mFixFmt(1 To 256)
         ReDim mFixType(1 To 256)
         ReDim mFixWhy(1 To 256)
+        ReDim mFixShown(1 To 256)
+        ReDim mFixSide(1 To 256)
+        ReDim mFixRow(1 To 256)
     ElseIf mFixN > UBound(mFixCells) Then
-        ReDim Preserve mFixCells(1 To mFixN * 2)
-        ReDim Preserve mFixOld(1 To mFixN * 2)
-        ReDim Preserve mFixFmt(1 To mFixN * 2)
-        ReDim Preserve mFixType(1 To mFixN * 2)
-        ReDim Preserve mFixWhy(1 To mFixN * 2)
+        cap = mFixN * 2
+        ReDim Preserve mFixCells(1 To cap)
+        ReDim Preserve mFixOld(1 To cap)
+        ReDim Preserve mFixFmt(1 To cap)
+        ReDim Preserve mFixType(1 To cap)
+        ReDim Preserve mFixWhy(1 To cap)
+        ReDim Preserve mFixShown(1 To cap)
+        ReDim Preserve mFixSide(1 To cap)
+        ReDim Preserve mFixRow(1 To cap)
     End If
     Set mFixCells(mFixN) = cellX
-    mFixOld(mFixN) = cellX.Formula
-    ' Degisenler listesi icin: eski bicim, eski tur ve neden
-    mFixFmt(mFixN) = CStr(cellX.NumberFormat)
-    Select Case VarType(cellX.Value)
-        Case vbString: mFixType(mFixN) = "s"
-        Case vbDate: mFixType(mFixN) = "d"
-        Case Else: mFixType(mFixN) = "n"
-    End Select
+    ' Eski deger (Value2: tarih ve para birimi yuvarlanmaz), eski tur ve eski bicim ayri tutulur
+    mFixOld(mFixN) = oldV
+    mFixFmt(mFixN) = fmt
+    mFixType(mFixN) = kind
     mFixWhy(mFixN) = mFixReason
+    mFixShown(mFixN) = shown
+    mFixSide(mFixN) = sideNo
+    mFixRow(mFixN) = r
 End Sub
 
 
 Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
     Dim keyRng As Object, listRng As Object, r As Long, lastR As Long, changed As Long, total As Long, side As String, tp As String, oldT As String, newT As String, keyNum As Boolean, listNum As Boolean, again As Long
     Dim keys As Variant, list As Variant, items() As MisItem, i As Long, rowsLeft As Long, skipped As Long, keyDate As Boolean, listDate As Boolean, okD As Boolean, b As Long, ev As Boolean
+    Dim kS As SideData, lS As SideData, kHas As Boolean, lHas As Boolean, calcOld As Long, eNo As Long, eTx As String, keyFmt As String, listFmt As String
     Set keyRng = ReadCellRef(ws, 2)
     Set listRng = ReadCellRef(ws, 3)
     mFixN = 0
     Set mUndoSheet = Nothing
+    ' Her hucrede kitabin yeniden hesaplanmasi 3.000 duzeltmeyi 2-3 dakikaya cikariyordu (gercek Excel, 100.000 satir, 28 Aralik 2026)
+    calcOld = CalcOff()
+    On Error GoTo Yarim
     b = 6
     If Val(CStr(ws.Cells(1, 10).Value)) > 6 Then b = Val(CStr(ws.Cells(1, 10).Value))
     lastR = b - 1
@@ -7034,25 +7370,35 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
                     If listDate Then oldT = DateBack(oldT, okD)
                     okD = False
                     If keyDate Then newT = DateBack(newT, okD)
-                    ReplaceIn listRng, oldT, listNum, newT, keyNum And (okD Or Not keyDate), changed, IIf(okD, FirstDateFormat(keyRng), "")
+                    If Not lHas Then LoadSide lS, listRng
+                    lHas = True
+                    If okD And Len(keyFmt) = 0 Then keyFmt = FirstDateFormat(keyRng)
+                    ReplaceIn lS, 2, oldT, listNum, newT, keyNum And (okD Or Not keyDate), changed, IIf(okD, keyFmt, "")
                 Else
                     oldT = CStr(ws.Cells(r, 1).Value)
                     If keyDate Then oldT = DateBack(oldT, okD)
                     okD = False
                     If listDate Then newT = DateBack(newT, okD)
-                    ReplaceIn keyRng, oldT, keyNum, newT, listNum And (okD Or Not listDate), changed, IIf(okD, FirstDateFormat(listRng), "")
+                    If Not kHas Then LoadSide kS, keyRng
+                    kHas = True
+                    If okD And Len(listFmt) = 0 Then listFmt = FirstDateFormat(listRng)
+                    ReplaceIn kS, 1, oldT, keyNum, newT, listNum And (okD Or Not listDate), changed, IIf(okD, listFmt, "")
                 End If
                 ws.Cells(r, 9).Value = changed & LX(TX(" h\u00FCcre d\u00FCzeltildi"))
                 total = total + changed
             End If
         End If
     Next r
+    If mFixN > 0 Then LogFixes keyRng, listRng
+Bitir:
+    On Error GoTo 0
+    CalcOn calcOld
     If mFixN > 0 Then
-        LogFixes keyRng
         On Error Resume Next
         Application.OnUndo TX("E\u015Fle\u015Fme d\u00FCzeltmelerini geri al"), "'" & ThisWorkbook.Name & "'!Otoformul_GeriAl"
         On Error GoTo 0
     End If
+    If eNo <> 0 Then Err.Raise eNo, , eTx
     Application.Calculate
     keys = ColumnArray(keyRng)
     list = ColumnArray(listRng)
@@ -7065,6 +7411,12 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
     Else
         Say total & LX(TX(" h\u00FCcre d\u00FCzeltildi. T\u00FCm sat\u0131rlar e\u015Fle\u015Fti. Ctrl+Z ile geri alabilirsin.")) & IIf(total > 0, LX(TX(" De\u011Fi\u015Fen her h\u00FCcre Eslesme_Degisenler sayfas\u0131nda; oradan tek tek de geri al\u0131n\u0131r.")), "")
     End If
+    Exit Sub
+Yarim:
+    ' Yarida kalirsa (korumali sayfa gibi) hesap modu eski hline doner, yazilan hucreler yine Ctrl+Z ile geri alinir
+    eNo = Err.Number
+    eTx = Err.Description
+    Resume Bitir
 End Sub
 
 
@@ -7072,12 +7424,18 @@ End Sub
 
 Private Function ShownOld(ByVal i As Long) As String
     ShownOld = CStr(mFixOld(i))
-    If mFixType(i) = "d" Then ShownOld = ShowRaw(CStr(mFixOld(i)), True)
+    If mFixType(i) = "d" Then ShownOld = ShowRaw(ShownOld, True)
 End Function
 
 
-Private Sub LogFixes(ByVal keyRng As Object)
-    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, stamp As String, nm As String
+' Geri alma sutununa yazilan eski deger: sayi, Excel'in dilinden bagimsiz (ondalik nokta)
+Private Function PlainOld(ByVal i As Long) As String
+    If VarType(mFixOld(i)) = vbDouble Then PlainOld = Trim$(Str$(mFixOld(i))) Else PlainOld = CStr(mFixOld(i))
+End Function
+
+
+Private Sub LogFixes(ByVal keyRng As Object, ByVal listRng As Object)
+    Dim a() As Variant, newK As Variant, newL As Variant, bk(1 To 2) As String, sh(1 To 2) As String, wb As Object, ws As Object, heads As Variant, i As Long, r As Long, stamp As String, nm As String
     Set wb = BookOf(keyRng.Worksheet)
     nm = "Eslesme_Degisenler"
     For i = 1 To wb.Worksheets.Count
@@ -7113,21 +7471,34 @@ Private Sub LogFixes(ByVal keyRng As Object)
     Loop
     stamp = Format$(Now, "yyyy-mm-dd hh:nn:ss")
     ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + mFixN, 13)).NumberFormat = "@"
+    newK = GridOf(keyRng.Formula)
+    newL = GridOf(listRng.Formula)
+    sh(1) = keyRng.Worksheet.Name
+    sh(2) = listRng.Worksheet.Name
+    bk(1) = LogBookName(keyRng)
+    bk(2) = LogBookName(listRng)
+    ReDim a(1 To mFixN, 1 To 13)
     For i = 1 To mFixN
-        r = r + 1
-        ws.Cells(r, 1).Value = stamp
-        ws.Cells(r, 2).Value = mFixCells(i).Worksheet.Name
-        ws.Cells(r, 3).Value = mFixCells(i).Address(False, False)
-        ws.Cells(r, 4).Value = ShownOld(i)
-        ws.Cells(r, 5).Value = CStr(mFixCells(i).Text)
-        ws.Cells(r, 6).Value = mFixWhy(i)
-        ws.Cells(r, 7).Value = LX(TX("Hay\u0131r"))
-        ws.Cells(r, 9).Value = mFixType(i)
-        ws.Cells(r, 10).Value = mFixFmt(i)
-        ws.Cells(r, 11).Value = LogBookName(mFixCells(i))
-        ws.Cells(r, 12).Value = CStr(mFixCells(i).Formula)
-        ws.Cells(r, 13).Value = CStr(mFixOld(i))
+        a(i, 1) = stamp
+        a(i, 2) = sh(mFixSide(i))
+        a(i, 3) = mFixCells(i).Address(False, False)
+        a(i, 4) = ShownOld(i)
+        ' Hucrenin gorunen yazisi okunmaz: dar sutunda 13 haneli sayi ######## diye gorunur
+        a(i, 5) = mFixShown(i)
+        a(i, 6) = mFixWhy(i)
+        a(i, 7) = LX(TX("Hay\u0131r"))
+        a(i, 8) = ""
+        a(i, 9) = mFixType(i)
+        a(i, 10) = mFixFmt(i)
+        a(i, 11) = bk(mFixSide(i))
+        If mFixSide(i) = 1 Then a(i, 12) = CStr(newK(mFixRow(i), 1)) Else a(i, 12) = CStr(newL(mFixRow(i), 1))
+        a(i, 13) = PlainOld(i)
     Next i
+    ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + mFixN, 13)).Value = a
+    Set mLogWs = ws
+    mLogTop = r + 1
+    mLogStamp = stamp
+    r = r + mFixN
     On Error Resume Next
     ws.Range(ws.Cells(r - mFixN + 1, 7), ws.Cells(r, 7)).Interior.Color = RGB(255, 242, 204)
     On Error GoTo 0
@@ -7166,7 +7537,7 @@ End Sub
 ' Geri al sutunu Evet olan satirlari eski degerine dondurur; hicbiri isaretli degilse son duzeltmenin tamamini sorar.
 ' Hucre duzeltmeden sonra elle degistirilmisse dokunulmaz.
 Private Sub Do_F_EslesmeGeriAl()
-    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean, hepsi As Boolean
+    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean, hepsi As Boolean, calcOld As Long
     On Error GoTo Fail
     For r = 1 To Application.ActiveWorkbook.Worksheets.Count
         If Application.ActiveWorkbook.Worksheets(r).Name = "Eslesme_Degisenler" Then Set ws = Application.ActiveWorkbook.Worksheets(r)
@@ -7200,6 +7571,7 @@ Private Sub Do_F_EslesmeGeriAl()
             Case Else: Exit Sub
         End Select
     End If
+    calcOld = CalcOff()
     For r = 2 To lastR
         todo = False
         If Len(CStr(ws.Cells(r, 8).Value)) = 0 Then
@@ -7216,17 +7588,14 @@ Private Sub Do_F_EslesmeGeriAl()
                 ws.Cells(r, 8).Value = LX(TX("H\u00FCcre sonradan de\u011Fi\u015Fmi\u015F, dokunulmad\u0131"))
                 skipped = skipped + 1
             Else
-                cellX.NumberFormat = CStr(ws.Cells(r, 10).Value)
-                If CStr(ws.Cells(r, 9).Value) = "s" Then
-                    cellX.Value = "'" & CStr(ws.Cells(r, 13).Value)
-                Else
-                    cellX.Formula = CStr(ws.Cells(r, 13).Value)
-                End If
+                RestoreCell cellX, CStr(ws.Cells(r, 9).Value), CStr(ws.Cells(r, 13).Value), CStr(ws.Cells(r, 10).Value)
                 ws.Cells(r, 8).Value = LX(TX("Geri al\u0131nd\u0131"))
                 n = n + 1
             End If
         End If
     Next r
+    CalcOn calcOld
+    calcOld = 0
     Application.Calculate
     If skipped > 0 Then
         Say n & LX(TX(" h\u00FCcre eski de\u011Ferine d\u00F6nd\u00FC. ")) & skipped & LX(TX(" h\u00FCcre d\u00FCzeltmeden sonra de\u011Fi\u015Fti\u011Fi i\u00E7in dokunulmad\u0131."))
@@ -7235,6 +7604,7 @@ Private Sub Do_F_EslesmeGeriAl()
     End If
     Exit Sub
 Fail:
+    If calcOld <> 0 Then CalcOn calcOld
     Oops
 End Sub
 
@@ -7482,12 +7852,15 @@ End Sub
 ' ---------- Arac ----------
 
 Private Sub Do_F_DegereCevir()
-    Dim rng As Object
+    Dim rng As Object, ar As Object
     On Error GoTo Fail
     If TypeName(Application.Selection) <> "Range" Then Exit Sub
     Set rng = Application.Selection
     SaveUndo rng
-    rng.Value = rng.Value
+    ' Formulun getirdigi "0123" metni metin kalir; Value2: para birimi yuvarlanmaz, tarih kendi biciminde kalir
+    For Each ar In rng.Areas
+        ar.Value = KeepText(ar.Value2)
+    Next ar
     Exit Sub
 Fail:
     Oops
@@ -12159,7 +12532,7 @@ Public Sub X_AsagiDoldur()
     For col = rng.Column To rng.Column + rng.Columns.Count - 1
         For r = first To last
             If IsEmpty(ws.Cells(r, col).Value) And Not IsEmpty(ws.Cells(r - 1, col).Value) Then
-                ws.Cells(r, col).Value = ws.Cells(r - 1, col).Value
+                ws.Cells(r, col).Value = KeepText(ws.Cells(r - 1, col).Value)
                 n = n + 1
             End If
         Next r
@@ -24539,9 +24912,9 @@ Private Sub OldExcelCopy(ByVal wb As Object, ByRef addrs() As String, ByVal nA A
         If CellSpills(cl) Then
             Set spr = cl.SpillingToRange
             vv = spr.Value
-            spr.Value = vv
+            spr.Value = KeepText(vv)
         Else
-            cl.Value = cl.Value
+            cl.Value = KeepText(cl.Value)
         End If
     Next i
     For i = cpy.Names.Count To 1 Step -1

@@ -9,7 +9,9 @@ sys.path.insert(0,str(root/'test'))
 from shake import shake
 D=json.loads((root.parent/'html/test/eslesme/durumlar.json').read_text(encoding='utf-8'))
 def hucre(ws,r,c,v):
-    if isinstance(v,dict): h=ws.cell(r,c,dt.datetime.fromisoformat(v['d']));h.number_format='DD.MM.YYYY'
+    if isinstance(v,dict) and 'g' in v: ws.cell(r,c,v['g'])       # Genel biçimli hücrede metin
+    elif isinstance(v,dict) and 'm' in v: h=ws.cell(r,c,v['m']);h.number_format='@'   # Metin biçimli hücrede sayı
+    elif isinstance(v,dict): h=ws.cell(r,c,dt.datetime.fromisoformat(v['d']));h.number_format='DD.MM.YYYY'
     elif isinstance(v,str): h=ws.cell(r,c,v);h.number_format='@'
     else: ws.cell(r,c,v)
 wb=Workbook();wb.remove(wb.active)
@@ -43,6 +45,14 @@ ws=wb.create_sheet('T1');ws.append(['Anahtar','Liste'])
 for r,(k,l) in enumerate([('Ak Gıda Ltd','Ak Gıda'),('Boz Yapı','Boz Yapı A.Ş.'),('28.2','282'),('Can Plastik','Can Plastik San'),('ZZZ','Vida'),('-64','64'),('KIL','KİL'),('KIL Döküm','KİL Döküm Ltd'),('0,75 lt','075 lt'),('10-5','105'),('Akarsu Cam A.Ş.','Akarsu Cam Ltd. Şti.'),('Kar payı','Kâr payı'),('202690161','2026/90161'),('2026.57512','2026/57512')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
 ws=wb.create_sheet('G1');ws.append(['Anahtar','Liste'])
 for r,(k,l) in enumerate([(4711,'0000004711'),(90210,'0000090210'),(668835601,'0668835601'),(12,'0000000012')]): hucre(ws,r+2,1,k);hucre(ws,r+2,2,l)
+M=json.loads((root.parent/'html/test/eslesme/karisik.json').read_text(encoding='utf-8'))
+for i,d in enumerate(M):
+    ws=wb.create_sheet(f'M{i+1}');ws.append(['Anahtar','Liste'])
+    for r,v in enumerate(d['anahtar']): hucre(ws,r+2,1,v)
+    for r,v in enumerate(d['liste']): hucre(ws,r+2,2,v)
+ws=wb.create_sheet('Z1');ws.append(['Kod','Karışık','Formül'])
+for r,(a,b) in enumerate([({'g':'0012'},{'m':5}),('0045',{'d':'2026-01-13'}),({'g':'13.1.2026'},'metin'),(8690696831125,1234.5678)]): hucre(ws,r+2,1,a);hucre(ws,r+2,2,b)
+ws['C2']='=B5*2';ws['C2'].number_format='0.0'
 yol=os.path.join(scr,'eslesme.xlsx');wb.save(yol)
 proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','-env:UserInstallation=file://'+scr+'/profil',f'--accept=socket,host=localhost,port={port};urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 ctx=None
@@ -61,7 +71,7 @@ try:
     code=(root/'dist/Otopano.bas').read_text().replace('\r\n','\n').replace('Attribute VB_Name = "Otopano"\n','')
     for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFolder','ReadCellRef','LogBookName','LogCell','BookOf']:
         code=re.sub(r'Private Function %s\('%n,'Private Function %s_P('%n,code)
-    code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
+    code=code.replace('Private Sub PutCell(','Private Sub PutCell_P(').replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
     code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
     # LibreOffice'te Worksheet.Parent.Name yok; tek kitapla denendiği için sabit yazılır
     code=code.replace('rng.Worksheet.Parent.Name','"x"')
@@ -114,6 +124,30 @@ try:
     ok([x for _,x in b['A']]==['8690696831125','8690438248859'] and all(v=='5' for v,_ in b['A']) and b.get('bicim')==['0','0'],'U5: sayıya dönen 13 haneli barkod bütün haneleriyle görünüyor (8,69E+12 değil)',b)
     b=blok.get('U4',dict(A=[],B=[],say=[]))
     ok([x for _,x in b['A']]==tar and all(v=='8' for v,_ in b['A']) and any('Tüm satırlar eşleşti' in s for s in b['say']),'U4: kısa yazılmış tarih listedeki yazıma döndü, kalan yok',b)
+    # Karışık tür (28 Aralık 2026): düzeltme şu an eşleşen satırı bozmaz; geri alma türü, değeri ve biçimi birebir döndürür
+    def karisik(txt):
+        B={};cur=None
+        for l in txt.split('\n'):
+            p=l.split('|')
+            if p[0]=='DURUM': cur=B.setdefault(p[1],dict(ONCE=[],SONRA=[],GERI=[],LOG=[]))
+            elif cur is not None and p[0] in cur: cur[p[0]].append(p[1:])
+        return B
+    es=lambda L:(lambda lst:[(t!='s',v.lower()) in lst for s,t,v,f in L if s=='A'])({(t!='s',v.lower()) for s,t,v,f in L if s=='B'})
+    tur=lambda L,s:''.join(x[1] for x in L if x[0]==s)
+    txt=kos('RunKarisik');ok('BITTI' in txt and 'OOPS' not in txt,'karışık tür bitti',txt[-600:]);blok=karisik(txt)
+    for i,d in enumerate(M):
+        b=blok.get(f'M{i+1}',dict(ONCE=[],SONRA=[],GERI=[],LOG=[]));o,s2=es(b['ONCE']),es(b['SONRA'])
+        ok(sum(o)==d['once'] and sum(s2)==d['sonra'] and not any(x and not y for x,y in zip(o,s2)),f"karışık · {d['ad']}: {d['once']} → {d['sonra']} satır eşleşiyor, eşleşen satır bozulmadı",b)
+        ok(tur(b['SONRA'],'A')==d['tabloTur'] and tur(b['SONRA'],'B')==d['listeTur'] and all(x[0].startswith('A' if d['taraf']=='tablo' else 'B') for x in b['LOG']),'karışık · düzelen taraf ve türler',b)
+        ok(b['ONCE'] and b['GERI']==b['ONCE'],f"karışık · {'Ctrl+Z' if i%2==0 else 'Eslesme_Degisenler'}: tür, değer ve biçim birebir döndü",[x for x in zip(b['ONCE'],b['GERI']) if x[0]!=x[1]])
+        ok(b['LOG'] and all(x[3]=='Geri alındı' and '#' not in x[2] for x in b['LOG']),'karışık · değişenler sayfası: yeni değer okunuyor, durum Geri alındı',b['LOG'])
+    # Koruma çalışıyor mu: eski yazma sırası (biçimi kurmadan .Formula) bu sınamada kırmızı olmalı
+    m2=re.sub(r'(?ms)^(Private Sub RestoreCell\([^\n]*\n).*?^(End Sub)',r'\1PutCell cellX, CStr(oldV), True\n\2',mod);assert m2!=mod
+    b=karisik(kos('RunKarisik',m2));ok(b.get('M2') and b['M1']['GERI']!=b['M1']['ONCE'],'eski geri alma yöntemi yakalanıyor (sayı metne dönmüyor)',b.get('M1'))
+    txt=kos('RunAlan');ok('BITTI' in txt,'alan geri alma bitti',txt[-600:]);L=[l.split('|') for l in txt.split('\n')]
+    a,b=[[p[1:] for p in L if p[0]==e] for e in ('ONCE','GERI')];fr=[p for p in L if p[0]=='FORMUL']
+    ok(a and a==b and len(fr)==2 and fr[0]==fr[1],'Otoformül geri alması: sıfırlı metin, Metin biçimli sayı, tarih ve formül birebir döndü',(a,b,fr))
+    ok(["KORU","'0123",'','5',"'0012"]==next((p for p in L if p[0]=='KORU'),None) or ["KORU","'0123",'','2',"'0012"]==next((p for p in L if p[0]=='KORU'),None),'değere çevirme ve aşağı doldurma metni metin bırakıyor',[p for p in L if p[0]=='KORU'])
     # Değişenler listesi ve satır satır geri alma
     txt=kos('RunGeriAl');ok('BITTI' in txt and 'OOPS' not in txt,'geri alma bitti',txt[-600:])
     L=[l.split('|') for l in txt.split('\n')];log=[p for p in L if p[0]=='LOG'];tek=[p for p in L if p[0]=='TEK'];son=[p for p in L if p[0]=='SON'];d2=[p[1] for p in L if p[0]=='DURUM2'];say=[l for l in txt.split('\n') if l.startswith('SAY: ')]

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-BoHKtxcBoWK0t69dakJ53rSOFqAPYIMNOaHbqmvtpjc=' 'sha256-jkvnAAPjWptPfvXkQxJ3rTlpyNG3tp+FD+vMjFg0gOE=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-EZYoDhHIiFa55QCSzEpDRMCkK1ueOD+OB0LQGkLGhRg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-BoHKtxcBoWK0t69dakJ53rSOFqAPYIMNOaHbqmvtpjc=' 'sha256-aGZGvtaRiKDg7VldIMmvIHvoB2+UR8UFYEbw86bXjIU=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-EZYoDhHIiFa55QCSzEpDRMCkK1ueOD+OB0LQGkLGhRg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -4771,19 +4771,15 @@ function diagnoseCols(keyCol,listCol){
     const z=stripZeros(cleanInvisible(s));
     if(z){X.zeroN.set(z,(X.zeroN.get(z)||0)+1);if(!X.zeros.has(z)) X.zeros.set(z,o)}
   }
-  const seen=new Map(),items=[];
+  const seen=new Map(),items=[],tutan=new Set();
   for(let i=0;i<keyCol.values.length;i++){
     const v=plainOf(keyCol,i);if(v===null) continue;
     const isN=typeof v==='number',s=isN?excelStr(v):String(v);
-    if(exact.has((isN?'n:':'s:')+lowerTr(s))) continue;
+    const tag=(isN?'n:':'s:')+lowerTr(s);if(exact.has(tag)){tutan.add(tag);continue}
     const id=(isN?'n:':'s:')+s;
     if(seen.has(id)){seen.get(id).cnt++;continue}
     const it={id:items.length,keyRaw:s,keyVal:v,keyIsNum:isN,listRaw:'',listVal:null,cnt:1,reason:'Listede yok',detail:'Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer alanına yaz.',safe:false,fixKey:true};
     classifyMis(it,s,isN,list,clean,other,byFold,byAl,X);
-    it.side=it.fixKey?'key':'list';
-    it.newVal=it.fixKey?it.listVal:it.keyVal;
-    it.newText=it.reason==='Listede yok'?'':it.dateFix&&typeof it.newVal==='number'?dateTxt(it.newVal):excelStr(it.newVal);
-    it.newShown=it.newText;
     seen.set(id,it);items.push(it);
   }
   /* Bu tabloda (listede bulunanlar dahil) aynı harf ve rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin
@@ -4809,8 +4805,36 @@ function diagnoseCols(keyCol,listCol){
     }
     for(const [x,k] of zk) if(yz.get(k).size>1&&!widthFixed(list,x)){x.safe=false;x.detail=ZERO_NOTE}
   }
-  items.forEach(x=>{x.apply=x.safe});
+  sideFix(items,keyCol,listCol,tutan,kOrd,lOrd);
+  items.forEach(it=>{
+    it.side=it.fixKey?'key':'list';
+    it.newVal=it.fixKey?it.listVal:it.keyVal;
+    it.newText=it.reason==='Listede yok'?'':it.dateFix&&typeof it.newVal==='number'?dateTxt(it.newVal):excelStr(it.newVal);
+    it.newShown=it.newText;
+    it.apply=it.safe;
+  });
   return items;
+}
+/* Hangi taraf değişir? Bu tablodaki değer şu an eşleşmediği için onu listedeki gibi yazmak hiçbir satırı bozmaz. Listeyi değiştirmek, o liste değerini
+   kullanan başka satır varsa onları bozar (gerçek Excel, 28 Aralık 2026: barkodun yarısı sayı yarısı metin; liste sayıya çevrilince metin olan 50.141
+   satır eşleşmez oldu). Kural: liste değeri şu an bir satırla eşleşiyorsa ya da iki ayrı değer aynı liste değerine bakıyorsa bu tablo değişir. Tür farkında
+   (sayı, metin, tarih) karışık olan taraf düzelir: bu tablo karışıksa bu tablo; yalnız liste karışıksa ve aykırı olan azınlıktaysa liste. Eklentideki eşi: SideFix */
+function sideFix(items,keyCol,listCol,tutan,kOrd,lOrd){
+  if(!items.length) return;
+  const etiket=v=>typeof v==='number'?'n:'+lowerTr(excelStr(v)):'s:'+lowerTr(String(v)),bakan=new Map();
+  for(const it of items) if(it.listVal!==null){const t=etiket(it.listVal),k=etiket(it.keyVal);bakan.set(t,bakan.has(t)&&bakan.get(t)!==k?null:k)}
+  const say=(col,tarih,ord)=>{let n=0,m=0;for(let i=0;i<col.values.length;i++){const v=plainOf(col,i);if(v===null) continue;
+    if(typeof v==='number') n+=(col.type==='date')===tarih?1:0;else if(tarih?parseDateText(v,ord):/^-?\d+([.,]\d+)?$/.test(cleanInvisible(v))) m++}return {n,m,karisik:n>0&&m>0}};
+  const sayim={},S=tarih=>sayim[tarih]||(sayim[tarih]={k:say(keyCol,tarih,kOrd),l:say(listCol,tarih,lOrd)});
+  for(const it of items){
+    if(it.listVal===null) continue;
+    const t=etiket(it.listVal),serbest=!tutan.has(t)&&bakan.get(t)!==null,tarih=it.reason==='Tarih farklı yazılmış',tur=(tarih||it.reason==='Sayı metin olarak kayıtlı')&&typeof it.keyVal!==typeof it.listVal;
+    if(!it.fixKey){if(!serbest||(tur&&S(tarih).k.karisik)) it.fixKey=true}
+    else if(tur&&it.safe&&serbest){
+      const {k,l}=S(tarih),sayi=typeof it.listVal==='number';
+      if(!k.karisik&&l.karisik&&(sayi?l.n<l.m:l.m<l.n)&&(typeof it.keyVal!=='string'||cleanInvisible(it.keyVal)===it.keyVal)) it.fixKey=false;
+    }
+  }
 }
 function classifyExtra(it,s,isN,X){
   const hit=o=>{it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN};
@@ -4944,22 +4968,21 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
     if(bo){hit(bo);it.reason='Olası yazım hatası';it.fixKey=true;it.safe=false;it.detail=ties>1?'Birden fazla benzer değer var. Önerileni kontrol et.':`${best} harf farklı. Önerileni kontrol et.`}
   }
 }
-function replaceIn(col,oldVal,newVal,log){
-  let n=0;
-  const oldIsDate=col.type==='date';
-  for(let i=0;i<col.values.length;i++){
-    const cv=cellVal(col,i);
-    if(cv===oldVal||(typeof cv===typeof oldVal&&excelStr(cv)===excelStr(oldVal))){
-      log.push([col,i,col.values[i]]);
-      col.values[i]=oldIsDate&&typeof newVal==='number'?(newVal-25569)*864e5:newVal;
-      n++;
-    }
+/* Sütundaki her değerin satırları: binlerce düzeltmede sütun her seferinde baştan gezilmez */
+const valKey=v=>typeof v+':'+excelStr(v);
+function rowIndex(col){const m=new Map();for(let i=0;i<col.values.length;i++){const v=cellVal(col,i);if(v===null) continue;const k=valKey(v),l=m.get(k);if(l) l.push(i);else m.set(k,[i])}return m}
+function replaceIn(col,oldVal,newVal,log,idx){
+  const oldIsDate=col.type==='date',rows=(idx||rowIndex(col)).get(valKey(oldVal))||[];
+  for(const i of rows){
+    log.push([col,i,col.values[i]]);
+    col.values[i]=oldIsDate&&typeof newVal==='number'?(newVal-25569)*864e5:newVal;
   }
-  return n;
+  if(idx) idx.delete(valKey(oldVal));
+  return rows.length;
 }
 function applyMatch(onlySafe,only){
   const w=getWS(MODEL.active),o=getWS(MATCH.g),kc=wsOf(w,MATCH.key),lc=wsOf(o,MATCH.list);
-  const log=[],made=[];let total=0;const batch=++MATCH.seq;
+  const log=[],made=[],kx=rowIndex(kc),lx=rowIndex(lc);let total=0;const batch=++MATCH.seq;
   MATCH.items.forEach(it=>{
     if(!(only?only.includes(it):onlySafe?it.safe:it.apply)) return;
     const txt=it.newText;
@@ -4967,10 +4990,10 @@ function applyMatch(onlySafe,only){
     const one=[];let nv;
     if(it.side==='list'){
       nv=it.dateFix&&txt===it.newShown?it.keyVal:it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
-      total+=replaceIn(lc,it.listVal,nv,one);
+      total+=replaceIn(lc,it.listVal,nv,one,lx);
     }else{
       nv=it.dateFix&&txt===it.newShown?it.listVal:(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
-      total+=replaceIn(kc,it.keyVal,nv,one);
+      total+=replaceIn(kc,it.keyVal,nv,one,kx);
     }
     if(!one.length) return;
     one.forEach(x=>{x.push(x[0].values[x[1]]);log.push(x)});
@@ -5343,10 +5366,10 @@ function runScenario(sc,w){
     }else{
       const o=getWS(pl.g),kc=findCol(w,st.key,SC.map),lc=findCol(o,st.list,SC.map);
       if(st.type==='autofix'){
-        const items=diagnose(kc,lc),lg=[];
+        const items=diagnose(kc,lc),lg=[],kx=rowIndex(kc),lx=rowIndex(lc);
         items.filter(i=>i.safe).forEach(it=>{
-          if(it.side==='list') replaceIn(lc,it.listVal,it.keyVal,lg);
-          else replaceIn(kc,it.keyVal,it.listVal,lg);
+          if(it.side==='list') replaceIn(lc,it.listVal,it.keyVal,lg,lx);
+          else replaceIn(kc,it.keyVal,it.listVal,lg,kx);
         });
       }else{
         const lg=[];
