@@ -1,0 +1,98 @@
+sig_isvec_basliksiz.csv	Sütun 2|Sütun 1
+sig_surucu_primleri.csv	#|Car Insurance Premiums ($):mean
+bnk_berka_district.csv	A4|A15|A16|#
+kal_cam_basliksiz.csv	#
+bek_havalimani.csv	cnt
+sig_is_kazasi.csv	PR|CL
+bnk_kredi_karti.csv	#|~Balance|~Limit
+has_at_kolik_basliksiz.csv	#
+bnk_berka_loan.csv	amount|payments
+ist_mezun_bolum.csv	Total|Employed|Men|Women|Full_time|Part_time|Unemployed|Sample_size|College_jobs|Non_college_jobs|Low_wage_jobs|Full_time_year_round
+bnk_berka_card.csv	#
+sig_bedeni_hasar.csv	LOSS|#
+dep_northwind_kalem.csv	quantity
+bek_tr_covid.csv	cases|patients|tests|deaths|recovered
+bnk_alman_kredi_basliksiz.csv	Sütun 5|#
+dep_stok.csv	Sütun 5|#
+bnk_berka_client.csv	#
+bnk_berka_disp.csv	#
+dep_supermarket.csv	Total|gross income|Quantity|cogs|Sales|Cost of goods sold
+dep_northwind_siparis.csv	freight|#
+has_kalp_yetmezligi.csv	#|~t0:mean
+bnk_berka_account.csv	#
+bnk_sp500_finansal.csv	#|~*
+urt_urun_agaci.csv	Sütun 8|#
+sig_oto_hasar.csv	PAID|#
+bnk_hmda.csv	#|~pirat:mean
+kal_sarap.csv	#
+bnk_berka_order.csv	amount
+bnk_kredi_verisi.csv	#|Amount|~Assets
+has_sf_kapasite.csv	~count|#
+ist_issizlik_odenegi.csv	#
+bnk_kredi_basvuru.csv	#|loanamt
+sig_singapur.csv	Clm_Count|#
+bnk_temerrut.csv	#|~balance|~income:mean
+ist_issizlik_suresi.csv	#|~spell
+bek_nufus.csv	~Value
+bek_gsyh.csv	~Value
+bnk_tayvan_kart.csv	#|~BillApril
+dep_teslimat.csv	time_to_delivery:mean|#
+bek_deprem.csv	#
+bnk_cagri_merkezi.csv	Calls
+dep_satinalma_kalem.csv	Sütun 7|Sütun 4|Sütun 8|Sütun 10|#
+bnk_telco_abone.csv	TotalCharges|MonthlyCharges|#
+bnk_lending_club.csv	#|funded_amnt|~*
+sig_karavan_86sutun.csv	#
+ist_ucret_cps.csv	#|wage:mean|~wage
+bek_firtina.csv	#
+has_vietnam_harcama.csv	#|~illdays|~pharvis
+dep_chicago_yolcu_50sutun.csv	ridership|ridership:mean|#
+has_covid_test.csv	#
+bek_covid_genis_1100sutun.csv	#|~Değer:mean
+sig_motosiklet.csv	skadkost|antskad|duration|#
+kal_pekin_hava.csv	#|pm2.5:mean
+bek_secim_tahmin.csv	#|win_probability:mean
+bek_hava_saatlik.csv	#|precip
+bek_kaza_hava_yastigi.csv	#|~weight:mean
+bek_polis_olum.csv	#
+bnk_lending_55sutun.csv	#|loan_amount|~*
+sig_hasar_boylamsal.csv	numclaims|claim|#
+bek_kemirgen_sayim.csv	#
+urt_elmas.csv	#|price|price:mean
+ist_kadin_calisan_panel.csv	#
+ist_isgucu_arzi.csv	#|~*
+urt_pizza_siparis.csv	price|~price:mean|#
+bek_evcil_hayvan_adlari.csv	#
+sig_arac_police.csv	claimcst0|numclaims|exposure|#
+dep_yaya_sayim.csv	Count
+bnk_sikayet_26bin.csv	#
+ist_ucret_farki.csv	#|realrinc:mean
+dep_perakende_ciro.csv	Turnover
+ist_nufus_sayimi_basliksiz.csv	#|~Sütun 11
+bek_film.csv	#|~budget|~votes
+bek_polis_durdurma.csv	#
+bnk_konut_kredisi.csv	#
+sig_saglik_deneyi_45sutun.csv	#|~*
+urt_araba_ihracat_kalite.csv	value|#
+has_recete_aylik.csv	Cost|Scripts
+urt_is_emri.csv	Sütun 3|Sütun 4|Sütun 5|#
+bek_beyzbol_vurus.csv	AB|H|G|R|HR|RBI|SB|BB|SO|X2B|X3B|#
+dep_stok_hareket.csv	Sütun 7|Sütun 8|#
+has_lab_ham.csv	#
+has_karaciger_400bin.csv	#
+urt_is_emri_rota.csv	Sütun 9|Sütun 10|Sütun 11|#
+ist_abd_aylik_143bin.csv	#|~Employed
+bek_universite_183bin.csv	#
+dep_satis_kalem_121bin.csv	Sütun 9|Sütun 4|#
+dep_olist_kalem.csv	price|freight_value|#
+dep_olist_siparis.csv	#
+bek_dogumlar_372bin.csv	births
+bek_nba_126bin.csv	#|pts|~*
+dep_ucus_336bin.csv	#|distance|air_time|~dep_delay:mean|~arr_delay:mean
+has_yasam_bulgulari_105sutun.csv	#
+dep_uber.csv	#
+ist_asker_1_4milyon.csv	#
+has_laboratuvar_115sutun.csv	#
+bnk_berka_trans.csv	amount|#
+bek_covid_owid_67sutun.csv	#|new_cases|new_deaths|~*
+bek_covid_ilce_2_5milyon.csv	#

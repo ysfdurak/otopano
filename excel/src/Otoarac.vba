@@ -22,6 +22,7 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
+Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
 Private mPOrd() As Boolean
@@ -81,6 +82,7 @@ Private Function ProfileActive() As Boolean
     mPN = nC
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
+    ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
     ReDim mPOrd(1 To nC)
@@ -119,7 +121,7 @@ Private Function ClockCol(ByRef t As TableCtx, ByVal c As Long, ByVal nR As Long
 End Function
 
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
-    Dim info As ColInfo
+    Dim info As ColInfo, p As Variant, i As Long, s As String
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2("Sütun ", "Column ") & c
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
@@ -130,6 +132,15 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     mPOrd(c) = info.Ordered
     mPMin(c) = info.MinV
     mPMax(c) = info.MaxV
+    ' Okunamayan değer ve belirsiz tür Özet'in notlarında sayfa satırıyla yazılır
+    mPBad(c) = info.KodNot
+    If Len(info.BadAt) > 0 Then
+        p = Split(Mid$(info.BadAt, 2), ",")
+        For i = 0 To UBound(p)
+            s = s & IIf(i > 0, ", ", "") & (t.firstRow + CLng(p(i)) - 1)
+        Next i
+        mPBad(c) = info.Invalid & T2(" değer sayı olarak okunamadı, boş sayıldı. Satır: ", " values could not be read as numbers and were treated as blank. Row: ") & s & IIf(info.Invalid > 5, ", ...", "") & "."
+    End If
     If Left$(info.Nm, 1) = "_" Then mPKind(c) = K_TEXT
     If mPKind(c) = K_NUM Or mPKind(c) = K_DATE Then
         If ClockCol(t, c, nR) Then mPKind(c) = K_CLOCK
@@ -3713,7 +3724,7 @@ Public Sub X_AsagiDoldur()
     For col = rng.Column To rng.Column + rng.Columns.Count - 1
         For r = first To last
             If IsEmpty(ws.Cells(r, col).Value) And Not IsEmpty(ws.Cells(r - 1, col).Value) Then
-                ws.Cells(r, col).Value = ws.Cells(r - 1, col).Value
+                ws.Cells(r, col).Value = KeepText(ws.Cells(r - 1, col).Value)
                 n = n + 1
             End If
         Next r
@@ -4378,12 +4389,14 @@ End Sub
 ' ---------- Sık kullanılan ek formüller ----------
 
 Private Function ExtraCommands() As Variant
+    ' Menü grupları (MenuGroupsBase) bu listelerdeki sıra numarasıyla tanımlı: araya komut eklenirse sonraki bütün komutlar
+    ' yanlış gruba kayar (26 Aralık 2026). Yeni komut yalnız bu listenin sonuna eklenir.
     ExtraCommands = Array("F_Bul|BUL: metnin konumu", "F_Oncesi|İşaretten öncesi", "F_Sonrasi|İşaretten sonrası", "F_IlkKelime|İlk kelime", "F_SonKelime|Son kelime", "F_KelimeSay|Kelime sayısı", _
         "F_BosMu|Boş mu", "F_SayiMi|Sayı mı (ESAYIYSA)", "F_Arada|İki değer arasında mı", "F_Esle|Değerleri eşle (iç içe EĞER)", _
         "F_IkiSutun|İki sütun: topla, çıkar, çarp, böl", "F_SatirHesap|Satır hesabı: topla, ortalama, en büyük, en küçük", "F_Karekok|KAREKÖK", "F_Kuvvet|KUVVET", "F_Tavan|TAVANAYUVARLA", "F_Taban|TABANAYUVARLA", _
         "F_AyAdi|Ay adı", "F_GunAdi|Gün adı", "F_YilAy|Yıl ve ay", "F_IsGunuEkle|İŞGÜNÜ: iş günü ekle", "F_TarihYap|TARİH: yıl, ay, günden tarih", "F_Yas|Yaş veya kıdem (yıl)", _
         "F_Kur|Kurla çevir (kuru sen yazarsın)", "F_KdvDahil|KDV dahil tutar", "F_KdvHaric|KDV hariç tutar", "F_Taksit|DEVRESEL_ÖDEME: aylık taksit", _
-        "F_EnCok|ENÇOK_OLAN", "F_Varyans|VAR: varyans", "F_Ceyrek1|DÖRTTEBİRLİK: birinci çeyrek", "F_Ceyrek3|DÖRTTEBİRLİK: üçüncü çeyrek", "G_Analiz|Enflasyon, ciro ve bütçe analizi", "G_KupPanel|Filtre panelini kur veya yenile", "G_KupUygula|Filtreleri uygula ve güncelle", "G_KupDegerler|Seçili alanın değerlerini getir", "G_ArsYil|Yılı arşivle", "G_ArsRapor|Arşiv raporu", "G_ArsAnaliz|Arşiv analizi", "G_ArsKlasor|Arşiv klasörü", "G_ArsDemo|Arşiv demosu")
+        "F_EnCok|ENÇOK_OLAN", "F_Varyans|VAR: varyans", "F_Ceyrek1|DÖRTTEBİRLİK: birinci çeyrek", "F_Ceyrek3|DÖRTTEBİRLİK: üçüncü çeyrek", "G_Analiz|Enflasyon, ciro ve bütçe analizi", "G_KupPanel|Filtre panelini kur veya yenile", "G_KupUygula|Filtreleri uygula ve güncelle", "G_KupDegerler|Seçili alanın değerlerini getir", "G_ArsYil|Yılı arşivle", "G_ArsRapor|Arşiv raporu", "G_ArsAnaliz|Arşiv analizi", "G_ArsKlasor|Arşiv klasörü", "G_ArsDemo|Arşiv demosu", "F_EslesmeGeriAl|Eşleşme düzeltmelerini geri al")
 End Function
 
 Public Function PairsFormula(ByVal ref As String, ByVal rule As String, ByVal other As String) As String

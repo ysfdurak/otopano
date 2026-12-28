@@ -30,7 +30,53 @@ Private Type MisItem
     Detail As String
     Safe As Boolean
     FixKey As Boolean
+    KeyIsDate As Boolean
+    ListIsDate As Boolean
 End Type
+
+' Eşleşme düzeltmesinde bir sütunun belleğe alınmış hâli: her değerin satırları (Nxt zinciri), eski biçimler
+Private Type SideData
+    Rng As Object
+    Arr As Variant
+    Raw As Variant
+    Idx As Object
+    Nxt As Variant
+    Fmt As String
+    NoF As Boolean
+End Type
+
+' Eşleşme teşhisinin tarih, sıfır ve ad dizinleri (DiagnoseKeys kurar)
+Private mEsDate As Object
+Private mEsZero As Object
+Private mEsZeroDup As Object
+Private mEsFirst As Object
+Private mEsNext() As Long
+Private mEsLDate() As Boolean
+Private mEsLAmb() As Boolean
+Private mEsKOrd As String
+Private mEsReady As Boolean
+Private mEsWords As Boolean
+Private mEsSon As String
+Private mEsBag As String
+Private mEsGenel As String
+Private mEsKis As String
+Private mEsAlDup As Object
+Private mEsFoldDup As Object
+Private mEsFirm As String
+Private mEsIl As String
+Private mFixFmt() As String
+Private mFixType() As String
+Private mFixWhy() As String
+Private mFixReason As String
+Private mEsPart As Object
+Private mEsPartDup As Object
+Private mEsPhone As Object
+Private mEsPhoneDup As Object
+Private mEsLPre() As String
+Private mEsCodes As String
+Private mEsCodeN As Long
+Private mEsOrd As Object
+Private mEsOrdDup As Object
 
 Private mOutMode As String
 Private mLog() As String
@@ -54,9 +100,18 @@ Private mRepFix As Boolean
 Private mFixN As Long
 Private mFixCells() As Object
 Private mFixOld() As Variant
+Private mFixShown() As String
+Private mFixSide() As Long
+Private mFixRow() As Long
+Private mLogWs As Object
+Private mLogTop As Long
+Private mLogStamp As String
 Private mUndoSheet As Object
-Private mUndoAddr As String
-Private mUndoData As Variant
+Private mUndoN As Long
+Private mUndoAddr() As String
+Private mUndoF() As Variant
+Private mUndoV() As Variant
+Private mUndoFmt() As Variant
 
 Public Function TX(ByVal s As String) As String
     ' Kaynak kod ASCII kalsın diye Türkçe harfler \uXXXX olarak saklanır.
@@ -511,33 +566,201 @@ End Function
 
 ' ---------- Yazma ve geri alma ----------
 
+Private Function GridOf(ByVal v As Variant) As Variant
+    Dim one(1 To 1, 1 To 1) As Variant
+    If IsArray(v) Then
+        GridOf = v
+    Else
+        one(1, 1) = v
+        GridOf = one
+    End If
+End Function
+
+' Metni metin olarak yazdırır: başında kesme işareti olmayan "0123" Genel biçimli hücrede 123 sayısına döner
+Public Function KeepText(ByVal v As Variant) As Variant
+    Dim r As Long, c As Long
+    If IsArray(v) Then
+        For r = LBound(v, 1) To UBound(v, 1)
+            For c = LBound(v, 2) To UBound(v, 2)
+                If VarType(v(r, c)) = vbString Then
+                    If Len(v(r, c)) > 0 Then v(r, c) = "'" & v(r, c)
+                End If
+            Next c
+        Next r
+    ElseIf VarType(v) = vbString Then
+        If Len(v) > 0 Then v = "'" & v
+    End If
+    KeepText = v
+End Function
+
+' Hücreye yazan tek yer (eşleşme düzeltmesi ve geri alma); sınama burada gerçek Excel'in davranışını taklit eder
+Private Sub PutCell(ByVal cellX As Object, ByVal v As Variant, ByVal asFormula As Boolean)
+    If asFormula Then
+        cellX.Formula = v
+    Else
+        cellX.Value = v
+    End If
+End Sub
+
+' Hücreyi eski türü ve biçimiyle geri yazar. kind = "s" metin; değilse sayı, tarih, mantıksal ya da formül.
+' Sayı biçimli hücreye yazılan "8690..." metni sayıya, Metin biçimli hücreye yazılan sayı metne döner (gerçek Excel, 28 Aralık 2026);
+' bu yüzden değer önce kendi türüne uygun biçimde yazılır, eski biçim sonra verilir. Biçim değişince hücredeki değerin türü değişmez.
+Private Sub RestoreCell(ByVal cellX As Object, ByVal kind As String, ByVal oldV As Variant, ByVal fmt As String)
+    If kind = "s" Then
+        cellX.NumberFormat = "@"
+        PutCell cellX, "'" & CStr(oldV), False
+    Else
+        cellX.NumberFormat = "General"
+        PutCell cellX, oldV, (VarType(oldV) = vbString)
+    End If
+    If Len(fmt) > 0 Then cellX.NumberFormat = fmt
+End Sub
+
+Private Function CalcOff() As Long
+    On Error Resume Next
+    CalcOff = Application.Calculation
+    Application.Calculation = -4135
+    Application.ScreenUpdating = False
+End Function
+
+Private Sub CalcOn(ByVal calcOld As Long)
+    On Error Resume Next
+    If calcOld <> 0 Then Application.Calculation = calcOld
+    Application.ScreenUpdating = True
+End Sub
+
+' Sütunun biçimi tekse yazısı, karışıksa her satırınki
+Private Function ColFormats(ByVal colRng As Object) As Variant
+    Dim v As Variant, a() As String, r As Long, son As Long
+    v = colRng.NumberFormat
+    If VarType(v) = vbString Then
+        If Len(v) > 0 Then
+            ColFormats = v
+            Exit Function
+        End If
+    End If
+    ' Bütün sütun seçiliyse bir milyon satırın değil, dolu alanın biçimi okunur; okunmayan satır "" kalır
+    ReDim a(1 To colRng.Rows.Count)
+    son = colRng.Worksheet.UsedRange.Row + colRng.Worksheet.UsedRange.Rows.Count - colRng.Row
+    If son > colRng.Rows.Count Then son = colRng.Rows.Count
+    For r = 1 To son
+        a(r) = CStr(colRng.Cells(r, 1).NumberFormat)
+    Next r
+    ColFormats = a
+End Function
+
+Private Sub PutFormats(ByVal rng As Object, ByVal fmts As Variant)
+    Dim c As Long, r As Long, v As Variant
+    For c = 1 To rng.Columns.Count
+        v = fmts(c)
+        If IsArray(v) Then
+            For r = 1 To rng.Rows.Count
+                If Len(v(r)) > 0 Then
+                    If CStr(rng.Cells(r, c).NumberFormat) <> v(r) Then rng.Cells(r, c).NumberFormat = v(r)
+                End If
+            Next r
+        Else
+            rng.Columns(c).NumberFormat = v
+        End If
+    Next c
+End Sub
+
 Private Sub SaveUndo(ByVal rng As Object)
+    Dim a As Long, c As Long, ar As Object, f() As Variant
     mFixN = 0
     mStepWrote = True
     Set mUndoSheet = rng.Worksheet
-    mUndoAddr = rng.Address
-    mUndoData = rng.Formula
+    mUndoN = rng.Areas.Count
+    ReDim mUndoAddr(1 To mUndoN)
+    ReDim mUndoF(1 To mUndoN)
+    ReDim mUndoV(1 To mUndoN)
+    ReDim mUndoFmt(1 To mUndoN)
+    For a = 1 To mUndoN
+        Set ar = rng.Areas(a)
+        mUndoAddr(a) = ar.Address
+        mUndoF(a) = GridOf(ar.Formula)
+        mUndoV(a) = GridOf(ar.Value2)
+        ReDim f(1 To ar.Columns.Count)
+        For c = 1 To ar.Columns.Count
+            f(c) = ColFormats(ar.Columns(c))
+        Next c
+        mUndoFmt(a) = f
+    Next a
     On Error Resume Next
     Application.OnUndo "Otoformül işlemini geri al", "'" & ThisWorkbook.Name & "'!Otoformul_GeriAl"
     On Error GoTo 0
 End Sub
 
-Public Sub Otoformul_GeriAl()
-    Dim i As Long
-    If mFixN > 0 Then
-        On Error Resume Next
-        For i = mFixN To 1 Step -1
-            mFixCells(i).Formula = mFixOld(i)
-        Next i
-        mFixN = 0
-        On Error GoTo 0
-        Exit Sub
-    End If
-    If mUndoSheet Is Nothing Then Exit Sub
+' Eski içerik topluca yazılır; sonra türü tutmayan hücre (metin "0123" sayıya, metin tarih tarihe dönmüşse) tek tek düzeltilir
+Private Sub RestoreArea(ByVal rng As Object, ByVal oldF As Variant, ByVal oldV As Variant, ByVal fmts As Variant)
+    Dim nowF As Variant, nowV As Variant, r As Long, c As Long, txt As Boolean, nowTxt As Boolean, bad As Boolean, fm As Variant, one As String
     On Error Resume Next
-    mUndoSheet.Range(mUndoAddr).Formula = mUndoData
-    Set mUndoSheet = Nothing
+    PutFormats rng, fmts
+    rng.Formula = oldF
+    nowF = GridOf(rng.Formula)
+    nowV = GridOf(rng.Value2)
+    For c = 1 To UBound(oldF, 2)
+        fm = fmts(c)
+        For r = 1 To UBound(oldF, 1)
+            txt = IsTextConst(oldF(r, c), oldV(r, c))
+            nowTxt = IsTextConst(nowF(r, c), nowV(r, c))
+            bad = (txt <> nowTxt)
+            If Not bad Then bad = (CStr(nowF(r, c)) <> CStr(oldF(r, c)))
+            If bad Then
+                If IsArray(fm) Then one = fm(r) Else one = fm
+                RestoreCell rng.Cells(r, c), IIf(txt, "s", "n"), oldF(r, c), one
+            End If
+        Next r
+    Next c
+    PutFormats rng, fmts
+End Sub
+
+' Hücrede formül ya da sayı değil, yazının kendisi mi duruyor
+Private Function IsTextConst(ByVal f As Variant, ByVal v As Variant) As Boolean
+    If VarType(v) <> vbString Then Exit Function
+    If Len(v) = 0 Then Exit Function
+    IsTextConst = (CStr(v) = CStr(f))
+End Function
+
+Public Sub Otoformul_GeriAl()
+    Dim i As Long, calcOld As Long, done() As Boolean, ar As Object
+    If mFixN = 0 And mUndoSheet Is Nothing Then Exit Sub
+    calcOld = CalcOff()
+    On Error Resume Next
+    If mFixN > 0 Then
+        ReDim done(1 To mFixN)
+        For i = mFixN To 1 Step -1
+            Err.Clear
+            RestoreCell mFixCells(i), mFixType(i), mFixOld(i), mFixFmt(i)
+            done(i) = (Err.Number = 0)
+        Next i
+        MarkUndone done
+        mFixN = 0
+    Else
+        For i = 1 To mUndoN
+            Set ar = Nothing
+            Set ar = mUndoSheet.Range(mUndoAddr(i))
+            If Not ar Is Nothing Then RestoreArea ar, mUndoF(i), mUndoV(i), mUndoFmt(i)
+        Next i
+        Set mUndoSheet = Nothing
+    End If
+    CalcOn calcOld
     On Error GoTo 0
+End Sub
+
+' Ctrl+Z'den sonra Eslesme_Degisenler'deki satırlar da "Geri alındı" olur. Sayfa sıralanmış ya da silinmişse yalnız tutan satır işaretlenir.
+Private Sub MarkUndone(ByRef done() As Boolean)
+    Dim v As Variant, st As Variant, i As Long, n As Long
+    On Error GoTo Son
+    If mLogWs Is Nothing Then Exit Sub
+    n = UBound(done)
+    v = GridOf(mLogWs.Range(mLogWs.Cells(mLogTop, 1), mLogWs.Cells(mLogTop + n - 1, 3)).Value)
+    st = GridOf(mLogWs.Range(mLogWs.Cells(mLogTop, 8), mLogWs.Cells(mLogTop + n - 1, 8)).Value)
+    For i = 1 To n
+        If done(i) And CStr(v(i, 1)) = mLogStamp And CStr(v(i, 3)) = mFixCells(i).Address(False, False) Then st(i, 1) = "Geri alındı"
+    Next i
+    mLogWs.Range(mLogWs.Cells(mLogTop, 8), mLogWs.Cells(mLogTop + n - 1, 8)).Value = st
+Son:
 End Sub
 
 Private Function UniqueHeader(ByRef t As TableCtx, ByVal wanted As String) As String
@@ -995,6 +1218,456 @@ Public Function AlnumOnly(ByVal s As String) As String
     AlnumOnly = r
 End Function
 
+' Eksi yazılmış sayı: "-250", "250-", "(250)", "[-250]", "-(250)", "'-250". Tire biçimlerinin hepsi eksidir (Word ve PDF'ten
+' kopyalanan eksi çoğunlukla kısa ya da uzun çizgidir). İşaret ve parantez anlam taşır, "-250" ile 250 noktalama farkı diye
+' kendiliğinden düzeltilmez (27 Aralık 2026). Web'deki eşi: signNeg (fx.js).
+Private Function ChKind(ByVal ch As String) As Long
+    Select Case AscW(ch) And &HFFFF&
+        Case 45, 173, 8208, 8209, 8210, 8211, 8212, 8213, 8722, 65112, 65123, 65293
+            ChKind = 1
+        Case 32, 160, 8239, 9, 39, 34, 8216, 8217, 8220, 8221
+            ChKind = 2
+    End Select
+End Function
+
+Public Function SignNeg(ByVal v As String) As Boolean
+    Dim t As String, a As String, z As String, ch As String, i As Long, neg As Boolean
+    SignNeg = False
+    t = v
+    Do While Len(t) > 0
+        a = Left$(t, 1)
+        z = Right$(t, 1)
+        If ChKind(a) = 2 Then
+            t = Mid$(t, 2)
+        ElseIf ChKind(z) = 2 Then
+            t = Left$(t, Len(t) - 1)
+        ElseIf ChKind(a) = 1 Then
+            neg = True
+            t = Mid$(t, 2)
+        ElseIf ChKind(z) = 1 Then
+            neg = True
+            t = Left$(t, Len(t) - 1)
+        ElseIf Len(t) > 2 And ((a = "(" And z = ")") Or (a = "[" And z = "]")) Then
+            neg = True
+            t = Mid$(t, 2, Len(t) - 2)
+        Else
+            Exit Do
+        End If
+    Loop
+    If Not neg Or Len(t) = 0 Then Exit Function
+    If InStr("0123456789", Left$(t, 1)) = 0 Then Exit Function
+    For i = 1 To Len(t)
+        ch = Mid$(t, i, 1)
+        If InStr("0123456789., ", ch) = 0 And AscW(ch) <> 160 And AscW(ch) <> 8239 Then Exit Function
+    Next i
+    SignNeg = True
+End Function
+
+' I, İ, ı, i farkı güvenli mi: Türkçe küçültmede (I=ı, İ=i) ya da düz küçültmede (I=i) aynıysa evet. KIL ile KİL ayrı sözcüktür.
+' Bir taraf bütünüyle Türkçe harfsiz yazılmış, öbüründe ç, ğ, ö, ş, ü varsa fark yazım eksiğidir, yine güvenlidir. Web'deki eşi: dotSame (fx.js).
+Private Function DotSeq(ByVal s As String, ByVal tr As Boolean, ByRef p As Boolean, ByRef q As Boolean) As String
+    Dim i As Long, r As String
+    p = False
+    q = False
+    For i = 1 To Len(s)
+        Select Case AscW(Mid$(s, i, 1))
+            Case 73
+                If tr Then r = r & "1" Else r = r & "0"
+            Case 105
+                r = r & "0"
+            Case 305
+                r = r & "1"
+                p = True
+            Case 304
+                If tr Then r = r & "0" Else r = r & "2"
+                p = True
+            Case 231, 199, 287, 286, 246, 214, 351, 350, 252, 220
+                p = True
+                q = True
+        End Select
+    Next i
+    DotSeq = r
+End Function
+
+Public Function DotSame(ByVal a As String, ByVal b As String) As Boolean
+    Dim p1 As Boolean, q1 As Boolean, p2 As Boolean, q2 As Boolean
+    a = DropPlaces(a)
+    b = DropPlaces(b)
+    DotSame = True
+    ' ç, ğ, ö, ş, ü farkı ancak bir taraf bütünüyle Türkçe harfsizse yazım eksiğidir: Cagdas Yapi. Ege Yapı ile Eğe Yapı iki ayrı addır
+    If BareLetters(a) <> BareLetters(b) Then
+        DotSeq a, True, p1, q1
+        DotSeq b, True, p2, q2
+        DotSame = Not (p1 And p2)
+        Exit Function
+    End If
+    If DotSeq(a, True, p1, q1) = DotSeq(b, True, p2, q2) Then Exit Function
+    If DotSeq(a, False, p1, q1) = DotSeq(b, False, p2, q2) Then Exit Function
+    DotSame = False
+End Function
+
+' Yan yana en az dört harf var mı
+Private Function LongWord(ByVal s As String) As Boolean
+    Dim i As Long, n As Long
+    For i = 1 To Len(s)
+        If IsDg(Mid$(s, i, 1)) Then n = 0 Else n = n + 1
+        If n >= 4 Then LongWord = True
+    Next i
+End Function
+
+' Yalnız harfler, küçük, I/İ ayrımı olmadan
+Private Function BareLetters(ByVal s As String) As String
+    Dim i As Long, c As String, r As String
+    s = LCase$(Replace(Replace(s, ChrW$(304), "i"), ChrW$(305), "i"))
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        If UCase$(c) <> c Then r = r & c
+    Next i
+    BareLetters = r
+End Function
+
+' Okurken "farklı yazım" sayılıp tek değere indirilebilir mi: harf farkı güvenli ve anlam taşıyan işaretler aynı. 250 ile -250, C ile C++,
+' KIL ile KİL ayrı kalır (27 Aralık 2026). Web'deki eşi: sameSpell
+Public Function SameSpell(ByVal a As String, ByVal b As String) As Boolean
+    Dim e As Boolean
+    e = SignNeg(a)
+    If e <> SignNeg(b) Then Exit Function
+    If Not DotSame(a, b) Then Exit Function
+    SameSpell = (MarkSig(BareNeg(FoldTr(a), e), True) = MarkSig(BareNeg(FoldTr(b), e), True))
+End Function
+
+' Yer adları (EsIl) I/İ karşılaştırmasına girmez: ISTANBUL başka bir sözcük olamaz. Web'deki eşi: dropPlaces
+Private Function DropPlaces(ByVal s As String) As String
+    Dim i As Long, ch As String, cur As String, r As String
+    If Len(mEsIl) = 0 Then mEsIl = EsIl()
+    s = Replace(s, ChrW$(775), "")
+    For i = 1 To Len(s) + 1
+        ch = Mid$(s, i, 1)
+        If Len(ch) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", FoldTr(ch & "")) > 0 And ch <> " " And Len(FoldTr(ch & "")) = 1 Then
+            cur = cur & ch
+        Else
+            If Len(cur) > 0 Then
+                If InStr(mEsIl, "|" & FoldTr(cur) & "|") = 0 Then r = r & cur
+                cur = ""
+            End If
+            r = r & ch
+        End If
+    Next i
+    DropPlaces = r
+End Function
+
+' Listede yazımı aynı sayılan iki kayıt tek kayıt mı (ISTANBUL ile istanbul evet, KIL ile KİL hayır). Web'deki eşi: oneRec
+Private Function OneRec(ByVal a As String, ByVal b As String) As Boolean
+    Dim p As Boolean, q As Boolean, x As String, y As String
+    x = LCase$(Replace(Replace(CleanInvisible(a), ChrW$(304), "i"), ChrW$(305), "i"))
+    y = LCase$(Replace(Replace(CleanInvisible(b), ChrW$(304), "i"), ChrW$(305), "i"))
+    If x <> y Then Exit Function
+    OneRec = (DotSeq(a, True, p, q) = DotSeq(b, True, p, q)) Or (DotSeq(a, False, p, q) = DotSeq(b, False, p, q))
+End Function
+
+' Anlam taşıyan işaretler (ondalık, kesir, eksi, inç, + % * # & ...), harf ve rakam sırasındaki yeriyle. Kurallar web'deki eşinde: markSig
+Private Function MarkSig(ByVal f As String, ByVal yer As Boolean) As String
+    Dim i As Long, j As Long, n As Long, q As Long, c As String, p As String, s As String, k As String, m As String, harf As Boolean, r As String
+    f = PctNorm(f)
+    For i = 1 To Len(f)
+        If InStr("abcdefghijklmnopqrstuvwxyz", Mid$(f, i, 1)) > 0 Then harf = True
+    Next i
+    i = 1
+    Do While i <= Len(f)
+        c = Mid$(f, i, 1)
+        p = ""
+        If i > 1 Then p = Mid$(f, i - 1, 1)
+        s = Mid$(f, i + 1, 1)
+        m = ""
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", c) > 0 Then
+            n = n + 1
+        ElseIf c = " " Or c = "_" Or c = ";" Then
+            m = ""
+        ElseIf ChKind(c) = 1 Then
+            j = i + 1
+            Do While j <= Len(f)
+                k = Mid$(f, j, 1)
+                If ChKind(k) = 1 Or (k = " " And n = 0) Then j = j + 1 Else Exit Do
+            Loop
+            k = Mid$(f, j, 1)
+            If (i = 1 Or p = " " Or p = "(" Or p = "[" Or IsPara(p)) And (IsDg(k) Or IsPara(k)) Then m = "-"
+            If Len(k) = 0 And IsDg(p) Then m = "-"
+            i = j - 1
+        ElseIf InStr(ChrW$(34) & "'" & ChrW$(8217) & ChrW$(8220) & ChrW$(8221) & ChrW$(8242) & ChrW$(8243), c) > 0 Then
+            If IsDg(p) And q Mod 2 = 0 Then m = "'" Else q = q + 1
+        ElseIf c = "." Or c = "," Then
+            If IsDg(s) And (IsDg(p) Or i = 1 Or p = " ") Then m = c
+        ElseIf c = ":" Then
+            If IsDg(p) And IsDg(s) Then m = c
+        ElseIf InStr("([)]", c) > 0 Then
+            If Not harf Or (n = 0 And IsDg(s)) Then m = "("
+        Else
+            m = c
+        End If
+        If Len(m) > 0 Then
+            If yer Then r = r & n
+            r = r & m & "|"
+        End If
+        i = i + 1
+    Loop
+    MarkSig = r
+End Function
+
+' İki yanda da eksi olan sayıda eksinin yazımı (-250, (250), 250-) fark sayılmaz: yalnız rakam, nokta, virgül ve boşluk kalır
+Private Function BareNeg(ByVal f As String, ByVal eksi As Boolean) As String
+    Dim i As Long, r As String
+    If Not eksi Then
+        BareNeg = f
+        Exit Function
+    End If
+    For i = 1 To Len(f)
+        If InStr("0123456789., ", Mid$(f, i, 1)) > 0 Then r = r & Mid$(f, i, 1)
+    Next i
+    BareNeg = Trim$(r)
+End Function
+
+Private Function IsPara(ByVal c As String) As Boolean
+    If Len(c) = 1 Then IsPara = (InStr("$" & ChrW$(8364) & ChrW$(8378) & ChrW$(163), c) > 0)
+End Function
+
+' Yüzde işareti sayının önünde de arkasında da aynıdır: "%70", "70%", "% 70" -> "70%". Web'deki eşi: pctNorm
+Private Function PctNorm(ByVal f As String) As String
+    Dim i As Long, j As Long, b As Long, p As String, o As String, r As String
+    i = 1
+    Do While i <= Len(f)
+        If Mid$(f, i, 1) <> "%" Then
+            r = r & Mid$(f, i, 1)
+        Else
+            j = i + 1
+            Do While Mid$(f, j, 1) = " "
+                j = j + 1
+            Loop
+            b = j
+            Do While j <= Len(f)
+                If ChKind(Mid$(f, j, 1)) = 1 Then j = j + 1 Else Exit Do
+            Loop
+            p = ""
+            o = ""
+            If i > 1 Then p = Mid$(f, i - 1, 1)
+            o = p
+            If p = " " And i > 2 Then o = Mid$(f, i - 2, 1)
+            If Not IsDg(Mid$(f, j, 1)) Or IsDg(p) Or (IsDg(o) And Mid$(f, i + 1, 1) = " ") Then
+                r = r & "%"
+            Else
+                Do While IsDg(Mid$(f, j, 1)) Or ((Mid$(f, j, 1) = "." Or Mid$(f, j, 1) = ",") And IsDg(Mid$(f, j + 1, 1)))
+                    j = j + 1
+                Loop
+                r = r & Mid$(f, b, j - b) & "%"
+                i = j - 1
+            End If
+        End If
+        i = i + 1
+    Loop
+    PctNorm = r
+End Function
+
+' Grup ayırıcısı: 264 06 008 = 264.06.008 = 264-06-008. Tek tür ayırıcı, en az üç grup; kurallar web'deki eşinde: chainOf
+Private Function ChainOf(ByVal f As String) As String
+    Dim i As Long, n As Long, c As String, cur As String, sep As String, r As String, harf As Boolean, hd As Boolean, ha As Boolean
+    For i = 1 To Len(f) + 1
+        c = Mid$(f, i, 1)
+        If Len(c) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", c) > 0 Then
+            cur = cur & c
+            ha = True
+        ElseIf IsDg(c) Then
+            cur = cur & c
+            hd = True
+        Else
+            If Len(cur) = 0 Or (ha And hd) Then Exit Function
+            If ha And (n > 0 Or Len(cur) > 4) Then Exit Function
+            If n = 0 Then harf = ha
+            If n > 0 And harf And Len(cur) < 2 Then Exit Function
+            n = n + 1
+            r = r & cur & "|"
+            cur = ""
+            ha = False
+            hd = False
+            If Len(c) > 0 Then
+                If ChKind(c) = 1 Then c = "-"
+                If InStr(" .-_", c) = 0 Or (Len(sep) > 0 And sep <> c) Then Exit Function
+                sep = c
+            End If
+        End If
+    Next i
+    If n >= 3 Then ChainOf = r
+End Function
+
+' Kod biçimi: harf ve rakam öbekleri arasında tek ayırıcı, harf öbeği en çok dört harf, en az beş harf ve rakam, üçü rakam.
+' dd: iki rakamın arasındaki ayırıcıların yerleri ("|4|9|"), ds: türleri; lp, ls: iki harfin arasındakiler; ek: sondaki harf öbeği. Web'deki eşi: codeShape
+Private Function CodeShape(ByVal f As String, ByRef n As Long, ByRef dd As String, ByRef ds As String, ByRef lp As String, ByRef ls As String, ByRef ek As String) As Boolean
+    Dim i As Long, c As String, sep As String, son As String, rk As Long
+    n = 0
+    dd = "|"
+    ds = ""
+    lp = "|"
+    ls = ""
+    ek = ""
+    For i = 1 To Len(f)
+        c = Mid$(f, i, 1)
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", c) = 0 Then
+            If ChKind(c) = 1 Then c = "-"
+            If InStr(" .-/\_", c) = 0 Or Len(sep) > 0 Or n = 0 Then Exit Function
+            sep = c
+        Else
+            If Len(sep) > 0 Then
+                If IsDg(son) And IsDg(c) Then
+                    dd = dd & n & "|"
+                    ds = ds & sep
+                ElseIf Not IsDg(son) And Not IsDg(c) Then
+                    lp = lp & n & "|"
+                    ls = ls & sep
+                End If
+            End If
+            If IsDg(c) Then
+                If ek = "x" And Len(sep) = 0 And i > 2 Then
+                    ' 4x250/75 ölçüdür
+                    If IsDg(Mid$(f, i - 2, 1)) Then Exit Function
+                End If
+                rk = rk + 1
+                ek = ""
+            Else
+                If Len(sep) > 0 Then ek = ""
+                ek = ek & c
+                If Len(ek) > 4 Then Exit Function
+            End If
+            n = n + 1
+            son = c
+            sep = ""
+        End If
+    Next i
+    CodeShape = (Len(sep) = 0 And n >= 5 And rk >= 3)
+End Function
+
+' İki kodun farkı yalnız ayırıcının türü ya da olup olmaması mı: TR-31936/L = TR31936L, 2026/90161 = 2026-90161. Ondalık (12.505), ölçü
+' (6/9", M10-80) ve tek ayırıcısı düşmüş sayı (202690161) girmez. tur 1: kesin; 2: kesin, yer yerine ayırıcı sayısı (320.6.3215 ile
+' 320.06.3215); 3: kesin değil ama aynı kalıp, tek onayda toplanır (202690161 ile 2026/90161). Web'deki eşleri: codeSame, codeNear
+Private Function CodeSame(ByVal a As String, ByVal b As String, ByVal tur As Long) As Boolean
+    Const UNITS As String = "|mm|cm|dm|m|mt|km|mg|g|gr|kg|ml|cl|l|lt|v|w|kw|a|ah|mah|hz|hp|inc|bar|x|"
+    Dim n As Long, n2 As Long, d1 As String, s1 As String, d2 As String, s2 As String, l1 As String, t1 As String, l2 As String, t2 As String, e1 As String, e2 As String
+    If Not CodeShape(a, n, d1, s1, l1, t1, e1) Then Exit Function
+    If Not CodeShape(b, n2, d2, s2, l2, t2, e2) Then Exit Function
+    If InStr(a, " ") > 0 And InStr(b, " ") > 0 Then Exit Function
+    If Len(s1) + Len(s2) > 0 And (InStr(UNITS, "|" & e1 & "|") > 0 Or InStr(UNITS, "|" & e2 & "|") > 0) Then Exit Function
+    If tur = 3 Then
+        If n < 7 Or DotAlone(d1, s1, d2, s2) Or DotAlone(d2, s2, d1, s1) Then Exit Function
+        CodeSame = CutsIn(d1 & l1, d2 & l2) Or CutsIn(d2 & l2, d1 & l1)
+        Exit Function
+    End If
+    If Left$(a, 1) = "m" And IsDg(Mid$(a, 2, 1)) And (Not IsDg(Mid$(a, 3, 1)) Or Not IsDg(Mid$(a, 4, 1))) Then
+        If n > 3 And IsDigits(AlnumOnly(Mid$(a, 2))) And Len(a) = n + 1 Then Exit Function
+    End If
+    If InStr(s1, ".") > 0 And (Len(s1) < 2 Or Len(Replace(s1, ".", "")) > 0) Then Exit Function
+    If InStr(s2, ".") > 0 And (Len(s2) < 2 Or Len(Replace(s2, ".", "")) > 0) Then Exit Function
+    If tur = 2 Then
+        CodeSame = (Len(s1) = Len(s2) And Len(t1) = Len(t2))
+        Exit Function
+    End If
+    If Not (CutsIn(l1, l2) Or CutsIn(l2, l1)) Or (Len(t1) <> Len(t2) And InStr(t1 & t2, "/") > 0) Then Exit Function
+    CodeSame = (d1 = d2)
+    ' Bir yanda hiç ayırıcı yok: en az iki ayırıcı düşmüş ya da harfli kodda nokta olmayan tek ayırıcı (SIP/24/66441 = SIP2466441)
+    If Not CodeSame And Len(s1) * Len(s2) = 0 And n > 6 Then CodeSame = Len(s1) + Len(s2) > 1 Or (s1 & s2 <> "." And Not IsDigits(AlnumOnly(a)))
+End Function
+
+' Bir yanda rakam arasında nokta var, öbür yanda aynı yerde başka bir ayırıcı yok mu
+Private Function DotAlone(ByVal d1 As String, ByVal s1 As String, ByVal d2 As String, ByVal s2 As String) As Boolean
+    Dim p As Variant, q As Variant, i As Long, j As Long, v As Boolean
+    ' Noktayla başka ayırıcı bir aradaysa (12.50-13.50) ondalık olabilir
+    If InStr(s1, ".") > 0 And Len(Replace(s1, ".", "")) > 0 Then DotAlone = True
+    p = Split(d1, "|")
+    q = Split(d2, "|")
+    For i = 1 To Len(s1)
+        If Mid$(s1, i, 1) = "." Then
+            v = False
+            For j = 1 To Len(s2)
+                If q(j) = p(i) And Mid$(s2, j, 1) <> "." Then v = True
+            Next j
+            If Not v Then DotAlone = True
+        End If
+    Next i
+End Function
+
+' Noktayla ayrılmış, harfle başlayan kod: N.36.07, PRD.1443.05. Web'deki eşi: dotCode
+Private Function DotCode(ByVal f As String) As Boolean
+    Dim p As Variant, i As Long
+    p = Split(f, ".")
+    If UBound(p) < 2 Then Exit Function
+    If Len(p(0)) = 0 Or Len(p(0)) > 4 Then Exit Function
+    For i = 1 To Len(p(0))
+        If InStr("abcdefghijklmnopqrstuvwxyz", Mid$(p(0), i, 1)) = 0 Then Exit Function
+    Next i
+    For i = 1 To UBound(p)
+        If Not IsDigits(CStr(p(i))) Then Exit Function
+    Next i
+    DotCode = True
+End Function
+
+' Rakamların ayrıldığı yerler; kod biçimindeyse harflerinki de (A-BC123 ile AB-C123). Web'deki eşi: codeCuts
+Private Function CodeCuts(ByVal f As String) As String
+    Dim n As Long, d As String, s As String, l As String, t As String, e As String
+    If CodeShape(f, n, d, s, l, t, e) Then CodeCuts = d & l Else CodeCuts = DigitCuts(f)
+End Function
+
+Private Function IsDg(ByVal c As String) As Boolean
+    If Len(c) = 1 Then IsDg = (InStr("0123456789", c) > 0)
+End Function
+
+' "1 250" gibi üçlü gruplanmış boşluklar atılır. Web'deki eşi: squeeze
+Private Function Squeeze(ByVal f As String) As String
+    Dim i As Long, j As Long, n As Long, c As String, z As Boolean, at As Boolean, r As String
+    For i = 1 To Len(f)
+        c = Mid$(f, i, 1)
+        at = False
+        If c = " " And n > 0 And (z Or n <= 3) Then
+            j = i + 1
+            Do While IsDg(Mid$(f, j, 1))
+                j = j + 1
+            Loop
+            If j - i - 1 = 3 Then
+                z = True
+                at = True
+            End If
+        End If
+        If Not at Then
+            r = r & c
+            If IsDg(c) Then
+                n = n + 1
+            Else
+                n = 0
+                z = False
+            End If
+        End If
+    Next i
+    Squeeze = r
+End Function
+
+' Rakamların arasındaki ayırma yeri aynı mı; kurallar web'deki eşinde: splitSame
+Private Function SplitSame(ByVal a As String, ByVal b As String) As Boolean
+    Dim x As String, y As String, u As String, v As String, i As Long
+    x = DigitCuts(Squeeze(a))
+    y = DigitCuts(Squeeze(b))
+    SplitSame = True
+    If x = y Then Exit Function
+    If Len(x) < Len(y) Then
+        u = a
+        v = b
+    Else
+        u = b
+        v = a
+    End If
+    SplitSame = False
+    If AlnumOnly(u) <> u Then Exit Function
+    v = Replace(v, " ", "")
+    SplitSame = (AlnumOnly(v) = v)
+    For i = 1 To Len(u)
+        If Not IsDg(Mid$(u, i, 1)) Then SplitSame = True
+    Next i
+End Function
+
 Public Function DigitsIn(ByVal s As String) As String
     Dim i As Long, ch As String, r As String
     For i = 1 To Len(s)
@@ -1071,13 +1744,15 @@ Private Function SpaceProblem(ByVal s As String) As String
     End If
 End Function
 
-Private Function CellPlain(ByVal v As Variant, ByRef isNum As Boolean) As String
+Private Function CellPlain(ByVal v As Variant, ByRef isNum As Boolean, Optional ByRef isDate As Boolean) As String
     ' Boş veya hatalıysa "" döner
     isNum = False
+    isDate = False
     If IsError(v) Or IsEmpty(v) Then Exit Function
     Select Case VarType(v)
         Case vbDate
             isNum = True
+            isDate = True
             CellPlain = CStr(CDbl(CDate(v)))
         Case vbDouble, vbSingle, vbInteger, vbLong, vbCurrency, vbDecimal, vbByte
             isNum = True
@@ -1122,7 +1797,33 @@ End Function
 Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRef items() As MisItem) As Long
     Dim nL As Long, lRaw() As String, lNum() As Boolean, lFold() As String, r As Long, s As String, isNum As Boolean, i As Long
     Dim mExact As Object, mClean As Object, mPlain As Object, mFold As Object, mAlnum As Object, seen As Object, idx As Long, n As Long, tagK As String, k As Long
-    Dim cap As Long, c As String, f As String
+    Dim cap As Long, c As String, f As String, isDate As Boolean, lOrd As String, tut() As Boolean, dser As Long, amb As Boolean, z As String, pre As String, nat As String, pk As String
+    Set mEsDate = NewSet()
+    Set mEsZero = NewSet()
+    Set mEsZeroDup = NewSet()
+    Set mEsAlDup = NewSet()
+    Set mEsFoldDup = NewSet()
+    mEsIl = EsIl()
+    Set mEsPart = NewSet()
+    Set mEsPartDup = NewSet()
+    Set mEsPhone = NewSet()
+    Set mEsPhoneDup = NewSet()
+    Set mEsOrd = NewSet()
+    Set mEsOrdDup = NewSet()
+    ReDim mEsLPre(1 To UBound(list, 1))
+    mEsCodes = "|"
+    mEsCodeN = 0
+    For r = 1 To UBound(keys, 1)
+        s = CellPlain(keys(r, 1), isNum)
+        If Len(s) > 0 Then
+            If Len(PhoneOf(s, isNum, pre)) > 0 Then NoteCode pre
+        End If
+    Next r
+    mEsReady = False
+    ReDim mEsLDate(1 To UBound(list, 1))
+    ReDim mEsLAmb(1 To UBound(list, 1))
+    mEsKOrd = ColDateOrder(keys)
+    lOrd = ColDateOrder(list)
     Set mExact = NewSet()
     Set mClean = NewSet()
     Set mPlain = NewSet()
@@ -1133,7 +1834,7 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
     ReDim lNum(1 To UBound(list, 1))
     ReDim lFold(1 To UBound(list, 1))
     For r = 1 To UBound(list, 1)
-        s = CellPlain(list(r, 1), isNum)
+        s = CellPlain(list(r, 1), isNum, isDate)
         If Len(s) > 0 Then
             tagK = IIf(isNum, "n:", "s:") & LCase$(s)
             If IndexGet(mExact, tagK) = 0 Then
@@ -1145,18 +1846,77 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
                 IndexPut mExact, tagK, nL
                 If Not isNum Then IndexPut mClean, LCase$(CleanInvisible(s)), nL
                 IndexPut mPlain, IIf(isNum, "n:", "s:") & CleanInvisible(s), nL
-                IndexPut mFold, f, nL
-                If Len(AlnumOnly(f)) > 0 Then IndexPut mAlnum, AlnumOnly(f), nL
+                idx = IndexGet(mFold, f)
+                If idx = 0 Then
+                    IndexPut mFold, f, nL
+                ElseIf Not OneRec(lRaw(idx), s) Then
+                    IndexPut mEsFoldDup, f, 1
+                End If
+                If Len(AlnumOnly(f)) > 0 Then
+                    If IndexGet(mAlnum, AlnumOnly(f)) > 0 Then
+                        IndexPut mEsAlDup, AlnumOnly(f), 1
+                    Else
+                        IndexPut mAlnum, AlnumOnly(f), nL
+                    End If
+                End If
+                If Not isNum Then
+                    pk = PartKey(s)
+                    If Len(pk) > 0 Then
+                        If IndexGet(mEsPart, pk) > 0 Then
+                            IndexPut mEsPartDup, pk, 1
+                        Else
+                            IndexPut mEsPart, pk, nL
+                        End If
+                    End If
+                    pk = OrderKey(s)
+                    If Len(pk) > 0 Then
+                        If IndexGet(mEsOrd, pk) > 0 Then
+                            IndexPut mEsOrdDup, pk, 1
+                        Else
+                            IndexPut mEsOrd, pk, nL
+                        End If
+                    End If
+                End If
+                nat = PhoneOf(s, isNum, pre)
+                mEsLPre(nL) = "-"
+                If Len(nat) > 0 Then
+                    mEsLPre(nL) = pre
+                    NoteCode pre
+                    If IndexGet(mEsPhone, nat) > 0 Then
+                        IndexPut mEsPhoneDup, nat, 1
+                    Else
+                        IndexPut mEsPhone, nat, nL
+                    End If
+                End If
+                amb = False
+                dser = ItemDate(s, isNum, isDate, lOrd, amb)
+                If dser > 0 Then
+                    mEsLDate(nL) = isDate
+                    mEsLAmb(nL) = amb
+                    IndexPut mEsDate, CStr(dser), nL
+                End If
+                z = StripZeros(CleanInvisible(s))
+                If Len(z) > 0 Then
+                    If IndexGet(mEsZero, z) > 0 Then
+                        IndexPut mEsZeroDup, z, 1
+                    Else
+                        IndexPut mEsZero, z, nL
+                    End If
+                End If
             End If
         End If
     Next r
     cap = 16
     ReDim items(1 To cap)
+    ReDim tut(0 To nL)
     For r = 1 To UBound(keys, 1)
-        s = CellPlain(keys(r, 1), isNum)
+        s = CellPlain(keys(r, 1), isNum, isDate)
         If Len(s) > 0 Then
             tagK = IIf(isNum, "n:", "s:") & LCase$(s)
-            If IndexGet(mExact, tagK) = 0 Then
+            idx = IndexGet(mExact, tagK)
+            If idx > 0 Then
+                tut(idx) = True
+            Else
                 k = IndexGet(seen, IIf(isNum, "n:", "s:") & s)
                 If k > 0 Then
                     items(k).Cnt = items(k).Cnt + 1
@@ -1169,13 +1929,258 @@ Private Function DiagnoseKeys(ByRef keys As Variant, ByRef list As Variant, ByRe
                     IndexPut seen, IIf(isNum, "n:", "s:") & s, n
                     items(n).KeyRaw = s
                     items(n).KeyIsNum = isNum
+                    items(n).KeyIsDate = isDate
                     items(n).Cnt = 1
                     ClassifyOne items(n), lRaw, lNum, lFold, nL, mClean, mPlain, mFold, mAlnum
                 End If
             End If
         End If
     Next r
+    KeyClash keys, items, n
+    ZeroClash keys, items, n, lRaw, nL
+    SideFix keys, list, items, n, mExact, tut, nL, lOrd
     DiagnoseKeys = n
+End Function
+
+' Hangi taraf değişir? Bu tablodaki değer şu an eşleşmediği için onu listedeki gibi yazmak hiçbir satırı bozmaz. Listeyi değiştirmek, o liste
+' değerini kullanan başka satır varsa onları bozar (gerçek Excel, 28 Aralık 2026: barkodun yarısı sayı yarısı metin; liste sayıya çevrilince metin
+' olan 50.141 satır eşleşmez oldu). Kural: liste değeri şu an bir satırla eşleşiyorsa ya da iki ayrı değer aynı liste değerine bakıyorsa bu tablo
+' değişir. Tür farkında (sayı, metin, tarih) karışık olan taraf düzelir: bu tablo karışıksa bu tablo; yalnız liste karışıksa ve aykırı olan
+' azınlıktaysa liste. Web'deki eşi: sideFix
+Private Sub SideFix(ByRef keys As Variant, ByRef list As Variant, ByRef items() As MisItem, ByVal n As Long, ByVal mExact As Object, ByRef tut() As Boolean, ByVal nL As Long, ByVal lOrd As String)
+    Dim bak() As Long, i As Long, x As Long, k As Long, bos As Boolean, tur As Boolean, tarih As Boolean, sayildi(0 To 1) As Boolean
+    Dim kN(0 To 1) As Long, kM(0 To 1) As Long, lN(0 To 1) As Long, lM(0 To 1) As Long, azinlik As Boolean
+    If n = 0 Then Exit Sub
+    ReDim bak(0 To nL)
+    For i = 1 To n
+        If items(i).Reason <> "Listede yok" Then
+            x = IndexGet(mExact, IIf(items(i).ListIsNum, "n:", "s:") & LCase$(items(i).ListRaw))
+            If bak(x) = 0 Then
+                bak(x) = i
+            ElseIf bak(x) > 0 Then
+                k = bak(x)
+                If items(k).KeyIsNum <> items(i).KeyIsNum Or LCase$(items(k).KeyRaw) <> LCase$(items(i).KeyRaw) Then bak(x) = -1
+            End If
+        End If
+    Next i
+    For i = 1 To n
+        If items(i).Reason <> "Listede yok" Then
+            x = IndexGet(mExact, IIf(items(i).ListIsNum, "n:", "s:") & LCase$(items(i).ListRaw))
+            bos = (Not tut(x)) And (bak(x) > 0)
+            tarih = (items(i).Reason = "Tarih farklı yazılmış")
+            tur = (tarih Or items(i).Reason = "Sayı metin olarak kayıtlı") And (items(i).KeyIsNum <> items(i).ListIsNum)
+            k = IIf(tarih, 1, 0)
+            If tur And bos And Not sayildi(k) Then
+                sayildi(k) = True
+                CountKinds keys, tarih, mEsKOrd, kN(k), kM(k)
+                CountKinds list, tarih, lOrd, lN(k), lM(k)
+            End If
+            If Not items(i).FixKey Then
+                If Not bos Then
+                    items(i).FixKey = True
+                ElseIf tur And kN(k) > 0 And kM(k) > 0 Then
+                    items(i).FixKey = True
+                End If
+            ElseIf tur And bos And items(i).Safe Then
+                azinlik = IIf(items(i).ListIsNum, lN(k) < lM(k), lM(k) < lN(k))
+                If azinlik And lN(k) > 0 And lM(k) > 0 And Not (kN(k) > 0 And kM(k) > 0) Then
+                    If items(i).KeyIsNum Or CleanInvisible(items(i).KeyRaw) = items(i).KeyRaw Then items(i).FixKey = False
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+' Sütunda kaç hücre gerçek sayı (tarih = True: gerçek tarih), kaçı aynı şeyin metin yazımı
+Private Sub CountKinds(ByRef arr As Variant, ByVal tarih As Boolean, ByVal ord As String, ByRef nSayi As Long, ByRef nMetin As Long)
+    Dim r As Long, s As String, isNum As Boolean, isDate As Boolean, amb As Boolean
+    For r = 1 To UBound(arr, 1)
+        s = CellPlain(arr(r, 1), isNum, isDate)
+        If Len(s) > 0 Then
+            If isNum Then
+                If isDate = tarih Then nSayi = nSayi + 1
+            ElseIf tarih Then
+                If DateTextSerial(s, ord, amb) > 0 Then nMetin = nMetin + 1
+            ElseIf NumText(CleanInvisible(s)) Then
+                nMetin = nMetin + 1
+            End If
+        End If
+    Next r
+End Sub
+
+Private Function NumText(ByVal s As String) As Boolean
+    Dim p As Long
+    If Left$(s, 1) = "-" Then s = Mid$(s, 2)
+    p = InStr(s, ".")
+    If p = 0 Then p = InStr(s, ",")
+    If p = 0 Then
+        NumText = IsDigits(s)
+    ElseIf IsDigits(Left$(s, p - 1)) Then
+        NumText = IsDigits(Mid$(s, p + 1))
+    End If
+End Function
+
+' Bu tabloda (listede bulunanlar dahil) aynı harf ve rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin
+' doğru olduğu bilinemez; sorulur. Web'deki eşi: diagnose'un son bölümü
+Private Sub KeyClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As Long)
+    Dim gr As Object, gor As Object, cak() As Boolean, yer() As String, i As Long, k As Long, f As String, z As String, s As String, isNum As Boolean, p As Variant, q As Long
+    Set gr = NewSet()
+    Set gor = NewSet()
+    For i = 1 To n
+        If items(i).Reason = "Noktalama farkı" And SignNeg(items(i).KeyRaw) = SignNeg(items(i).ListRaw) Then
+            IndexPut gr, AlnumOnly(FoldTr(items(i).KeyRaw)), i
+            k = k + 1
+        End If
+    Next i
+    If k = 0 Then Exit Sub
+    ReDim cak(1 To n)
+    ReDim yer(1 To n)
+    For i = 1 To UBound(keys, 1)
+        s = CellPlain(keys(i, 1), isNum)
+        If Len(s) > 0 And Not isNum Then
+            If IndexGet(gor, s) = 0 Then
+                IndexPut gor, s, 1
+                f = FoldTr(s)
+                k = IndexGet(gr, AlnumOnly(f))
+                If k > 0 Then
+                    z = CodeCuts(f)
+                    p = Split(yer(k), ";")
+                    For q = 0 To UBound(p) - 1
+                        If Not (CutsIn(CStr(p(q)), z) Or CutsIn(z, CStr(p(q)))) Then cak(k) = True
+                    Next q
+                    yer(k) = yer(k) & z & ";"
+                End If
+            End If
+        End If
+    Next i
+    For i = 1 To n
+        If items(i).Reason = "Noktalama farkı" And SignNeg(items(i).KeyRaw) = SignNeg(items(i).ListRaw) Then
+            If cak(IndexGet(gr, AlnumOnly(FoldTr(items(i).KeyRaw)))) Then
+                items(i).Safe = False
+                items(i).Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+            End If
+        End If
+    Next i
+End Sub
+
+' Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur.
+' Web'deki eşi: diagnose'un son bölümü
+Private Sub ZeroClash(ByRef keys As Variant, ByRef items() As MisItem, ByVal n As Long, ByRef lRaw() As String, ByVal nL As Long)
+    Dim gr As Object, ilk() As String, cak() As Boolean, i As Long, k As Long, s As String, isNum As Boolean, z As String, gM As Object, gN() As Long, gW() As String
+    Set gr = NewSet()
+    For i = 1 To n
+        If items(i).Safe And items(i).Reason = "Baştaki sıfır eksik" Then
+            IndexPut gr, ZeroKey(items(i).KeyRaw), i
+            k = 1
+        End If
+    Next i
+    If k = 0 Then Exit Sub
+    ReDim ilk(1 To n)
+    ReDim cak(1 To n)
+    For i = 1 To UBound(keys, 1)
+        s = CellPlain(keys(i, 1), isNum)
+        If Len(s) > 0 Then
+            z = ZeroKey(s)
+            If Len(z) > 0 Then
+                k = IndexGet(gr, z)
+                If k > 0 Then
+                    z = AlnumOnly(FoldTr(s))
+                    If Len(ilk(k)) = 0 Then ilk(k) = z
+                    If ilk(k) <> z Then cak(k) = True
+                End If
+            End If
+        End If
+    Next i
+    For i = 1 To n
+        If items(i).Safe And items(i).Reason = "Baştaki sıfır eksik" Then
+            If cak(IndexGet(gr, ZeroKey(items(i).KeyRaw))) Then
+                If gM Is Nothing Then CodeWidthMap lRaw, nL, gM, gN, gW
+                If Not WidthFixed(items(i).KeyRaw, items(i).ListRaw, gM, gN, gW) Then
+                    items(i).Safe = False
+                    items(i).Detail = "Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et."
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+' Kodun kalıbı (harf ve rakam öbeklerinin sırası) ve w: öbeklerin uzunluğu. 320.06.3215: "999", "3,2,4"
+Private Function CodeWidths(ByVal s As String, ByRef w As String) As String
+    Dim f As String, i As Long, t As String, son As String, n As Long
+    f = FoldTr(s)
+    w = ""
+    For i = 1 To Len(f) + 1
+        t = Mid$(f, i, 1)
+        If Len(t) = 0 Then
+            t = ""
+        ElseIf IsDg(t) Then
+            t = "9"
+        ElseIf InStr("abcdefghijklmnopqrstuvwxyz", t) > 0 Then
+            t = "a"
+        Else
+            t = ""
+        End If
+        If t <> son And n > 0 Then
+            If Len(w) > 0 Then w = w & ","
+            w = w & n
+            n = 0
+        End If
+        If Len(t) > 0 Then
+            If n = 0 Then CodeWidths = CodeWidths & t
+            n = n + 1
+        End If
+        son = t
+    Next i
+End Function
+
+' Listedeki her kalıbın kod sayısı ve öbek uzunlukları; uzunluğu değişen öbek -1 olur
+Private Sub CodeWidthMap(ByRef lRaw() As String, ByVal nL As Long, ByRef gM As Object, ByRef gN() As Long, ByRef gW() As String)
+    Dim i As Long, j As Long, k As Long, nG As Long, z As String, w As String, a As Variant, b As Variant
+    Set gM = NewSet()
+    ReDim gN(1 To nL)
+    ReDim gW(1 To nL)
+    For i = 1 To nL
+        z = CodeWidths(lRaw(i), w)
+        If Len(z) > 0 Then
+            k = IndexGet(gM, z)
+            If k = 0 Then
+                nG = nG + 1
+                k = nG
+                IndexPut gM, z, k
+                gW(k) = w
+            ElseIf gW(k) <> w Then
+                a = Split(gW(k), ",")
+                b = Split(w, ",")
+                For j = 0 To UBound(a)
+                    If a(j) <> b(j) Then a(j) = "-1"
+                Next j
+                gW(k) = Join(a, ",")
+            End If
+            gN(k) = gN(k) + 1
+        End If
+    Next i
+End Sub
+
+' Farklı olan öbek, listede aynı kalıptaki en az 20 kodun hepsinde aynı uzunlukta mı. Web'deki eşi: widthFixed
+Private Function WidthFixed(ByVal x As String, ByVal y As String, ByVal gM As Object, ByRef gN() As Long, ByRef gW() As String) As Boolean
+    Dim z As String, w1 As String, w2 As String, k As Long, j As Long, a As Variant, b As Variant, g As Variant
+    z = CodeWidths(x, w1)
+    If z <> CodeWidths(y, w2) Or Len(z) = 0 Then Exit Function
+    k = IndexGet(gM, z)
+    If k = 0 Then Exit Function
+    If gN(k) < 20 Then Exit Function
+    a = Split(w1, ",")
+    b = Split(w2, ",")
+    g = Split(gW(k), ",")
+    For j = 0 To UBound(a)
+        If a(j) <> b(j) And g(j) = "-1" Then Exit Function
+    Next j
+    WidthFixed = True
+End Function
+
+Private Function ZeroKey(ByVal s As String) As String
+    ZeroKey = StripZeros(CleanInvisible(s))
+    If Len(ZeroKey) = 0 Then ZeroKey = PartKey(s)
 End Function
 
 Private Sub CopyItem(ByRef dst As MisItem, ByRef src As MisItem)
@@ -1188,15 +2193,564 @@ Private Sub CopyItem(ByRef dst As MisItem, ByRef src As MisItem)
     dst.Detail = src.Detail
     dst.Safe = src.Safe
     dst.FixKey = src.FixKey
+    dst.KeyIsDate = src.KeyIsDate
+    dst.ListIsDate = src.ListIsDate
 End Sub
 
 Private Sub SetMatch(ByRef it As MisItem, ByVal idx As Long, ByRef lRaw() As String, ByRef lNum() As Boolean)
     it.ListRaw = lRaw(idx)
     it.ListIsNum = lNum(idx)
+    it.ListIsDate = mEsLDate(idx)
 End Sub
 
+
+' ---------- Tarih, baştaki sıfır, ek ve kısaltma (tarayıcıda aynı kurallar: fx.js classifyExtra, classifyNames; ortak sınama html/test/eslesme) ----------
+
+Private Function IsDigits(ByVal s As String) As Boolean
+    Dim i As Long, ch As String
+    If Len(s) = 0 Then Exit Function
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If InStr("0123456789", ch) = 0 Then Exit Function
+    Next i
+    IsDigits = True
+End Function
+
+Private Function StripZeros(ByVal c As String) As String
+    If Not IsDigits(c) Then Exit Function
+    Do While Len(c) > 1 And Left$(c, 1) = "0"
+        c = Mid$(c, 2)
+    Loop
+    StripZeros = c
+End Function
+
+Public Function ShowDate(ByVal serial As Long) As String
+    Dim d As Date
+    d = CDate(serial)
+    ShowDate = Right$("0" & Day(d), 2) & "." & Right$("0" & Month(d), 2) & "." & Year(d)
+End Function
+
+Private Function ShowRaw(ByVal raw As String, ByVal isDate As Boolean) As String
+    ShowRaw = raw
+    If Not isDate Then Exit Function
+    On Error Resume Next
+    If CDbl(raw) = Int(CDbl(raw)) Then ShowRaw = ShowDate(CLng(CDbl(raw)))
+End Function
+
+' Metin olarak yazılmış tarihin üç parçası: 1.1.2026, 01/01/26, 2026-01-01 (sonundaki 00:00 atılır)
+Private Function DateParts(ByVal s As String, ByRef p1 As String, ByRef p2 As String, ByRef p3 As String, ByRef sep As String) As Boolean
+    Dim c As String, i As Long, j As Long
+    c = CleanInvisible(s)
+    If Right$(c, 9) = " 00:00:00" Then
+        c = Left$(c, Len(c) - 9)
+    ElseIf Right$(c, 8) = " 0:00:00" Then
+        c = Left$(c, Len(c) - 8)
+    ElseIf Right$(c, 6) = " 00:00" Then
+        c = Left$(c, Len(c) - 6)
+    ElseIf Right$(c, 5) = " 0:00" Then
+        c = Left$(c, Len(c) - 5)
+    End If
+    If Len(c) < 5 Or Len(c) > 10 Then Exit Function
+    For i = 1 To Len(c)
+        If InStr("0123456789", Mid$(c, i, 1)) = 0 Then Exit For
+    Next i
+    If i < 2 Or i > 5 Then Exit Function
+    sep = Mid$(c, i, 1)
+    If InStr("./-", sep) = 0 Then Exit Function
+    j = InStr(i + 1, c, sep)
+    If j = 0 Then Exit Function
+    p1 = Left$(c, i - 1)
+    p2 = Mid$(c, i + 1, j - i - 1)
+    p3 = Mid$(c, j + 1)
+    If Not IsDigits(p1) Or Not IsDigits(p2) Or Not IsDigits(p3) Then Exit Function
+    If Len(p2) > 2 Or Len(p3) > 4 Then Exit Function
+    DateParts = True
+End Function
+
+' Noktalı yazım gün-ay'dır. Eğik çizgi ve tirede sıra sütundan anlaşılır (order); anlaşılamıyorsa gün-ay denenir, amb = True
+Private Function DateTextSerial(ByVal s As String, ByVal order As String, ByRef amb As Boolean) As Long
+    Dim p1 As String, p2 As String, p3 As String, sep As String, a As Long, b As Long, y As Long, mo As Long, d As Long
+    If Not DateParts(s, p1, p2, p3, sep) Then Exit Function
+    a = CLng(p1)
+    b = CLng(p2)
+    y = CLng(p3)
+    If Len(p1) > 2 Then
+        If Len(p1) <> 4 Or Len(p3) > 2 Then Exit Function
+        y = a
+        mo = b
+        d = CLng(p3)
+    Else
+        If Len(p3) <> 2 And Len(p3) <> 4 Then Exit Function
+        If Len(p3) = 2 Then
+            If y < 30 Then y = y + 2000 Else y = y + 1900
+        End If
+        d = a
+        mo = b
+        If sep <> "." Then
+            If order = "mdy" Or (order <> "dmy" And b > 12 And a <= 12) Then
+                mo = a
+                d = b
+            ElseIf order <> "dmy" And a <= 12 And b <= 12 And a <> b Then
+                amb = True
+            End If
+        End If
+    End If
+    If y < 1900 Or y > 9999 Or mo < 1 Or mo > 12 Or d < 1 Or d > 31 Then Exit Function
+    If d > Day(DateSerial(y, mo + 1, 0)) Then Exit Function
+    DateTextSerial = CLng(CDbl(DateSerial(y, mo, d)))
+End Function
+
+Private Function ColDateOrder(ByRef arr As Variant) As String
+    Dim r As Long, p1 As String, p2 As String, p3 As String, sep As String, dmy As Boolean, mdy As Boolean
+    For r = 1 To UBound(arr, 1)
+        If VarType(arr(r, 1)) = vbString Then
+            If DateParts(CStr(arr(r, 1)), p1, p2, p3, sep) Then
+                If sep <> "." And Len(p1) <= 2 Then
+                    If CLng(p1) > 12 Then dmy = True
+                    If CLng(p2) > 12 Then mdy = True
+                End If
+            End If
+        End If
+    Next r
+    If dmy = mdy Then
+        ColDateOrder = "?"
+    ElseIf dmy Then
+        ColDateOrder = "dmy"
+    Else
+        ColDateOrder = "mdy"
+    End If
+End Function
+
+Private Function ItemDate(ByVal raw As String, ByVal isNum As Boolean, ByVal isDate As Boolean, ByVal order As String, ByRef amb As Boolean) As Long
+    Dim d As Double
+    If isNum Then
+        If Not isDate Then Exit Function
+        d = CDbl(raw)
+        If d = Int(d) And d > 0 And d < 2958466 Then ItemDate = CLng(d)
+    Else
+        ItemDate = DateTextSerial(raw, order, amb)
+    End If
+End Function
+
+Private Function ClassifyExtra(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum() As Boolean) As Boolean
+    Dim ks As Long, amb As Boolean, idx As Long, c As String, z As String, nat As String, pre As String, lp As String, tek As Boolean, kod As Boolean
+    ' Tarih: aynı gün, biri metin ya da yazımı farklı
+    ks = ItemDate(it.KeyRaw, it.KeyIsNum, it.KeyIsDate, mEsKOrd, amb)
+    If ks > 0 Then
+        idx = IndexGet(mEsDate, CStr(ks))
+        If idx > 0 Then
+            SetMatch it, idx, lRaw, lNum
+            it.Reason = "Tarih farklı yazılmış"
+            it.Safe = Not (amb Or mEsLAmb(idx))
+            If it.KeyIsNum Then
+                it.FixKey = False
+                it.Detail = "Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih."
+            ElseIf it.ListIsDate Then
+                it.FixKey = True
+                it.Detail = "Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih."
+            Else
+                it.FixKey = True
+                it.Detail = "Aynı gün, yazımı farklı."
+            End If
+            If Not it.Safe Then it.Detail = it.Detail & " Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et."
+            ClassifyExtra = True
+            Exit Function
+        End If
+        If it.KeyIsNum Then Exit Function
+    End If
+    ' Baştaki sıfır: iki taraf da yalnız rakam, sıfırlar atılınca aynı
+    c = CleanInvisible(it.KeyRaw)
+    z = StripZeros(c)
+    If Len(z) > 0 Then
+        idx = IndexGet(mEsZero, z)
+        If idx > 0 Then
+            If CleanInvisible(lRaw(idx)) <> c Then
+                SetMatch it, idx, lRaw, lNum
+                it.Reason = "Baştaki sıfır eksik"
+                it.Safe = (IndexGet(mEsZeroDup, z) = 0)
+                it.FixKey = (Len(c) < Len(CleanInvisible(lRaw(idx))))
+                If it.FixKey Then
+                    it.Detail = "Bu tablodaki değerde baştaki sıfır yok."
+                Else
+                    it.Detail = "Listedeki değerde baştaki sıfır yok."
+                End If
+                If Not it.Safe Then it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
+                ClassifyExtra = True
+                Exit Function
+            End If
+        End If
+    End If
+    ' Telefon: son 10 hane aynı, önek ya da işaretler farklı
+    nat = PhoneOf(it.KeyRaw, it.KeyIsNum, pre)
+    If Len(nat) > 0 Then
+        idx = IndexGet(mEsPhone, nat)
+        If idx > 0 Then
+            lp = mEsLPre(idx)
+            If (lp <> pre Or Not it.KeyIsNum) And Not (Left$(lp, 1) = "+" And Left$(pre, 1) = "+" And lp <> pre) And lRaw(idx) <> it.KeyRaw Then
+                tek = (IndexGet(mEsPhoneDup, nat) = 0)
+                kod = ((lp = "" Or lp = "0") And (pre = "" Or pre = "0")) Or mEsCodeN = 1
+                SetMatch it, idx, lRaw, lNum
+                it.Reason = "Telefon farklı yazılmış"
+                it.FixKey = True
+                it.Safe = tek And kod
+                it.Detail = "Aynı numara, yazımı farklı."
+                If Not tek Then
+                    it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
+                ElseIf Not kod Then
+                    it.Detail = it.Detail & " Ülke kodu farklı olabilir. Önerileni kontrol et."
+                End If
+                ClassifyExtra = True
+            End If
+        End If
+    End If
+End Function
+
+Private Sub NoteCode(ByVal pre As String)
+    If Left$(pre, 1) <> "+" Then Exit Sub
+    If InStr(mEsCodes, "|" & pre & "|") > 0 Then Exit Sub
+    mEsCodes = mEsCodes & pre & "|"
+    mEsCodeN = mEsCodeN + 1
+End Sub
+
+' İşaretler atılınca oluşan yazıda, iki rakamın arasına işaret düşen yerler: A-1-23 -> |2|, A-12-3 -> |3|
+Private Function DigitCuts(ByVal f As String) As String
+    Dim i As Long, ch As String, n As Long, sep As Boolean, last As String, r As String
+    r = "|"
+    For i = 1 To Len(f)
+        ch = Mid$(f, i, 1)
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", ch) > 0 Then
+            If sep And n > 0 Then
+                If InStr("0123456789", last) > 0 And InStr("0123456789", ch) > 0 Then r = r & n & "|"
+            End If
+            n = n + 1
+            last = ch
+            sep = False
+        Else
+            sep = True
+        End If
+    Next i
+    DigitCuts = r
+End Function
+
+Private Function CutsIn(ByVal a As String, ByVal b As String) As Boolean
+    Dim p As Variant, i As Long
+    p = Split(a, "|")
+    For i = 0 To UBound(p)
+        If Len(p(i)) > 0 Then
+            If InStr(b, "|" & p(i) & "|") = 0 Then Exit Function
+        End If
+    Next i
+    CutsIn = True
+End Function
+
+' Harf ve rakam öbekleri, rakam öbeklerinde baştaki sıfır atılmış: A-01-03 ve A-1-3 -> a|1|3
+Private Function PartKey(ByVal s As String) As String
+    Dim f As String, i As Long, ch As String, cur As String, curDig As Boolean, isD As Boolean, isA As Boolean, n As Long, anyDig As Boolean, r As String
+    f = FoldTr(s)
+    For i = 1 To Len(f) + 1
+        ch = Mid$(f, i, 1)
+        isD = (Len(ch) > 0 And InStr("0123456789", ch) > 0)
+        isA = (Len(ch) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", ch) > 0)
+        If Len(cur) > 0 And ((Not isD And Not isA) Or (isD <> curDig)) Then
+            If curDig Then
+                anyDig = True
+                Do While Len(cur) > 1 And Left$(cur, 1) = "0"
+                    cur = Mid$(cur, 2)
+                Loop
+            End If
+            n = n + 1
+            If n > 1 Then r = r & "|"
+            r = r & cur
+            cur = ""
+        End If
+        If isD Or isA Then
+            If Len(cur) = 0 Then curDig = isD
+            cur = cur & ch
+        End If
+    Next i
+    If n >= 2 And anyDig Then PartKey = r
+End Function
+
+' Telefon: son 10 hane döner, pre önektir ("", "0" ya da "+90"). Ülke kodu yalnız + ya da 00 ile yazılmışsa tanınır
+Private Function PhoneOf(ByVal raw As String, ByVal isNum As Boolean, ByRef pre As String) As String
+    Dim c As String, d As String, i As Long, ch As String, plus As Boolean
+    pre = ""
+    If isNum Then
+        If Len(raw) = 10 And IsDigits(raw) Then PhoneOf = raw
+        Exit Function
+    End If
+    c = CleanInvisible(raw)
+    If Len(c) = 0 Then Exit Function
+    For i = 1 To Len(c)
+        ch = Mid$(c, i, 1)
+        If InStr("0123456789", ch) > 0 Then
+            d = d & ch
+        ElseIf ch = "+" Then
+            If i > 1 Then Exit Function
+            plus = True
+        ElseIf InStr(" ()-./", ch) = 0 Then
+            Exit Function
+        End If
+    Next i
+    If Not plus And Left$(d, 2) = "00" Then
+        plus = True
+        d = Mid$(d, 3)
+    End If
+    If plus Then
+        If Len(d) < 11 Or Len(d) > 13 Then Exit Function
+        pre = "+" & Left$(d, Len(d) - 10)
+        d = Right$(d, 10)
+    ElseIf Len(d) = 11 And Left$(d, 1) = "0" Then
+        pre = "0"
+        d = Mid$(d, 2)
+    ElseIf Len(d) <> 10 Then
+        Exit Function
+    End If
+    If Left$(d, 1) = "0" Then
+        pre = ""
+        Exit Function
+    End If
+    PhoneOf = d
+End Function
+
+' Aynı sözcükler başka sırada: yalnız harften oluşan en az iki sözcük (YILMAZ, Ayşe <-> Ayşe Yılmaz)
+Private Function OrderKey(ByVal s As String) As String
+    Dim f As String, i As Long, j As Long, ch As String, cur As String, w() As String, n As Long, tmp As String, r As String
+    f = FoldTr(s)
+    ReDim w(1 To Len(f) + 1)
+    For i = 1 To Len(f) + 1
+        ch = Mid$(f, i, 1)
+        If Len(ch) > 0 And InStr("0123456789", ch) > 0 Then Exit Function
+        If Len(ch) > 0 And InStr("abcdefghijklmnopqrstuvwxyz", ch) > 0 Then
+            cur = cur & ch
+        ElseIf Len(cur) > 0 Then
+            n = n + 1
+            w(n) = cur
+            cur = ""
+        End If
+    Next i
+    If n < 2 Then Exit Function
+    For i = 2 To n
+        tmp = w(i)
+        j = i - 1
+        Do While j >= 1
+            If StrComp(w(j), tmp, vbBinaryCompare) <= 0 Then Exit Do
+            w(j + 1) = w(j)
+            j = j - 1
+        Loop
+        w(j + 1) = tmp
+    Next i
+    For i = 1 To n
+        If i > 1 Then r = r & " "
+        r = r & w(i)
+    Next i
+    OrderKey = r
+End Function
+
+' Ad belirteçleri: harf ve rakam öbekleri, noktayla bitenler işaretli; tek harfler birleşir (A.Ş. -> as);
+' bağlaçlar atılır, sondaki şirket türü ekleri atılır
+Private Function EsTokens(ByVal s As String, ByRef tok() As String, ByRef dot() As Boolean) As Long
+    Dim f As String, i As Long, ch As String, cur As String, n As Long, m As Long, isOne As Boolean, one() As Boolean
+    If Not mEsWords Then
+        mEsSon = EsSon()
+        mEsBag = EsBag()
+        mEsGenel = EsGenel()
+        mEsKis = EsKis()
+        mEsWords = True
+    End If
+    f = FoldTr(s)
+    ReDim tok(1 To Len(f) + 1)
+    ReDim dot(1 To Len(f) + 1)
+    ReDim one(1 To Len(f) + 1)
+    For i = 1 To Len(f) + 1
+        ch = Mid$(f, i, 1)
+        If Len(ch) > 0 And InStr("abcdefghijklmnopqrstuvwxyz0123456789", ch) > 0 Then
+            cur = cur & ch
+        ElseIf Len(cur) > 0 Then
+            isOne = (Len(cur) = 1 And InStr("0123456789", cur) = 0)
+            If n > 0 And isOne Then
+                If one(n) Then
+                    tok(n) = tok(n) & cur
+                    dot(n) = True
+                    cur = ""
+                End If
+            End If
+            If Len(cur) > 0 Then
+                n = n + 1
+                tok(n) = cur
+                dot(n) = (ch = ".")
+                one(n) = isOne
+                cur = ""
+            End If
+        End If
+    Next i
+    For i = 1 To n
+        If i = 1 Or InStr(mEsBag, "|" & tok(i) & "|") = 0 Then
+            m = m + 1
+            tok(m) = tok(i)
+            dot(m) = dot(i)
+        End If
+    Next i
+    mEsFirm = "|"
+    Do While m > 1
+        If InStr(mEsSon, "|" & tok(m) & "|") = 0 Then Exit Do
+        Select Case tok(m)
+            Case "sirket", "sirketi", "co", "company"
+            Case "anonim": mEsFirm = mEsFirm & "as|"
+            Case "limited", "sti", "ls": mEsFirm = mEsFirm & "ltd|"
+            Case "incorporated": mEsFirm = mEsFirm & "inc|"
+            Case "corporation": mEsFirm = mEsFirm & "corp|"
+            Case "kollektif": mEsFirm = mEsFirm & "koll|"
+            Case "komandit": mEsFirm = mEsFirm & "kom|"
+            Case "unlimited": mEsFirm = mEsFirm & "unltd|"
+            Case Else: mEsFirm = mEsFirm & tok(m) & "|"
+        End Select
+        m = m - 1
+    Loop
+    EsTokens = m
+End Function
+
+' Şirket türü farklı mı: A.Ş. ile Ltd. Şti. iki ayrı şirkettir; tür yalnız bir yanda yazılıysa fark sayılmaz. Web'deki eşi: firmDiff
+Private Function FirmDiff(ByVal a As String, ByVal b As String) As Boolean
+    Dim t() As String, d() As Boolean, x As String, p As Variant, i As Long
+    i = EsTokens(a, t, d)
+    x = mEsFirm
+    i = EsTokens(b, t, d)
+    If Len(x) < 2 Or Len(mEsFirm) < 2 Then Exit Function
+    p = Split(x, "|")
+    For i = 1 To UBound(p) - 1
+        If InStr(mEsFirm, "|" & p(i) & "|") > 0 Then Exit Function
+    Next i
+    FirmDiff = True
+End Function
+
+Private Function SoftTokens(ByRef tok() As String, ByRef dot() As Boolean, ByVal n As Long, ByRef tok2() As String, ByRef dot2() As Boolean) As Long
+    Dim i As Long, m As Long
+    ReDim tok2(1 To n + 1)
+    ReDim dot2(1 To n + 1)
+    For i = 1 To n
+        If i = 1 Or InStr(mEsGenel, "|" & tok(i) & "|") = 0 Then
+            m = m + 1
+            tok2(m) = tok(i)
+            dot2(m) = dot(i)
+        End If
+    Next i
+    SoftTokens = m
+End Function
+
+' Kısaltma mı: noktayla bitiyorsa harfleri sırayla karşı sözcükte geçmeli (Müh. -> Mühendislik, Ürn. -> Ürünleri);
+' noktasızsa sözlükte olmalı ve karşı sözcük sözlükteki karşılığıyla başlamalı (TIC -> Ticaret; TEL -> Tekstil olmaz)
+Private Function AbbrevOf(ByVal x As String, ByVal xDot As Boolean, ByVal y As String) As Boolean
+    Dim i As Long, j As Long, p As Long, q As Long, parts As Variant
+    If Len(x) < 2 Or Len(x) >= Len(y) Then Exit Function
+    If Left$(x, 1) <> Left$(y, 1) Then Exit Function
+    For i = 1 To Len(x)
+        If InStr("0123456789", Mid$(x, i, 1)) > 0 Then Exit Function
+    Next i
+    If Not xDot Then
+        p = InStr(mEsKis, "|" & x & "=")
+        If p = 0 Then Exit Function
+        p = p + Len(x) + 2
+        q = InStr(p, mEsKis, "|")
+        parts = Split(Mid$(mEsKis, p, q - p), ",")
+        For i = 0 To UBound(parts)
+            If Left$(y, Len(parts(i))) = parts(i) Then
+                AbbrevOf = True
+                Exit Function
+            End If
+        Next i
+        Exit Function
+    End If
+    j = 1
+    For i = 1 To Len(x)
+        j = InStr(j, y, Mid$(x, i, 1))
+        If j = 0 Then Exit Function
+        j = j + 1
+    Next i
+    AbbrevOf = True
+End Function
+
+Private Function TokensMatch(ByRef ta() As String, ByRef da() As Boolean, ByVal na As Long, ByRef tb() As String, ByRef db() As Boolean, ByVal nb As Long) As Boolean
+    Dim i As Long, total As Long
+    If na <> nb Or na = 0 Then Exit Function
+    For i = 1 To na
+        total = total + Len(ta(i))
+    Next i
+    If total < 2 Then Exit Function
+    For i = 1 To na
+        If ta(i) <> tb(i) Then
+            If i = 1 Then Exit Function
+            If Not AbbrevOf(ta(i), da(i), tb(i)) Then
+                If Not AbbrevOf(tb(i), db(i), ta(i)) Then Exit Function
+            End If
+        End If
+    Next i
+    TokensMatch = True
+End Function
+
+' Ek ve kısaltma: şirket türü eki (A.Ş., Ltd. Şti., Inc.), noktalı ya da bilinen kısaltma (San., Tic., Müh., Intl) dışında aynı ad
+Private Function ClassifyNames(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum() As Boolean, ByVal nL As Long) As Boolean
+    Dim kt() As String, kd() As Boolean, nK As Long, k2() As String, kd2() As Boolean, nK2 As Long
+    Dim ct() As String, cd() As Boolean, nC As Long, c2() As String, cd2() As Boolean, nC2 As Long
+    Dim i As Long, h As Long, n1 As Long, n2 As Long, b1 As Long, b2 As Long, best As Long
+    If Not mEsReady Then
+        Set mEsFirst = NewSet()
+        ReDim mEsNext(1 To nL + 1)
+        For i = 1 To nL
+            If Not lNum(i) Then
+                nC = EsTokens(lRaw(i), ct, cd)
+                If nC > 0 Then
+                    h = IndexGet(mEsFirst, ct(1))
+                    If h = 0 Then
+                        IndexPut mEsFirst, ct(1), i
+                    Else
+                        mEsNext(i) = mEsNext(h)
+                        mEsNext(h) = i
+                    End If
+                End If
+            End If
+        Next i
+        mEsReady = True
+    End If
+    nK = EsTokens(it.KeyRaw, kt, kd)
+    If nK = 0 Then Exit Function
+    i = IndexGet(mEsFirst, kt(1))
+    If i = 0 Then Exit Function
+    nK2 = SoftTokens(kt, kd, nK, k2, kd2)
+    Do While i > 0
+        nC = EsTokens(lRaw(i), ct, cd)
+        If TokensMatch(kt, kd, nK, ct, cd, nC) Then
+            n1 = n1 + 1
+            If b1 = 0 Or i < b1 Then b1 = i
+        Else
+            nC2 = SoftTokens(ct, cd, nC, c2, cd2)
+            If TokensMatch(k2, kd2, nK2, c2, cd2, nC2) Then
+                n2 = n2 + 1
+                If b2 = 0 Or i < b2 Then b2 = i
+            End If
+        End If
+        i = mEsNext(i)
+    Loop
+    If n1 > 0 Then best = b1 Else best = b2
+    If best = 0 Then Exit Function
+    SetMatch it, best, lRaw, lNum
+    it.Reason = "Ek veya kısaltma farkı"
+    it.Safe = False
+    it.FixKey = True
+    If (n1 > 1) Or (n1 = 0 And n2 > 1) Then
+        it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+    ElseIf FirmDiff(it.KeyRaw, it.ListRaw) Then
+        it.Detail = "Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et."
+    ElseIf n1 > 0 Then
+        it.Detail = "Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et."
+    Else
+        it.Detail = "Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et."
+    End If
+    ClassifyNames = True
+End Function
+
 Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum() As Boolean, ByRef lFold() As String, ByVal nL As Long, ByVal mClean As Object, ByVal mPlain As Object, ByVal mFold As Object, ByVal mAlnum As Object)
-    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String
+    Dim s As String, idx As Long, f As String, sp As String, i As Long, limit As Long, d As Long, best As Long, bestIdx As Long, ties As Long, fa As String, otherTag As String, cutA As String, cutB As String, pk As String, z As String
 
     s = it.KeyRaw
     f = FoldTr(s)
@@ -1215,6 +2769,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
         it.Safe = True
         Exit Sub
     End If
+    If ClassifyExtra(it, lRaw, lNum) Then Exit Sub
     If it.KeyIsNum Then
         it.Reason = "Listede yok"
         it.FixKey = True
@@ -1241,7 +2796,7 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
     idx = IndexGet(mFold, f)
     If idx > 0 Then
         SetMatch it, idx, lRaw, lNum
-        it.Safe = True
+        it.Safe = DotSame(s, CStr(it.ListRaw)) And IndexGet(mEsFoldDup, f) = 0
         If UpperTr(CleanInvisible(s)) = UpperTr(CleanInvisible(it.ListRaw)) Then
             it.Reason = "Büyük/küçük harf farkı"
         Else
@@ -1254,6 +2809,11 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
             it.FixKey = True
             it.Detail = "Bu tablodaki yazım eksik görünüyor: " & s
         End If
+        If IndexGet(mEsFoldDup, f) > 0 Then
+            it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+        ElseIf Not it.Safe Then
+            it.Detail = "Türkçe harfi farklı; başka değer olabilir."
+        End If
         Exit Sub
     End If
     ' Noktalama
@@ -1261,16 +2821,107 @@ Private Sub ClassifyOne(ByRef it As MisItem, ByRef lRaw() As String, ByRef lNum(
     If Len(fa) > 0 Then
         idx = IndexGet(mAlnum, fa)
         If idx > 0 Then
+            ' İşaretler atılınca aynı kalan iki kod aynı kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralık 2026).
+            ' Rakamların ayrıldığı yer çelişiyorsa, karşı taraf sayıysa ya da listede iki aday varsa öneri kendiliğinden uygulanmaz.
             SetMatch it, idx, lRaw, lNum
             it.Reason = "Noktalama farkı"
-            it.Detail = "Harfler aynı, nokta veya işaretler farklı."
             it.FixKey = True
-            it.Safe = True
+            cutA = DigitCuts(f)
+            cutB = DigitCuts(lFold(idx))
+            ' Aynı gruplar başka ayırıcıyla ya da bir yanda hiç ayırıcısız (218.27.227 ile 21827227)
+            pk = ChainOf(f)
+            z = ChainOf(lFold(idx))
+            sp = ""
+            If SignNeg(s) = SignNeg(CStr(it.ListRaw)) And Not (lNum(idx) And (InStr(s, ".") > 0 Or InStr(s, ",") > 0)) Then
+                If CodeSame(f, lFold(idx), 1) Then
+                    sp = "1"
+                ElseIf IndexGet(mEsAlDup, fa) = 0 And DotSame(s, CStr(it.ListRaw)) Then
+                    If CodeSame(f, lFold(idx), 3) Then sp = "3"
+                End If
+            End If
+            If sp = "1" Or (Len(pk) > 0 And (pk = z Or fa = lFold(idx))) Or (Len(z) > 0 And fa = f) Then
+                it.Safe = (IndexGet(mEsAlDup, fa) = 0) And DotSame(s, CStr(it.ListRaw))
+                If IndexGet(mEsAlDup, fa) > 0 Then
+                    it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+                ElseIf Not it.Safe Then
+                    it.Detail = "Türkçe harfi farklı; başka değer olabilir."
+                Else
+                    it.Detail = "Harfler aynı, nokta veya işaretler farklı."
+                End If
+            ElseIf SignNeg(s) <> SignNeg(CStr(it.ListRaw)) Then
+                it.Safe = False
+                it.Detail = "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et."
+            ElseIf IndexGet(mEsAlDup, fa) > 0 Then
+                it.Safe = False
+                it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+            ElseIf Not (CutsIn(cutA, cutB) Or CutsIn(cutB, cutA)) Then
+                it.Safe = False
+                it.Detail = "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
+            ElseIf lNum(idx) And (InStr(s, ".") > 0 Or InStr(s, ",") > 0) Then
+                it.Safe = False
+                it.Detail = "Sayının yazımı farklı; ondalık yerini kontrol et."
+            ElseIf MarkSig(BareNeg(f, SignNeg(s)), True) <> MarkSig(BareNeg(lFold(idx), SignNeg(s)), True) Then
+                it.Safe = False
+                it.Detail = "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
+            ElseIf Not SplitSame(f, lFold(idx)) Then
+                it.Safe = False
+                it.Detail = "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et."
+            ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
+                it.Safe = False
+                it.Detail = "Türkçe harfi farklı; başka değer olabilir."
+            Else
+                it.Safe = True
+                it.Detail = "Harfler aynı, nokta veya işaretler farklı."
+            End If
+            If sp = "3" And Not it.Safe Then it.Detail = "Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et."
             Exit Sub
         End If
     End If
-    ' Olası yazım hatası: kısa kodlarda ve rakamı farklı değerlerde önerilmez
-    If Len(fa) >= 4 Then
+    pk = PartKey(s)
+    If Len(pk) > 0 Then
+        idx = IndexGet(mEsPart, pk)
+        If idx > 0 Then
+            SetMatch it, idx, lRaw, lNum
+            it.Reason = "Baştaki sıfır eksik"
+            it.Safe = (IndexGet(mEsPartDup, pk) = 0)
+            it.FixKey = (Len(fa) < Len(AlnumOnly(lFold(idx))))
+            it.Detail = "Kodun parçalarında baştaki sıfır farklı."
+            If Not it.Safe Then
+                it.Detail = it.Detail & " Listede buna uyan birden fazla değer var. Önerileni kontrol et."
+            ElseIf Not DotSame(s, CStr(it.ListRaw)) Then
+                it.Safe = False
+                it.Detail = it.Detail & " " & "Türkçe harfi farklı; başka değer olabilir."
+            ElseIf (MarkSig(f, False) <> MarkSig(lFold(idx), False) Or InStr(MarkSig(f, False), ".") > 0 Or InStr(MarkSig(f, False), ",") > 0) And Not CodeSame(f, lFold(idx), 2) Then
+                it.Safe = False
+                If DotCode(f) And DotCode(lFold(idx)) Then
+                    it.Detail = it.Detail & " " & "Önerileni kontrol et."
+                Else
+                    it.Detail = it.Detail & " " & "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et."
+                End If
+            End If
+            Exit Sub
+        End If
+    End If
+    If ClassifyNames(it, lRaw, lNum, nL) Then Exit Sub
+    pk = OrderKey(s)
+    If Len(pk) > 0 Then
+        idx = IndexGet(mEsOrd, pk)
+        If idx > 0 Then
+            SetMatch it, idx, lRaw, lNum
+            it.Reason = "Sözcük sırası farklı"
+            it.Safe = False
+            it.FixKey = True
+            If IndexGet(mEsOrdDup, pk) > 0 Then
+                it.Detail = "Birden fazla benzer değer var. Önerileni kontrol et."
+            Else
+                it.Detail = "Aynı sözcükler, sırası farklı. Önerileni kontrol et."
+            End If
+            Exit Sub
+        End If
+    End If
+    ' Olası yazım hatası: kısa kodlarda ve rakamı farklı değerlerde önerilmez. Kodda (rakam var, uzun sözcük yok) bir harf farkı
+    ' başka koddur: F-11-12 ile E-11-12
+    If Len(fa) >= 4 And (Len(DigitsIn(fa)) = 0 Or LongWord(fa)) Then
         If Len(fa) >= 8 Then limit = 2 Else limit = 1
         best = limit + 1
         For i = 1 To nL
@@ -1348,7 +2999,7 @@ End Function
 
 Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal doneLabel As String)
     Dim keys As Variant, list As Variant, items() As MisItem, n As Long, i As Long, kept() As MisItem, m As Long, rowsBad As Long
-    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long, nCase As Long, caseNote As String
+    Dim nSafe As Long, nTypo As Long, nNone As Long, nListSide As Long, msg As String, ex As String, ans As Long, wsR As Object, sumSpace As Long, sumTr As Long, sumNum As Long, sumPunct As Long, nCase As Long, caseNote As String, sumDate As Long, sumZero As Long, nAbbr As Long, nCheck As Long, sumPhone As Long
     keys = ColumnArray(keyRng)
     list = ColumnArray(listRng)
     n = DiagnoseKeys(keys, list, items)
@@ -1395,12 +3046,19 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
                 Case "Boşluk veya görünmez karakter": sumSpace = sumSpace + kept(i).Cnt
                 Case "Sayı metin olarak kayıtlı": sumNum = sumNum + kept(i).Cnt
                 Case "Noktalama farkı": sumPunct = sumPunct + kept(i).Cnt
+                Case "Tarih farklı yazılmış": sumDate = sumDate + kept(i).Cnt
+                Case "Baştaki sıfır eksik": sumZero = sumZero + kept(i).Cnt
+                Case "Telefon farklı yazılmış": sumPhone = sumPhone + kept(i).Cnt
                 Case Else: sumTr = sumTr + kept(i).Cnt
             End Select
         ElseIf kept(i).Reason = "Olası yazım hatası" Then
             nTypo = nTypo + kept(i).Cnt
-        Else
+        ElseIf kept(i).Reason = "Ek veya kısaltma farkı" Or kept(i).Reason = "Sözcük sırası farklı" Then
+            nAbbr = nAbbr + kept(i).Cnt
+        ElseIf kept(i).Reason = "Listede yok" Then
             nNone = nNone + kept(i).Cnt
+        Else
+            nCheck = nCheck + kept(i).Cnt
         End If
     Next i
     msg = rowsBad & " satır listede eşleşmedi:" & vbCrLf
@@ -1408,11 +3066,16 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
     If sumTr > 0 Then msg = msg & "- Türkçe karakter veya harf farkı: " & sumTr & vbCrLf
     If sumNum > 0 Then msg = msg & "- Metin olarak kayıtlı sayı: " & sumNum & vbCrLf
     If sumPunct > 0 Then msg = msg & "- Noktalama farkı: " & sumPunct & vbCrLf
+    If sumDate > 0 Then msg = msg & "- Tarih farklı yazılmış: " & sumDate & vbCrLf
+    If sumZero > 0 Then msg = msg & "- Baştaki sıfır eksik: " & sumZero & vbCrLf
+    If sumPhone > 0 Then msg = msg & "- Telefon farklı yazılmış: " & sumPhone & vbCrLf
+    If nAbbr > 0 Then msg = msg & "- Ek, kısaltma veya sözcük sırası farkı (kontrol et): " & nAbbr & vbCrLf
+    If nCheck > 0 Then msg = msg & "- Kendiliğinden düzeltilmeyecek fark (kontrol et): " & nCheck & vbCrLf
     If nTypo > 0 Then msg = msg & "- Olası yazım hatası: " & nTypo & vbCrLf
     If nNone > 0 Then msg = msg & "- Listede gerçekten yok: " & nNone & vbCrLf
     For i = 1 To m
         If Len(FixText(kept(i))) > 0 Then
-            ex = vbCrLf & "Örnek: [" & kept(i).KeyRaw & "] ve [" & kept(i).ListRaw & "]. " & kept(i).Detail & vbCrLf
+            ex = vbCrLf & "Örnek: [" & ShowRaw(kept(i).KeyRaw, kept(i).KeyIsDate) & "] ve [" & ShowRaw(kept(i).ListRaw, kept(i).ListIsDate) & "]. " & kept(i).Detail & vbCrLf
             Exit For
         End If
     Next i
@@ -1434,7 +3097,7 @@ Private Sub MismatchFlow(ByVal keyRng As Object, ByVal listRng As Object, ByVal 
         ApplyFixes wsR, True
     Else
         wsR.Activate
-        Say "Rapor sayfasında Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç."
+        Say "Rapor sayfasının başındaki toplu onayda bir türün hepsini birden, listede tek tek Düzelt sütununu Evet veya Hayır yap, gerekirse önerilen değeri değiştir. Sonra menüden Eşleşme düzeltmelerini uygula'yı seç."
     End If
 End Sub
 
@@ -1451,8 +3114,125 @@ Private Function ReadCellRef(ByVal ws As Object, ByVal rowN As Long) As Object
     Set ReadCellRef = Application.Workbooks(CStr(ws.Cells(rowN, 2).Value)).Worksheets(CStr(ws.Cells(rowN, 3).Value)).Range(CStr(ws.Cells(rowN, 4).Value))
 End Function
 
+' Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi, ondalık
+' ya da şirket türüyse ("" döner) toplu onay verilmez. Web'deki eşi: matchGroups, bulkRisk
+Private Function GroupOf(ByRef it As MisItem) As String
+    Dim d As String, tek As Boolean, yakin As Boolean
+    If it.Safe Or it.Reason = "Listede yok" Then Exit Function
+    d = it.Detail
+    ' Açıklama arayüz dilinde yazılıdır; karşılaştırılan metin de derlemede sözlüğe bağlanır. Koşul satırına taşıma: orada metin
+    ' sözlüğe bağlanmaz, İngilizce arayüzde eksi ve ondalık farkı toplu onaya girer (27 Aralık 2026)
+    tek = HasNote(d, "Birden fazla benzer değer var. Önerileni kontrol et.") Or HasNote(d, "Listede buna uyan birden fazla değer var. Önerileni kontrol et.")
+    tek = tek Or HasNote(d, "Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.") Or HasNote(d, "Türkçe harfi farklı; başka değer olabilir.")
+    tek = tek Or HasNote(d, "Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.")
+    tek = tek Or HasNote(d, "Sayının yazımı farklı; ondalık yerini kontrol et.")
+    tek = tek Or HasNote(d, "Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.")
+    tek = tek Or HasNote(d, "Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.")
+    yakin = HasNote(d, "Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.")
+    If tek Then Exit Function
+    If it.Reason = "Noktalama farkı" And Not yakin And (DecIn(it.KeyRaw) Or DecIn(it.ListRaw)) Then Exit Function
+    If LetterRisk(it.KeyRaw, it.ListRaw) Or FirmDiff(it.KeyRaw, it.ListRaw) Or HatOnly(it.KeyRaw, it.ListRaw) Then Exit Function
+    GroupOf = it.Reason
+    If it.Reason = "Noktalama farkı" Then GroupOf = it.Reason & "|" & it.Detail
+End Function
+
+Private Function HasNote(ByVal d As String, ByVal note As String) As Boolean
+    HasNote = InStr(d, note) > 0
+End Function
+
+' Fark yalnız şapkadaysa (Kar payı, Kâr payı) yazım hatası değil başka sözcük olabilir. Web'deki eşi: hatOnly
+Private Function HatOnly(ByVal a As String, ByVal b As String) As Boolean
+    a = UpperTr(CleanInvisible(a))
+    b = UpperTr(CleanInvisible(b))
+    If a <> b Then HatOnly = (NoHat(a) = NoHat(b))
+End Function
+
+Private Function NoHat(ByVal s As String) As String
+    s = Replace(Replace(s, ChrW$(226), "A"), ChrW$(194), "A")
+    s = Replace(Replace(s, ChrW$(238), ChrW$(304)), ChrW$(206), ChrW$(304))
+    s = Replace(Replace(s, ChrW$(251), "U"), ChrW$(219), "U")
+    NoHat = Replace(s, ChrW$(770), "")
+End Function
+
+' İki rakam arasında nokta ya da virgül
+Private Function DecIn(ByVal s As String) As Boolean
+    Dim i As Long, c As String
+    For i = 2 To Len(s) - 1
+        c = Mid$(s, i, 1)
+        If (c = "." Or c = ",") And IsDg(Mid$(s, i - 1, 1)) And IsDg(Mid$(s, i + 1, 1)) Then DecIn = True
+    Next i
+End Function
+
+' Sade hâli aynı bir sözcük iki yanda başka harfle mi yazılmış (KIL, KİL). Web'deki eşi: letterRisk
+Private Function LetterRisk(ByVal a As String, ByVal b As String) As Boolean
+    Dim w1 As Variant, w2 As Variant, i As Long, j As Long, x As String, y As String
+    w1 = Split(WordsOf(a), " ")
+    w2 = Split(WordsOf(b), " ")
+    For i = LBound(w1) To UBound(w1)
+        x = w1(i)
+        For j = LBound(w2) To UBound(w2)
+            y = w2(j)
+            If Len(x) > 0 And FoldTr(x) = FoldTr(y) Then
+                If DotSame(x, y) = False Then LetterRisk = True
+            End If
+        Next j
+    Next i
+End Function
+
+Private Function WordsOf(ByVal s As String) As String
+    Dim i As Long, c As String, r As String
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        ' LCase ve UCase İ harfini değiştirmeyebilir; önce sadeleştirilir
+        If IsDg(c) Or LCase$(FoldTr(c)) <> UCase$(FoldTr(c)) Then r = r & c Else r = r & " "
+    Next i
+    WordsOf = r
+End Function
+
+' Raporun başına tür başına tek satır: Düzelt = Evet olursa o türün bütün satırları düzelir. yer(i): i. satırın türünün satırı; dönen: ilk ayrıntı satırı
+Private Function WriteGroups(ByVal ws As Object, ByRef items() As MisItem, ByVal m As Long, ByRef yer() As Long) As Long
+    Dim s As Object, i As Long, g As Long, k As Long, t As String, heads As Variant
+    Set s = NewSet()
+    ReDim yer(1 To m)
+    WriteGroups = 6
+    For i = 1 To m
+        t = GroupOf(items(i))
+        If Len(t) > 0 Then
+            k = IndexGet(s, t)
+            If k = 0 Then
+                g = g + 1
+                k = g
+                IndexPut s, t, g
+                ws.Cells(6 + g, 1).Value = items(i).Reason
+                ws.Cells(6 + g, 2).NumberFormat = "@"
+                ws.Cells(6 + g, 2).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate) & " → " & ShowRaw(items(i).ListRaw, items(i).ListIsDate)
+                ws.Cells(6 + g, 3).Value = 0
+                ws.Cells(6 + g, 4).Value = 0
+                ws.Cells(6 + g, 5).Value = items(i).Detail
+                ws.Cells(6 + g, 6).Value = "Hayır"
+            End If
+            yer(i) = 6 + k
+            If CStr(ws.Cells(6 + k, 5).Value) <> items(i).Detail Then ws.Cells(6 + k, 5).Value = ""
+            ws.Cells(6 + k, 3).Value = ws.Cells(6 + k, 3).Value + items(i).Cnt
+            ws.Cells(6 + k, 4).Value = ws.Cells(6 + k, 4).Value + 1
+        End If
+    Next i
+    If g = 0 Then Exit Function
+    ws.Cells(5, 1).Value = "Toplu onay: Düzelt = Evet yapılan türün bütün satırları düzelir. Tek tek bakmak için aşağıdaki listeyi kullan."
+    ws.Cells(5, 1).Font.Bold = True
+    heads = Array("Neden", "Örnek", "Satır", "Değer", "Açıklama", "Düzelt")
+    For i = 0 To 5
+        ws.Cells(6, i + 1).Value = heads(i)
+    Next i
+    ws.Range("A6:F6").Font.Bold = True
+    ws.Range(ws.Cells(7, 6), ws.Cells(6 + g, 6)).Interior.Color = RGB(255, 242, 204)
+    WriteGroups = 9 + g
+    ' İlk ayrıntı satırı uygulama sırasında buradan okunur (sütun gizli)
+    ws.Cells(1, 10).Value = 9 + g
+End Function
+
 Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal keyRng As Object, ByVal listRng As Object, ByVal safeOnly As Boolean) As Object
-    Dim wb As Object, ws As Object, heads As Variant, i As Long, r As Long, nm As String
+    Dim wb As Object, ws As Object, heads As Variant, i As Long, nm As String, b As Long, yer() As Long, a() As Variant
     Set wb = keyRng.Worksheet.Parent
     nm = "Eslesme_Raporu"
     Application.DisplayAlerts = False
@@ -1470,47 +3250,52 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
     ws.Cells(3, 1).Value = "Liste"
     PutCellRef ws, 3, listRng
     heads = Array("Bu tablodaki değer", "Listedeki değer", "Satır", "Neden", "Açıklama", "Düzelt", "Değişecek taraf", "Yeni değer", "Durum", "Tür")
+    b = 6
+    If m > 0 Then b = WriteGroups(ws, items, m, yer)
     For i = 0 To 9
-        ws.Cells(5, i + 1).Value = heads(i)
+        ws.Cells(b - 1, i + 1).Value = heads(i)
     Next i
-    ws.Range("A5:J5").Font.Bold = True
-    ws.Range("A5:J5").Font.Color = RGB(255, 255, 255)
-    ws.Range("A5:J5").Interior.Color = RGB(22, 32, 44)
-    r = 6
+    With ws.Range(ws.Cells(b - 1, 1), ws.Cells(b - 1, 10))
+        .Font.Bold = True
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(22, 32, 44)
+    End With
     If m > 0 Then
-        ws.Range(ws.Cells(6, 1), ws.Cells(5 + m, 2)).NumberFormat = "@"
-        ws.Range(ws.Cells(6, 8), ws.Cells(5 + m, 8)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 2)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).NumberFormat = "@"
     End If
-    For i = 1 To m
-        ws.Cells(r, 1).Value = items(i).KeyRaw
-        ws.Cells(r, 2).Value = items(i).ListRaw
-        ws.Cells(r, 3).Value = items(i).Cnt
-        ws.Cells(r, 4).Value = items(i).Reason
-        ws.Cells(r, 5).Value = items(i).Detail
-        If items(i).Safe Then
-            ws.Cells(r, 6).Value = "Evet"
-        Else
-            ws.Cells(r, 6).Value = "Hayır"
-        End If
-        If items(i).FixKey Then
-            ws.Cells(r, 7).Value = "Bu tablo"
-            ws.Cells(r, 8).Value = items(i).ListRaw
-        Else
-            ws.Cells(r, 7).Value = "Liste"
-            ws.Cells(r, 8).Value = items(i).KeyRaw
-        End If
-        If items(i).Reason = "Listede yok" Then ws.Cells(r, 8).Value = ""
-        ' Tür: değiştirilecek hücrenin eski türü ve yeni değerin türü
-        ws.Cells(r, 10).Value = IIf(items(i).KeyIsNum, "n", "s") & IIf(items(i).ListIsNum, "n", "s")
-        r = r + 1
-    Next i
+    If m > 0 Then
+        ReDim a(1 To m, 1 To 11)
+        For i = 1 To m
+            a(i, 1) = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate)
+            a(i, 2) = ShowRaw(items(i).ListRaw, items(i).ListIsDate)
+            a(i, 3) = items(i).Cnt
+            a(i, 4) = items(i).Reason
+            a(i, 5) = items(i).Detail
+            a(i, 6) = "Hayır"
+            If items(i).Safe Then a(i, 6) = "Evet"
+            If items(i).FixKey Then
+                a(i, 7) = "Bu tablo"
+                a(i, 8) = a(i, 2)
+            Else
+                a(i, 7) = "Liste"
+                a(i, 8) = a(i, 1)
+            End If
+            If items(i).Reason = "Listede yok" Then a(i, 8) = ""
+            ' Tür: değiştirilecek hücrenin eski türü ve yeni değerin türü
+            a(i, 10) = TypeLetter(items(i).KeyIsNum, items(i).KeyIsDate) & TypeLetter(items(i).ListIsNum, items(i).ListIsDate)
+            If yer(i) > 0 Then a(i, 11) = yer(i)
+        Next i
+        ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 11)).Value = a
+    End If
     On Error Resume Next
     If m > 0 Then
-        ws.Range(ws.Cells(6, 6), ws.Cells(5 + m, 7)).Interior.Color = RGB(255, 242, 204)
-        ws.Range(ws.Cells(6, 8), ws.Cells(5 + m, 8)).Interior.Color = RGB(255, 242, 204)
-        ReportValidation ws, m
+        ws.Range(ws.Cells(b, 6), ws.Cells(b - 1 + m, 7)).Interior.Color = RGB(255, 242, 204)
+        ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).Interior.Color = RGB(255, 242, 204)
+        ReportValidation ws, m, b
     End If
     ws.Columns(10).Hidden = True
+    ws.Columns(11).Hidden = True
     ws.Columns(1).ColumnWidth = 26
     ws.Columns(2).ColumnWidth = 26
     ws.Columns(3).ColumnWidth = 7
@@ -1524,15 +3309,47 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
     Set WriteReport = ws
 End Function
 
-Private Sub ReportValidation(ByVal ws As Object, ByVal m As Long)
+' Tür harfi: n sayı, d gerçek tarih, s metin
+Private Function TypeLetter(ByVal isNum As Boolean, ByVal isDate As Boolean) As String
+    If isDate Then
+        TypeLetter = "d"
+    ElseIf isNum Then
+        TypeLetter = "n"
+    Else
+        TypeLetter = "s"
+    End If
+End Function
+
+' Raporda gg.aa.yyyy görünen gerçek tarihi hücredeki sayıya çevirir; tarih değilse olduğu gibi bırakır
+Private Function DateBack(ByVal shown As String, ByRef ok As Boolean) As String
+    Dim n As Long, amb As Boolean
+    n = DateTextSerial(shown, "dmy", amb)
+    ok = (n > 0)
+    If ok Then DateBack = CStr(CDbl(n)) Else DateBack = shown
+End Function
+
+Private Function FirstDateFormat(ByVal rng As Object) As String
+    Dim arr As Variant, r As Long
+    FirstDateFormat = "dd.mm.yyyy"
+    arr = ColumnArray(rng)
+    For r = 1 To UBound(arr, 1)
+        If VarType(arr(r, 1)) = vbDate Then
+            FirstDateFormat = CStr(rng.Cells(r, 1).NumberFormat)
+            Exit Function
+        End If
+    Next r
+End Function
+
+Private Sub ReportValidation(ByVal ws As Object, ByVal m As Long, ByVal b As Long)
     ws.Range("L1").Value = "Evet"
     ws.Range("L2").Value = "Hayır"
     ws.Range("M1").Value = "Bu tablo"
     ws.Range("M2").Value = "Liste"
     ws.Columns(12).Hidden = True
     ws.Columns(13).Hidden = True
-    ws.Range(ws.Cells(6, 6), ws.Cells(5 + m, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
-    ws.Range(ws.Cells(6, 7), ws.Cells(5 + m, 7)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$M$1:$M$2"
+    ws.Range(ws.Cells(b, 6), ws.Cells(b - 1 + m, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
+    ws.Range(ws.Cells(b, 7), ws.Cells(b - 1 + m, 7)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$M$1:$M$2"
+    If b > 6 Then ws.Range(ws.Cells(7, 6), ws.Cells(b - 3, 6)).Validation.Add Type:=3, AlertStyle:=1, Formula1:="=$L$1:$L$2"
 End Sub
 
 Public Sub F_EslesmeUygula()
@@ -1552,79 +3369,180 @@ Fail:
     Oops
 End Sub
 
-Private Sub ReplaceIn(ByVal rng As Object, ByVal oldText As String, ByVal oldIsNum As Boolean, ByVal newText As String, ByVal newIsNum As Boolean, ByRef changed As Long)
-    Dim arr As Variant, r As Long, s As String, isNum As Boolean, cellX As Object, nowFormula As Variant
-    arr = ColumnArray(rng)
-    For r = 1 To UBound(arr, 1)
-        s = CellPlain(arr(r, 1), isNum)
-        If isNum = oldIsNum And s = oldText And Len(s) > 0 Then
-            Set cellX = rng.Cells(r, 1)
-            If Not cellX.HasFormula Then
-                RememberFix cellX
-                If newIsNum Then
-                    cellX.NumberFormat = "General"
-                    cellX.Value = CDbl(newText)
+Private Sub LoadSide(ByRef sd As SideData, ByVal rng As Object)
+    Dim r As Long, h As Long, s As String, isNum As Boolean, nxt() As Long, tail() As Long, v As Variant
+    Set sd.Rng = rng
+    sd.Arr = ColumnArray(rng)
+    sd.Raw = GridOf(rng.Value2)
+    Set sd.Idx = NewSet()
+    ReDim nxt(1 To UBound(sd.Arr, 1))
+    ReDim tail(1 To UBound(sd.Arr, 1))
+    For r = 1 To UBound(sd.Arr, 1)
+        s = CellPlain(sd.Arr(r, 1), isNum)
+        If Len(s) > 0 Then
+            s = IIf(isNum, "n:", "s:") & s
+            h = IndexGet(sd.Idx, s)
+            If h = 0 Then
+                IndexPut sd.Idx, s, r
+                tail(r) = r
+            Else
+                nxt(tail(h)) = r
+                tail(h) = r
+            End If
+        End If
+    Next r
+    sd.Nxt = nxt
+    sd.Fmt = ""
+    v = rng.NumberFormat
+    If VarType(v) = vbString Then sd.Fmt = v
+    sd.NoF = False
+    v = rng.HasFormula
+    If VarType(v) = vbBoolean Then sd.NoF = Not v
+End Sub
+
+Private Sub ReplaceIn(ByRef sd As SideData, ByVal sideNo As Long, ByVal oldText As String, ByVal oldIsNum As Boolean, ByVal newText As String, ByVal newIsNum As Boolean, ByRef changed As Long, Optional ByVal dateFmt As String = "")
+    Dim r As Long, s As String, isNum As Boolean, isDate As Boolean, cellX As Object, skip As Boolean, fmt As String, newFmt As String, shown As String
+    If Len(oldText) = 0 Then Exit Sub
+    newFmt = ""
+    shown = newText
+    If Len(dateFmt) > 0 Then
+        ' Gerçek tarihe dönen hücre, karşı taraftaki tarihlerin biçimini alır
+        newFmt = dateFmt
+        shown = ShowRaw(newText, True)
+    ElseIf newIsNum Then
+        ' Genel biçim 11 haneden uzun tam sayıyı 8,6907E+12 diye gösterir (13 haneli barkod, gerçek Excel, 26 Aralık 2026)
+        newFmt = "General"
+        If Abs(CDbl(newText)) >= 100000000000# And CDbl(newText) = Int(CDbl(newText)) Then newFmt = "0"
+    ElseIf oldIsNum Then
+        newFmt = "@"
+    End If
+    r = IndexGet(sd.Idx, IIf(oldIsNum, "n:", "s:") & oldText)
+    Do While r > 0
+        s = CellPlain(sd.Arr(r, 1), isNum, isDate)
+        If isNum = oldIsNum And s = oldText Then
+            Set cellX = sd.Rng.Cells(r, 1)
+            skip = False
+            If Not sd.NoF Then skip = cellX.HasFormula
+            If Not skip Then
+                fmt = sd.Fmt
+                If Len(fmt) = 0 Then fmt = CStr(cellX.NumberFormat)
+                RememberFix cellX, sd.Raw(r, 1), fmt, IIf(isDate, "d", IIf(VarType(sd.Raw(r, 1)) = vbString, "s", "n")), shown, sideNo, r
+                If Len(newFmt) > 0 And newFmt <> fmt Then cellX.NumberFormat = newFmt
+                If newIsNum Or Len(dateFmt) > 0 Then
+                    PutCell cellX, CDbl(newText), False
                 Else
-                    If oldIsNum Then cellX.NumberFormat = "@"
-                    cellX.Value = "'" & newText
+                    PutCell cellX, "'" & newText, False
                 End If
                 changed = changed + 1
             End If
         End If
-    Next r
+        r = sd.Nxt(r)
+    Loop
 End Sub
 
-Private Sub RememberFix(ByVal cellX As Object)
+Private Sub RememberFix(ByVal cellX As Object, ByVal oldV As Variant, ByVal fmt As String, ByVal kind As String, ByVal shown As String, ByVal sideNo As Long, ByVal r As Long)
+    Dim cap As Long
     mStepWrote = True
     mFixN = mFixN + 1
     If mFixN = 1 Then
         ReDim mFixCells(1 To 256)
         ReDim mFixOld(1 To 256)
+        ReDim mFixFmt(1 To 256)
+        ReDim mFixType(1 To 256)
+        ReDim mFixWhy(1 To 256)
+        ReDim mFixShown(1 To 256)
+        ReDim mFixSide(1 To 256)
+        ReDim mFixRow(1 To 256)
     ElseIf mFixN > UBound(mFixCells) Then
-        ReDim Preserve mFixCells(1 To mFixN * 2)
-        ReDim Preserve mFixOld(1 To mFixN * 2)
+        cap = mFixN * 2
+        ReDim Preserve mFixCells(1 To cap)
+        ReDim Preserve mFixOld(1 To cap)
+        ReDim Preserve mFixFmt(1 To cap)
+        ReDim Preserve mFixType(1 To cap)
+        ReDim Preserve mFixWhy(1 To cap)
+        ReDim Preserve mFixShown(1 To cap)
+        ReDim Preserve mFixSide(1 To cap)
+        ReDim Preserve mFixRow(1 To cap)
     End If
     Set mFixCells(mFixN) = cellX
-    mFixOld(mFixN) = cellX.Formula
+    ' Eski değer (Value2: tarih ve para birimi yuvarlanmaz), eski tür ve eski biçim ayrı tutulur
+    mFixOld(mFixN) = oldV
+    mFixFmt(mFixN) = fmt
+    mFixType(mFixN) = kind
+    mFixWhy(mFixN) = mFixReason
+    mFixShown(mFixN) = shown
+    mFixSide(mFixN) = sideNo
+    mFixRow(mFixN) = r
 End Sub
 
 Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
     Dim keyRng As Object, listRng As Object, r As Long, lastR As Long, changed As Long, total As Long, side As String, tp As String, oldT As String, newT As String, keyNum As Boolean, listNum As Boolean, again As Long
-    Dim keys As Variant, list As Variant, items() As MisItem, i As Long, rowsLeft As Long, skipped As Long
+    Dim keys As Variant, list As Variant, items() As MisItem, i As Long, rowsLeft As Long, skipped As Long, keyDate As Boolean, listDate As Boolean, okD As Boolean, b As Long, ev As Boolean
+    Dim kS As SideData, lS As SideData, kHas As Boolean, lHas As Boolean, calcOld As Long, eNo As Long, eTx As String, keyFmt As String, listFmt As String
     Set keyRng = ReadCellRef(ws, 2)
     Set listRng = ReadCellRef(ws, 3)
     mFixN = 0
     Set mUndoSheet = Nothing
-    lastR = 5
+    ' Her hücrede kitabın yeniden hesaplanması 3.000 düzeltmeyi 2-3 dakikaya çıkarıyordu (gerçek Excel, 100.000 satır, 28 Aralık 2026)
+    calcOld = CalcOff()
+    On Error GoTo Yarim
+    b = 6
+    If Val(CStr(ws.Cells(1, 10).Value)) > 6 Then b = Val(CStr(ws.Cells(1, 10).Value))
+    lastR = b - 1
     Do While Len(CStr(ws.Cells(lastR + 1, 1).Formula)) > 0
         lastR = lastR + 1
     Loop
-    For r = 6 To lastR
-        If CStr(ws.Cells(r, 6).Value) = "Evet" And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
+    For r = b To lastR
+        ev = IsYes(ws.Cells(r, 6).Value)
+        i = Val(CStr(ws.Cells(r, 11).Value))
+        If Not ev And i > 0 Then ev = IsYes(ws.Cells(i, 6).Value)
+        If ev And Len(CStr(ws.Cells(r, 9).Value)) = 0 Then
             newT = CStr(ws.Cells(r, 8).Value)
             If Len(newT) > 0 Then
                 side = CStr(ws.Cells(r, 7).Value)
                 tp = CStr(ws.Cells(r, 10).Value)
-                keyNum = (Left$(tp, 1) = "n")
-                listNum = (Right$(tp, 1) = "n")
+                keyDate = (Left$(tp, 1) = "d")
+                listDate = (Right$(tp, 1) = "d")
+                keyNum = (Left$(tp, 1) = "n") Or keyDate
+                listNum = (Right$(tp, 1) = "n") Or listDate
                 changed = 0
+                mFixReason = CStr(ws.Cells(r, 4).Value)
+                ' Gerçek tarih raporda gg.aa.yyyy görünür; hücreyle karşılaştırmak ve yazmak için sayıya çevrilir.
+                ' Yeni değer elle tarih olmayan bir şeye çevrildiyse metin olarak yazılır.
                 If side = "Liste" Then
                     oldT = CStr(ws.Cells(r, 2).Value)
-                    ReplaceIn listRng, oldT, listNum, newT, keyNum, changed
+                    If listDate Then oldT = DateBack(oldT, okD)
+                    okD = False
+                    If keyDate Then newT = DateBack(newT, okD)
+                    If Not lHas Then LoadSide lS, listRng
+                    lHas = True
+                    If okD And Len(keyFmt) = 0 Then keyFmt = FirstDateFormat(keyRng)
+                    ReplaceIn lS, 2, oldT, listNum, newT, keyNum And (okD Or Not keyDate), changed, IIf(okD, keyFmt, "")
                 Else
                     oldT = CStr(ws.Cells(r, 1).Value)
-                    ReplaceIn keyRng, oldT, keyNum, newT, listNum, changed
+                    If keyDate Then oldT = DateBack(oldT, okD)
+                    okD = False
+                    If listDate Then newT = DateBack(newT, okD)
+                    If Not kHas Then LoadSide kS, keyRng
+                    kHas = True
+                    If okD And Len(listFmt) = 0 Then listFmt = FirstDateFormat(listRng)
+                    ReplaceIn kS, 1, oldT, keyNum, newT, listNum And (okD Or Not listDate), changed, IIf(okD, listFmt, "")
                 End If
                 ws.Cells(r, 9).Value = changed & " hücre düzeltildi"
                 total = total + changed
             End If
         End If
     Next r
+    If mFixN > 0 Then LogFixes keyRng, listRng
+Bitir:
+    On Error GoTo 0
+    CalcOn calcOld
     If mFixN > 0 Then
         On Error Resume Next
         Application.OnUndo "Eşleşme düzeltmelerini geri al", "'" & ThisWorkbook.Name & "'!Otoformul_GeriAl"
         On Error GoTo 0
     End If
+    If eNo <> 0 Then Err.Raise eNo, , eTx
     Application.Calculate
     keys = ColumnArray(keyRng)
     list = ColumnArray(listRng)
@@ -1633,10 +3551,191 @@ Private Sub ApplyFixes(ByVal ws As Object, ByVal safeOnly As Boolean)
         If Not ExcelFinds(items(i), listRng) Then rowsLeft = rowsLeft + items(i).Cnt
     Next i
     If rowsLeft > 0 Then
-        Say total & " hücre düzeltildi. " & rowsLeft & " satır hâlâ eşleşmiyor. Eslesme_Raporu sayfasına bak. Ctrl+Z ile geri alabilirsin."
+        Say total & " hücre düzeltildi. " & rowsLeft & " satır hâlâ eşleşmiyor. Eslesme_Raporu sayfasına bak. Ctrl+Z ile geri alabilirsin." & IIf(total > 0, " Değişen her hücre Eslesme_Degisenler sayfasında; oradan tek tek de geri alınır.", "")
     Else
-        Say total & " hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin."
+        Say total & " hücre düzeltildi. Tüm satırlar eşleşti. Ctrl+Z ile geri alabilirsin." & IIf(total > 0, " Değişen her hücre Eslesme_Degisenler sayfasında; oradan tek tek de geri alınır.", "")
     End If
+    Exit Sub
+Yarim:
+    ' Yarıda kalırsa (korumalı sayfa gibi) hesap modu eski hâline döner, yazılan hücreler yine Ctrl+Z ile geri alınır
+    eNo = Err.Number
+    eTx = Err.Description
+    Resume Bitir
+End Sub
+
+' ---------- Değişenler listesi: her düzeltmenin eski ve yeni değeri, satır satır geri alma ----------
+
+Private Function ShownOld(ByVal i As Long) As String
+    ShownOld = CStr(mFixOld(i))
+    If mFixType(i) = "d" Then ShownOld = ShowRaw(ShownOld, True)
+End Function
+
+' Geri alma sütununa yazılan eski değer: sayı, Excel'in dilinden bağımsız (ondalık nokta)
+Private Function PlainOld(ByVal i As Long) As String
+    If VarType(mFixOld(i)) = vbDouble Then PlainOld = Trim$(Str$(mFixOld(i))) Else PlainOld = CStr(mFixOld(i))
+End Function
+
+Private Sub LogFixes(ByVal keyRng As Object, ByVal listRng As Object)
+    Dim a() As Variant, newK As Variant, newL As Variant, bk(1 To 2) As String, sh(1 To 2) As String, wb As Object, ws As Object, heads As Variant, i As Long, r As Long, stamp As String, nm As String
+    Set wb = BookOf(keyRng.Worksheet)
+    nm = "Eslesme_Degisenler"
+    For i = 1 To wb.Worksheets.Count
+        If wb.Worksheets(i).Name = nm Then Set ws = wb.Worksheets(i)
+    Next i
+    If ws Is Nothing Then
+        Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+        ws.Name = nm
+        heads = Array("Zaman", "Sayfa", "Hücre", "Eski değer", "Yeni değer", "Neden", "Geri al", "Durum", "Eski tür", "Eski biçim", "Kitap", "Yeni formül", "Eski formül")
+        For i = 0 To 12
+            ws.Cells(1, i + 1).Value = heads(i)
+        Next i
+        ws.Range("A1:H1").Font.Bold = True
+        ws.Range("A1:H1").Font.Color = RGB(255, 255, 255)
+        ws.Range("A1:H1").Interior.Color = RGB(22, 32, 44)
+        On Error Resume Next
+        ws.Columns(1).ColumnWidth = 18
+        ws.Columns(2).ColumnWidth = 14
+        ws.Columns(3).ColumnWidth = 9
+        ws.Columns(4).ColumnWidth = 30
+        ws.Columns(5).ColumnWidth = 30
+        ws.Columns(6).ColumnWidth = 28
+        ws.Columns(7).ColumnWidth = 9
+        ws.Columns(8).ColumnWidth = 36
+        For i = 9 To 13
+            ws.Columns(i).Hidden = True
+        Next i
+        On Error GoTo 0
+    End If
+    r = 1
+    Do While Len(CStr(ws.Cells(r + 1, 1).Formula)) > 0
+        r = r + 1
+    Loop
+    stamp = Format$(Now, "yyyy-mm-dd hh:nn:ss")
+    ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + mFixN, 13)).NumberFormat = "@"
+    newK = GridOf(keyRng.Formula)
+    newL = GridOf(listRng.Formula)
+    sh(1) = keyRng.Worksheet.Name
+    sh(2) = listRng.Worksheet.Name
+    bk(1) = LogBookName(keyRng)
+    bk(2) = LogBookName(listRng)
+    ReDim a(1 To mFixN, 1 To 13)
+    For i = 1 To mFixN
+        a(i, 1) = stamp
+        a(i, 2) = sh(mFixSide(i))
+        a(i, 3) = mFixCells(i).Address(False, False)
+        a(i, 4) = ShownOld(i)
+        ' Hücrenin görünen yazısı okunmaz: dar sütunda 13 haneli sayı ######## diye görünür
+        a(i, 5) = mFixShown(i)
+        a(i, 6) = mFixWhy(i)
+        a(i, 7) = "Hayır"
+        a(i, 8) = ""
+        a(i, 9) = mFixType(i)
+        a(i, 10) = mFixFmt(i)
+        a(i, 11) = bk(mFixSide(i))
+        If mFixSide(i) = 1 Then a(i, 12) = CStr(newK(mFixRow(i), 1)) Else a(i, 12) = CStr(newL(mFixRow(i), 1))
+        a(i, 13) = PlainOld(i)
+    Next i
+    ws.Range(ws.Cells(r + 1, 1), ws.Cells(r + mFixN, 13)).Value = a
+    Set mLogWs = ws
+    mLogTop = r + 1
+    mLogStamp = stamp
+    r = r + mFixN
+    On Error Resume Next
+    ws.Range(ws.Cells(r - mFixN + 1, 7), ws.Cells(r, 7)).Interior.Color = RGB(255, 242, 204)
+    On Error GoTo 0
+End Sub
+
+' Evet sütunları İngilizce arayüzde Yes yazılarak da işaretlenebilir
+Private Function IsYes(ByVal v As Variant) As Boolean
+    Dim t As String
+    t = LCase$(Trim$(CStr(v)))
+    IsYes = (t = "evet" Or t = "yes")
+End Function
+
+Private Function BookOf(ByVal sh As Object) As Object
+    Set BookOf = sh.Parent
+End Function
+
+Private Function LogBookName(ByVal cellX As Object) As String
+    LogBookName = cellX.Worksheet.Parent.Name
+End Function
+
+Private Function LogCell(ByVal ws As Object, ByVal rowN As Long) As Object
+    Set LogCell = Application.Workbooks(CStr(ws.Cells(rowN, 11).Value)).Worksheets(CStr(ws.Cells(rowN, 2).Value)).Range(CStr(ws.Cells(rowN, 3).Value))
+End Function
+
+' Geri al sütunu Evet olan satırları eski değerine döndürür; hiçbiri işaretli değilse son düzeltmenin tamamını sorar.
+' Hücre düzeltmeden sonra elle değiştirilmişse dokunulmaz.
+Public Sub F_EslesmeGeriAl()
+    Dim ws As Object, r As Long, lastR As Long, n As Long, skipped As Long, marked As Long, stamp As String, cellX As Object, todo As Boolean, hepsi As Boolean, calcOld As Long
+    On Error GoTo Fail
+    For r = 1 To Application.ActiveWorkbook.Worksheets.Count
+        If Application.ActiveWorkbook.Worksheets(r).Name = "Eslesme_Degisenler" Then Set ws = Application.ActiveWorkbook.Worksheets(r)
+    Next r
+    If ws Is Nothing Then
+        Say "Bu dosyada geri alınacak eşleşme düzeltmesi yok."
+        Exit Sub
+    End If
+    lastR = 1
+    Do While Len(CStr(ws.Cells(lastR + 1, 1).Formula)) > 0
+        lastR = lastR + 1
+    Loop
+    For r = 2 To lastR
+        If IsYes(ws.Cells(r, 7).Value) And Len(CStr(ws.Cells(r, 8).Value)) = 0 Then marked = marked + 1
+    Next r
+    If marked = 0 Then
+        For r = lastR To 2 Step -1
+            If Len(CStr(ws.Cells(r, 8).Value)) = 0 Then
+                stamp = CStr(ws.Cells(r, 1).Value)
+                Exit For
+            End If
+        Next r
+        If Len(stamp) = 0 Then
+            Say "Geri alınacak düzeltme kalmadı."
+            Exit Sub
+        End If
+        ' Evet: yalnız son düzeltme. Hayır: geri alınmamış bütün düzeltmeler. İptal: hiçbiri.
+        Select Case AskThree("Geri al sütununda Evet yazan satır yok." & vbCrLf & "Evet: Yalnız son düzeltmeyi (" & stamp & ") geri al." & vbCrLf & "Hayır: Bu dosyadaki bütün eşleşme düzeltmelerini geri al." & vbCrLf & "İptal: Hiçbir şeyi değiştirme." & vbCrLf & vbCrLf & "Tek tek geri almak için İptal de, Eslesme_Degisenler sayfasında Geri al sütununu Evet yap ve bu komutu yeniden çalıştır.")
+            Case 1
+            Case 2: hepsi = True
+            Case Else: Exit Sub
+        End Select
+    End If
+    calcOld = CalcOff()
+    For r = 2 To lastR
+        todo = False
+        If Len(CStr(ws.Cells(r, 8).Value)) = 0 Then
+            If marked > 0 Then
+                todo = IsYes(ws.Cells(r, 7).Value)
+            Else
+                todo = hepsi Or (CStr(ws.Cells(r, 1).Value) = stamp)
+            End If
+        End If
+        If todo Then
+            Set cellX = LogCell(ws, r)
+            ' Hücre hâlâ bizim yazdığımızı mı gösteriyor: formülü ya da görünen yazısı aynıysa evet
+            If CStr(cellX.Formula) <> CStr(ws.Cells(r, 12).Value) And CStr(cellX.Text) <> CStr(ws.Cells(r, 5).Value) Then
+                ws.Cells(r, 8).Value = "Hücre sonradan değişmiş, dokunulmadı"
+                skipped = skipped + 1
+            Else
+                RestoreCell cellX, CStr(ws.Cells(r, 9).Value), CStr(ws.Cells(r, 13).Value), CStr(ws.Cells(r, 10).Value)
+                ws.Cells(r, 8).Value = "Geri alındı"
+                n = n + 1
+            End If
+        End If
+    Next r
+    CalcOn calcOld
+    calcOld = 0
+    Application.Calculate
+    If skipped > 0 Then
+        Say n & " hücre eski değerine döndü. " & skipped & " hücre düzeltmeden sonra değiştiği için dokunulmadı."
+    Else
+        Say n & " hücre eski değerine döndü."
+    End If
+    Exit Sub
+Fail:
+    If calcOld <> 0 Then CalcOn calcOld
+    Oops
 End Sub
 
 Private Function NewSet() As Object
@@ -1809,12 +3908,15 @@ End Sub
 ' ---------- Araç ----------
 
 Public Sub F_DegereCevir()
-    Dim rng As Object
+    Dim rng As Object, ar As Object
     On Error GoTo Fail
     If TypeName(Application.Selection) <> "Range" Then Exit Sub
     Set rng = Application.Selection
     SaveUndo rng
-    rng.Value = rng.Value
+    ' Formülün getirdiği "0123" metni metin kalır; Value2: para birimi yuvarlanmaz, tarih kendi biçiminde kalır
+    For Each ar In rng.Areas
+        ar.Value = KeepText(ar.Value2)
+    Next ar
     Exit Sub
 Fail:
     Oops

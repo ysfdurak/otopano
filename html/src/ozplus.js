@@ -11,6 +11,14 @@ function ozSigHash(){
 const ozLsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const ozLsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
+/* Sütun adına göre hatırlama (25 Aralık 2026): kullanıcı bir sütunu ana sayı seçince "bu ad toplanır / ortalaması alınır" bilgisi
+   saklanır; aynı adı taşıyan sütun başka tabloda ya da dosyada yeniden sorulmaz. Yalnız olumlu seçim genellenir: "Kayıtları say"
+   o sütunların hiçbir yerde ölçü olmadığı anlamına gelmez, o yüzden yalnız o tablonun kaydında kalır. Satır değil, yalnız ad saklanır. */
+const OZ_COL_KEY='otopano.sutun';
+const ozColMem=()=>{const m=ozLsGet(OZ_COL_KEY);return m&&typeof m==='object'&&!Array.isArray(m)?m:{}};
+function ozColLearn(name,agg){if(!name||(agg!=='sum'&&agg!=='mean'))return;const m=ozColMem(),k=Object.keys(m);if(k.length>=500)delete m[k[0]];m[fold(name)]=agg;ozLsSet(OZ_COL_KEY,m)}
+function ozColForget(){try{localStorage.removeItem(OZ_COL_KEY)}catch(e){}}
+
 /* Elle hedef: dönem başına (dönemin başlangıç günü) */
 const ozManKey=()=>'otopano.ozhedef.'+ozSigHash();
 function ozManGet(p){const o=ozLsGet(ozManKey());const v=o&&o[p];return typeof v==='number'&&isFinite(v)&&v>0?v:null}

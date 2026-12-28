@@ -17,6 +17,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - name: Hazır eklenti dosyasını üret (Otopano.xlam)
+        # Excel gerekmez: kod dist/Otopano.bas'tan, şerit tanımı LibreOffice'te çalıştırılan RibbonXml()'den gelir.
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno
+          pip install -q --break-system-packages olefile==0.47 oletools==0.60.2
+          /usr/bin/python3 excel/test/ar/serit_xml.py /tmp/serit.xml
+          python3 excel/build_xlam.py /tmp/serit.xml
+          python3 excel/test/xlam_kontrol.py /tmp/serit.xml
+          /usr/bin/python3 excel/test/xlam_ac.py
       - name: Paketi hazırla
         env:
           SURUM: ${{ inputs.surum }}
@@ -25,7 +35,8 @@ jobs:
           P=$(node -p "require('./html/package.json').version"); [ "$SURUM" = "$P" ] || { echo "Dosyanın içinde $P yazıyor, $SURUM istendi. Önce html/package.json'daki sürümü değiştir."; exit 1; }
           k="paket/Otopano-$SURUM"; mkdir -p "$k/Excel eklentisi"
           cp dist/Otopano.html KURULUM.md LICENSE.md "$k/"
-          cp dist/Otopano.bas excel/kurulum/* "$k/Excel eklentisi/"
+          cp dist/Otopano.xlam dist/Otopano.bas excel/kurulum/* "$k/Excel eklentisi/"
+          for f in Otopano.xlam Otopano.bas Kur.cmd Kur.ps1 Kaldir.cmd Kaldir.ps1 OKU-BENI.txt; do [ -s "$k/Excel eklentisi/$f" ] || { echo "Pakette eksik: $f"; exit 1; }; done
           cd paket && zip -qr "Otopano-$SURUM.zip" "Otopano-$SURUM" && cp ../dist/Otopano.html . && sha256sum "Otopano-$SURUM.zip" Otopano.html > SHA256SUMS
       - name: Release
         env:
@@ -34,4 +45,4 @@ jobs:
           ON: ${{ inputs.on_surum }}
         run: |
           a=(); [ "$ON" = "true" ] && a+=(--prerelease)
-          gh release create "v$SURUM" "paket/Otopano-$SURUM.zip" paket/Otopano.html paket/SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Otopano $SURUM" --notes "Tarayıcı sürümü: Otopano.html dosyasına çift tıkla. Excel eklentisi: zip içindeki OKU-BENI.txt." "${a[@]}"
+          gh release create "v$SURUM" "paket/Otopano-$SURUM.zip" paket/Otopano.html paket/SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Otopano $SURUM" --notes "Tarayıcı sürümü: Otopano.html dosyasına çift tıkla. Excel eklentisi: zip içindeki Excel eklentisi klasöründe Kur.cmd dosyasına çift tıkla (ayrıntı: OKU-BENI.txt)." "${a[@]}"

@@ -14,7 +14,7 @@ function curIn(s){
 /* ---------- Bir sayfada birden çok tablo ---------- */
 const rowFill=r=>{let n=0;for(const v of r)if(!isBlank(v))n++;return n};
 const headText=v=>typeof v==='string'&&!/^[\s\d.,%₺$€£()-]+$/.test(v)&&!parseDateLoose(v);
-const numCell=v=>typeof v==='number'||(typeof v==='string'&&(looksNumeric(v)||parseDateLoose(v)!==null));
+const numCell=v=>typeof v==='number'||(typeof v==='string'&&(numShape(v)||parseDateLoose(v)!==null));
 /* Yeni bir tablonun başlığı mı: hepsi ayrı metin, altında sayı ya da tarih taşıyan bir satır var */
 function headAt(rows,i){
   const r=rows[i],n=rowFill(r);if(n<2) return false;
@@ -67,19 +67,31 @@ function splitSide(rows){
   return twin||enBuyuk(len)-enKucuk(len)>=2?parts:[rows];
 }
 /* Sayfayı tablolara ayırır. Başlığı aynı olan parçalar tek tabloda toplanır; üstlerindeki ad "Bölüm" sütunu olur */
+/* CSV'nin alan sayısı denetimi (K4) her tabloda ayrı ve parçalar birleşmeden önce koşar; başlık parçanın içinde aranır */
+function csvHead(rows){
+  const i=rows.findIndex((r,k)=>headAt(rows,k));if(i>=0) return i;
+  const say=new Map();rows.slice(0,500).forEach(r=>{if(rowFill(r))say.set(r.length,(say.get(r.length)||0)+1)});
+  const usual=[...say].sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];
+  return usual?Math.max(0,rows.findIndex(r=>rowFill(r)*5>=usual[0]*3)):0;
+}
 function splitTables(rows){
-  const parts=splitSide(rows).flatMap(splitVert);
-  if(parts.length<2) return [{rows,title:null}];
+  const csv=rows.csv,notes=[];
+  let side=splitSide(rows);
+  if(csv&&side.length>1){const c=csvCheck(rows,csvHead(rows),csv.ayrac);notes.push(...c.notes);if(c.rows!==rows)side=splitSide(c.rows)}
+  const parts=side.flatMap(splitVert);
+  if(csv&&side.length===1) parts.forEach(p=>{const c=csvCheck(p.rows,p.head===undefined?csvHead(p.rows):p.head,csv.ayrac);p.rows=c.rows;p.csvNotes=c.notes});
+  const ek=(o,g)=>{o.csvNotes=[...notes,...g.flatMap(p=>p.csvNotes||[])];return o};
+  if(parts.length<2) return [ek({rows:csv&&side.length===1?parts[0].rows:rows,title:null},parts)];
   const by=new Map();
   parts.forEach(p=>{const k=p.head===undefined?'#'+by.size:headKey(p.rows[p.head]);if(!by.has(k))by.set(k,[]);by.get(k).push(p)});
   const out=[...by.values()].map(g=>{
-    if(g.length===1) return {rows:g[0].rows,title:g[0].title,joined:1};
+    if(g.length===1) return ek({rows:g[0].rows,title:g[0].title,joined:1},g);
     const names=g.map(p=>p.title),named=names.every(Boolean)&&new Set(names.map(fold)).size===g.length;
     const res=[];
     g.forEach((p,k)=>{p.rows.slice(k?p.head+1:p.head).forEach((r,i)=>{const o=r.slice();o.no=r.no;
       if(r.cur){o.cur=named?Object.fromEntries(Object.entries(r.cur).map(([c,v])=>[+c+1,v])):r.cur}
       if(named) o.unshift(!k&&!i?tt('Bölüm','Section'):rowFill(r)?p.title:null);res.push(o)})});
-    return {rows:res,title:null,joined:g.length,named};
+    return ek({rows:res,title:null,joined:g.length,named},g);
   });
   return out.sort((a,b)=>b.rows.length-a.rows.length);
 }
@@ -141,7 +153,7 @@ const TOT_START=/^(sub ?total|total|toplam|ara toplam|alt toplam)(?=[\s,:;.\-–
 function totalLabel(r,known,n){
   let k=0;
   for(let c=0;c<(n||r.length)&&k<4;c++){const v=r[c];if(isBlank(v))continue;
-    if(typeof v==='number'||(typeof v==='string'&&(looksNumeric(v)&&!/^0\d/.test(v.trim())))) return null;
+    if(typeof v==='number'||(typeof v==='string'&&(numShape(v)&&!/^0\d/.test(v.trim())))) return null;
     if(typeof v!=='string') continue;k++;
     const f=fold(v).replace(/[:.\s]+$/,'').replace(/^((?:grand |sub ?)?total|(?:genel |ara |alt )?toplam)\s*\d$/,'$1');
     if(/^(genel toplam|grand total|genel yekun)$/.test(f)) return {k:'g',t:v};
@@ -161,7 +173,7 @@ function sumCols(names,data,skip){
   return out;
 }
 function numReader(data,cols){
-  const vote={',':0,'.':0};data.slice(0,500).forEach(r=>cols.forEach(({c})=>{const v=r[c];if(typeof v==='string'){const d=decimalVote(v);if(d===','||d==='.')vote[d]++}}));
+  const vote={',':0,'.':0};data.slice(0,500).forEach(r=>cols.forEach(({c})=>{const v=r[c];if(typeof v==='string'&&sepsOk(v)){const d=decimalVote(v);if(d===','||d==='.')vote[d]++}}));
   const dec=vote['.']>vote[',']?'.':',';return v=>isMissing(v)?null:typeof v==='number'?v:typeof v==='string'&&looksNumeric(v)?parseNum(v,dec):null;
 }
 /* Üst satırlar: "Batı Marmara" satırı, altındaki beş ilin toplamı. Adında toplam yazmaz; toplanırsa her tutar iki kez sayılır.
@@ -201,7 +213,7 @@ function findParentsUp(names,data,strong){
 function auditTotals(names,data,nos){
   const none={audit:null,drop:new Set(),up:null};
   if(data.length<3||data.length>200000) return none;
-  const n=names.length,known=knownWords(data),hasTxt=r=>r.some(v=>typeof v==='string'&&v.trim()&&!looksNumeric(v)),texty=data.filter(hasTxt).length>=data.length*.6;
+  const n=names.length,known=knownWords(data),hasTxt=r=>r.some(v=>typeof v==='string'&&v.trim()&&!numShape(v)),texty=data.filter(hasTxt).length>=data.length*.6;
   /* Tablonun içinde yinelenen yıl başlığı (2025 | 2024 | 2023) kalem değildir, toplama girmez */
   const yearRow=r=>{const v=r.filter(x=>!isBlank(x));return v.length>=2&&v.every(x=>/^(19|20)\d\d$/.test(String(x)))};
   const lab=data.map((r,i)=>{const l=totalLabel(r,known);if(l) return l;
@@ -220,7 +232,7 @@ function auditTotals(names,data,nos){
       if(ok&&k&&(big||k>1)) return true}
     return false};
   /* Satırların çoğu dolu, birkaçı tek adlı ("Cash In"): ara toplam olabilir, açıklanamayan fark hata diye yazılmaz */
-  const tx=data.map(r=>r.filter(v=>typeof v==='string'&&v.trim()&&!looksNumeric(v)).length);
+  const tx=data.map(r=>r.filter(v=>typeof v==='string'&&v.trim()&&!numShape(v)).length);
   const patchy=()=>{let a=0,k=0;for(const j of leaf){a++;if(tx[j]<=1)k++}return k>0&&k/a<=.2};
   const why=(R,nc,diff)=>{
     const S=new Set(R),ts=nc.st.filter(i=>S.has(i));
@@ -292,7 +304,7 @@ function applyTotals(names,data,body,T){
   if(T.drop.size) notes.push({k:tt('Ek toplam satırları:','Extra total rows:'),t:tt(`${fmtInt(T.drop.size)} satır, sayıları başka satırların toplamı olduğu için veri sayılmadı.`,`${fmtInt(T.drop.size)} rows were left out because their numbers are sums of other rows.`)});
   if(T.up){
     /* İlk sayıdan önceki son metin: "Bati Anadolu | Batı Anadolu" gibi iki adın yazılışı doğru olanı */
-    const name=r=>{let o=null;for(const x of r){if(typeof x==='number'||(typeof x==='string'&&looksNumeric(x)&&o!==null))break;if(typeof x==='string'&&x.trim()&&!looksNumeric(x))o=x}return o};
+    const name=r=>{let o=null;for(const x of r){if(typeof x==='number'||(typeof x==='string'&&numShape(x)&&o!==null))break;if(typeof x==='string'&&x.trim()&&!numShape(x))o=x}return o};
     let g=tt('Grup','Group');while(names.some(x=>fold(x)===fold(g)))g+=' 2';
     const lab=keep.map(i=>{const u=T.up.up[i];return name(data[u>=0?u:i])}),ex=name(data[T.up.parent.keys().next().value]);
     names.unshift(g);const nd=keep.map((i,q)=>[lab[q],...data[i]]),nb=keep.map(i=>body[i]);
@@ -317,7 +329,7 @@ function auditRows(names,data,nos,cols){
     data.forEach((r,i)=>{const v=r[c];if(typeof v!=='number') return;const xs=cols.map(k=>r[k]),nums=xs.filter(x=>typeof x==='number');if(!nums.length) return;
       const s=nums.reduce((a,x)=>a+x,0);if(Math.abs(v-s)<=Math.max(.05,Math.abs(s)*1e-6)){got.push(null);return}
       const t=xs.map((x,k)=>[x,k]).filter(([x])=>typeof x==='string'&&looksNumeric(x));
-      const who=r.filter(x=>typeof x==='string'&&!looksNumeric(x)).slice(0,2).join(' · ');
+      const who=r.filter(x=>typeof x==='string'&&!numShape(x)).slice(0,2).join(' · ');
       got.push({l:who||tt('Satır','Row')+' '+nos[i],no:nos[i],c:nm,said:v,calc:s+t.reduce((a,[x])=>a+(parseNum(x,textDec(x))||0),0),why:t.length?tt(`${names[cols[t[0][1]]]} değeri metin olarak yazılmış.`,`${names[cols[t[0][1]]]} is stored as text.`):''})});
     const b=got.filter(Boolean);if(got.length&&b.length<=got.length/2){res.ok+=got.length-b.length;res.bad.push(...b)}});
   return res;

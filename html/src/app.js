@@ -53,10 +53,13 @@ function makeTables(file,sheet,rows){
   const parts=splitTables(rows),out=[];
   parts.forEach(p=>{p.rows.merged=merged;const t=makeTable(file,sheet,p.rows);if(!t) return;t.base=sheet||null;
     if(p.joined>1) t.notes.push({k:tt('Bölünmüş tablo:','Split table:'),t:tt(`Aynı başlıkla tekrar eden ${p.joined} parça tek tabloda toplandı${p.named?'; üstlerindeki ad Bölüm sütununa yazıldı':''}.`,`${p.joined} parts repeating the same heading were joined into one table${p.named?'; the title above each part became the Section column':''}.`)});
+    if(p.csvNotes&&p.csvNotes.length) t.notes.unshift(...p.csvNotes);
     out.push(t)});
   if(out.length>1){const nm=t=>t.names.slice(0,3).join(', ');
     out.forEach((t,i)=>{const n=parts.find(p=>p.rows&&p.title&&makeTitle(p,t));t.partName=n?n.title:nm(t);t.split=file+'|'+(sheet||'');t.sheet=(sheet?sheet+' · ':'')+t.partName;
       t.notes.unshift({k:tt(`Bu sayfada ${out.length} ayrı tablo var.`,`This sheet holds ${out.length} separate tables.`),t:tt(`Gösterilen: ${nm(t)}. Ötekine Özet sayfasının üstünden geçilir.`,`Showing: ${nm(t)}. Switch to the others at the top of the Summary.`)})});}
+  /* CSV'nin bütün dosyayı ilgilendiren uyarısı (ayraç) her tablonun notlarının başına gelir; satır uyarıları kendi tablosundadır (csvCheck) */
+  if(rows.csvNotes&&rows.csvNotes.length) out.forEach(t=>t.notes.unshift(...rows.csvNotes));
   return out;
 }
 const makeTitle=(p,t)=>{const h=p.rows.find(r=>rowFill(r)>=2);return !!h&&t.names.length&&fold(h.find(v=>!isBlank(v)))===fold(t.names[0])};
@@ -185,6 +188,7 @@ function mergeTables(tabs){
     t.data.forEach(r=>{
       const o=new Array(names.length).fill(null);
       for(let i=0;i<map.length;i++) o[map[i]]=r[i]===undefined?null:r[i];
+      if(r.no!==undefined) o.no=multi?t.file+' '+r.no:r.no;
       if(pc) o[core-1]=pc.iso[ti];
       if(fileCol) o[core]=t.file;
       if(sheetCol) o[core+1]=t.sheet||'';
@@ -241,7 +245,9 @@ function activate(){
 }
 let START_GOAL=null;
 function layoutKey(){STATE.key=(EMBED?`otopano.dosya${EMBED.id}:`:'otopano.layout:')+STATE.names.join('|')}
+const OV_MEM={}; /* tür seçimleri: eşleşme ve formül ekranı öteki tabloların seçimini de buradan okur */
 function saveLayout(){
+  OV_MEM[STATE.key]={...STATE.overrides};
   if(STATE.customized||Object.keys(STATE.overrides).length||Object.keys(STATE.aggOverride).length)
     store(STATE.key,JSON.stringify({specs:STATE.customized?STATE.specs:null,overrides:STATE.overrides,aggs:STATE.aggOverride}));
   else store(STATE.key,null);
@@ -259,7 +265,19 @@ function showStart(){$('start').hidden=false;$('app').hidden=true}
 
 /* ---------- Sol ray ---------- */
 const TYPE_LABEL={number:'Sayı',date:'Tarih',category:'Kategori',text:'Serbest metin',id:'Kimlik (grafikte yok)'};
+/* Tutar da olabilecek sütun kod okunduysa özetten düşer; bu, ilk ekranda sorulur */
+function renderKodSor(){
+  const box=$('kodSor');if(!box) return;
+  const L=STATE.columns.filter(c=>c.kodSor);box.textContent='';box.hidden=!L.length;
+  L.forEach(c=>box.append(el('div',null,el('span',null,el('b',{translate:'no',text:c.name+': '}),c.kodNot),
+    ...[['number',tt('Sayı yap','Make it a number')],['id',tt('Kod kalsın','Keep as a code')]].map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
+}
+function setColType(name,v){
+  if(v===null) delete STATE.overrides[name];else STATE.overrides[name]=v;
+  saveLayout();if(!retypeWS(name)) rebuild(true);
+}
 function renderRail(){
+  renderKodSor();
   const r=$('rail');r.textContent='';
   r.append(el('div',null,
     el('div',{class:'file-name',text:STATE.fileName}),
@@ -278,8 +296,7 @@ function renderRail(){
     const sel=el('select',{'aria-label':c.name+' tipi',onchange:e=>{
       const v=e.target.value;
       if(v===c.autoType&&!STATE.overrides[c.name]) return;
-      if(v===c.autoType) delete STATE.overrides[c.name]; else STATE.overrides[c.name]=v;
-      saveLayout();rebuild(true);
+      setColType(c.name,v===c.autoType?null:v);
     }},Object.entries(c.dateOrd?{...TYPE_LABEL,date_dmy:'Tarih: gün.ay.yıl',date_mdy:'Tarih: ay/gün/yıl'}:TYPE_LABEL).map(([k,l])=>el('option',{value:k,text:l})));
     sel.value=STATE.overrides[c.name]&&/^date_/.test(STATE.overrides[c.name])&&c.dateOrd?STATE.overrides[c.name]:c.type;
     const ctl=el('div',{class:'colctl'},sel);
@@ -294,7 +311,8 @@ function renderRail(){
     cl.append(el('div',{class:'colrow'},
       el('div',{class:'colname',text:c.name}),ctl,
       el('div',{class:'fill',title:tt(`Dolu oran: ${pctS(pct)}`,`Filled: ${pctS(pct)}`)},el('i',null,el('b',{style:`width:${pct}%`})),el('span',{text:tt(`${pctS(pct)} dolu`,`${pctS(pct)} filled`)})),
-      detail?el('div',{class:'fill',text:detail}):null
+      detail?el('div',{class:'fill',text:detail}):null,
+      c.kodNot?el('div',{class:'caption',text:c.kodNot}):null
     ));
   });
   r.append(cl);
@@ -332,9 +350,14 @@ function tablesSection(){
   const groups=groupList();
   if(groups.length>1){
     const sel=el('select',{'aria-label':'Gösterilen pano',onchange:e=>{MODEL.active=e.target.value;activate()}},
-      groups.map(g=>{
+      /* Liste dosyadaki sayfa sırasıyla: harf sırası 26'dan sonra "G27"yi G ile H arasına sokuyordu */
+      groups.slice().sort((x,y)=>MODEL.tables.findIndex(t=>t.group===x)-MODEL.tables.findIndex(t=>t.group===y)).map(g=>{
         const on=MODEL.tables.filter(t=>t.group===g&&t.on);
-        return el('option',{value:g,text:`Pano ${g}: ${on.length} tablo`,disabled:on.length===0});
+        /* Ad kullanıcının tanıdığı addan gelir (sayfa ya da dosya adı), harf yalnız gruplama içindir (25 Aralık 2026: 60 tabloda
+           "Pano G45" hangi tablo olduğunu söylemiyordu) */
+        const ad=t=>t.sheet||String(tableLabel(t)).replace(/^.* \/ /,'');
+        const isim=!on.length?tt('boş','empty'):on.length===1?ad(on[0]):tt(`${on.length} tablo: ${ad(on[0])} – ${ad(on[on.length-1])}`,`${on.length} tables: ${ad(on[0])} – ${ad(on[on.length-1])}`);
+        return el('option',{value:g,text:`${isim} · ${g}`,disabled:on.length===0});
       }));
     sel.value=MODEL.active;
     box.append(el('label',{class:'colrow'},'Gösterilen pano',sel));
@@ -1347,7 +1370,7 @@ $('sampleBad').addEventListener('click',()=>openRows(tt('Örnek sevkiyat raporu 
 /* Excel'den kopyala, buraya yapıştır */
 function pasteText(text,append){
   if(!text||!/[\t\n]/.test(text.trim())) return false;
-  const rows=parseDelimited(text,text.includes('\t')?'\t':null).rows;
+  let rows;try{rows=parseDelimited(text,text.includes('\t')?'\t':null).rows}catch(x){showError(x.message);return false}
   if(rows.filter(r=>r.some(v=>!isBlank(v))).length<2) return false;
   const n=MODEL.tables.filter(t=>/^(Yapıştırılan tablo|Pasted table)/.test(t.file)).length+1;
   return openRows(tt('Yapıştırılan tablo ','Pasted table ')+(append?n:1),rows,append);

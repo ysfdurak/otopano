@@ -46,7 +46,9 @@ ok(eq(r.gizli,[0,5700]),'adında toplam yazmayan bölüm toplamı sayılmıyor',
 ok(r.fuzz[0]<=2&&r.fuzz[1]===0,'üst satır arama: 500 düz tabloda '+r.fuzz[0]+' yanlış, 300 hiyerarşide '+r.fuzz[1]+' kaçan',r.fuzz);
 /* Dosyadan özete kadar */
 const fs=require('fs'),D=path.join(__dirname,'gercek'),B=JSON.parse(fs.readFileSync(path.join(D,'beklenen.json')));
-const ac=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await q.waitForFunction(()=>document.querySelector('#ozetPanel .oz-card'));
+/* Program emin değilse özet kayıt sayısıyla açılır ve adaylar üstte durur: programın ilk adayı seçilir */
+const sor=async p=>{await p.waitForSelector('#ozetPanel .oz-card');if(await p.$('#ozetPanel .oz-safe')){await p.click('#ozetPanel .oz-safe .oz-safec');await p.waitForSelector('#ozetPanel .oz-chosen')}};
+const ac=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await sor(q);
  const x=await q.evaluate(()=>({kind:ozModel().kind,bad:STATE.audit?STATE.audit.bad.map(b=>[b.no,b.why]):[],metin:document.querySelector('#ozetPanel').innerText,top:Object.fromEntries(STATE.columns.filter(c=>c.type==='number').map(c=>[c.name,c.values.reduce((a,v)=>a+(v||0),0)])),n:STATE.N,bos:[...document.querySelectorAll('.oz-svg text')].some(t=>t.textContent==='null')}));await q.close();return x};
 let x=await ac('bolge_iller.xlsx');ok(x.top['Özel']===B.bolge.ozel&&x.n===B.bolge.il&&/Batı Yaka/.test(x.metin),'dosya: il toplamları, bölge kırılımı',x.top);
 x=await ac('bolum_toplami.xlsx');ok(x.top.Maliyet===B.bolum.toplam&&x.bad.length===2&&/2\. satır/.test(x.bad[0][1])&&x.bad[1][0]===12,'dosya: atlanan satır ve taşınan hata',x.bad);
@@ -64,10 +66,10 @@ x=await ac('ogretim_yili.xlsx');ok(x.metin.replace(/[.\s]/g,'').includes(String(
 x=await ac('gostergeler.xlsx');ok(/ayrı bir gösterge/.test(x.metin)&&x.metin.includes('93,9'),'dosya: gösterge tablosu',x.metin.slice(0,300));
 x=await ac('sureler.xlsx');ok(x.top['Mesai (dk)']>B.sure.mesai_ekim&&'Duruş süresi (dk)' in x.top&&!('Başlangıç saati' in x.top),'dosya: süreler dakikaya çevriliyor',x.top);
 x=await ac('sureler_saat.xlsx');ok('Mesai (dk)' in x.top&&!('Başlangıç saati' in x.top),'dosya: saat biçimli başlangıç saati toplanmıyor',x.top);
-const rol=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await q.waitForFunction(()=>document.querySelector('#ozetPanel .oz-card'));
+const rol=async f=>{const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f));await sor(q);
  const x=await q.evaluate(()=>{const R=ozRoles();return {tur:R.profile,tarih:R.date&&R.date.name,ana:R.main&&R.main.name,agg:R.agg,ek:R.extra.map(e=>e.name+':'+e.agg),tip:Object.fromEntries(STATE.columns.map(c=>[c.name,c.type]))}});await q.close();return x};
 x=await rol('yolculuk.xlsx');ok(x.tarih==='started_at'&&x.ana==='fare'&&!x.ek.length&&x.tip.start_station==='id'&&x.tip.end_station==='id'&&x.tip.Saat==='category','istasyon numarası ve günün saati toplanmıyor, tarih başlangıç',x);
 x=await rol('musteri.xlsx');ok(x.tur==='liste'&&x.ana==='risk_score'&&x.agg==='mean'&&x.ek.join()==='BirimFiyat:mean'||x.tur==='liste'&&x.ana==='BirimFiyat'&&x.agg==='mean'&&x.ek.join()==='risk_score:mean','müşteri listesi stok sanılmıyor, puan ve birim fiyat ortalanıyor',x);
-for(const f of ['pazarsiz_hafta','hafta_ici']){const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f+'.xlsx'));await q.waitForFunction(()=>document.querySelector('#ozetPanel .oz-card'));
+for(const f of ['pazarsiz_hafta','hafta_ici']){const q=await b.newPage({locale:'tr-TR'});await q.goto('file://'+path.join(__dirname,'..','dist','Otopano.html'));await q.setInputFiles('#file',path.join(D,f+'.xlsx'));await sor(q);
  const m=await q.evaluate(()=>document.querySelector('#ozetPanel .oz-card').innerText);await q.close();ok(m.replace(/[.\s]/g,'').includes('haftası'+B[f].son_tam),f+': son tam hafta gösteriliyor',[m,B[f]])}
 await b.close();console.log(bad?bad+' HATA':'TAMAM');process.exit(bad?1:0)})();

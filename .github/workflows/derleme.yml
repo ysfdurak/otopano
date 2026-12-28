@@ -51,7 +51,10 @@ jobs:
           node test/ice_aktarma.js
           node test/tarih_ve_etiket.js
           node test/surum_ve_kart.js
+          node test/soru.js        # emin değilse sorar; değişim olağan oynamaya göre tartılır
+          node test/anlam_esit.js  # sayının anlamı: bağımsız hesaplanmış sayılar; eklenti yarısı excel/test/ar/anlam.py
           node test/esit_ozet.js   # web–eklenti eşitliğinin web yarısı
+          node test/eslesme.js     # eşleşme kontrolü: tarih, baştaki sıfır, ek ve kısaltma; eklenti yarısı excel/test/ar/eslesme.py
       - name: Dosya değiştiyse sürüm de arttı mı
         if: github.event_name == 'pull_request'
         run: |
@@ -80,6 +83,8 @@ jobs:
         run: /usr/bin/python3 excel/test/ar/runduz.py
       - name: DÜŞEYARA ile getirilen tarih tarih görünür
         run: /usr/bin/python3 excel/test/ar/duseyara.py
+      - name: Eşleşme kontrolü web ile aynı (tarih, baştaki sıfır, ek ve kısaltma)
+        run: /usr/bin/python3 excel/test/ar/eslesme.py
   eklenti_esit:
     # Eklentinin özeti web'le aynı sayıyı verir (OTO-04); formül paketi tanımları ve şerit de burada sınanır.
     runs-on: ubuntu-24.04
@@ -92,7 +97,17 @@ jobs:
           sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno python3-openpyxl python3-pandas
       - name: Özet web ile aynı
         run: /usr/bin/python3 excel/test/ar/esit_ozet.py
+      - name: Sayının anlamı, ana sayı sorusu ve olağan oynama web ile aynı
+        run: /usr/bin/python3 excel/test/ar/anlam.py
       - name: Formül paketi tanımları
         run: /usr/bin/python3 excel/test/ar/runlam.py
       - name: Şerit
         run: /usr/bin/python3 excel/test/ar/serit_kontrol.py
+      - name: Hazır eklenti dosyası (Otopano.xlam) kaynaktan üretilir ve geri okunur
+        # Paket iş akışı aynı adımlarla üretir; burada her PR'da denenir. Gerçek Excel'de açılış elle denenir (DURUM.md).
+        run: |
+          pip install -q --break-system-packages olefile==0.47 oletools==0.60.2
+          /usr/bin/python3 excel/test/ar/serit_xml.py /tmp/serit.xml
+          python3 excel/build_xlam.py /tmp/serit.xml
+          python3 excel/test/xlam_kontrol.py /tmp/serit.xml
+          /usr/bin/python3 excel/test/xlam_ac.py

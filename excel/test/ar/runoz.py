@@ -36,6 +36,9 @@ if os.environ.get('OZEN'):
     keep=lambda l:(lambda m:bool(m) and (m.group(1).strip() in body))(re.match(r'\s*LxAdd (?:TX\()?"([^"]*)"',l))
     mod='\n'.join(l for l in mod.split('\n') if not l.lstrip().startswith('LxAdd ') or keep(l))
 else: mod=re.sub(r'(?ms)^(Private Sub LxLoad\d+\(\)\n).*?^(End Sub)',r'\1\2',mod)
+# LibreOffice bir modülde yaklaşık 64 bin karakter ad ve metin tutar; aşınca dosyaların birinde çöküyor (27 Aralık 2026). Türkçe denemede
+# T2'nin İngilizce yarısı hiç okunmaz, modüle girmez
+if not any(os.environ.get(x) for x in ('OZEN','LXDBG')): mod=re.sub(r'(\bT2\((?:TX\()?"(?:[^"\n]|"")*"\)?, )"(?:[^"\n]|"")*"\)',r'\1"")',mod)
 open(scr+'/ozmod.txt','w').write(mod)
 print('metin',sum(len(x) for x in re.findall(r'"[^"\n]*"',mod)))
 ser=lambda v:(v.date()-dt.date(1899,12,30)).days
@@ -51,7 +54,10 @@ for f in files:
         elif str(d[c].dtype).startswith('datetime'): datecols.append(c)
         elif isS:
             try: d[c]=pd.to_numeric(d[c])
-            except Exception: pass
+            except Exception:
+                # Tek tük yazı bulunan sayı sütunu Excel'de sayı + yazı olarak durur; bütün sütun metin yazılırsa hata görünmez
+                num=pd.to_numeric(d[c],errors='coerce')
+                if num.notna().sum()>=len(d)*.85: d[c]=[x if x==x else y for x,y in zip(num,d[c])]
     hid=PropertyValue();hid.Name='Hidden';hid.Value=False
     doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,(hid,))
     sh=doc.Sheets.getByIndex(0);sh.Name='Veri'

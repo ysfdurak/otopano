@@ -1,0 +1,309 @@
+[
+ {
+  "ad": "barkod: tablo karışık, liste metin; liste değişmez",
+  "anahtar": [
+   8690696831125,
+   "8690696831125",
+   8690438248859,
+   "8690438248859",
+   "8690931427111",
+   8690504013021,
+   "8690637882250",
+   "8690773414908"
+  ],
+  "liste": [
+   "8690696831125",
+   "8690438248859",
+   "8690931427111",
+   "8690504013021",
+   "8690637882250",
+   "8690773414908"
+  ],
+  "once": 5,
+  "sonra": 8,
+  "taraf": "tablo",
+  "tabloTur": "ssssssss",
+  "listeTur": "ssssss"
+ },
+ {
+  "ad": "barkod: tablo karışık, metin Genel biçimli hücrede, liste metin",
+  "anahtar": [
+   8690696831125,
+   {
+    "g": "8690696831125"
+   },
+   8690438248859,
+   {
+    "g": "8690438248859"
+   },
+   {
+    "g": "8690931427111"
+   },
+   8690504013021
+  ],
+  "liste": [
+   {
+    "g": "8690696831125"
+   },
+   {
+    "g": "8690438248859"
+   },
+   {
+    "g": "8690931427111"
+   },
+   {
+    "g": "8690504013021"
+   },
+   {
+    "g": "8690637882250"
+   },
+   {
+    "g": "8690773414908"
+   }
+  ],
+  "once": 3,
+  "sonra": 6,
+  "taraf": "tablo",
+  "tabloTur": "ssssss",
+  "listeTur": "ssssss"
+ },
+ {
+  "ad": "barkod: tablo karışık, liste sayı; aykırı metin sayıya döner",
+  "anahtar": [
+   8690696831125,
+   "8690696831125",
+   8690438248859,
+   {
+    "g": "8690438248859"
+   },
+   {
+    "g": "8690931427111"
+   },
+   8690504013021
+  ],
+  "liste": [
+   8690696831125,
+   8690438248859,
+   8690931427111,
+   8690504013021,
+   8690637882250,
+   8690773414908
+  ],
+  "once": 3,
+  "sonra": 6,
+  "taraf": "tablo",
+  "tabloTur": "nnnnnn",
+  "listeTur": "nnnnnn"
+ },
+ {
+  "ad": "barkod: tablo sayı, liste karışık; listedeki metin düzelir",
+  "anahtar": [
+   8690696831125,
+   8690438248859,
+   8690931427111,
+   8690504013021,
+   8690637882250,
+   8690773414908
+  ],
+  "liste": [
+   8690696831125,
+   8690438248859,
+   8690931427111,
+   8690504013021,
+   {
+    "g": "8690637882250"
+   },
+   "8690773414908"
+  ],
+  "once": 4,
+  "sonra": 6,
+  "taraf": "liste",
+  "tabloTur": "nnnnnn",
+  "listeTur": "nnnnnn"
+ },
+ {
+  "ad": "barkod: tablo metin, listede sayı azınlıkta; listedeki sayı metne döner",
+  "anahtar": [
+   "8690696831125",
+   "8690438248859",
+   "8690931427111",
+   "8690504013021",
+   "8690637882250",
+   "8690773414908"
+  ],
+  "liste": [
+   8690696831125,
+   "8690438248859",
+   "8690931427111",
+   "8690504013021",
+   "8690637882250",
+   8690773414908
+  ],
+  "once": 4,
+  "sonra": 6,
+  "taraf": "liste",
+  "tabloTur": "ssssss",
+  "listeTur": "ssssss"
+ },
+ {
+  "ad": "barkod: iki yan da karışık; tablo değişir, liste değişmez",
+  "anahtar": [
+   8690696831125,
+   "8690696831125",
+   8690438248859,
+   "8690931427111",
+   8690504013021
+  ],
+  "liste": [
+   "8690696831125",
+   8690438248859,
+   8690931427111,
+   "8690504013021"
+  ],
+  "once": 2,
+  "sonra": 5,
+  "taraf": "tablo",
+  "tabloTur": "ssnns",
+  "listeTur": "snns"
+ },
+ {
+  "ad": "sıfırlı kod: iki yazımı da tabloda olan sorulur, öteki listedeki gibi yazılır",
+  "anahtar": [
+   641615508,
+   {
+    "g": "0000641615508"
+   },
+   "0000518910522",
+   77310254
+  ],
+  "liste": [
+   {
+    "g": "0000641615508"
+   },
+   "0000518910522",
+   "0000077310254"
+  ],
+  "once": 2,
+  "sonra": 3,
+  "taraf": "tablo",
+  "tabloTur": "nsss",
+  "listeTur": "sss"
+ },
+ {
+  "ad": "tarih: tablo karışık (gerçek tarih ve metin), liste metin",
+  "anahtar": [
+   {
+    "d": "2026-01-13"
+   },
+   "13.1.2026",
+   {
+    "d": "2026-01-24"
+   },
+   "24.1.2026",
+   "15.2.2026"
+  ],
+  "liste": [
+   "13.1.2026",
+   "24.1.2026",
+   "15.2.2026"
+  ],
+  "once": 3,
+  "sonra": 5,
+  "taraf": "tablo",
+  "tabloTur": "sssss",
+  "listeTur": "sss"
+ },
+ {
+  "ad": "tarih: tablo karışık, liste gerçek tarih",
+  "anahtar": [
+   {
+    "d": "2026-01-13"
+   },
+   "13.1.2026",
+   {
+    "g": "24.1.2026"
+   },
+   {
+    "d": "2026-02-15"
+   }
+  ],
+  "liste": [
+   {
+    "d": "2026-01-13"
+   },
+   {
+    "d": "2026-01-24"
+   },
+   {
+    "d": "2026-02-15"
+   }
+  ],
+  "once": 2,
+  "sonra": 4,
+  "taraf": "tablo",
+  "tabloTur": "dddd",
+  "listeTur": "ddd"
+ },
+ {
+  "ad": "tarih: tablo gerçek tarih, liste karışık",
+  "anahtar": [
+   {
+    "d": "2026-01-13"
+   },
+   {
+    "d": "2026-01-24"
+   },
+   {
+    "d": "2026-02-15"
+   }
+  ],
+  "liste": [
+   {
+    "d": "2026-01-13"
+   },
+   {
+    "d": "2026-01-24"
+   },
+   "15.2.2026"
+  ],
+  "once": 2,
+  "sonra": 3,
+  "taraf": "liste",
+  "tabloTur": "ddd",
+  "listeTur": "ddd"
+ },
+ {
+  "ad": "boşluk: listedeki boşluklu yazımı kullanan satır var; liste değişmez",
+  "anahtar": [
+   "AY-101",
+   "AY-101 ",
+   "KL 20"
+  ],
+  "liste": [
+   "AY-101 ",
+   "KL 20"
+  ],
+  "once": 2,
+  "sonra": 3,
+  "taraf": "tablo",
+  "tabloTur": "sss",
+  "listeTur": "ss"
+ },
+ {
+  "ad": "boşluk: listedeki boşluklu yazım boşta, tabloda iki harf boyu; liste düzelir",
+  "anahtar": [
+   "AY-101",
+   "ay-101",
+   "KL 20"
+  ],
+  "liste": [
+   "AY-101 ",
+   "KL 20"
+  ],
+  "once": 1,
+  "sonra": 3,
+  "taraf": "liste",
+  "tabloTur": "sss",
+  "listeTur": "ss"
+ }
+]

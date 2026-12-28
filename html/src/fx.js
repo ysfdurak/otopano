@@ -12,12 +12,36 @@ function buildWS(g){
   STATE.sourceNames=m.sourceNames;STATE.forceNum=tabs.flatMap(t=>t.tidy?t.nums||[]:[]);
   if(saved.opts) STATE.opts=saved.opts;
   buildDataset();
+  const ov=typedReads();if(ov){STATE.overrides=ov;buildDataset()}
   const cols=STATE.columns.map(c=>({name:c.name,type:c.type,values:c.values.slice(),unit:c.unit,source:!!c.source}));
   const N=STATE.N;
   Object.keys(STATE).forEach(k=>delete STATE[k]);
   Object.assign(STATE,saved);
   const label=tabs.length===1?tabs[0].file.replace(/\.[^.]+$/,'')+(tabs[0].sheet&&MODEL.tables.filter(t=>t.file===tabs[0].file).length>1?' '+tabs[0].sheet:''):`Grup ${g}`;
   return {g,key,label,cols,N,summary:[],dirty:false};
+}
+/* Elle seçilen tür, yalnız yazımı koruyacaksa bu tabloya da geçer: Kimlik seçilince 150.6.19.177 ve 0047 yazıldığı gibi kalır,
+   kod okunan 1.250.000 Sayı seçilince sayı olur. Öteki seçimler panoya aittir, hücreleri değiştirmez. */
+function typedReads(){
+  layoutKey();let ov=OV_MEM[STATE.key];
+  if(!ov){try{ov=(JSON.parse(store(STATE.key)||'null')||{}).overrides}catch(e){}}
+  const o={};for(const n in ov||{}){const c=STATE.byName.get(n);if(!c) continue;
+    if(ov[n]==='id'?c.type==='number'&&STATE.rawData.some(r=>typeof r[c.index]==='string'&&r[c.index].trim()!==String(parseNum(r[c.index],c.dec))):ov[n]==='number'&&c.dots&&c.type!=='number') o[n]=ov[n]}
+  return Object.keys(o).length?o:null;
+}
+/* Rayda tür değişince eşleşme ve formül ekranındaki sütun da yeniden okunur. Tabloda düzeltme ya da formül varsa onlar kalır, yalnız bu sütun
+   yenilenir (true döner: pano yeniden kurulmuştur). */
+function retypeWS(name){
+  const g=MODEL.active,w=WS[g];MATCH.items=null;MATCH.msg=null;
+  if(!w||w.key!==tablesKey(g)||!w.dirty){delete WS[g];if(MODE==='match') renderMatch();return false}
+  const f=buildWS(g),a=wsOf(w,name),b=wsOf(f,name);
+  if(a&&b&&!a.spec&&f.N===w.N&&a.type!==b.type){
+    a.type=b.type;a.values=b.values;
+    MATCH.changes=MATCH.changes.filter(c=>!c.cells.some(x=>x[0]===a));
+    if((MATCH.undo||[]).some(x=>x[0]===a)) MATCH.undo=MATCH.undoEntry=null;
+    recomputeAll();
+  }
+  activate();return true;
 }
 function getWS(g){
   const key=tablesKey(g);
@@ -40,7 +64,9 @@ function wsToRaw(w){
 const ERR={NA:{err:'#YOK',code:42},VAL:{err:'#DEĞER!',code:15},DIV:{err:'#BÖL/0!',code:7},NUM:{err:'#SAYI!',code:36}};
 const isErr=v=>v&&typeof v==='object'&&'err' in v;
 const cellVal=(c,i)=>{const v=c.values[i];if(v===undefined) return null;return c.type==='date'&&typeof v==='number'?v/864e5+25569:v};
-const excelStr=v=>v===null?'':typeof v==='number'?String(Math.round(v*1e12)/1e12):String(v);
+/* 9000'in üstünde v*1e12 tam sayı sınırını (2^53) aşar: 8690696831125 "8690696831125.001" çıkıyordu (26 Aralık 2026).
+   Tam sayı olduğu gibi yazılır; büyük ondalıklı sayı Excel gibi 15 anlamlı basamakla. */
+const excelStr=v=>v===null?'':typeof v==='number'?(Number.isInteger(v)?String(v):Math.abs(v)<9000?String(Math.round(v*1e12)/1e12):String(parseFloat(v.toPrecision(15)))):String(v);
 function toNum(v){
   if(isErr(v)) return v;
   if(v===null||v==='') return v===null?0:ERR.VAL;
@@ -67,6 +93,7 @@ function numberLiteral(s){
   if(t[0]==='-'){neg=true;t=t.slice(1)}
   if(!t||(/^0\d+$/.test(t))) return null;
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
+  if(!sepsOk(t)) return null;
   if(c&&d) t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
   else if(c===1) t=t.replace(',','.');
   else if(c>1) t=t.replace(/,/g,'');
@@ -771,10 +798,178 @@ function downloadXlsx(){
 }
 
 /* ---------- Eşleşme teşhisi ---------- */
-const MATCH={key:null,g:null,list:null,items:null,run:false,undo:null,msg:null};
-const cleanInvisible=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
-const foldKey=s=>fold(cleanInvisible(s)).replace(/̇/g,'');
+const MATCH={open:new Set(),key:null,g:null,list:null,items:null,run:false,undo:null,msg:null,changes:[],seq:0};
+const cleanInvisible0=s=>String(s).replace(/[     ​‌‍﻿\t\r\n]/g,' ').replace(/ +/g,' ').trim();
+/* Eşleşme hesabı sürerken aynı değerin sadeleştirilmiş hâli yeniden hesaplanmaz (diagnose açar ve kapatır) */
+let ES_MEMO=null;
+const memo=(ad,fn)=>s=>{if(!ES_MEMO||typeof s!=='string') return fn(s);const m=ES_MEMO[ad]||(ES_MEMO[ad]=new Map());let v=m.get(s);if(v===undefined){v=fn(s);m.set(s,v)}return v};
+const cleanInvisible=memo('c',cleanInvisible0);
+const foldKey=memo('f',s=>fold(cleanInvisible(s)).replace(/̇/g,''));
 const alnumOnly=s=>s.replace(/[^a-z0-9]/g,'');
+/* Eksi yazılmış sayı: "-250", "250-", "(250)", "[-250]", "-(250)", "'-250". Tire biçimlerinin hepsi eksidir: Word ve PDF'ten kopyalanan
+   eksi çoğunlukla kısa ya da uzun çizgidir. İşaret ve parantez anlam taşır, "-250" ile 250 noktalama farkı diye kendiliğinden
+   düzeltilmez (27 Aralık 2026, ortak kural K3). Eklentideki eşi: SignNeg. */
+const DASHES='-\u00ad\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d',SIGN_SKIP=' \u00a0\u202f\t\'"\u2018\u2019\u201c\u201d';
+function signNeg(v){
+  let t=String(v==null?'':v),neg=false;
+  while(t.length){
+    const a=t[0],z=t[t.length-1];
+    if(SIGN_SKIP.includes(a)) t=t.slice(1);
+    else if(SIGN_SKIP.includes(z)) t=t.slice(0,-1);
+    else if(DASHES.includes(a)){neg=true;t=t.slice(1)}
+    else if(DASHES.includes(z)){neg=true;t=t.slice(0,-1)}
+    else if(t.length>2&&(a==='('&&z===')'||a==='['&&z===']')){neg=true;t=t.slice(1,-1)}
+    else break;
+  }
+  return neg&&/^[0-9][0-9., \u00a0\u202f]*$/.test(t);
+}
+/* I, İ, ı, i farkı güvenli mi (ortak kural K3 "Harf", eklentideki eşi: DotSame). Türkçe küçültmede (I=ı, İ=i) ya da düz küçültmede
+   (I=i) aynıysa evet: ISI ile ısı, IST-01 ile ist-01. KIL ile KİL ayrı sözcüktür. Bir taraf bütünüyle Türkçe harfsiz yazılmış, öbüründe
+   ç, ğ, ö, ş, ü varsa (Cagdas Yapi, Çağdaş Yapı) fark yazım eksiğidir, yine güvenlidir. */
+const ES_IL=new Set(ESLESME_SOZLUK.il);
+const dropPlaces=s=>s.replace(/\u0307/g,'').replace(/[A-Za-zçğıöşüÇĞİÖŞÜ]+/g,w=>ES_IL.has(foldKey(w))?'':w);
+function dotSame(a,b){
+  a=dropPlaces(String(a).normalize('NFC'));b=dropPlaces(String(b).normalize('NFC'));
+  const pick=s=>s.replace(/[^Iİıi]/g,''),tr=s=>pick(s).replace(/I/g,'ı').replace(/İ/g,'i'),pl=s=>pick(s).replace(/I/g,'i');
+  /* ç, ğ, ö, ş, ü farkı ancak bir taraf bütünüyle Türkçe harfsizse yazım eksiğidir: Cagdas Yapi. Ege Yapı ile Eğe Yapı iki ayrı addır */
+  const g=s=>lowerTr(s).replace(/[^\p{L}]/gu,'').replace(/ı/g,'i');
+  if(g(a)!==g(b)){const plain=s=>!/[çğıöşüÇĞİÖŞÜ]/.test(s);return plain(a)||plain(b)}
+  if(tr(a)===tr(b)||pl(a)===pl(b)) return true;
+  return false;
+}
+/* Okurken "farklı yazım" sayılıp tek değere indirilebilir mi: harf farkı güvenli ve anlam taşıyan işaretler aynı. 250 ile -250, C ile C++,
+   KIL ile KİL aynı sütunda ayrı kalır; önce tek yazıma iniyor, toplamlar sessizce karışıyordu (27 Aralık 2026). Eklentideki eşi: SameSpell. */
+function sameSpell(a,b){
+  const x=foldKey(a),y=foldKey(b);
+  if(lowerTr(cleanInvisible(a))===lowerTr(cleanInvisible(b))) return true;
+  const eksi=signNeg(a);if(eksi!==signNeg(b)||!dotSame(a,b)) return false;
+  const bare=t=>eksi?t.replace(/[^0-9., ]/g,'').trim():t;
+  return markSig(bare(x))===markSig(bare(y));
+}
+/* Listede yazımı aynı sayılan iki kayıt gerçekten iki ayrı kayıt mı (KIL ile KİL, Cagdas ile Çağdaş); ISTANBUL ile istanbul değil */
+const oneRec=(a,b)=>{const g=s=>lowerTr(cleanInvisible(s)).replace(/ı/g,'i').replace(/\u0307/g,''),q=(s,m)=>s.normalize('NFC').replace(/[^Iİıi]/g,'').replace(/[Iİ]/g,c=>m[c]);
+  return g(a)===g(b)&&(q(a,{I:'ı',İ:'i'})===q(b,{I:'ı',İ:'i'})||q(a,{I:'i',İ:'İ'})===q(b,{I:'i',İ:'İ'}))};
+/* Anlam taşıyan işaretler (eklentideki eşi: MarkSig). Zararsız sayılan: boşluk, tire (eksi değilse), sözcük içindeki nokta, virgül, kesme, ayraç,
+   alt çizgi, noktalı virgül. Geri kalan her işaret (ondalık nokta ve virgül, kesir, inç, + % * # & × ° …) harf ve rakam sırasındaki yeriyle yazılır;
+   iki yazının işaretleri aynı değilse fark güvenli değildir: "83,5 mm" ile "835 mm", "C++" ile "C", "-25 C" ile "25 C" (tur 6 denetimi). */
+/* Yüzde işareti sayının önünde de arkasında da aynıdır: "%70", "70%", "% 70" → "70%" (eklentideki eşi: PctNorm) */
+function pctNorm(f){
+  if(!f.includes('%')) return f;
+  const dg=c=>c!==undefined&&c.length===1&&c>='0'&&c<='9';let out='';
+  for(let i=0;i<f.length;i++){
+    if(f[i]!=='%'){out+=f[i];continue}
+    let j=i+1;while(f[j]===' ')j++;
+    const b=j;while(j<f.length&&DASHES.includes(f[j]))j++;
+    const onda=f[i-1]===' '?f[i-2]:f[i-1];
+    if(!dg(f[j])||dg(f[i-1])||(dg(onda)&&f[i+1]===' ')){out+='%';continue}
+    while(dg(f[j])||((f[j]==='.'||f[j]===',')&&dg(f[j+1])))j++;
+    out+=f.slice(b,j)+'%';i=j-1;
+  }
+  return out;
+}
+/* Grup ayırıcısı: bütün yazı tek tür ayırıcıyla (boşluk, nokta, tire, alt çizgi) bölünmüş en az üç gruptan oluşuyorsa gruplar, değilse ''.
+   264 06 008 = 264.06.008 = 264-06-008. İlk grup kısa harf kodu olabilir (D.13.03), o zaman rakam grupları en az iki haneli: M.2.5 ondalık
+   olabilir. Tek ayırıcıda (28.2) ve karışık ayırıcıda (12.5-13.5) uygulanmaz (eklentideki eşi: ChainOf). */
+function chainOf(f){
+  const g=[];let cur='',ay='';
+  for(let i=0;i<=f.length;i++){
+    let c=i<f.length?f[i]:'';
+    if(c>='a'&&c<='z'&&c.length===1||c>='0'&&c<='9'&&c.length===1){cur+=c;continue}
+    if(!/^([a-z]{1,4}|[0-9]+)$/.test(cur)) return '';
+    g.push(cur);cur='';if(!c) break;
+    if(DASHES.includes(c)) c='-';
+    if(!' .-_'.includes(c)||(ay&&ay!==c)) return '';ay=c;
+  }
+  if(g.length<3) return '';
+  const harf=/[a-z]/.test(g[0]);
+  if(g.some((x,i)=>i&&(/[a-z]/.test(x)||harf&&x.length<2))) return '';
+  return g.join('|');
+}
+function markSig(f){
+  f=pctNorm(f);
+  let out='',n=0,q=0,harf=false;const dg=c=>c>='0'&&c<='9'&&c.length===1,al=c=>c.length===1&&(dg(c)||c>='a'&&c<='z');
+  for(const c of f) if(c>='a'&&c<='z') harf=true;
+  for(let i=0;i<f.length;i++){
+    let c=f[i];const p=i?f[i-1]:'',s=i+1<f.length?f[i+1]:'';
+    if(al(c)){n++;continue}
+    if(c===' ') continue;
+    if(DASHES.includes(c)){
+      let j=i+1;while(j<f.length&&(DASHES.includes(f[j])||f[j]===' '&&!n))j++;
+      const bas=!i||' ([$\u20ac\u20ba\u00a3'.includes(p),k=j<f.length?f[j]:'';
+      if(bas&&(dg(k)||k&&'$\u20ac\u20ba\u00a3'.includes(k))||!k&&dg(p)) out+=n+'-|';
+      i=j-1;continue}
+    if('"\'\u2019\u201c\u201d\u2032\u2033'.includes(c)){if(dg(p)&&q%2===0) out+=n+'"|';else q++;continue}
+    if(c==='.'||c===','){if(dg(s)&&(dg(p)||!i||p===' ')) out+=n+c+'|';continue}
+    if(c===':'){if(dg(p)&&dg(s)) out+=n+c+'|';continue}
+    if('([)]'.includes(c)){if(!harf||!n&&dg(s)) out+=n+'(|';continue}
+    if(c==='_'||c===';') continue;
+    out+=n+c+'|';
+  }
+  return out;
+}
+/* "1 250" gibi üçlü gruplanmış boşluklar atılır; başka boşluklar kalır (eklentideki eşi: Squeeze) */
+function squeeze(f){
+  let out='',run=0,zincir=false;const dg=c=>c>='0'&&c<='9'&&c.length===1;
+  for(let i=0;i<f.length;i++){
+    const c=f[i];
+    if(c===' '&&run>0&&(zincir||run<=3)){let j=i+1;while(j<f.length&&dg(f[j]))j++;if(j-i-1===3){zincir=true;continue}}
+    out+=c;if(dg(c)) run++;else{run=0;zincir=false}
+  }
+  return out;
+}
+/* Rakamların arasındaki ayırma yeri: biri hiç ayraçsızsa (A0103 ile A-01-03) ya da fark yalnız binlik boşluğuysa aynıdır. Yalnız rakamdan
+   oluşan yazıda (510 ile 5-10) ve öbüründe başka bir ayraç varken (A-33225 ile A3322-5) değildir (eklentideki eşi: SplitSame). */
+function splitSame(a,b){
+  const x=digitCuts(squeeze(a)).join('|'),y=digitCuts(squeeze(b)).join('|');if(x===y) return true;
+  const u=x.length<y.length?a:b,v=x.length<y.length?b:a;
+  if(alnumOnly(u)!==u) return false;
+  return /[a-z]/.test(u)||alnumOnly(v.replace(/ /g,''))===v.replace(/ /g,'');
+}
+/* Kod biçimi: harf ve rakam öbekleri arasında tek ayırıcı ( . - / \\ _ boşluk ), harf öbeği en çok dört harf, en az beş harf ve rakam, üçü
+   rakam, ölçü (4x250/75) değil. Değilse null. dd: iki rakamın arasındaki ayırıcılar, ll: iki harfin arasındakiler [yeri, ayırıcı] (eklentideki eşi: CodeShape) */
+const CODE_UNIT=/^(mm|cm|dm|m|mt|km|mg|g|gr|kg|ml|cl|l|lt|v|w|kw|a|ah|mah|hz|hp|inc|bar|x)$/;
+function codeShape(f){
+  const dd=[],ll=[];let n=0,rk=0,sep='',son='',harf='',ek='';const al=c=>c.length===1&&(isDig(c)||c>='a'&&c<='z');
+  for(let c of f){
+    if(!al(c)){if(DASHES.includes(c)) c='-';if(!' .-/\\_'.includes(c)||sep||!n) return null;sep=c;continue}
+    if(sep){if(isDig(son)&&isDig(c)) dd.push([n,sep]);else if(!isDig(son)&&!isDig(c)) ll.push([n,sep])}
+    if(isDig(c)){rk++;harf=''}else{harf=son&&!isDig(son)&&!sep?harf+c:c;if(harf.length>4) return null}
+    ek=harf;n++;son=c;sep='';
+  }
+  return sep||n<5||rk<3||/\dx\d/.test(f)?null:{n,dd,ll,ek};
+}
+/* İki kodun farkı yalnız ayırıcının türü ya da olup olmaması mı (eklentideki eşi: CodeSame). TR-31936/L = TR31936L, 2026/90161 = 2026-90161.
+   Ondalık (12.505), ölçü (6/9", M10-80) ve tek ayırıcısı düşmüş sayı (202690161) bu kurala girmez: karar kullanıcının.
+   sira: yerler yerine ayırıcı sayısı karşılaştırılır (320.6.3215 ile 320.06.3215, sıfır düşünce yerler kayar). */
+function codeSame(a,b,sira){
+  const x=codeShape(a),y=codeShape(b);
+  if(!x||!y||a.includes(' ')&&b.includes(' ')||/^m\d{1,2}\D\d+$/.test(a)) return false;
+  const onda=q=>q.dd.some(t=>t[1]==='.')&&(q.dd.length<2||q.dd.some(t=>t[1]!=='.'));
+  if(onda(x)||onda(y)||(x.dd.length||y.dd.length)&&(CODE_UNIT.test(x.ek)||CODE_UNIT.test(y.ek))) return false;
+  if(sira) return x.dd.length===y.dd.length&&x.ll.length===y.ll.length;
+  const yer=l=>l.map(t=>t[0]);
+  if(!cutsOk(yer(x.ll),yer(y.ll))||x.ll.length!==y.ll.length&&x.ll.concat(y.ll).some(t=>t[1]==='/')) return false;
+  if(yer(x.dd).join()===yer(y.dd).join()) return true;
+  /* bir yanda hiç ayırıcı yok: en az iki ayırıcı düşmüş ya da harfli kodda nokta olmayan tek ayırıcı (SIP/24/66441 = SIP2466441) */
+  const d=x.dd.length?x.dd:y.dd;return Math.min(x.dd.length,y.dd.length)===0&&x.n>6&&(d.length>1||d[0][1]!=='.'&&/[a-z]/.test(a));
+}
+/* Uzun kodda (en az yedi harf ve rakam) ayırıcı yalnız bir yanda ya da nokta yerine başka ayırıcı: 202690161 ile 2026/90161, 2026.90161 ile
+   2026/90161. Kendiliğinden düzeltilmez ama aynı kalıp tek onayda toplanır; ondalık olabilen (nokta ile bitişik) girmez (eklentideki eşi: CodeNear) */
+function codeNear(a,b){
+  const x=codeShape(a),y=codeShape(b);
+  if(!x||!y||x.n<7||a.includes(' ')&&b.includes(' ')||(x.dd.length||y.dd.length)&&(CODE_UNIT.test(x.ek)||CODE_UNIT.test(y.ek))) return false;
+  const nokta=(p,q)=>new Set(p.dd.map(t=>t[1]==='.')).size<2&&p.dd.every(t=>t[1]!=='.'||q.dd.some(u=>u[0]===t[0]&&u[1]!=='.')),yer=q=>q.dd.concat(q.ll).map(t=>t[0]);
+  return nokta(x,y)&&nokta(y,x)&&cutsOk(yer(x),yer(y));
+}
+/* Noktayla ayrılmış, harfle başlayan kod: N.36.07, PRD.1443.05 (eklentideki eşi: DotCode) */
+const dotCode=f=>/^[a-z]{1,4}(\.\d+){2,}$/.test(f);
+/* Rakamların ayrıldığı yerler; kod biçimindeyse harflerinki de (A-BC123 ile AB-C123) */
+const codeCuts=f=>{const q=codeShape(f);return q?q.dd.concat(q.ll).map(t=>t[0]).sort((a,b)=>a-b):digitCuts(f)};
+const SPLIT_NOTE='Rakamlar aynı ama ayrıldıkları yer farklı; başka bir kod olabilir. Önerileni kontrol et.';
+const NEAR_NOTE='Kodun harf ve rakamları aynı, ayırıcısı farklı ya da yalnız bir yanda. Önerileni kontrol et.';
+const MARK_NOTE='Anlam taşıyan işaret farklı (ondalık, kesir, eksi, + gibi). Önerileni kontrol et.';
+const ZERO_NOTE='Sıfırlı ve sıfırsız yazım bu tabloda birlikte geçiyor; iki ayrı kod olabilir. Önerileni kontrol et.';
+const DOT_NOTE='Türkçe harfi farklı; başka değer olabilir.';
 const digitsIn=s=>s.replace(/\D/g,'');
 function editDistance(a,b,limit){
   if(Math.abs(a.length-b.length)>limit) return limit+1;
@@ -806,8 +1001,126 @@ function spaceProblem(s){
   return 'görünmez karakter var';
 }
 const plainOf=(c,i)=>{const v=cellVal(c,i);if(v===null||v===''||isErr(v))return null;return v};
-function diagnose(keyCol,listCol){
+/* ---- Tarih, baştaki sıfır, ek ve kısaltma (eklentide aynı kurallar: Otoformul.vba ClassifyOne; ortak sınama html/test/eslesme) ---- */
+const ES_SON=new Set(ESLESME_SOZLUK.son),ES_BAG=new Set(ESLESME_SOZLUK.bag),ES_GENEL=new Set(ESLESME_SOZLUK.genel),ES_KIS=ESLESME_SOZLUK.kisaltma;
+const dateTxt=n=>{const d=new Date(Math.round((n-25569)*864e5));return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear()};
+const DATE_RE=/^(\d{1,4})([./-])(\d{1,2})\2(\d{1,4})$/;
+/* Metin olarak yazılmış tarih: 1.1.2026, 01.01.2026, 1/1/26, 2026-01-01. Noktalı yazım gün-ay'dır; eğik çizgi ve tirede
+   sıra sütundan anlaşılır (order), anlaşılamıyorsa gün-ay denenir ve amb=true döner (1/2/2026: 1 Şubat mı, 2 Ocak mı). */
+function parseDateText(s,order){
+  const m=DATE_RE.exec(cleanInvisible(s).replace(/ 0?0:00(:00)?$/,''));
+  if(!m) return null;
+  let a=+m[1],b=+m[3],y=+m[4],d,mo,amb=false;
+  if(m[1].length>2){if(m[1].length!==4||m[4].length>2) return null;y=a;mo=b;d=+m[4]}
+  else{
+    if(m[4].length!==2&&m[4].length!==4) return null;
+    if(m[4].length===2) y+=y<30?2000:1900;
+    d=a;mo=b;
+    if(m[2]!=='.'){
+      if(order==='mdy'||(order!=='dmy'&&b>12&&a<=12)){mo=a;d=b}
+      else if(order!=='dmy'&&a<=12&&b<=12&&a!==b) amb=true;
+    }
+  }
+  if(y<1900||y>9999||mo<1||mo>12||d<1||d>new Date(Date.UTC(y,mo,0)).getUTCDate()) return null;
+  return {serial:Date.UTC(y,mo-1,d)/864e5+25569,amb};
+}
+function esDateOrder(col){
+  let dmy=false,mdy=false;
+  for(let i=0;i<col.values.length;i++){
+    const v=col.values[i];if(typeof v!=='string') continue;
+    const m=DATE_RE.exec(cleanInvisible(v).replace(/ 0?0:00(:00)?$/,''));
+    if(!m||m[2]==='.'||m[1].length>2) continue;
+    if(+m[1]>12) dmy=true;
+    if(+m[3]>12) mdy=true;
+  }
+  return dmy===mdy?'?':dmy?'dmy':'mdy';
+}
+const dateOf=(v,isD,order)=>typeof v==='number'?(isD&&Math.abs(v-Math.round(v))<1e-9?{serial:Math.round(v),amb:false}:null):parseDateText(v,order);
+const stripZeros=c=>/^\d+$/.test(c)?(c.replace(/^0+/,'')||'0'):'';
+/* Ad belirteçleri: harf ve rakam öbekleri, noktayla bitenler işaretli; tek harfler birleşir (A.Ş. → as);
+   bağlaçlar atılır, sondaki şirket türü ekleri atılır. */
+function nameTokens(s){
+  const f=foldKey(s),raw=[];let cur='';
+  for(const ch of f){
+    if((ch>='a'&&ch<='z')||(ch>='0'&&ch<='9')) cur+=ch;
+    else if(cur){raw.push({t:cur,dot:ch==='.'});cur=''}
+  }
+  if(cur) raw.push({t:cur,dot:false});
+  const out=[];
+  for(const x of raw){
+    const p=out[out.length-1];
+    if(p&&p.one&&x.t.length===1&&x.t>='a'){p.t+=x.t;p.dot=true}
+    else out.push({t:x.t,dot:x.dot,one:x.t.length===1&&x.t>='a'});
+  }
+  let T=out.filter((x,i)=>i===0||!ES_BAG.has(x.t));
+  T.tur=[];
+  while(T.length>1&&ES_SON.has(T[T.length-1].t)){const w=T.pop().t;if(!/^(sirket|sirketi|co|company)$/.test(w)) T.tur.push(FIRM_SAME[w]||w)}
+  return T;
+}
+/* Kod parçaları, telefon, sözcük sırası (eklentide aynısı: DigitCuts, PartKey, PhoneOf, OrderKey) */
+const isDig=ch=>ch>='0'&&ch<='9';
+/* İşaretler atılınca oluşan yazıda, iki rakamın arasına işaret düşen yerler: A-1-23 → [2], A-12-3 → [3] */
+function digitCuts(f){
+  const cuts=[];let n=0,sep=false,last='';
+  for(const ch of f){
+    if((ch>='a'&&ch<='z')||isDig(ch)){if(sep&&n&&isDig(last)&&isDig(ch)) cuts.push(n);n++;last=ch;sep=false}
+    else sep=true;
+  }
+  return cuts;
+}
+const cutsOk=(a,b)=>a.every(x=>b.includes(x))||b.every(x=>a.includes(x));
+/* Harf ve rakam öbekleri, rakam öbeklerinde baştaki sıfır atılmış: A-01-03 ve A-1-3 → a|1|3 */
+function partKey(s){
+  const m=foldKey(s).match(/[a-z]+|[0-9]+/g);
+  if(!m||m.length<2||!m.some(x=>isDig(x[0]))) return '';
+  return m.map(x=>isDig(x[0])?(x.replace(/^0+/,'')||'0'):x).join('|');
+}
+/* Kodun kalıbı (harf ve rakam öbeklerinin sırası) ve öbeklerin uzunluğu: 320.06.3215 → ['999', [3,2,4]] */
+const codeWidths=s=>{const m=foldKey(s).match(/[a-z]+|[0-9]+/g)||[];return [m.map(x=>isDig(x[0])?'9':'a').join(''),m.map(x=>x.length)]};
+/* Farklı olan öbek, listede aynı kalıptaki en az 20 kodun hepsinde aynı uzunlukta mı (eklentideki eşi: WidthFixed) */
+function widthFixed(list,it){
+  if(!list.genis){const g=list.genis=new Map();for(const o of list){const [k,w]=codeWidths(o.raw),e=g.get(k);if(!e) g.set(k,{n:1,w});else{e.n++;e.w=e.w.map((x,i)=>x===w[i]?x:-1)}}}
+  const [k,a]=codeWidths(it.keyRaw),[k2,b]=codeWidths(it.listRaw),e=list.genis.get(k);
+  return k===k2&&!!e&&e.n>=20&&a.every((x,i)=>x===b[i]||e.w[i]>0);
+}
+const zeroKey=s=>stripZeros(cleanInvisible(s))||partKey(s);
+/* Telefon: son 10 hane ve önek ('', '0' ya da '+90'). Ülke kodu yalnız + ya da 00 ile yazılmışsa tanınır. */
+function phoneOf(v,s){
+  if(typeof v==='number') return Number.isInteger(v)&&s.length===10?{nat:s,pre:''}:null;
+  const c=cleanInvisible(s);
+  if(!/^\+?[0-9 ()\-./]+$/.test(c)) return null;
+  let d=digitsIn(c),plus=c[0]==='+';
+  if(!plus&&d.startsWith('00')){plus=true;d=d.slice(2)}
+  let pre;
+  if(plus){if(d.length<11||d.length>13) return null;pre='+'+d.slice(0,d.length-10);d=d.slice(-10)}
+  else if(d.length===11&&d[0]==='0'){pre='0';d=d.slice(1)}
+  else if(d.length===10) pre='';
+  else return null;
+  return d[0]==='0'?null:{nat:d,pre};
+}
+/* Aynı sözcükler başka sırada: yalnız harften oluşan en az iki sözcük (YILMAZ, Ayşe ↔ Ayşe Yılmaz) */
+function orderKey(s){
+  const m=foldKey(s).match(/[a-z0-9]+/g);
+  if(!m||m.length<2||m.some(x=>!/^[a-z]+$/.test(x))) return '';
+  return m.slice().sort().join(' ');
+}
+/* Şirket türü farklı mı: A.Ş. ile Ltd. Şti. iki ayrı şirkettir; tür yalnız bir yanda yazılıysa fark sayılmaz (eklentideki eşi: FirmDiff) */
+const FIRM_SAME={anonim:'as',limited:'ltd',sti:'ltd',ls:'ltd',incorporated:'inc',corporation:'corp',kollektif:'koll',komandit:'kom',unlimited:'unltd'};
+const firmDiff=(a,b)=>{const x=nameTokens(a).tur,y=nameTokens(b).tur;return x.length>0&&y.length>0&&!x.some(w=>y.includes(w))};
+const FIRM_NOTE='Şirket türü farklı (A.Ş., Ltd. Şti. gibi); başka şirket olabilir. Önerileni kontrol et.';
+const softTokens=T=>T.filter((x,i)=>i===0||!ES_GENEL.has(x.t));
+function isSubseq(x,y){let j=0;for(let i=0;i<y.length&&j<x.length;i++) if(y[i]===x[j]) j++;return j===x.length}
+/* Kısaltma mı: noktayla bitiyorsa harfleri sırayla karşı sözcükte geçmeli (Müh. → Mühendislik, Ürn. → Ürünleri);
+   noktasızsa sözlükte olmalı ve karşı sözcük sözlükteki karşılığıyla başlamalı (TIC → Ticaret; TEL → Tekstil olmaz). */
+const abbrevOf=(x,y)=>x.t.length>=2&&x.t.length<y.t.length&&x.t[0]===y.t[0]&&/^[a-z]+$/.test(x.t)&&(x.dot?isSubseq(x.t,y.t):Object.prototype.hasOwnProperty.call(ES_KIS,x.t)&&ES_KIS[x.t].some(k=>y.t.startsWith(k)));
+const tokensMatch=(A,B)=>A.length===B.length&&A.length>0&&A.reduce((n,x)=>n+x.t.length,0)>=2&&A.every((a,i)=>a.t===B[i].t||(i>0&&(abbrevOf(a,B[i])||abbrevOf(B[i],a))));
+function diagnose(keyCol,listCol){ES_MEMO={};try{return diagnoseCols(keyCol,listCol)}finally{ES_MEMO=null}}
+function diagnoseCols(keyCol,listCol){
   const list=[],exact=new Set(),clean=new Map(),other=new Map(),byFold=new Map(),byAl=new Map();
+  const kD=keyCol.type==='date',lD=listCol.type==='date',kOrd=esDateOrder(keyCol),lOrd=esDateOrder(listCol);
+  const X={dates:new Map(),zeros:new Map(),zeroN:new Map(),names:null,list,kD,kOrd,alN:new Map(),foldDup:new Set(),parts:new Map(),partN:new Map(),phones:new Map(),phoneN:new Map(),codes:new Set(),ords:new Map(),ordN:new Map()};
+  const bump=(m,k)=>m.set(k,(m.get(k)||0)+1);
+  for(let i=0;i<keyCol.values.length;i++){const v=plainOf(keyCol,i);if(v===null) continue;const ph=phoneOf(v,typeof v==='number'?excelStr(v):String(v));if(ph&&ph.pre[0]==='+') X.codes.add(ph.pre)}
   for(let i=0;i<listCol.values.length;i++){
     const v=plainOf(listCol,i);if(v===null) continue;
     const isN=typeof v==='number',s=isN?excelStr(v):String(v),tag=(isN?'n:':'s:')+lowerTr(s);
@@ -815,32 +1128,155 @@ function diagnose(keyCol,listCol){
     exact.add(tag);
     const o={raw:s,isN,val:v,fold:foldKey(s)};
     list.push(o);
-    if(!isN&&!clean.has(lowerTr(cleanInvisible(s)))) clean.set(lowerTr(cleanInvisible(s)),o);
+    if(!isN){const ct=lowerTr(cleanInvisible(s));if(!clean.has(ct)) clean.set(ct,o)}
     other.set((isN?'n:':'s:')+cleanInvisible(s),other.get((isN?'n:':'s:')+cleanInvisible(s))||o);
-    if(!byFold.has(o.fold)) byFold.set(o.fold,o);
+    if(!byFold.has(o.fold)) byFold.set(o.fold,o);else if(!oneRec(byFold.get(o.fold).raw,s)) X.foldDup.add(o.fold);
     const al=alnumOnly(o.fold);if(al&&!byAl.has(al)) byAl.set(al,o);
+    if(al) bump(X.alN,al);
+    if(!isN){
+      const pk=partKey(s);if(pk){bump(X.partN,pk);if(!X.parts.has(pk)) X.parts.set(pk,o)}
+      const ok=orderKey(s);if(ok){bump(X.ordN,ok);if(!X.ords.has(ok)) X.ords.set(ok,o)}
+    }
+    const ph=phoneOf(v,s);
+    if(ph){o.pre=ph.pre;bump(X.phoneN,ph.nat);if(!X.phones.has(ph.nat)) X.phones.set(ph.nat,o);if(ph.pre[0]==='+') X.codes.add(ph.pre)}
+    const dt=dateOf(v,lD,lOrd);
+    if(dt){o.isD=isN;o.amb=dt.amb;if(isN) o.raw=dateTxt(dt.serial);if(!X.dates.has(dt.serial)) X.dates.set(dt.serial,o)}
+    const z=stripZeros(cleanInvisible(s));
+    if(z){X.zeroN.set(z,(X.zeroN.get(z)||0)+1);if(!X.zeros.has(z)) X.zeros.set(z,o)}
   }
-  const seen=new Map(),items=[];
+  const seen=new Map(),items=[],tutan=new Set();
   for(let i=0;i<keyCol.values.length;i++){
     const v=plainOf(keyCol,i);if(v===null) continue;
     const isN=typeof v==='number',s=isN?excelStr(v):String(v);
-    if(exact.has((isN?'n:':'s:')+lowerTr(s))) continue;
+    const tag=(isN?'n:':'s:')+lowerTr(s);if(exact.has(tag)){tutan.add(tag);continue}
     const id=(isN?'n:':'s:')+s;
     if(seen.has(id)){seen.get(id).cnt++;continue}
     const it={id:items.length,keyRaw:s,keyVal:v,keyIsNum:isN,listRaw:'',listVal:null,cnt:1,reason:'Listede yok',detail:'Yakın bir değer bulunamadı. Doğrusunu biliyorsan Yeni değer alanına yaz.',safe:false,fixKey:true};
-    classifyMis(it,s,isN,list,clean,other,byFold,byAl);
-    it.apply=it.safe;
-    it.side=it.fixKey?'key':'list';
-    it.newVal=it.fixKey?it.listVal:it.keyVal;
-    it.newText=it.reason==='Listede yok'?'':excelStr(it.newVal);
+    classifyMis(it,s,isN,list,clean,other,byFold,byAl,X);
     seen.set(id,it);items.push(it);
   }
+  /* Bu tabloda (listede bulunanlar dahil) aynı harf ve rakamların iki ayrı gruplanışı varsa (1-2-34 ile 12-3-4, listede 1234) hangisinin
+     doğru olduğu bilinemez; sorulur (eklentideki eşi: KeyClash) */
+  const nk=items.filter(x=>x.reason==='Noktalama farkı'&&!x.detail.startsWith('Eksi ')).map(x=>[x,alnumOnly(foldKey(x.keyRaw))]);
+  if(nk.length){
+    const gr=new Map(nk.map(x=>[x[1],[]])),rk=new Set(nk.map(x=>digitsIn(x[1]))),gor=new Set(),cak=new Set();
+    for(let i=0;i<keyCol.values.length;i++){
+      const v=keyCol.values[i];if(typeof v!=='string'||gor.has(v)) continue;gor.add(v);if(!rk.has(digitsIn(v))) continue; /* rakamı tutmayan sadeleştirilmez: süre */
+      const f=foldKey(v),l=gr.get(alnumOnly(f));if(!l) continue;
+      const c=codeCuts(f);if(l.some(y=>!cutsOk(y,c))) cak.add(alnumOnly(f));l.push(c);
+    }
+    for(const [x,al] of nk) if(cak.has(al)){x.safe=false;x.detail='Birden fazla benzer değer var. Önerileni kontrol et.'}
+  }
+  /* Düşen sıfır: iki yazım (320.6.3215 ve 320.06.3215) bu tabloda birlikte duruyorsa iki ayrı kod olabilir; tek toplu onayla sorulur.
+     Listedeki kodlar o parçayı hep aynı hanede yazıyorsa kısa yazım başka kod olamaz, kesin kalır (eklentideki eşi: ZeroClash) */
+  const zk=items.filter(x=>x.safe&&x.reason==='Baştaki sıfır eksik').map(x=>[x,zeroKey(x.keyRaw)]);
+  if(zk.length){
+    const yz=new Map(zk.map(x=>[x[1],new Set()])),gor=new Set();
+    for(let i=0;i<keyCol.values.length;i++){
+      const v=plainOf(keyCol,i);if(v===null||gor.has(v)) continue;gor.add(v);
+      const s=typeof v==='number'?excelStr(v):String(v),l=yz.get(zeroKey(s));if(l) l.add(alnumOnly(foldKey(s)));
+    }
+    for(const [x,k] of zk) if(yz.get(k).size>1&&!widthFixed(list,x)){x.safe=false;x.detail=ZERO_NOTE}
+  }
+  sideFix(items,keyCol,listCol,tutan,kOrd,lOrd);
+  items.forEach(it=>{
+    it.side=it.fixKey?'key':'list';
+    it.newVal=it.fixKey?it.listVal:it.keyVal;
+    it.newText=it.reason==='Listede yok'?'':it.dateFix&&typeof it.newVal==='number'?dateTxt(it.newVal):excelStr(it.newVal);
+    it.newShown=it.newText;
+    it.apply=it.safe;
+  });
   return items;
 }
-function classifyMis(it,s,isN,list,clean,other,byFold,byAl){
+/* Hangi taraf değişir? Bu tablodaki değer şu an eşleşmediği için onu listedeki gibi yazmak hiçbir satırı bozmaz. Listeyi değiştirmek, o liste değerini
+   kullanan başka satır varsa onları bozar (gerçek Excel, 28 Aralık 2026: barkodun yarısı sayı yarısı metin; liste sayıya çevrilince metin olan 50.141
+   satır eşleşmez oldu). Kural: liste değeri şu an bir satırla eşleşiyorsa ya da iki ayrı değer aynı liste değerine bakıyorsa bu tablo değişir. Tür farkında
+   (sayı, metin, tarih) karışık olan taraf düzelir: bu tablo karışıksa bu tablo; yalnız liste karışıksa ve aykırı olan azınlıktaysa liste. Eklentideki eşi: SideFix */
+function sideFix(items,keyCol,listCol,tutan,kOrd,lOrd){
+  if(!items.length) return;
+  const etiket=v=>typeof v==='number'?'n:'+lowerTr(excelStr(v)):'s:'+lowerTr(String(v)),bakan=new Map();
+  for(const it of items) if(it.listVal!==null){const t=etiket(it.listVal),k=etiket(it.keyVal);bakan.set(t,bakan.has(t)&&bakan.get(t)!==k?null:k)}
+  const say=(col,tarih,ord)=>{let n=0,m=0;for(let i=0;i<col.values.length;i++){const v=plainOf(col,i);if(v===null) continue;
+    if(typeof v==='number') n+=(col.type==='date')===tarih?1:0;else if(tarih?parseDateText(v,ord):/^-?\d+([.,]\d+)?$/.test(cleanInvisible(v))) m++}return {n,m,karisik:n>0&&m>0}};
+  const sayim={},S=tarih=>sayim[tarih]||(sayim[tarih]={k:say(keyCol,tarih,kOrd),l:say(listCol,tarih,lOrd)});
+  for(const it of items){
+    if(it.listVal===null) continue;
+    const t=etiket(it.listVal),serbest=!tutan.has(t)&&bakan.get(t)!==null,tarih=it.reason==='Tarih farklı yazılmış',tur=(tarih||it.reason==='Sayı metin olarak kayıtlı')&&typeof it.keyVal!==typeof it.listVal;
+    if(!it.fixKey){if(!serbest||(tur&&S(tarih).k.karisik)) it.fixKey=true}
+    else if(tur&&it.safe&&serbest){
+      const {k,l}=S(tarih),sayi=typeof it.listVal==='number';
+      if(!k.karisik&&l.karisik&&(sayi?l.n<l.m:l.m<l.n)&&(typeof it.keyVal!=='string'||cleanInvisible(it.keyVal)===it.keyVal)) it.fixKey=false;
+    }
+  }
+}
+function classifyExtra(it,s,isN,X){
+  const hit=o=>{it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN};
+  /* Tarih: aynı gün, biri metin ya da yazımı farklı */
+  const kd=dateOf(isN?it.keyVal:s,X.kD,X.kOrd);
+  if(kd){
+    if(isN) it.keyRaw=dateTxt(kd.serial);
+    const o=X.dates.get(kd.serial);
+    if(o){
+      hit(o);it.reason='Tarih farklı yazılmış';it.dateFix=true;it.safe=!(kd.amb||o.amb);
+      if(isN){it.fixKey=false;it.detail='Listedeki tarih metin olarak yazılmış, bu tablodaki gerçek tarih.'}
+      else if(o.isD){it.fixKey=true;it.detail='Bu tablodaki tarih metin olarak yazılmış, listedeki gerçek tarih.'}
+      else{it.fixKey=true;it.detail='Aynı gün, yazımı farklı.'}
+      if(!it.safe) it.detail+=' Gün ile ay yer değiştirmiş olabilir. Önerileni kontrol et.';
+      return true;
+    }
+    if(isN) return false;
+  }
+  /* Baştaki sıfır: iki taraf da yalnız rakam, sıfırlar atılınca aynı */
+  const c=cleanInvisible(s),z=stripZeros(c);
+  if(z){
+    const o=X.zeros.get(z);
+    if(o&&cleanInvisible(o.raw)!==c){
+      hit(o);it.reason='Baştaki sıfır eksik';it.safe=X.zeroN.get(z)===1;
+      it.fixKey=c.length<cleanInvisible(o.raw).length;
+      it.detail=(it.fixKey?'Bu tablodaki değerde baştaki sıfır yok.':'Listedeki değerde baştaki sıfır yok.')+(it.safe?'':' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
+      return true;
+    }
+  }
+  /* Telefon: son 10 hane aynı, önek ya da işaretler farklı */
+  const ph=phoneOf(isN?it.keyVal:s,s);
+  if(ph){
+    const o=X.phones.get(ph.nat);
+    if(o&&o.pre!==undefined&&(o.pre!==ph.pre||!isN)&&!(o.pre[0]==='+'&&ph.pre[0]==='+'&&o.pre!==ph.pre)&&String(o.raw)!==s){
+      const yerel=p=>p===''||p==='0',tek=X.phoneN.get(ph.nat)===1;
+      hit(o);it.reason='Telefon farklı yazılmış';it.fixKey=true;
+      const kod=yerel(o.pre)&&yerel(ph.pre)||X.codes.size===1;
+      it.safe=tek&&kod;
+      it.detail='Aynı numara, yazımı farklı.'+(!tek?' Listede buna uyan birden fazla değer var. Önerileni kontrol et.':!kod?' Ülke kodu farklı olabilir. Önerileni kontrol et.':'');
+      return true;
+    }
+  }
+  return false;
+}
+/* Ek ve kısaltma: şirket türü eki (A.Ş., Ltd. Şti., Inc.), noktalı ya da bilinen kısaltma (San., Tic., Müh., Intl) dışında aynı ad */
+function classifyNames(it,s,X){
+  if(!X.names){
+    X.names=new Map();
+    for(const o of X.list){if(o.isN) continue;o.tok=nameTokens(o.raw);if(!o.tok.length) continue;
+      const k=o.tok[0].t;if(!X.names.has(k)) X.names.set(k,[]);X.names.get(k).push(o)}
+  }
+  const K=nameTokens(s);if(!K.length) return false;
+  const cand=X.names.get(K[0].t);if(!cand) return false;
+  const K2=softTokens(K);let l1=[],l2=[];
+  for(const o of cand){
+    if(tokensMatch(K,o.tok)) l1.push(o);
+    else if(tokensMatch(K2,softTokens(o.tok))) l2.push(o);
+  }
+  const best=l1.length?l1:l2;if(!best.length) return false;
+  const o=best[0];it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN;
+  it.reason='Ek veya kısaltma farkı';it.safe=false;it.fixKey=true;
+  it.detail=best.length>1?'Birden fazla benzer değer var. Önerileni kontrol et.':firmDiff(s,o.raw)?FIRM_NOTE:l1.length?'Şirket türü eki ya da kısaltma dışında aynı. Önerileni kontrol et.':'Sanayi, Ticaret gibi genel sözcükler dışında aynı. Önerileni kontrol et.';
+  return true;
+}
+function classifyMis(it,s,isN,list,clean,other,byFold,byAl,X){
   const hit=o=>{it.listRaw=o.raw;it.listVal=o.val;it.listIsNum=o.isN};
   let o=other.get((isN?'s:':'n:')+cleanInvisible(s));
   if(o){hit(o);it.reason='Sayı metin olarak kayıtlı';it.fixKey=!isN;it.safe=true;it.detail=it.fixKey?'Bu tablodaki değer metin, listedeki sayı.':'Listedeki değer metin, bu tablodaki sayı.';if(!isN) it.listVal=o.val;else it.toNumList=true;return}
+  if(classifyExtra(it,s,isN,X)) return;
   if(isN) return;
   o=clean.get(lowerTr(cleanInvisible(s)));
   if(o){
@@ -853,18 +1289,45 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl){
   const f=foldKey(s);
   o=byFold.get(f);
   if(o){
-    hit(o);it.safe=true;
+    hit(o);const iki=X.foldDup.has(f);it.safe=!iki&&dotSame(s,o.raw);
     it.reason=lowerTr(cleanInvisible(s))===lowerTr(cleanInvisible(o.raw))?'Büyük/küçük harf farkı':'Türkçe karakter farkı';
     if(trScore(s)>trScore(o.raw)){it.fixKey=false;it.detail=`Listedeki yazım eksik görünüyor: ${o.raw}`}
     else{it.fixKey=true;it.detail=`Bu tablodaki yazım eksik görünüyor: ${s}`}
+    if(!it.safe) it.detail=iki?'Birden fazla benzer değer var. Önerileni kontrol et.':DOT_NOTE;
     return;
   }
   const fa=alnumOnly(f);
   if(fa&&byAl.has(fa)){
-    hit(byAl.get(fa));it.reason='Noktalama farkı';it.safe=true;it.fixKey=true;it.detail='Harfler aynı, nokta veya işaretler farklı.';
+    /* İşaretler atılınca aynı kalan iki kod aynı kod olmayabilir: A-1-23 ile A-12-3, 12.505 ile 125,05 (26 Aralık 2026).
+       Rakamların ayrıldığı yer çelişiyorsa, karşı taraf sayıysa ya da listede iki aday varsa öneri kendiliğinden uygulanmaz. */
+    const o2=byAl.get(fa);hit(o2);it.reason='Noktalama farkı';it.fixKey=true;
+    /* iki yanda da eksi olan sayıda eksinin yazımı (-250, (250), 250-) fark sayılmaz */
+    const eksi=signNeg(s)&&signNeg(o2.raw),bare=t=>eksi?t.replace(/[^0-9., ]/g,'').trim():t;
+    const cut=!cutsOk(digitCuts(f),digitCuts(o2.fold)),ayri=!splitSame(f,o2.fold),mark=markSig(bare(f))!==markSig(bare(o2.fold)),num=o2.isN&&/[.,]/.test(s),dup=X.alN.get(fa)>1,sgn=signNeg(s)!==signNeg(o2.raw),dot=!dotSame(s,o2.raw);
+    const zincir=chainOf(f),z2=chainOf(o2.fold),bitisik=t=>alnumOnly(t)===t;
+    /* aynı gruplar başka ayırıcıyla ya da bir yanda hiç ayırıcısız (218.27.227 ile 21827227); listede başka gruplanışı varsa dup sorar */
+    const grup=!!zincir&&(zincir===z2||bitisik(o2.fold))||!!z2&&bitisik(f);
+    const kod=!sgn&&!num&&codeSame(f,o2.fold),ayni=grup||kod;
+    it.safe=!((sgn||cut||mark||ayri||num)&&!ayni||dup||dot);
+    it.detail=ayni?dup?'Birden fazla benzer değer var. Önerileni kontrol et.':dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.':sgn?'Eksi işareti ya da parantez farklı; eksi bir değer olabilir. Önerileni kontrol et.':dup?'Birden fazla benzer değer var. Önerileni kontrol et.':!it.safe&&!num&&!dot&&codeNear(f,o2.fold)?NEAR_NOTE:cut?SPLIT_NOTE:num?'Sayının yazımı farklı; ondalık yerini kontrol et.':mark?MARK_NOTE:ayri?SPLIT_NOTE:dot?DOT_NOTE:'Harfler aynı, nokta veya işaretler farklı.';
     return;
   }
-  if(fa.length>=4){
+  const pk=partKey(s);
+  if(pk&&X.parts.has(pk)){
+    const o2=X.parts.get(pk);hit(o2);it.reason='Baştaki sıfır eksik';const im=markSig(f).replace(/\d+(?=\D\|)/g,''),mark=(im!==markSig(o2.fold).replace(/\d+(?=\D\|)/g,'')||/[.,]/.test(im))&&!codeSame(f,o2.fold,true);it.safe=X.partN.get(pk)===1&&dotSame(s,o2.raw)&&!mark;
+    it.fixKey=fa.length<alnumOnly(o2.fold).length;
+    it.detail='Kodun parçalarında baştaki sıfır farklı.'+(X.partN.get(pk)===1?it.safe?'':' '+(!dotSame(s,o2.raw)?DOT_NOTE:dotCode(f)&&dotCode(o2.fold)?'Önerileni kontrol et.':MARK_NOTE):' Listede buna uyan birden fazla değer var. Önerileni kontrol et.');
+    return;
+  }
+  if(classifyNames(it,s,X)) return;
+  const ok=orderKey(s);
+  if(ok&&X.ords.has(ok)){
+    hit(X.ords.get(ok));it.reason='Sözcük sırası farklı';it.safe=false;it.fixKey=true;
+    it.detail=X.ordN.get(ok)>1?'Birden fazla benzer değer var. Önerileni kontrol et.':'Aynı sözcükler, sırası farklı. Önerileni kontrol et.';
+    return;
+  }
+  /* Kodda (rakam var, uzun sözcük yok) bir harf farkı yazım hatası değil başka koddur: F-11-12 ile E-11-12 */
+  if(fa.length>=4&&!(/[0-9]/.test(fa)&&!/[a-z]{4}/.test(fa))){
     const limit=fa.length>=8?2:1;
     let best=limit+1,bo=null,ties=0;
     for(const x of list){
@@ -878,45 +1341,52 @@ function classifyMis(it,s,isN,list,clean,other,byFold,byAl){
     if(bo){hit(bo);it.reason='Olası yazım hatası';it.fixKey=true;it.safe=false;it.detail=ties>1?'Birden fazla benzer değer var. Önerileni kontrol et.':`${best} harf farklı. Önerileni kontrol et.`}
   }
 }
-function replaceIn(col,oldVal,newVal,log){
-  let n=0;
-  const oldIsDate=col.type==='date';
-  for(let i=0;i<col.values.length;i++){
-    const cv=cellVal(col,i);
-    if(cv===oldVal||(typeof cv===typeof oldVal&&excelStr(cv)===excelStr(oldVal))){
-      log.push([col,i,col.values[i]]);
-      col.values[i]=oldIsDate&&typeof newVal==='number'?(newVal-25569)*864e5:newVal;
-      n++;
-    }
+/* Sütundaki her değerin satırları: binlerce düzeltmede sütun her seferinde baştan gezilmez */
+const valKey=v=>typeof v+':'+excelStr(v);
+function rowIndex(col){const m=new Map();for(let i=0;i<col.values.length;i++){const v=cellVal(col,i);if(v===null) continue;const k=valKey(v),l=m.get(k);if(l) l.push(i);else m.set(k,[i])}return m}
+function replaceIn(col,oldVal,newVal,log,idx){
+  const oldIsDate=col.type==='date',rows=(idx||rowIndex(col)).get(valKey(oldVal))||[];
+  for(const i of rows){
+    log.push([col,i,col.values[i]]);
+    col.values[i]=oldIsDate&&typeof newVal==='number'?(newVal-25569)*864e5:newVal;
   }
-  return n;
+  if(idx) idx.delete(valKey(oldVal));
+  return rows.length;
 }
-function applyMatch(onlySafe){
+function applyMatch(onlySafe,only){
   const w=getWS(MODEL.active),o=getWS(MATCH.g),kc=wsOf(w,MATCH.key),lc=wsOf(o,MATCH.list);
-  const log=[];let total=0;
+  const log=[],made=[],kx=rowIndex(kc),lx=rowIndex(lc);let total=0;const batch=++MATCH.seq;
   MATCH.items.forEach(it=>{
-    if(!(onlySafe?it.safe:it.apply)) return;
+    if(!(only?only.includes(it):onlySafe?it.safe:it.apply)) return;
     const txt=it.newText;
     if(txt===''||txt===undefined) return;
+    const one=[];let nv;
     if(it.side==='list'){
-      const nv=it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
-      total+=replaceIn(lc,it.listVal,nv,log);
+      nv=it.dateFix&&txt===it.newShown?it.keyVal:it.reason==='Sayı metin olarak kayıtlı'&&it.keyIsNum?it.keyVal:(typeof it.keyVal==='number'&&txt===excelStr(it.keyVal)?it.keyVal:txt);
+      total+=replaceIn(lc,it.listVal,nv,one,lx);
     }else{
-      const nv=(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
-      total+=replaceIn(kc,it.keyVal,nv,log);
+      nv=it.dateFix&&txt===it.newShown?it.listVal:(typeof it.listVal==='number'&&txt===excelStr(it.listVal))?it.listVal:txt;
+      total+=replaceIn(kc,it.keyVal,nv,one,kx);
     }
+    if(!one.length) return;
+    one.forEach(x=>{x.push(x[0].values[x[1]]);log.push(x)});
+    /* Değişenler listesi: her düzeltmenin eski ve yeni değeri; satır satır geri alınır */
+    made.push({id:++MATCH.seq,batch,side:it.side,where:(it.side==='list'?o.label+' · '+MATCH.list:w.label+' · '+MATCH.key),from:it.side==='list'?it.listRaw:it.keyRaw,to:txt,n:one.length,reason:it.reason,cells:one,
+      pair:{side:it.side,from:it.side==='list'?it.listVal:it.keyVal,to:it.newText,reason:it.reason},ws:[w,o]});
   });
   if(log.length){
-    const fixed=MATCH.items.filter(it=>(onlySafe?it.safe:it.apply)&&it.newText);
-    const entry=onlySafe?{type:'autofix',key:MATCH.key,g:MATCH.g,list:MATCH.list}:{type:'fix',key:MATCH.key,g:MATCH.g,list:MATCH.list,pairs:fixed.map(it=>({side:it.side,from:it.side==='list'?it.listVal:it.keyVal,to:it.newText,reason:it.reason}))};
+    const entry=onlySafe?{type:'autofix',key:MATCH.key,g:MATCH.g,list:MATCH.list}:{type:'fix',key:MATCH.key,g:MATCH.g,list:MATCH.list,pairs:made.map(c=>c.pair)};
     (w.log=w.log||[]).push(entry);
+    made.forEach(c=>{c.entry=entry;c.key=MATCH.key;c.g=MATCH.g;c.list=MATCH.list});
+    MATCH.changes.push(...made);
     MATCH.undoEntry=entry;
-    MATCH.undo=log;
+    MATCH.undo=log;MATCH.undoBatch=batch;
     w.dirty=true;o.dirty=true;w.edited=true;o.edited=true;
     recomputeAll();
   }
   const left=diagnose(kc,lc).reduce((a,x)=>a+x.cnt,0);
-  MATCH.msg=`${fmtInt(total)} hücre düzeltildi. `+(left?`${fmtInt(left)} satır hâlâ eşleşmiyor.`:'Tüm satırlar eşleşti.');
+  MATCH.msg=tt(`${fmtInt(total)} hücre düzeltildi. `+(left?`${fmtInt(left)} satır hâlâ eşleşmiyor.`:'Tüm satırlar eşleşti.'),
+    `${fmtInt(total)} ${total===1?'cell':'cells'} fixed. `+(left?`${fmtInt(left)} ${left===1?'row still does':'rows still do'} not match.`:'All rows matched.'));
   MATCH.items=diagnose(kc,lc);
   renderMatch();
 }
@@ -926,8 +1396,32 @@ function undoMatch(){
   MATCH.undo=null;recomputeAll();
   const w=getWS(MODEL.active);
   if(MATCH.undoEntry){w.log=(w.log||[]).filter(e=>e!==MATCH.undoEntry);MATCH.undoEntry=null}
+  MATCH.changes=MATCH.changes.filter(c=>c.batch!==MATCH.undoBatch);
   MATCH.items=diagnose(wsOf(w,MATCH.key),wsOf(getWS(MATCH.g),MATCH.list));
   MATCH.msg='Son düzeltme geri alındı.';
+  renderMatch();
+}
+/* Değişenler listesinden tek satırı (ya da hepsini) geri alır. Düzeltmeden sonra elle değişmiş hücreye dokunmaz. */
+function undoChanges(ids){
+  let back=0,skip=0;
+  const pick=MATCH.changes.filter(c=>ids.includes(c.id)).reverse();
+  pick.forEach(c=>{
+    for(let i=c.cells.length-1;i>=0;i--){const [col,r,old,now]=c.cells[i];
+      if(col.values[r]===now||(typeof col.values[r]===typeof now&&excelStr(col.values[r])===excelStr(now))){col.values[r]=old;back++}else skip++}
+    const e=c.entry,rest=MATCH.changes.filter(x=>x.entry===e&&x!==c&&!ids.includes(x.id));
+    if(e){
+      if(rest.length){e.type='fix';e.pairs=rest.map(x=>x.pair)}
+      else c.ws.forEach(w=>{if(w.log) w.log=w.log.filter(x=>x!==e)});
+    }
+    c.ws.forEach(w=>{w.dirty=true});
+  });
+  MATCH.changes=MATCH.changes.filter(c=>!ids.includes(c.id));
+  if(MATCH.undoBatch&&!MATCH.changes.some(c=>c.batch===MATCH.undoBatch)){MATCH.undo=null;MATCH.undoEntry=null}
+  else if(pick.some(c=>c.batch===MATCH.undoBatch)) MATCH.undo=MATCH.changes.filter(c=>c.batch===MATCH.undoBatch).flatMap(c=>c.cells);
+  recomputeAll();
+  const w=getWS(MODEL.active),kc=wsOf(w,MATCH.key),lc=groupsOn().includes(MATCH.g)?wsOf(getWS(MATCH.g),MATCH.list):null;
+  if(kc&&lc) MATCH.items=diagnose(kc,lc);
+  MATCH.msg=`${fmtInt(back)} hücre eski değerine döndü.`+(skip?` ${fmtInt(skip)} hücre düzeltmeden sonra değiştiği için dokunulmadı.`:'');
   renderMatch();
 }
 /* Okurken birleştirilen yazımlar (Veri kontrolü > Farklı yazımları birleştir): bu ekran onları eşleşmiş sayar,
@@ -957,6 +1451,27 @@ function matchReadFixes(lc){
     el('tbody',null,na.map(([v,t,n])=>el('tr',null,el('td',{text:showSpaces(v)}),el('td',{text:t}),el('td',{class:'n',text:fmtInt(n)}),el('td',{text:'#YOK'})))))));
   return wrap;
 }
+/* Aynı türden onaylar tek onayda toplanır; aday belirsizse ya da fark harf (KIL, KİL), eksi, ondalık, ayrılma yeri (10-20, 1020) ya da şirket türüyse
+   toplu onay düğmesi verilmez (eklentideki eşi: GroupOf) */
+const wordsOf=s=>String(s).normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const letterRisk=(a,b)=>{const m=new Map(wordsOf(b).map(w=>[foldKey(w),w]));return wordsOf(a).some(w=>m.has(foldKey(w))&&!dotSame(w,m.get(foldKey(w))))};
+/* Fark yalnız şapkadaysa (Kar payı, Kâr payı) yazım hatası değil başka sözcük olabilir */
+const hatOnly=(a,b)=>{const g=s=>lowerTr(cleanInvisible(s).normalize('NFC')),h=s=>g(s).replace(/â/g,'a').replace(/î/g,'i').replace(/û/g,'u');return g(a)!==g(b)&&h(a)===h(b)};
+const bulkRisk=it=>/^Eksi işareti|ondalık/.test(it.detail)||it.detail.includes(DOT_NOTE)||it.reason==='Noktalama farkı'&&it.detail!==NEAR_NOTE&&/\d[.,]\d/.test(it.keyRaw+' '+it.listRaw)||it.detail===SPLIT_NOTE||hatOnly(it.keyRaw,it.listRaw)||letterRisk(it.keyRaw,it.listRaw)||firmDiff(it.keyRaw,it.listRaw);
+const MATCH_AMBIG=/ birden fazla | yer değiştirmiş olabilir|^Birden fazla /;
+function matchGroups(items){
+  const m=new Map();
+  for(const it of items){
+    if(it.safe) continue;
+    const yok=it.reason==='Listede yok',cok=!yok&&MATCH_AMBIG.test(it.detail),ozel=it.reason==='Noktalama farkı'&&!cok;
+    const risk=!yok&&!cok&&bulkRisk(it),k=yok?'yok':cok?'cok':it.reason+(ozel?'|'+it.detail:'')+(risk?'|tek':'');
+    let g=m.get(k);
+    if(!g){g={k,items:[],rows:0,bulk:!yok&&!cok&&!risk,title:cok?tt('Birden fazla aday var','More than one candidate'):it.reason,note:yok||cok?'':it.detail};m.set(k,g)}
+    if(g.note!==it.detail) g.note='';
+    g.items.push(it);g.rows+=it.cnt;
+  }
+  return [...m.values()].sort((a,b)=>(a.k==='yok')-(b.k==='yok')||(b.bulk-a.bulk)||b.rows-a.rows);
+}
 function renderMatch(){
   const box=$('matchPanel');box.textContent='';
   const w=getWS(MODEL.active);
@@ -978,6 +1493,15 @@ function renderMatch(){
   if(MATCH.run){MATCH.items=diagnose(wsOf(w,MATCH.key),wsOf(o,MATCH.list));MATCH.run=false}
   if(MATCH.msg) box.append(el('p',{class:'fxnote',text:MATCH.msg}));
   if(MATCH.undo) box.append(el('button',{class:'btn line',type:'button',text:'Son düzeltmeyi geri al',onclick:undoMatch}));
+  if(MATCH.changes.length){
+    const ch=MATCH.changes;
+    box.append(el('div',{class:'mxsum'},el('b',{text:`Değişenler: ${fmtInt(ch.reduce((a,c)=>a+c.n,0))} hücre`}),el('span',{text:'Yanlış düzeltileni buradan tek tek geri alabilirsin.'}),
+      el('button',{class:'btn line',type:'button',text:'Tümünü geri al',onclick:()=>undoChanges(ch.map(c=>c.id))})));
+    box.append(el('div',{class:'tw',style:'max-height:260px'},el('table',{class:'t mx',id:'matchChanges'},
+      el('thead',null,el('tr',null,['Nerede','Eski değer','Yeni değer','Hücre','Neden',''].map(h=>el('th',{text:h})))),
+      el('tbody',null,ch.slice().reverse().map(c=>el('tr',null,el('td',{translate:'no',text:c.where}),el('td',{translate:'no',text:showSpaces(c.from)}),el('td',{translate:'no',text:showSpaces(c.to)}),el('td',{class:'n',text:fmtInt(c.n)}),el('td',{text:c.reason}),
+        el('td',null,el('button',{class:'btn line',type:'button','aria-label':`${c.from} düzeltmesini geri al`,text:'Geri al',onclick:()=>undoChanges([c.id])}))))))));
+  }
   if(!MATCH.items) return;
   const items=MATCH.items;
   const rf=matchReadFixes(wsOf(o,MATCH.list));
@@ -986,21 +1510,31 @@ function renderMatch(){
   const rows=items.reduce((a,x)=>a+x.cnt,0);
   const sum={};items.forEach(x=>{sum[x.reason]=(sum[x.reason]||0)+x.cnt});
   box.append(el('div',{class:'mxsum'},el('b',{text:`${fmtInt(rows)} satır eşleşmedi`}),Object.entries(sum).map(([k,v])=>el('span',{text:`${k}: ${fmtInt(v)}`}))));
+  const say=(n,r)=>tt(`${fmtInt(n)} değer, ${fmtInt(r)} satır`,`${fmtInt(n)} ${n===1?'value':'values'}, ${fmtInt(r)} ${r===1?'row':'rows'}`);
   const safeN=items.filter(x=>x.safe).reduce((a,x)=>a+x.cnt,0);
   const actions=el('div',{class:'fxactions'});
   if(safeN) actions.append(el('button',{class:'btn main',type:'button',text:`Kesin olan ${fmtInt(safeN)} satırı düzelt`,onclick:()=>applyMatch(true)}));
   actions.append(el('button',{class:'btn line',type:'button',text:'İşaretlileri uygula',onclick:()=>applyMatch(false)}));
   box.append(actions);
-  const tb=el('table',{class:'t mx'},
+  const table=list=>el('table',{class:'t mx'},
     el('thead',null,el('tr',null,['Düzelt','Bu tablodaki değer','Listedeki değer','Satır','Neden','Değişecek taraf','Yeni değer'].map(h=>el('th',{text:h})))),
-    el('tbody',null,items.map(it=>{
+    el('tbody',null,list.map(it=>{
       const c=el('input',{type:'checkbox','aria-label':`${it.keyRaw} düzeltilsin`,onchange:e=>{it.apply=e.target.checked}});c.checked=it.apply;
       const side=el('select',{'aria-label':'Değişecek taraf',onchange:e=>{it.side=e.target.value;it.newText=excelStr(it.side==='key'?it.listVal:it.keyVal);renderMatch()}},[['key','Bu tablo'],['list','Liste']].map(([v,t])=>el('option',{value:v,text:t})));side.value=it.side;
       const nv=el('input',{type:'text','aria-label':'Yeni değer',onchange:e=>{it.newText=e.target.value;if(e.target.value)it.apply=true;renderMatch()}});nv.value=it.newText||'';
       return el('tr',null,el('td',null,c),el('td',{text:showSpaces(it.keyRaw)}),el('td',{text:showSpaces(it.listRaw)}),el('td',{class:'n',text:fmtInt(it.cnt)}),
         el('td',null,el('div',{text:it.reason}),el('div',{class:'caption',text:it.detail})),el('td',null,side),el('td',null,nv));
     })));
-  box.append(el('div',{class:'tw',style:'max-height:none'},tb));
+  const detay=(k,list,label)=>{const d=el('details',{class:'mxdet',ontoggle:e=>{e.target.open?MATCH.open.add(k):MATCH.open.delete(k);if(e.target.open&&!e.target.querySelector('table')) e.target.append(el('div',{class:'tw',style:'max-height:420px'},table(list)))}},
+    el('summary',{text:label}));if(MATCH.open.has(k)){d.append(el('div',{class:'tw',style:'max-height:420px'},table(list)));d.open=true}return d};
+  const kesin=items.filter(x=>x.safe);
+  if(kesin.length) box.append(detay('kesin',kesin,tt('Kesin olanların listesi','List of the certain ones')+' ('+say(kesin.length,safeN)+')'));
+  for(const g of matchGroups(items)){
+    const ex=g.items.slice().sort((a,b)=>b.cnt-a.cnt).slice(0,3).map(x=>g.k==='yok'?showSpaces(x.keyRaw):showSpaces(x.keyRaw)+' → '+showSpaces(x.listRaw)).join(', ');
+    box.append(el('div',{class:'mxgrp','data-k':g.k},el('div',{class:'mxsum'},el('b',{text:g.title}),el('span',{text:say(g.items.length,g.rows)}),
+      g.bulk?el('button',{class:'btn line',type:'button',text:tt('Hepsini eşleştir','Match all'),'aria-label':tt(`${g.title}: hepsini eşleştir`,'Match all in this group'),onclick:()=>applyMatch(false,g.items)}):null),
+      g.note?el('p',{class:'caption',text:g.note}):null,el('p',{class:'caption',translate:'no',text:ex}),detay(g.k,g.items,tt('Ayrıntı','Details'))));
+  }
 }
 const showSpaces=s=>String(s).replace(/ /g,(m,i,a)=>(i===0||i===a.length-1)?'␠':m).replace(/ /g,'␠');
 
@@ -1205,10 +1739,10 @@ function runScenario(sc,w){
     }else{
       const o=getWS(pl.g),kc=findCol(w,st.key,SC.map),lc=findCol(o,st.list,SC.map);
       if(st.type==='autofix'){
-        const items=diagnose(kc,lc),lg=[];
+        const items=diagnose(kc,lc),lg=[],kx=rowIndex(kc),lx=rowIndex(lc);
         items.filter(i=>i.safe).forEach(it=>{
-          if(it.side==='list') replaceIn(lc,it.listVal,it.keyVal,lg);
-          else replaceIn(kc,it.keyVal,it.listVal,lg);
+          if(it.side==='list') replaceIn(lc,it.listVal,it.keyVal,lg,lx);
+          else replaceIn(kc,it.keyVal,it.listVal,lg,kx);
         });
       }else{
         const lg=[];

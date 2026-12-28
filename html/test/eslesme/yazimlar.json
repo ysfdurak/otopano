@@ -1,0 +1,8 @@
+[
+{"ad":"eksi işareti ayrı değer; eksinin dört yazımı aynı","girdi":["250","-250","-250","(250)","250-","−250","1200","(1200)","Boş raf","KOLİ"],"beklenen":["250","-250","-250","-250","-250","-250","1200","(1200)","Boş raf","KOLİ"]},
+{"ad":"I/İ: KIL ile KİL ayrı, büyük/küçük harf birlikte","girdi":["KIL","KİL","Kil","kıl","Kum","KIL"],"beklenen":["KIL","Kil","Kil","KIL","Kum","KIL"]},
+{"ad":"işaret ayrı değer: C ile C++, A ile A+","girdi":["C","C++","C#","A+ kağıt","A kağıt","5\" boru","5 boru"],"beklenen":["C","C++","C#","A+ kağıt","A kağıt","5\" boru","5 boru"]},
+{"ad":"Ege ile Eğe ayrı, Türkçe harfsiz yazım birleşir","girdi":["Eğe Yapı","Ege Yapı","Çağdaş Nakış","Cagdas Nakis","CAGDAS NAKIS","ÇAĞDAŞ NAKIŞ"],"beklenen":["Eğe Yapı","Ege Yapı","Çağdaş Nakış","Çağdaş Nakış","Çağdaş Nakış","Çağdaş Nakış"]},
+{"ad":"zararsız kenar işareti birleşir","girdi":["• Vida","Vida","Vida","VİDA!","vida.","Somun…","Somun","Somun"],"beklenen":["Vida","Vida","Vida","Vida","Vida","Somun","Somun","Somun"]},
+{"ad":"yer adları birleşir","girdi":["İstanbul","ISTANBUL","istanbul","İSTANBUL","İzmir","IZMIR","Izmir"],"beklenen":["İstanbul","İstanbul","İstanbul","İstanbul","İzmir","İzmir","İzmir"]}
+]

@@ -6,6 +6,20 @@ const enKucuk=a=>{let m=Infinity;for(const x of a){const v=+x;if(v!==v)return Na
 const hepsiniEkle=(hedef,kaynak)=>{for(const x of kaynak)hedef.push(x);return hedef};
 /* ---------- Metin yardımcıları ---------- */
 /* Aynı değerler tablo boyunca binlerce kez geçer: sade hâlleri bellekte tutulur (300 bin satırda süre yarıya iner) */
+/* Sade hâli aynı olan yazımları kümeler. Büyük/küçük harfi farklı olanlar birliktedir; bir yazım başka bir kümeye ancak oradaki her yazımla aynıysa girer (sameSpell geçişli değildir: "kil"
+   hem KİL hem KIL ile uyar). Baştaki ve sondaki madde işareti, ünlem ve üç nokta sayılmaz. Eklentideki eşi: OzVarScan. */
+const edgeTrim=s=>String(s).replace(/^[\s•·…!?]+|[\s•·…!?]+$/g,'');
+function clusterSpell(list){
+  const out=[],sinif=new Map();
+  for(const s of list){const l=edgeTrim(s).replace(/\s+/g,' ').toLocaleLowerCase('tr');if(sinif.has(l)) sinif.get(l).push(s);else sinif.set(l,[s])}
+  for(const g of sinif.values()){
+    const k=out.find(c=>c.every(x=>g.every(y=>sameSpell(edgeTrim(x),edgeTrim(y)))));
+    if(k) k.push(...g);else out.push(g);
+  }
+  const sira=new Map(list.map((s,i)=>[s,i]));
+  out.forEach(k=>k.sort((a,b)=>sira.get(a)-sira.get(b)));
+  return out;
+}
 const FOLD_MEM=new Map();
 const fold = s => {s=String(s);let f=FOLD_MEM.get(s);if(f===undefined){f=foldRaw(s);if(s.length<=60){if(FOLD_MEM.size>200000)FOLD_MEM.clear();FOLD_MEM.set(s,f)}}return f};
 const foldRaw = s => s.normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g')
@@ -29,13 +43,51 @@ function decodeText(buf){
   try{return IceAktarma.metinCoz(buf).metin}
   catch(e){
     if(e.kod==='bos') return '';
+    if(e.kod==='kodlama') throw csvError(e);
     if(e.kod==='xlsx') throw new Error(tt('Bu bir Excel çalışma kitabı; uzantısını .xlsx yapıp yeniden seç','This is an Excel workbook; change its extension to .xlsx and choose it again'));
     throw new Error(tt('metin dosyası değil ya da bozuk','not a text file, or damaged'));
   }
 }
+/* Bozuk dosya sessizce okunmaz (ortak kural K4). Ayraç ve tırnak burada, alan sayısı denetimi tablo tablo splitTables'ta (csvCheck):
+   bir dosyada alt alta genişliği farklı tablolar ve üstünde rapor adı olabilir. Metinler ShiftFlow'dakiyle (shiftflow/engine/io.py) aynıdır. */
+function csvError(e){
+  if(!(e instanceof IceAktarma.IceAktarmaHatasi)) return e;
+  const d=e.ayrinti||{};
+  if(e.kod==='kapanmayan-tirnak'){const k=d.dosyaSatiri||d.satir;return new Error(tt(`Satır ${k}: açılan tırnak kapanmamış; dosyanın kalanı tek hücre olarak okunurdu. Tırnağı kapatıp ya da silip yeniden deneyin.`,`Row ${k}: a quotation mark is opened but never closed; the rest of the file would be read as one cell. Close or remove the quotation mark and try again.`))}
+  if(e.kod==='baslik-uyusmuyor') return new Error(tt(`Başlık satırı veriyle uyuşmuyor: ${fmtInt(d.veri)} satırın ${fmtInt(d.sayi)} tanesinde başlıktakinden fazla alan var (başlıkta ${d.beklenen}, satırlarda ${d.bulunan}). Tırnaksız yazılmış ayraç ya da eksik başlık olabilir; dosya okunmadı.`,`The header row does not match the data: ${fmtInt(d.sayi)} of ${fmtInt(d.veri)} rows have more fields than the header (header ${d.beklenen}, rows ${d.bulunan}). There may be an unquoted delimiter or a missing column name; the file was not read.`));
+  return new Error(IceAktarma.kodMetni(e.kod,tt('tr','en')));
+}
+const csvNote=(t,o)=>({k:tt('Bozuk satır:','Broken rows:'),t,...o});
+const csvUyari=u=>csvNote(IceAktarma.uyariMetni(u,tt('tr','en')),{csv:u.kod,k:tt('Dosya okunurken:','While reading the file:')});
 function parseDelimited(text,sep){
-  const t=IceAktarma.satirlaraAyir(text,sep);
-  return {rows:t.satirlar,delimiter:t.ayrac};
+  let t;try{t=IceAktarma.satirlariOku(text,sep?{ayrac:sep}:{})}catch(e){throw csvError(e)}
+  /* satır numarası dosyadakidir: hücre içindeki satır sonları sayılır, boş satırlar da */
+  const nl=c=>{let n=0;for(let i=0;i<c.length;i++){const ch=c.charCodeAt(i);if(ch===10||(ch===13&&c.charCodeAt(i+1)!==10))n++}return n};
+  let line=1;const rows=[];
+  t.satirlar.forEach(r=>{r.no=line;let k=1;for(const c of r) if(c.length>1) k+=nl(c);line+=k;rows.push(r)});
+  rows.csv={ayrac:t.ayrac};rows.csvNotes=t.uyarilar.map(csvUyari);
+  return {rows,delimiter:t.ayrac};
+}
+/* Bir tablonun alan sayısı denetimi. head: başlığın parça içindeki sırası; üstündeki satırlar, toplam satırları ve tek yazılık dip
+   notlar denetlenmez. Döner: {rows: alınan satırlar, notes}; çoğu fazla alanlıysa hata. */
+function csvCheck(rows,head,ayrac){
+  const list=[],dolu=r=>r.filter(v=>!isBlank(v)&&String(v).trim());
+  rows.forEach((r,i)=>{if(i<head) return;const d=dolu(r);if(!d.length) return;
+    if(i>head&&(TOTAL_RE.test(fold(d[0]))||(d.length===1&&!/\d/.test(d[0])))) return;list.push(r)});
+  let d;try{d=IceAktarma.alanSayisiDenetle(list,0,ayrac)}catch(e){throw csvError(e)}
+  const no=k=>list[k-1].no,notes=[],atla=new Set(d.atlananlar.map(a=>list[a.satir-1]));
+  for(const u of d.uyarilar){
+    const n=fmtInt(u.sayi);
+    if(u.kod==='alan-sayisi'){
+      const o=fmtInt(u.veri-u.sayi),rowsOut=d.atlananlar.map(a=>({no:no(a.satir),neden:a.neden,hucreler:[...a.hucreler]}));
+      const kisa=r=>{const t=r.hucreler.join(ayrac==='\t'?' ':ayrac).replace(/\s+/g,' ').trim();return r.no+': '+(t.length>80?t.slice(0,79)+'…':t)};
+      notes.push(csvNote(tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${no(u.ilk)}. Başlıkta ${u.beklenen} alan var (${fmtInt(u.fazla)} satırda fazla, ${fmtInt(u.eksik)} satırda eksik). Sütunlar kaymasın diye bu satırlar alınmadı: okunan ${o}, atlanan ${n}. Bütün sütunların toplamı bu satırlar kadar eksiktir.`,`The field count of ${n} rows does not match the header; first example: row ${no(u.ilk)}. The header has ${u.beklenen} fields (too many in ${fmtInt(u.fazla)} rows, missing in ${fmtInt(u.eksik)}). These rows were not loaded so that columns do not shift: read ${o}, skipped ${n}. The totals of all columns are short by these rows.`),{csv:'atlanan',err:true,n:u.sayi,rows:rowsOut}));
+      notes.push(csvNote(rowsOut.slice(0,10).map(kisa).join(' · ')+(rowsOut.length>10?' · …':''),{k:tt('Alınmayan satırlar:','Rows not loaded:'),csv:'satirlar'}));
+    }else if(u.kod==='alan-dolduruldu') notes.push(csvNote(tt(`${n} satırın alan sayısı başlıkla tutmuyor; ilk örnek: satır ${no(u.ilk)}. Başlıkta ${u.beklenen} alan var, bu satırlarda daha az. Bu satırlar alındı, eksik alanlar satır sonunda boş bırakıldı.`,`The field count of ${n} rows does not match the header; first example: row ${no(u.ilk)}. The header has ${u.beklenen} fields, these rows have fewer. These rows were loaded, the missing fields at the end of the row were left empty.`),{csv:'eksik',n:u.sayi}));
+    else if(u.kod==='onay-gerekir') notes.push(csvNote(tt('Satırların çoğunda başlıktakinden az alan var; ortadan bir sütun düşmüş olabilir. Sütunları önizlemede kontrol edin.','Most rows have fewer fields than the header; a column may be missing from the middle. Check the columns in the preview.'),{csv:'onay'}));
+    else notes.push(csvUyari({...u,ilk:no(u.ilk)}));
+  }
+  return {rows:atla.size?rows.filter(r=>!atla.has(r)):rows,notes};
 }
 /* Excel hata kodları; adlar Türkçe Excel'de göründüğü gibi */
 const XL_ERR={0:'#BOŞ!',7:'#SAYI/0!',15:'#DEĞER!',23:'#BAŞV!',29:'#AD?',36:'#SAYI!',42:'#YOK'};
@@ -137,7 +189,7 @@ function shapeTable(rows,ctx){
   {const g=h>=0&&mergeIndent(names,data,keep,header);if(g) notes.push(g)}
   notes.push(...fillOutline(names,data),...durationCols(names,data));
   const T=auditTotals(names,data,body.map(r=>r.no)),A=applyTotals(names,data,body,T),aud=T.audit;data=A.data;body=A.body;notes.push(...A.notes);if(A.shift) keep.unshift(-1);
-  const nos=body.map(r=>r.no);
+  const nos=body.map(r=>r.no);data.forEach((r,i)=>{r.no=nos[i]}); /* okunamayan değer satırıyla yazılır */
   const cn=currencyCol(names,data,body,keep);if(cn) notes.push(cn);
   const wide=unpivotPeriods(names,data,{...(ctx||{}),nos,additive:!!(aud&&aud.ok)||!!T.up,above:above.flat().filter(v=>!isBlank(v)).map(String)})||unpivotSurvey(names,data);
   if(wide) return {names:wide.names,data:wide.data,notes:[...notes,...wide.notes],trims,nums:wide.nums,survey:wide.survey||null,ids:wide.ids||[],kind:wide.kind||null,ind:wide.ind||null,audit:auditJoin([aud,wide.audit]),alt:{names,data,notes}};
@@ -159,6 +211,8 @@ function parseDateLoose(s,order){
   if((m=s.match(/^(\d{1,2})\.?\s+([\p{L}]+)\.?,?\s+(\d{4})$/u))){const mo=MONTH_LOOKUP.get(fold(m[2]));return mo===undefined?null:utc(+m[3],mo,+m[1])}
   if((m=s.match(/^([\p{L}]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/u))){const mo=MONTH_LOOKUP.get(fold(m[1]));return mo===undefined?null:utc(+m[3],mo,+m[2])}
   if((m=s.match(/^([\p{L}]+)\.?[\s-]+(\d{4})$/u))){const mo=MONTH_LOOKUP.get(fold(m[1]));return mo===undefined?null:utc(+m[2],mo,1)}
+  /* 1982 Apr, 2024 Ocak */
+  if((m=s.match(/^(\d{4})[\s-]+([\p{L}]+)\.?$/u))){const mo=MONTH_LOOKUP.get(fold(m[2]));return mo===undefined?null:utc(+m[1],mo,1)}
   return null;
 }
 function dateOrder(vals){
@@ -187,8 +241,17 @@ function guessOrder(vals,fileOrd){
 }
 
 /* ---------- Sayı ---------- */
-const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'');
-const looksNumeric=s=>{let t=stripNum(s);if(/^\(.*\)$/.test(t))t=t.slice(1,-1);return /^[+-]?(\d[\d.,]*\d|\d)(e[+-]?\d+)?$/i.test(t)||/^[+-]?[.,]\d+$/.test(t)||/^\d[\d.,]*\d?-$/.test(t)};
+/* Sayının başındaki ya da sonundaki tipografik eksi (U+2212, kısa çizgi) düz eksiye çevrilir; yoksa hücre boş sayılıp toplamdan düşüyordu */
+const stripNum=s=>String(s).replace(/[\s  ]/g,'').replace(/^(₺|\$|€|£|%|tl|try|usd|eur|gbp)/i,'').replace(/(₺|\$|€|£|tl|try|usd|eur|gbp|%)$/i,'').replace(/^(\(?)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d](?=[\d.,])/,'$1-').replace(/(\d)[\u2010-\u2013\u2212\ufe58\ufe63\uff0d]$/,'$1-');
+/* Rakam, nokta ve virgülden oluşan yazı: tablonun şekli (başlık mı, veri mi) için. Kod da (150.6.19.177) böyledir. */
+const numShape=s=>{let t=stripNum(s);if(/^\(.*\)$/.test(t))t=t.slice(1,-1);return /^[+-]?(\d[\d.,]*\d|\d)(e[+-]?\d+)?$/i.test(t)||/^[+-]?[.,]\d+$/.test(t)||/^\d[\d.,]*\d?-$/.test(t)};
+/* Birden çok ayraç yalnız geçerli binlik yazımında sayıdır: ilk öbek 1-3 hane ve sıfırla başlamaz, sonrakiler üç hane, en çok bir ondalık kısım
+   (1.250.000, 1.250,50, 1,250.5; virgülle Hint yazımı 12,34,567). 150.6.19.177, 14..75 ve 4.5.6,7 sayı değildir (eklentideki eşi: GroupedOk) */
+const GROUPED=/^(?:[1-9]\d{0,2}(?:(?:\.\d{3})+,\d+|(?:,\d{3})+\.\d+|(?:\.\d{3}){2,}|(?:,\d{3}){2,})|[1-9]\d?(?:,\d\d)+,\d{3}(?:\.\d+)?)$/;
+const sepsOk=s=>!/[.,].*[.,]/.test(s)||GROUPED.test(stripNum(s).replace(/^\(|\)$/g,'').replace(/^[+-]|-$/g,'').replace(/e[+-]?\d+$/i,''));
+const looksNumeric=s=>numShape(s)&&sepsOk(s);
+/* Yalnız rakam ve en az iki noktadan oluşan yazı: hesap ve malzeme kodu, sürüm numarası, ama 1.250.000 da böyledir */
+const dotted=s=>/^\s*\d+(?:\.\d+){2,}\s*$/.test(s);
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
@@ -203,6 +266,7 @@ const textDec=s=>{const v=decimalVote(s);return v===','||v==='.'?v:LANG==='en'?'
 function parseNum(v,dec){
   if(typeof v==='number') return Number.isFinite(v)?v:null;
   let t=String(v).trim(),neg=false;
+  if(!sepsOk(t)) return null;
   t=stripNum(t);
   if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1)}
   if(/-$/.test(t)){neg=true;t=t.slice(0,-1)}
@@ -214,7 +278,7 @@ function parseNum(v,dec){
   if(dec===','){t=t.replace(/\./g,'').replace(',','.')}else{t=t.replace(/,/g,'')}
   if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return null;
   const n=parseFloat(t);
-  return Number.isFinite(n)?(neg?-n:n):null;
+  return Number.isFinite(n)?(neg?-Math.abs(n):n):null;
 }
 function detectUnit(vals){
   const c={};let n=0;
@@ -232,6 +296,8 @@ function detectUnit(vals){
 const ID_TOKENS=new Set(['id','no','kod','kodu','code','numara','numarasi','number','nr','tc','tckn','telefon','tel','phone','sku','uuid','guid','barkod','barcode','posta','zip','plaka','eposta','email','mail','iban','key','anahtar']);
 /* Başka bir kaydı gösteren numara: from_station, "Varış İstasyonu", referred_by. Adı bir yeri ya da kişiyi söyler, numarası toplanmaz (eklentideki IsRefName ile aynı) */
 const refName=toks=>toks.length>0&&(['station','istasyon','istasyonu'].includes(toks[toks.length-1])||(toks.length>1&&toks[toks.length-1]==='by'));
+/* Noktalı değeri kod olan başlıklar (eklentideki IsCodeName ile aynı liste); "Hesap Bakiyesi" ölçüdür, sayılmaz */
+const CODE_HEAD=new Set('hesap hesabi account gl ledger malzeme material parca part urun product item sku lokasyon location raf adres address seri serial surum version'.split(' '));
 const HOUR_WORDS=new Set(['saat','hour','of','day','dilimi','gun']);
 const DIM_TOKENS=new Set(['saat','hour','yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
 const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
@@ -239,7 +305,11 @@ const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','
 /* Toplanınca anlamı kalmayan ölçüler: başlık bunu söylüyorsa ortalama alınır (eklentideki OzNonAdd ile aynı liste) */
 const NONADD_PREFIX=['oran','rate','ratio','yuzde','percent','puan','skor','score','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','nps','kidem','tenure','doluluk','verim'];
 const unitPrice=t=>hasPrefix(t,['birim','unit'])&&hasPrefix(t,['fiyat','price','maliyet','cost']); /* birim fiyat toplanmaz */
-const nonAdd=c=>c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age')||unitPrice(tokens(c.name));
+const NONADD_TOK=new Set(['not','notu','grade','csat','memnuniyet','ilerleme','progress','tamamlanma','oee','bounce']);
+/* Panonun ortalamasını aldığı ölçü özette de toplanmaz (boy, kilo, fiyat, maaş). Süre ayrı: duruş süresi toplanabilir, ona ozLate bakar. */
+const MEAN_NOSUM=['fiyat','price','maas','salary','kilo','agirlik','weight','boy','height'];
+const nonAdd=c=>!!c.na||hasPrefix(tokens(c.name),MEAN_NOSUM)||tokens(c.name).some(t=>NONADD_TOK.has(t))||c.unit==='%'||hasPrefix(tokens(c.name),NONADD_PREFIX)||tokens(c.name).some(t=>t==='yas'||t==='age')||unitPrice(tokens(c.name));
+const GEO_TOK=new Set(['lat','latitude','enlem','lon','long','lng','longitude','boylam']);
 const SUM_RANK=['ciro','gelir','revenue','satis','sales','tutar','amount','kar','profit','toplam','total','adet','miktar','quantity','qty'];
 const EXACT=new Set(['kar','yas','age','boy']);
 const hasPrefix=(toks,list)=>toks.some(t=>list.some(p=>EXACT.has(p)?t===p:t.startsWith(p)));
@@ -293,6 +363,7 @@ function buildDataset(){
   const fileOrd={dmy:0,mdy:0};
   for(let c=0;c<names.length;c++){const v=[];for(let i=0;i<Math.min(N,2000);i++)v.push(working[i][c]);const o=dateOrder(v);if(o.mdy>o.dmy)fileOrd.mdy++;else if(o.dmy>o.mdy)fileOrd.dmy++}
   fileVote.ord=fileOrd;
+  const yp=yearPeriod(names,working,overrides);if(yp) notes.push(yp);
   let columns=names.map((name,c)=>buildColumn(name,c,working,fileVote,overrides[name]));
   /* Aykırı satırlar (eklentideki OzFindOutliers ile aynı kural): sayı sütununda çeyrekler açıklığının 10 katı dışında,
      sütunun %1'inden az, geri kalan en büyük değerin en az 10 katı ve toplam en çok 5 satır. Veri girişi hatası gibi duranlar varsayılan olarak hesaba katılmaz. */
@@ -307,6 +378,16 @@ function buildDataset(){
     /* İkinci geçişte yeni aykırı aranmaz: yalnız ilk bulunanlar çıkarılır */
     columns.forEach((col,k)=>{col.outliers=0;col.outRows=null;col.mojibake=first[k].mojibake;col.mojEx=first[k].mojEx});
   }
+  /* Sayının anlamı: sütunlar birbirine bakılarak sınanır; karar sütunun yanına ve bildirimlere yazılır */
+  if(opts.meaning!==false){
+    const mean=meaningPass(columns,N,overrides);
+    if(mean.size) columns=columns.map((col,k)=>{const m=mean.get(col.name);if(!m) return col;
+      let nc=col;
+      if(m.type){nc=buildColumn(col.name,k,working,fileVote,m.type);nc.autoType=m.type;nc.outliers=0;nc.outRows=null;nc.mojibake=col.mojibake;nc.mojEx=col.mojEx;if(m.type==='category')nc.ordered=true}
+      if(m.na){nc.na=true;nc.cum=!!m.cum;nc.geo=!!m.geo;if(!STATE.aggOverride[col.name])nc.agg='mean'}
+      nc.sem=m.why;nc.unsure=!!m.unsure;
+      return nc});
+  }
   /* Bildirimler */
   if(outDropped){
     const ex=outList.slice(0,2).map(o=>`${o.name} ${fmtNum(o.v)}`).join(', ');
@@ -316,14 +397,19 @@ function buildDataset(){
     if(col.mojibake) notes.push({k:col.name+':',t:STATE.opts.fixText!==false?tt(`${fmtInt(col.mojibake)} hücrede bozuk Türkçe karakter onarıldı. Örnek: ${col.mojEx[0]} → ${col.mojEx[1]}`,`Broken Turkish characters were repaired in ${fmtInt(col.mojibake)} cells. Example: ${col.mojEx[0]} → ${col.mojEx[1]}`):tt(`${fmtInt(col.mojibake)} hücrede bozuk Türkçe karakter var (onarma kapalı). Örnek: ${col.mojEx[0]}`,`${fmtInt(col.mojibake)} cells have broken Turkish characters (repair is off). Example: ${col.mojEx[0]}`)});
   });
   columns.forEach(col=>{
-    if(col.invalid) notes.push({k:col.name+':',t:tt(`${fmtInt(col.invalid)} değer ${col.type==='date'?'tarih':'sayı'} olarak okunamadı, boş sayıldı.`,`${fmtInt(col.invalid)} values could not be read as ${col.type==='date'?'dates':'numbers'} and were treated as blank.`),ex:col.invalidEx});
+    if(col.invalid) notes.push({k:col.name+':',t:tt(`${fmtInt(col.invalid)} değer ${col.type==='date'?'tarih':'sayı'} olarak okunamadı, boş sayıldı.`,`${fmtInt(col.invalid)} values could not be read as ${col.type==='date'?'dates':'numbers'} and were treated as blank.`)+((col.invalidAt||[]).length?tt(` Satır: ${col.invalidAt.join(', ')}${col.invalid>5?', …':''}.`,` Row: ${col.invalidAt.join(', ')}${col.invalid>5?', …':''}.`):''),ex:col.invalidEx});
     if(col.merged&&col.merged.length&&opts.mergeVariants){
       const m=col.merged[0];
       notes.push({k:col.name+':',t:`${col.merged.length} değerin farklı yazımları birleşti. Örnek: ${m.variants.slice(0,3).join(', ')} → ${m.to}`});
     }
+    if(col.apart&&col.apart.length&&opts.mergeVariants) notes.push({k:col.name+':',t:tt(`${fmtInt(col.apart.length)} değer yalnız işaretle ya da Türkçe harfle ayrılıyor; ayrı sayıldı. Örnek: ${col.apart[0].slice(0,3).join(', ')}`,`${fmtInt(col.apart.length)} values differ only by a sign or a Turkish letter; they were counted separately. Example: ${col.apart[0].slice(0,3).join(', ')}`)});
     if(col.ambig) notes.push({k:col.name+':',t:col.ambig});
+    if(col.kodNot) notes.push({k:col.name+':',t:col.kodNot});
+    if(col.sem) notes.push({k:col.name+':',t:tt(col.sem[0].charAt(0).toUpperCase()+col.sem[0].slice(1)+'. Yanlışsa sütun tipini değiştir.',col.sem[1].charAt(0).toUpperCase()+col.sem[1].slice(1)+'. Change the column type if this is wrong.'),sem:1});
     if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
   });
+  columns.forEach(col=>{if(col.type!=='date')return;const k=dateCore(col);if(k&&k.cut){const far=k.hi>k.max?k.hi:k.lo;
+    notes.push({k:col.name+':',t:tt(`${fmtInt(k.cut)} satırın tarihi öbürlerinden çok uzakta (${fmtDate(far)}); yazım hatası olabilir, dönem hesabına katılmadı.`,`${fmtInt(k.cut)} rows have a date far from all the others (${fmtDate(far)}); possibly a typo, so they were left out of the period calculation.`),stray:1})}});
   const monthish=columns.filter(c=>c.type==='number'&&MONTH_LOOKUP.has(fold(c.name))).length;
   if(monthish>=4&&!(typeof MODEL!=='undefined'&&MODEL.tables.some(t=>t.alt&&!t.tidy))) notes.push({k:'Geniş format:',t:'Aylar ayrı sütunlarda duruyor. Trend için her satırda bir tarih ve bir değer olan tablo gerekir.'});
   const missingCols=columns.filter(c=>c.missing/Math.max(N,1)>.2);
@@ -333,6 +419,38 @@ function buildDataset(){
   STATE.mask=null;
   const ik=STATE.ind&&STATE.byName.get(STATE.ind);
   STATE.cur=ik&&ik.type!=='number'?{name:ik.name,vals:[...new Set(ik.values.filter(v=>v!==null))],ind:true}:findCurrency(columns);
+}
+/* Tarih sütunu olmayan tabloda yıl sütunu dönemdir: her birim (ülke, şube) yıllar boyunca tekrar ediyor ve (birim, yıl) tekil,
+   ya da her satır ayrı bir yıl. Yıl, ay ve gün ayrı sütunlardaysa birleştirilir. Yoksa bütün yıllar tek toplama dökülür
+   (26 Aralık 2026: ülkelerin 60 yıllık GSYH'si üst üste toplanıp "18.924 trilyon" yazılmıştı). Doğum yılı gibi birimin özelliği olan yıl dönem sayılmaz. */
+function yearPeriod(names,rows,overrides){
+  const N=rows.length;if(N<8) return null;
+  const S=Math.min(N,400),isDate=v=>typeof v==='string'&&(parseDateLoose(v)!==null||/^\d{4}-\d{2}-\d{2}/.test(v));
+  for(let c=0;c<names.length;c++){let n=0,k=0;for(let i=0;i<S;i++){const v=rows[i][c];if(isMissing(v))continue;n++;if(isDate(v))k++}if(n&&k/n>=.85) return null}
+  const intv=v=>typeof v==='number'?(Number.isInteger(v)?v:null):(typeof v==='string'&&/^\d{1,4}$/.test(v.trim())?+v.trim():null);
+  const rng=(c,a,b)=>{let n=0;for(let i=0;i<N;i++){const v=rows[i][c];if(isMissing(v))continue;const x=intv(v);if(x===null||x<a||x>b)return 0;n++}return n};
+  for(let c=0;c<names.length;c++){
+    if(overrides[names[c]]||rng(c,1900,2100)<N*.98) continue;
+    const ys=new Set();for(let i=0;i<N;i++){const x=intv(rows[i][c]);if(x!==null)ys.add(x)}
+    if(ys.size<3) continue;
+    /* yıl, ay, gün yan yana */
+    if(c+2<names.length&&rng(c+1,1,12)>=N*.98&&rng(c+2,1,31)>=N*.98){
+      let ok=0;for(let i=0;i<N;i++){const y=intv(rows[i][c]),m=intv(rows[i][c+1]),d=intv(rows[i][c+2]);if(y!==null&&m!==null&&d!==null&&utc(y,m-1,d)!==null)ok++}
+      if(ok>=N*.98){for(let i=0;i<N;i++){const y=intv(rows[i][c]),m=intv(rows[i][c+1]),d=intv(rows[i][c+2]);rows[i]=rows[i].slice();rows[i][c]=y!==null&&m!==null&&d!==null&&utc(y,m-1,d)!==null?`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:null}
+        return {k:names[c]+':',t:tt(`${names[c]}, ${names[c+1]} ve ${names[c+2]} sütunları birlikte tarih olarak okundu.`,`${names[c]}, ${names[c+1]} and ${names[c+2]} were read together as a date.`)}}
+    }
+    let panel=ys.size>=N*.98&&N>=5;
+    if(!panel) for(let e=0;e<names.length&&!panel;e++){ if(e===c) continue;
+      const ent=new Map(),pair=new Set();let n=0,str=0;
+      for(let i=0;i<N;i++){const a=rows[i][e],y=intv(rows[i][c]);if(isMissing(a)||y===null)continue;n++;if(typeof a==='string'&&!looksNumeric(a))str++;const k=String(a);ent.set(k,(ent.get(k)||0)+1);pair.add(k+'|'+y)}
+      if(n<N*.9||str<n*.9||ent.size<2||ent.size>n/3) continue;
+      if(pair.size>=n*.95&&n/ent.size>=3) panel=true;
+    }
+    if(!panel) continue;
+    for(let i=0;i<N;i++){const y=intv(rows[i][c]);rows[i]=rows[i].slice();rows[i][c]=y===null?null:`${y}-01-01`}
+    return {k:names[c]+':',t:tt('Yıl sütunu dönem olarak okundu; yıllar üst üste toplanmaz, son yıl öncekiyle karşılaştırılır.','The year column was read as the period; years are not added together, the latest year is compared with the one before.')};
+  }
+  return null;
 }
 /* Başlık "yıl, ay, çeyrek..." diyorsa değerler de o döneme uymalı: "Kıdem (Yıl)" 0-30 bir dönem değil ölçüdür */
 function dimFits(toks,nums,u){
@@ -347,6 +465,131 @@ function dimFits(toks,nums,u){
   if(has(['gun','day'])) return mn>=1&&mx<=31;
   return u<=20;
 }
+
+/* ---------- Sayının anlamı: "bu sayı toplanır mı?" (25 Aralık 2026) ----------
+   Sütun tek tek okunurken yalnız "sayı mı" sorusu cevaplanıyordu; toplamı en büyük olan sütun ana sayı olduğu için
+   sicil, posta kodu, bakiye ve sayaç endeksi özetin başlığına çıkıyordu. Burada sütunlar birbirine bakılarak sınanır.
+   Başlık yalnız veto eder (adı açıkça ölçü diyen sütun numara sayılmaz); kararı değer verir.
+   Dönen: ad -> {type?:'id'|'category', na?:true, cum?:true, why:[tr,en]} */
+function meaningPass(columns,N,overrides){
+  const out=new Map();if(N<8) return out;
+  /* Satıra çevrilen dönem değerleri (forceNum) ölçüdür, numara ya da yıl sınamasına girmez; ama birikimli olabilir (ülke başına toplam vaka) */
+  const forced=c=>(STATE.forceNum||[]).includes(c.name);
+  const nums=columns.filter(c=>c.type==='number'&&!overrides[c.name]&&c.uniq>1);
+  if(!nums.length) return out;
+  const cats=columns.filter(c=>(c.type==='category'||c.type==='text'||c.type==='id')&&!c.source&&c.uniq>1);
+  const mh=c=>hasPrefix(tokens(c.name),MEASURE_PREFIX);
+  const key=(c,i)=>{const v=c.values[i];return v===null||v===undefined||v===''?null:(typeof v==='string'?fold(v).trim():String(v))};
+  /* Büyük dosyada sınamalar ilk 200 bin satırda yapılır; kırılım anahtarları bir kez sayıya çevrilir */
+  const M=Math.min(N,200000),codes=new Map();
+  const code=d=>{let a=codes.get(d);if(a)return a;a=new Int32Array(M);const ix=new Map();for(let i=0;i<M;i++){const k=key(d,i);if(k===null){a[i]=-1;continue}let j=ix.get(k);if(j===undefined){j=ix.size;ix.set(k,j)}a[i]=j}a.k=ix.size;codes.set(d,a);return a};
+  const corr=(a,b)=>{let k=0,sa=0,sb=0,saa=0,sbb=0,sab=0;const st=Math.max(1,Math.floor(M/50000));for(let i=0;i<M;i+=st){const x=a[i],y=b[i];if(x===null||y===null)continue;k++;sa+=x;sb+=y;saa+=x*x;sbb+=y*y;sab+=x*y}
+    if(k<8)return null;const va=saa-sa*sa/k,vb=sbb-sb*sb/k;return va>0&&vb>0?(sab-sa*sb/k)/Math.sqrt(va*vb):null};
+  const dateCol=columns.filter(d=>d.type==='date'&&d.uniq>1).sort((a,b)=>b.uniq-a.uniq)[0]||null;
+  /* Satırlar tarihe göre sıralı mı (artan)? */
+  const dateSorted=dateCol?(()=>{let p=null,n=0,up=0;for(let i=0;i<M;i++){const x=dateCol.values[i];if(x===null)continue;if(p!==null){n++;if(x>=p)up++}p=x}return n>=8&&up/n>=0.98})():false;
+  /* Koordinat çifti: biri ±90, öteki ±180 içinde, ikisi de çok ondalıklı */
+  const coordLike=(c,lim)=>{let n=0,dec=0;const k=tokens(c.name).some(t=>GEO_TOK.has(t))?1:1000;for(let i=0;i<M;i++){const x=c.values[i];if(x===null)continue;if(x<-lim||x>lim)return false;n++;if(Math.abs(x*k-Math.round(x*k))>1e-7)dec++}return n>=8&&dec>=n*0.7};
+  /* A her değerinde B hep aynı mı? (tutan satır payı) */
+  const fd=(A,B)=>{const m=new Map();let n=0,bad=0;for(let i=0;i<N;i++){const a=key(A,i),b=key(B,i);if(a===null||b===null)continue;n++;const o=m.get(a);if(o===undefined)m.set(a,b);else if(o!==b)bad++}return n?1-bad/n:0};
+  for(const c of nums){
+    const v=c.values;let n=0,ints=true,mn=Infinity,mx=-Infinity;
+    for(const x of v){if(x===null)continue;n++;if(!Number.isInteger(x))ints=false;if(x<mn)mn=x;if(x>mx)mx=x}
+    if(n<8) continue;
+    const u=c.uniq,hint=mh(c);
+    const cumOf=()=>{
+    /* 4a. Birikimli: satırlar tarihe göre sıralı ve sayı tarihle birlikte hiç azalmıyor (toplam hasta, kümülatif satış) */
+    /* Her tarihte tek satır olmalı: aynı ayda üç bölge yazan, düzenli büyüyen bir satış tablosu da "hiç azalmıyor" görünür */
+    if(dateSorted&&dateCol.uniq>=n*0.9&&mn>=0&&n>=20){let m=0,up=0,st=0,pp=null;for(let i=0;i<M;i++){const x=v[i];if(x===null)continue;if(pp!==null){m++;if(x>=pp)up++;if(x>pp)st++}pp=x}
+      if(m>=19&&up/m>=(hint?0.985:0.97)&&st/m>=0.5){return ({na:true,cum:true,why:[`${dateCol.name} ilerledikçe hiç azalmıyor; birikimli sayıldı, toplanmadı`,`never falls as ${dateCol.name} advances; read as a running total, not summed`]})}}
+    /* 4c. Birikimli: her birimin (ilçe, hesap, sayaç) kendi içinde hiç azalmıyor. Birimler iç içe sıralı olsa da yakalanır. */
+    /* Dosya bu sütuna göre sıralıysa (sıra numarası, küçükten büyüğe dizilmiş tutar) her kırılımda da artar; birikimli sayılmaz */
+    const gSorted=(()=>{let m=0,up=0,pp=null;for(let i=0;i<M;i++){const x=v[i];if(x===null)continue;if(pp!==null){m++;if(x>=pp)up++}pp=x}return m>0&&up/m>=0.98})();
+    if(mn>=0&&n>=40){
+      const e=cats.filter(d=>(d.type==='category'||d.type==='id'||d.type==='text')&&d.uniq>=2&&d.uniq<=n/5).sort((a,b)=>b.uniq-a.uniq).slice(0,4).find(d=>{const cd=code(d),last=new Float64Array(cd.k).fill(NaN);let m=0,up=0,st=0,nb=0,db=0,pk=-1,pv=0;
+        for(let i=0;i<M;i++){const x=v[i],k=cd[i];if(x===null||k<0)continue;const o=last[k];if(o===o){m++;if(x>=o)up++;if(x>o)st++}last[k]=x;if(pk>=0&&k!==pk){nb++;if(x<pv)db++}pk=k;pv=x}
+        /* Sıralı dosya: birim değişirken de düşmüyorsa sütun sıra numarasıdır. Birimler alt alta dizilmiş birikimli sayı ise her birim başında
+           baştan başlar (ülke ülke toplam vaka); o birikimlidir. */
+        if(gSorted&&(nb===0||db/nb<0.3)) return false;
+        /* Uzun süre sabit kalan birikimli sayı da (salgının başı ve sonu) birikimlidir: neredeyse hiç azalmıyorsa artış payı düşük olabilir */
+        return m>=Math.max(30,Math.min(n,M)*0.5)&&((up/m>=(hint?0.995:0.97)&&st/m>=0.4)||(m>=200&&up/m>=(hint?0.997:0.985)&&st/m>=0.1))});
+      if(e){return ({na:true,cum:true,why:[`her ${e.name} için hiç azalmıyor; birikimli sayıldı, toplanmadı`,`never falls within each ${e.name}; read as a cumulative figure, not summed`]})}
+    }
+    /* 4d. Bakiye: her hesabın kendi içinde satır = o hesabın önceki satırı ± başka bir sütun (hesaplar iç içe sıralı banka dökümü) */
+    if(n>=40){const ents=cats.filter(d=>(d.type==='category'||d.type==='id'||d.type==='text')&&d.uniq>=2&&d.uniq<=n/5).sort((a,b)=>b.uniq-a.uniq).slice(0,3);
+      for(const d of ents){const cd=code(d);
+        for(const t of columns.filter(x=>x.type==='number'&&x!==c).slice(0,8)){const last=new Float64Array(cd.k).fill(NaN);let m=0,f=0;
+          /* Yalnız hareket olan satırlar sayılır: çoğu satırı sıfır olan iki sütun "0 = 0" ile eşleşmiş görünür */
+          for(let i=0;i<M;i++){const x=v[i],k=cd[i];if(x===null||k<0)continue;const o=last[k];if(o===o){const y=t.values[i];if(y!==null&&y!==0){m++;if(Math.abs(Math.abs(x-o)-Math.abs(y))<=Math.abs(x)*1e-9+0.011)f++}}last[k]=x}
+          if(m>=Math.max(30,Math.min(n,M)*0.5)&&f/m>=0.85) return ({na:true,cum:true,why:[`her ${d.name} için satır, öncekine ${t.name} eklenip çıkarılarak oluşuyor; bakiye sayıldı, toplanmadı`,`within each ${d.name} every row is the previous one plus or minus ${t.name}; read as a balance, not summed`]})}}}
+      return null};
+    if(forced(c)){const r=cumOf();if(r)out.set(c.name,r);continue}
+    /* 0a. Koordinat: enlem ve boylam yan yana durur; toplamı da ortalaması da bir şey söylemez */
+    if(!ints&&!hint){const ci=columns.indexOf(c),nb=[columns[ci-1],columns[ci+1]].filter(d=>d&&d.type==='number'&&d!==c);
+      const pr=nb.find(d=>(coordLike(c,90)&&coordLike(d,180))||(coordLike(c,180)&&coordLike(d,90)));
+      const geoName=d=>tokens(d.name).some(t=>GEO_TOK.has(t));
+      /* İki ondalıklı oran ya da logaritma da bu aralığa sığar (98 gerçek dosyada bir sigorta ağırlığı koordinat sanıldı): sütunlardan birinin
+         adı enlem ya da boylam demeli. Adsız koordinat zaten kanıtsız kalır ve toplanmaz. */
+      if(pr&&(geoName(c)||geoName(pr))){out.set(c.name,{na:true,geo:true,why:[`${pr.name} ile birlikte koordinat gibi duruyor (enlem ve boylam); toplanmadı`,`together with ${pr.name} it looks like coordinates (latitude and longitude); not summed`]});continue}}
+    /* 0b. Numara: değeri bir kırılımı neredeyse tek başına belirliyor (her uçuş numarası tek havayolu, her sipariş numarası tek müşteri).
+       Adet ya da tutar bunu yapmaz. Kırılımın en sık değerinin payı düşülür ki tek değerli sütunlar yanıltmasın. */
+    if(ints&&!hint&&u>=20&&u<=n/3&&!columns.filter(t=>t.type==='number'&&t!==c).slice(0,6).some(t=>{const r=corr(v,t.values);return r!==null&&Math.abs(r)>=0.5})){
+      /* Başka bir ölçüyle birlikte artıp azalan sayı numara olamaz (işlem sayısı ile hata sayısı) */
+      const cc=code(c),det=cats.filter(d=>d.type==='category'&&d.uniq>=3&&d.uniq<u).slice(0,8).find(d=>{const cd=code(d),first=new Int32Array(cc.k).fill(-2),cnt=new Int32Array(cd.k);let m=0,bad=0;
+        for(let i=0;i<M;i++){const a=cc[i],b=cd[i];if(a<0||b<0)continue;m++;cnt[b]++;if(first[a]===-2)first[a]=b;else if(first[a]!==b)bad++}
+        if(m<50) return false;let top=0;for(const x of cnt)if(x>top)top=x;const base=top/m,f=1-bad/m;return base<0.9&&(f-base)/(1-base)>=0.85});
+      if(det){out.set(c.name,{type:'id',why:[`her değeri neredeyse hep aynı ${det.name} ile geçiyor; numara sayıldı, toplanmadı`,`each value almost always goes with the same ${det.name}; read as a code, not summed`]});continue}}
+    /* 1. Kimlik: tekrar eden tam sayı, bir metin sütunuyla birebir eşleşiyor (her sicil tek kişi, her kişi tek sicil) */
+    if(ints&&!hint&&u>=3&&u<=n*0.5){
+      const p=cats.find(d=>d.type!=='id'&&d.uniq>=u*0.8&&d.uniq<=u*1.25&&fd(c,d)>=0.97&&fd(d,c)>=0.8); /* ters yön gevşek: iki kişi aynı adı taşıyabilir */
+      if(p){out.set(c.name,{type:'id',why:[`her değeri tek bir ${p.name} değerine karşılık geliyor; numara sayıldı, toplanmadı`,`each value maps to a single ${p.name}; read as a code, not summed`]});continue}
+      /* 2. Kod: tekrar eden, seyrek dağılmış tam sayı (5 haneli sicil, müşteri no, arıza kodu). Adet gibi sayımlar sık ve bitişiktir (1..40). */
+      const lenAll=(()=>{const L=new Set();for(const x of v)if(x!==null)L.add(String(x).length);return L.size===1?[...L][0]:0})();
+      /* Küçük dosyada da: 5+ haneli, hep aynı uzunlukta, aralıklı ve en az bir kez tekrar eden numara */
+      if(lenAll>=5&&u<n&&(mx-mn+1)>=20*u){out.set(c.name,{type:'id',why:['hep aynı uzunlukta, tekrar eden ve aralıklı numara; kod sayıldı, toplanmadı','same-length, repeating, widely spaced numbers; read as a code, not summed']});continue}
+      if(mn>=100&&(mx-mn+1)>=20*u&&n>=5*u){
+        const lens=new Set();for(const x of v)if(x!==null)lens.add(String(x).length);
+        if(lens.size===1){out.set(c.name,{type:'id',why:['hep aynı uzunlukta, tekrar eden ve aralıklı numara; kod sayıldı, toplanmadı','same-length, repeating, widely spaced numbers; read as a code, not summed']});continue}
+        if(u<=12){out.set(c.name,{type:'category',why:['az sayıda, tekrar eden ve aralıklı numara; kırılım sayıldı, toplanmadı','a few repeating, widely spaced numbers; read as a category, not summed']});continue}
+        out.set(c.name,{na:true,unsure:true,why:['tekrar eden ve aralıklı numara; toplanmadı','repeating, widely spaced numbers; not summed']});continue
+      }
+    }
+    /* 3. Yıl: bütün değerler 1900-2100 arasında tam sayı */
+    if(ints&&!hint&&mn>=1900&&mx<=2100&&u>=2){out.set(c.name,{type:'category',why:['değerler yıl gibi duruyor; kırılım sayıldı, toplanmadı','values look like years; read as a category, not summed']});continue}
+    /* 4. Birikimli: satır = önceki satır + başka bir sütun (banka bakiyesi) */
+    let cum=null;
+    for(const t of columns){ if(cum||t===c||t.type!=='number') continue;
+      let m=0,f=0,b=0,pi=-1;
+      for(let i=0;i<N;i++){const x=v[i];if(x===null)continue;
+        if(pi>=0){const d=x-v[pi],tol=Math.abs(x)*1e-9+0.011;m++;
+          if(t.values[i]!==null&&Math.abs(d-t.values[i])<=tol)f++;
+          if(t.values[pi]!==null&&Math.abs(-d-t.values[pi])<=tol)b++}
+        pi=i}
+      if(m>=8&&Math.max(f,b)/m>=0.85) cum=t;
+    }
+    if(cum){out.set(c.name,{na:true,cum:true,why:[`her satır bir öncekine ${cum.name} eklenerek oluşuyor; birikimli sayıldı, toplanmadı`,`each row is the previous one plus ${cum.name}; read as a running balance, not summed`]});continue}
+    {const r=cumOf();if(r){out.set(c.name,r);continue}}
+    if(forced(c)) continue;
+    /* 4b. Birikimli: aynı sayaçta ya da hesapta hep artıyor (endeks). Dosya bu sütuna göre sıralıysa sayılmaz. */
+    if(u>=n*0.5){
+      let gu=0,gm=0,pp=null;for(const x of v){if(x===null)continue;if(pp!==null){gm++;if(x>=pp)gu++}pp=x}
+      if(gm&&gu/gm<0.9&&gu/gm>0.1){
+        const e=columns.find(d=>(d.type==='category'||d.type==='id')&&d!==c&&d.uniq>=2&&d.uniq<=n/3&&(()=>{
+          const last=new Map();let m=0,up=0,st=0;
+          for(let i=0;i<N;i++){const x=v[i],k=key(d,i);if(x===null||k===null)continue;const o=last.get(k);if(o!==undefined){m++;if(x>=o)up++;if(x>o)st++}last.set(k,x)}
+          return m>=Math.max(8,n*0.5)&&up/m>=0.98&&st/m>=0.8})());
+        if(e){out.set(c.name,{na:true,cum:true,why:[`her ${e.name} için hep artıyor; birikimli (endeks) sayıldı, toplanmadı`,`always rising within each ${e.name}; read as a cumulative reading, not summed`]});continue}
+      }
+    }
+    /* 5. Kırılımın özelliği: bir kırılımın her değerinde hep aynı sayı (her sürecin hedef hızı) */
+    const d5=cats.find(d=>d.type==='category'&&d.uniq>=2&&d.uniq<=50&&u<=d.uniq&&n>=5*d.uniq&&fd(d,c)>=0.995);
+    if(d5){out.set(c.name,{na:true,why:[`her ${d5.name} değerinde hep aynı; o kırılımın özelliği sayıldı, toplanmadı`,`constant within each ${d5.name}; read as an attribute, not summed`]});continue}
+    /* 6. Puan ölçeği: 0-10 arası tam sayılar. Adı adet demiyorsa ortalaması alınır; emin değiliz. */
+    if(ints&&mn>=0&&mx<=10&&u>=3&&n>=30&&!hasPrefix(tokens(c.name),['adet','aded','miktar','qty','quant','palet','koli','sayi','count','gun','day','saat','hour'])){
+      out.set(c.name,{na:true,unsure:true,why:['0-10 arası puan gibi duruyor; ortalaması alındı','looks like a 0-10 score; averaged']});continue}
+  }
+  return out;
+}
 function buildColumn(name,c,rows,fileVote,override){
   const N=rows.length,raw=new Array(N);
   let missing=0;const present=[];
@@ -360,16 +603,29 @@ function buildColumn(name,c,rows,fileVote,override){
   /* Öğretim yılı, mali yıl: 2012/13, 2012-2013 → başladığı yıl */
   if(nP>=3){const sy=present.map(v=>{const m=typeof v==='string'&&v.trim().match(/^((?:19|20)\d\d)\s?[\/\-–]\s?(\d{4}|\d{2})\d?$/);return m&&(+m[1]+1)%100===(+m[2])%100?+m[1]:null});
     if(sy.every(v=>v!==null)&&new Set(sy).size>2&&sy.some(v=>(v+1)%100>12)){let k=0;for(let i=0;i<N;i++)if(raw[i]!==null)raw[i]=sy[k++]+'-01-01';for(let i=0;i<nP;i++)present[i]=sy[i]+'-01-01'}}
+  /* Bitişik yazılmış tarih: 930101 (YYAAGG), 19930101 (YYYYAAGG). Rastgele altı haneli bir numaranın geçerli tarih olma olasılığı %4'tür;
+     sütunun tamamı geçerliyse tarihtir (26 Aralık 2026: gerçek banka dökümünde tarih numara sanılmıştı) */
+  if(nP>=8&&!override){const cd=v=>{const t=typeof v==='number'?(Number.isInteger(v)?String(v):''):(typeof v==='string'&&/^\d{6}$|^\d{8}$/.test(v.trim())?v.trim():'');
+      if(t.length!==6&&t.length!==8) return null;const L=t.length===8?4:2;let y=+t.slice(0,L);if(L===2)y+=y<70?2000:1900;
+      const mo=+t.slice(L,L+2),d=+t.slice(L+2);return y>=1900&&y<=2100&&utc(y,mo-1,d)!==null?`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`:null};
+    const L0=String(typeof present[0]==='number'?present[0]:String(present[0]).trim()).length;
+    if((L0===6||L0===8)&&present.every(v=>{const t=typeof v==='number'?String(v):String(v).trim();return t.length===L0&&cd(v)!==null})&&new Set(present.slice(0,5000)).size>=3){
+      for(let i=0;i<N;i++)if(raw[i]!==null)raw[i]=cd(raw[i]);for(let i=0;i<nP;i++)present[i]=cd(present[i]);col.compactDate=true}}
   /* tip tespiti */
   const dInfo=dateOrder(present.slice(0,5000));
   if(dInfo.ambiguous) dInfo.order=guessOrder(present.slice(0,5000),fileVote.ord);
   if(override==='date_dmy'||override==='date_mdy'){dInfo.order=override.slice(5);dInfo.ambiguous=false;override='date'}
-  let dateHits=0,numHits=0,leadZero=0,allNumType=true;
+  let dateHits=0,numHits=0,leadZero=0,allNumType=true,kotu=0,nokta=0,noktaKotu=0,baska=0,duzey=0,tek=0,tekBin=0;const kotuSet=new Set();
   for(const v of present){
     if(typeof v==='number'){numHits++;continue}
     allNumType=false;
-    if(parseDateLoose(v,dInfo.order)!==null) dateHits++;
-    if(looksNumeric(v)){numHits++; if(/^0\d+$/.test(v.trim())) leadZero++}
+    const tarih=parseDateLoose(v,dInfo.order)!==null;if(tarih) dateHits++;
+    if(!numShape(v)) continue;
+    numHits++;if(/^0\d+$/.test(v.trim())) leadZero++;
+    const ok=sepsOk(v);if(!ok) kotu++;
+    if(dotted(v)){if(tarih) continue;nokta++;const d=v.split('.').length;duzey=!duzey||duzey===d?d:-1;if(!ok){noktaKotu++;if(kotuSet.size<2) kotuSet.add(v)}}
+    else if(ok&&/[^\d.\s]/.test(v)) baska++;
+    else if(/^\s*\d+\.\d+\s*$/.test(v)){tek++;if(/^\s*[1-9]\d{0,2}\.\d{3}\s*$/.test(v)) tekBin++}
   }
   let type;
   const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name)||refName(toks);
@@ -388,9 +644,16 @@ function buildColumn(name,c,rows,fileVote,override){
       col.ambig=`${ambD?'1.234':'1,234'} gibi değerler binlik ayraçlı kabul edildi. Yanlışsa sütun tipini değiştir veya dosyayı kontrol et.`;
     }
   }
+  /* Noktalı kod sütunu (Hesap, Material: 150.6.19.177): binlik yazımına uymayan noktalı değer varsa ve sütun noktalı yazılardan oluşuyorsa kod.
+     Tutar sütunundaki tek tük bozuk yazım (1.250.00) sütunu kod yapmaz, okunamadı diye satırıyla yazılır (eklentideki eşi: ConvertColumn, kod).
+     Başlık kod demiyorsa ve en az 20 noktalı değerin %95'i geçerli binlikse sütun sayıdır: kod sütununda geçersiz yazım çoğunluktadır */
+  const kodBaslik=!measureHint&&(idHint||toks.some(t=>CODE_HEAD.has(t)));
+  const binlik=noktaKotu>0&&!kodBaslik&&nokta+tek>=20&&(nokta-noktaKotu+tekBin)*100>=(nokta+tek)*95;
+  const kod=!binlik&&noktaKotu>0&&nokta>baska&&(nokta*2>=nP||(kotuSet.size>1&&nokta>nP*.05))&&!(measureHint&&noktaKotu<=nP*.15);
   if(!nP) type='text';
   else if(dateHits/nP>=.85) type='date';
-  else if(numHits/nP>=.85){
+  else if(kod&&numHits/nP>=.85) type='id';
+  else if(numHits/nP>=.85&&kotu*2<=numHits){
     if(leadZero/nP>.2) type='id';
     else type='number';
   }else{
@@ -407,8 +670,8 @@ function buildColumn(name,c,rows,fileVote,override){
     const ints=nums.every(Number.isInteger);
     const u=new Set(nums).size;
     if(idHint&&ints) auto='id';
-    else if(ints&&nums.length>=5&&(()=>{const L=String(Math.abs(nums[0])).length;return L>=8&&nums.every(v=>String(Math.abs(v)).length===L)})()&&!measureHint) auto='id'; /* barkod, sicil gibi hep aynı uzunlukta uzun numara: tekrar etse de kimlik */
-    else if(ints&&u===nums.length&&nums.length>20&&!measureHint){
+    else if(!binlik&&ints&&nums.length>=5&&(()=>{const L=String(Math.abs(nums[0])).length;return L>=8&&nums.every(v=>String(Math.abs(v)).length===L)})()&&!measureHint) auto='id'; /* barkod, sicil gibi hep aynı uzunlukta uzun numara: tekrar etse de kimlik */
+    else if(!binlik&&ints&&u===nums.length&&nums.length>20&&!measureHint){
       /* Değerden: sıralı/yoğun numara ya da hep aynı uzunlukta uzun numara ise kimlik */
       let mn=Infinity,mx=-Infinity;for(const v of nums){if(v<mn)mn=v;if(v>mx)mx=v}
       const lens=new Set(nums.map(v=>String(Math.abs(v)).length));
@@ -421,20 +684,26 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.sourceNames||[]).includes(name)){auto='category';col.source=true;col.ordered=false}
   if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
   if((STATE.forceId||[]).includes(name)) auto='id';
+  /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
+  col.dots=type==='id'&&kod;
+  if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta>noktaKotu&&nokta===nP&&duzey>2)){
+    const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
+    col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);
+    col.kodSor=auto==='id'&&!kodBaslik}
   col.autoType=auto;
   col.type=override||auto;
   /* dönüştürme */
   const vals=new Array(N);
   if(col.type==='number'){
-    let inv=0;const ex=[];
+    let inv=0;const ex=[],at=[];
     for(let i=0;i<N;i++){
       const v=raw[i];
       if(v===null){vals[i]=null;continue}
       const n=parseNum(v,dec);
-      if(n===null){inv++;if(ex.length<3&&!ex.includes(String(v)))ex.push(String(v))}
+      if(n===null){inv++;if(ex.length<3&&!ex.includes(String(v)))ex.push(String(v));if(at.length<5&&rows[i].no!==undefined)at.push(rows[i].no)}
       vals[i]=n;
     }
-    col.invalid=inv;col.invalidEx=ex;
+    col.invalid=inv;col.invalidEx=ex;col.invalidAt=at;
     col.unit=detectUnit(strPres);
     const clean=vals.filter(v=>v!==null);
     const means=hasPrefix(toks,MEAN_PREFIX)||col.unit==='%'||(clean.length>0&&clean.every(v=>v>=0&&v<=1)&&clean.some(v=>v>0&&v<1));
@@ -485,23 +754,19 @@ function buildColumn(name,c,rows,fileVote,override){
       if(!spell.has(k))spell.set(k,new Map());
       const m=spell.get(k);m.set(s,(m.get(s)||0)+1);
     }
-    const canon=new Map();
+    const canon=new Map();col.apart=[];
     const isMixed=s=>s!==s.toLocaleUpperCase('tr')&&s!==s.toLocaleLowerCase('tr');
     const trLetters=s=>(s.toLocaleLowerCase('tr').match(/[çğıöşü]/g)||[]).length+(/İ/.test(s)&&isMixed(s)?1:0);
-    for(const [k,m] of spell){
+    for(const m of spell.values()){
+      if(m.size===1){const s=m.keys().next().value;canon.set(s,s);continue}
       /* Önce düzgün büyük/küçük harf, sonra Türkçe karakter, sonra en sık yazım */
       const arr=[...m.entries()].sort((a,b)=>(isMixed(b[0])-isMixed(a[0]))||(trLetters(b[0])-trLetters(a[0]))||(b[1]-a[1]));
-      const to=arr[0][0];
-      canon.set(k,to);
-      if(m.size>1) col.merged.push({to,variants:[...m.keys()].filter(x=>x!==to)});
+      const kume=clusterSpell(arr.map(x=>x[0]));
+      for(const k of kume){k.forEach(v=>canon.set(v,k[0]));if(k.length>1) col.merged.push({to:k[0],variants:k.slice(1)})}
+      if(kume.length>1) col.apart.push(kume.map(k=>k[0]));
     }
     const merge=STATE.opts.mergeVariants;
-    for(let i=0;i<N;i++){
-      const v=raw[i];
-      if(v===null){vals[i]=null;continue}
-      const s=String(v);
-      vals[i]=merge?canon.get(fold(s).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')):s;
-    }
+    for(let i=0;i<N;i++){const v=raw[i];vals[i]=v===null?null:merge?canon.get(String(v)):String(v)}
     const counts=new Map();
     for(const v of vals){if(v!==null)counts.set(v,(counts.get(v)||0)+1)}
     col.counts=counts;col.uniq=counts.size;
@@ -647,9 +912,23 @@ function autoGrain(min,max,col){
   if(span<=3000) return 'quarter';
   return 'year';
 }
+/* Uzakta kalan tek tük tarih (yazım hatası 2062, sistemde unutulmuş 2020 kaydı): birkaç satır, geri kalan bütün tarihlerden uzun bir
+   boşlukla ayrılıyorsa dönem hesabına girmez. Yoksa son dönem o birkaç satır olur ve manşet "kayıt sayısı 0" ya da "%99 düşük" yazar
+   (25-26 Aralık 2026: dört ileri tarih pano kartlarını boşaltmış, gerçek sipariş verisinde 2020'ye düşen birkaç satır özeti bozmuştu). */
+function dateCore(dc){
+  if(dc._core!==undefined) return dc._core;
+  const days=new Map();let n=0;for(const x of dc.values){if(x===null)continue;n++;const d=Math.floor(x/DAY);days.set(d,(days.get(d)||0)+1)}
+  const ks=[...days.keys()].sort((a,b)=>a-b);let lo=0,hi=ks.length-1,cut=0;
+  if(ks.length>=10){const lim=Math.max(5,Math.floor(n*0.001));
+    /* Düzenli aralıklı tarihlerde (yılda bir, ayda bir) her boşluk uzundur; uzak sayılmak için olağan boşluğun en az beş katı olmalı */
+    const gs=[];for(let k=1;k<ks.length;k++)gs.push(ks[k]-ks[k-1]);gs.sort((a,b)=>a-b);const typ=gs[Math.floor(gs.length/2)]||1;
+    for(let k=hi,acc=0;k>ks.length/2;k--){acc+=days.get(ks[k]);if(acc>lim)break;const gap=ks[k]-ks[k-1],span=ks[k-1]-ks[0];if(gap>Math.max(60,span*0.1,typ*5)){hi=k-1;cut=acc}}
+    for(let k=lo,acc=0;k<ks.length/2;k++){acc+=days.get(ks[k]);if(acc>lim)break;const gap=ks[k+1]-ks[k],span=ks[hi]-ks[k+1];if(gap>Math.max(60,span*0.1,typ*5)){lo=k+1;cut+=acc}}}
+  return dc._core=ks.length?{min:ks[lo]*DAY,max:(ks[hi]+1)*DAY-1,cut,lo:ks[0]*DAY,hi:ks[ks.length-1]*DAY}:null;
+}
 function maskedRange(mask,dc){
-  let mn=Infinity,mx=-Infinity;const v=dc.values;
-  for(let i=0;i<STATE.N;i++){ if(!mask[i])continue; const x=v[i]; if(x===null)continue; if(x<mn)mn=x; if(x>mx)mx=x; }
+  let mn=Infinity,mx=-Infinity;const v=dc.values,core=dateCore(dc);
+  for(let i=0;i<STATE.N;i++){ if(!mask[i])continue; const x=v[i]; if(x===null)continue; if(core&&(x<core.min||x>core.max))continue; if(x<mn)mn=x; if(x>mx)mx=x; }
   return mn===Infinity?null:{min:mn,max:mx};
 }
 function timeSeries(mask,dc,measure,agg,grain){
@@ -660,7 +939,7 @@ function timeSeries(mask,dc,measure,agg,grain){
   const order=['day','week','month','quarter','year'];
   const estimate={day:1,week:7,month:30,quarter:91,year:365};
   while((r.max-r.min)/DAY/estimate[g]>1500&&g!=='year') g=order[order.indexOf(g)+1];
-  const keys=dc.values.map(v=>v===null?null:periodStart(v,g));
+  const core=dateCore(dc),keys=dc.values.map(v=>v===null||(core&&(v<core.min||v>core.max))?null:periodStart(v,g));
   /* Tarihler hep ayın 1'iyse veri aylık toplanmıştır: son ay tam sayılır (01.10 = Ekim'in tamamı) */
   r.effMax=r.max;
   {let all1=true;for(let i=0;i<STATE.N;i++){if(!mask[i])continue;const v=dc.values[i];if(v===null)continue;if(new Date(v).getUTCDate()!==1){all1=false;break}}
