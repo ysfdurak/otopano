@@ -17770,7 +17770,7 @@ End Function
 
 ' Numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.0 - 25.12.2026"
+    OtoSurumNo = "1.3.0 - 28.12.2026"
 End Function
 
 
