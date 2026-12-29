@@ -300,7 +300,9 @@ const refName=toks=>toks.length>0&&(['station','istasyon','istasyonu'].includes(
 const CODE_HEAD=new Set('hesap hesabi account gl ledger malzeme material parca part urun product item sku lokasyon location raf adres address seri serial surum version'.split(' '));
 const HOUR_WORDS=new Set(['saat','hour','of','day','dilimi','gun']);
 const DIM_TOKENS=new Set(['saat','hour','yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
-const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
+const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age',
+  /* Türkçe adların İngilizcesi: eksikken "Cartons" sütunu ölçü sayılmıyor, İngilizce rapor yalnız kayıt sayısıyla özetleniyordu (29 Aralık 2026) */
+  'stock','inventory','value','target','budget','quota','carton','pallet','income','turnover'];
 const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','nps','yas','age'];
 /* Toplanınca anlamı kalmayan ölçüler: başlık bunu söylüyorsa ortalama alınır (eklentideki OzNonAdd ile aynı liste) */
 const NONADD_PREFIX=['oran','rate','ratio','yuzde','percent','puan','skor','score','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','nps','kidem','tenure','doluluk','verim'];
@@ -585,7 +587,7 @@ function meaningPass(columns,N,overrides){
     const d5=cats.find(d=>d.type==='category'&&d.uniq>=2&&d.uniq<=50&&u<=d.uniq&&n>=5*d.uniq&&fd(d,c)>=0.995);
     if(d5){out.set(c.name,{na:true,why:[`her ${d5.name} değerinde hep aynı; o kırılımın özelliği sayıldı, toplanmadı`,`constant within each ${d5.name}; read as an attribute, not summed`]});continue}
     /* 6. Puan ölçeği: 0-10 arası tam sayılar. Adı adet demiyorsa ortalaması alınır; emin değiliz. */
-    if(ints&&mn>=0&&mx<=10&&u>=3&&n>=30&&!hasPrefix(tokens(c.name),['adet','aded','miktar','qty','quant','palet','koli','sayi','count','gun','day','saat','hour'])){
+    if(ints&&mn>=0&&mx<=10&&u>=3&&n>=30&&!hasPrefix(tokens(c.name),['adet','aded','miktar','qty','quant','palet','koli','pallet','carton','sayi','count','gun','day','saat','hour'])){
       out.set(c.name,{na:true,unsure:true,why:['0-10 arası puan gibi duruyor; ortalaması alındı','looks like a 0-10 score; averaged']});continue}
   }
   return out;

@@ -115,7 +115,13 @@ function setLang(l){
   try{if(typeof renderArsiv==='function'&&typeof MODE!=='undefined'&&MODE==='arsiv') renderArsiv().catch(e=>console.error(e))}catch(e){console.error(e)}
   try{if(typeof renderSubmodes==='function'&&typeof MODE!=='undefined') renderSubmodes(groupOf(MODE),MODE);if(typeof MODE!=='undefined'&&MODE==='check') renderCheck();if(typeof MODE!=='undefined'&&(MODE==='tools'||MODE==='compare')) renderTools()}catch(e){console.error(e)}
   document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG?'true':'false'));
-  surumYaz();
+  surumYaz();sayfaDili();
+}
+/* Sekme başlığı ve açılıştaki örnek rapor (süs): sayı yazımı da dile uyar */
+function sayfaDili(){
+  document.title=tt('Otopano · Excel raporunu yöneticiye hazır özete çevir','Otopano · Turn your Excel report into a summary ready for your manager');
+  document.querySelectorAll('.ba td').forEach(e=>{if(/^\d+[.,]\d{3}$/.test(e.textContent)) e.textContent=e.textContent.replace(/[.,]/,LANG==='en'?',':'.')});
+  const y=document.getElementById('baYuzde');if(y) y.textContent=LANG==='en'?'+3.7%':'+%3,7';
 }
 /* Diğer menüsündeki sürüm satırı: numara ve tarih derlemede package.json'dan gelir */
 function surumYaz(){
@@ -127,6 +133,6 @@ function i18nStart(){
   document.documentElement.lang=LANG;i18nChartPlugin();
   document.querySelectorAll('.langsw').forEach(sw=>sw.addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)setLang(b.dataset.l)}));
   document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG?'true':'false'));
-  surumYaz();
+  surumYaz();sayfaDili();
   if(LANG==='en'){i18nApply(document.body);i18nWatch()}
 }

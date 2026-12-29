@@ -1150,7 +1150,7 @@ Private Sub OzMeaning()
                 End If
                 ' 6. Puan ölçeği: 0-10 arası tam sayılar, adı adet demiyor
                 If Not done And ints And mn >= 0 And mx <= 10 And u >= 3 And n >= 30 Then
-                    If Not TokenHit(toks, "", "adet aded miktar qty quant palet koli sayi count gun day saat hour") Then
+                    If Not TokenHit(toks, "", "adet aded miktar qty quant palet koli pallet carton sayi count gun day saat hour") Then
                         dec(c) = 4
                         why(c) = T2("0-10 arası puan gibi duruyor; ortalaması alındı", "looks like a 0-10 score; averaged")
                     End If

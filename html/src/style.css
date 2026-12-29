@@ -627,6 +627,7 @@ details.railcols[open]>summary::before{content:"▾ "}
 .goal span{color:var(--ink2);font-size:14px}
 .samples{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
 @media (max-width:1100px){.goals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.ba-in,.ba-out{padding:10px 8px}.ba table{font-size:11px}.ba th,.ba td{padding:3px 4px}.btn{white-space:normal;max-width:100%}}
 @media (max-width:900px){.landing-hero,.goals{grid-template-columns:1fr}.ba-in{margin-right:4%}.ba-out{margin-left:4%}}
 /* Özet: başlık ve yorum */
 .oz-meta{display:grid;gap:6px;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:12px 14px;max-width:720px}
