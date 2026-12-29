@@ -803,7 +803,7 @@ Private Function IsDimName(ByVal toks As Variant) As Boolean
 End Function
 
 Private Function IsMeasureName(ByVal toks As Variant) As Boolean
-    IsMeasureName = TokenHit(toks, "kar yas age boy", "stok mevcut eldeki envanter deger hedef butce kota koli palet emniyet kritik maks ciro gelir satis tutar revenue sales amount profit toplam total adet aded miktar quantity qty gider maliyet cost harcama expense bakiye balance sayi count fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight hacim volume")
+    IsMeasureName = TokenHit(toks, "kar yas age boy", "stok mevcut eldeki envanter deger hedef butce kota koli palet emniyet kritik maks ciro gelir satis tutar revenue sales amount profit toplam total adet aded miktar quantity qty gider maliyet cost harcama expense bakiye balance sayi count fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight hacim volume stock inventory value target budget quota carton pallet income turnover")
 End Function
 
 Private Function IsMeanName(ByVal toks As Variant) As Boolean

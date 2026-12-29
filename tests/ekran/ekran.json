@@ -1,0 +1,338 @@
+{
+ "_aciklama": "Otopano ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri), tarayıcı sürümü. Yerelde: python3 -m http.server 8765 -d dist & python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8765/ --ayar tests/ekran/ekran.json. Rapor okuma, toplam denetimi ve eklenti eşitliği html/test ve excel/test altında ayrıca denenir.",
+ "_dil_notu": "Uygulama dili adres çubuğundan değil tarayıcı kaydından okur; ?lang= yalnız testin dili seçmesi içindir (hazirla).",
+ "yol": "Otopano.html",
+ "diller": {
+  "tr": "?lang=tr",
+  "en": "?lang=en"
+ },
+ "gorunum": [
+  1280,
+  900
+ ],
+ "bekle_ms": 700,
+ "hazirla": [
+  {
+   "js": "() => { const l = new URLSearchParams(location.search).get('lang'); if (l && localStorage.getItem('otopano.lang') !== l) { localStorage.setItem('otopano.lang', l); setTimeout(() => location.reload(), 0) } }"
+  },
+  {
+   "bekle": 900
+  }
+ ],
+ "dil": [
+  {
+   "ad": "Satış kayıtları",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  },
+  {
+   "ad": "Aylar yan yana",
+   "adimlar": [
+    {
+     "tikla": "#sampleWide"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  },
+  {
+   "ad": "Toplamı yanlış",
+   "adimlar": [
+    {
+     "tikla": "#sampleBad"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  },
+  {
+   "ad": "Stok listesi",
+   "adimlar": [
+    {
+     "tikla": "#sampleStock"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  }
+ ],
+ "duzen": [
+  "",
+  {
+   "ad": "Satış kayıtları",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  },
+  {
+   "ad": "Aylar yan yana",
+   "adimlar": [
+    {
+     "tikla": "#sampleWide"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  },
+  {
+   "ad": "Toplamı yanlış",
+   "adimlar": [
+    {
+     "tikla": "#sampleBad"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  },
+  {
+   "ad": "Stok listesi",
+   "adimlar": [
+    {
+     "tikla": "#sampleStock"
+    },
+    {
+     "bekle": 1800
+    }
+   ]
+  },
+  {
+   "ad": "Satış: Pano",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    },
+    {
+     "js": "() => { const b = [...document.querySelectorAll('button')].find(x => x.checkVisibility() && /^(Pano|Dashboard)$/.test(x.innerText.trim())); if (!b) throw new Error('sekme yok'); b.click() }"
+    },
+    {
+     "bekle": 900
+    }
+   ]
+  },
+  {
+   "ad": "Satış: Veriyi düzelt",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    },
+    {
+     "js": "() => { const b = [...document.querySelectorAll('button')].find(x => x.checkVisibility() && /^(Veriyi düzelt|Fix the data|Fix data)$/.test(x.innerText.trim())); if (!b) throw new Error('sekme yok'); b.click() }"
+    },
+    {
+     "bekle": 900
+    }
+   ]
+  },
+  {
+   "ad": "Satış: Formül ve araçlar",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    },
+    {
+     "js": "() => { const b = [...document.querySelectorAll('button')].find(x => x.checkVisibility() && /^(Formül ve araçlar|Formulas and tools)$/.test(x.innerText.trim())); if (!b) throw new Error('sekme yok'); b.click() }"
+    },
+    {
+     "bekle": 900
+    }
+   ]
+  },
+  {
+   "ad": "Satış: Küp arşivi",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    },
+    {
+     "js": "() => { const b = [...document.querySelectorAll('button')].find(x => x.checkVisibility() && /^(Küp arşivi|Cube archive)$/.test(x.innerText.trim())); if (!b) throw new Error('sekme yok'); b.click() }"
+    },
+    {
+     "bekle": 900
+    }
+   ]
+  }
+ ],
+ "yok": {
+  "taslak": "Kaydedilmeyi bekleyen form yok: ayarlar değişince hemen uygulanır, dosyanın kendisi bilerek saklanmaz.",
+  "bos": "Kayıt formu yok; dosya seçilmeden sonuç üretilmez.",
+  "iki_sekme": "Dosya ve sonuç sekmenin belleğinde; tarayıcıda yalnız dil, sütun seçimi ve gizlenen ipucu saklanır.",
+  "turkce": "Örnek dosyanın içindeki sütun adları ve değerler (Bölge, Mağaza) kullanıcının verisidir, çevrilmez; bu bölüm onları Türkçe kalmış arayüz sayıyor. Arayüz dilini html/test/ingilizce.js denetler."
+ },
+ "esit": [
+  {
+   "ad": "Son ay cirosu: cümle = kart = grafiğin son noktası",
+   "kaynaklar": [
+    {
+     "ad": "cümle",
+     "adimlar": [
+      {
+       "tikla": "#sample"
+      },
+      {
+       "bekle": 1800
+      }
+     ],
+     "js": "() => { const s = t => { const m = /₺([\\d.,]+)\\s*(bin|Mn)?/.exec(t || ''); return m ? +m[1].replace(/\\./g, '').replace(',', '.') * ({bin: 1e3, Mn: 1e6}[m[2]] || 1) : NaN }; return s(document.querySelector('.oz-lead b').textContent) }"
+    },
+    {
+     "ad": "kart",
+     "adimlar": [
+      {
+       "tikla": "#sample"
+      },
+      {
+       "bekle": 1800
+      }
+     ],
+     "js": "() => { const s = t => { const m = /₺([\\d.,]+)\\s*(bin|Mn)?/.exec(t || ''); return m ? +m[1].replace(/\\./g, '').replace(',', '.') * ({bin: 1e3, Mn: 1e6}[m[2]] || 1) : NaN }; return s(document.querySelector('.oz-card .oz-cv').textContent) }"
+    },
+    {
+     "ad": "grafik",
+     "adimlar": [
+      {
+       "tikla": "#sample"
+      },
+      {
+       "bekle": 1800
+      }
+     ],
+     "js": "() => { const s = t => { const m = /₺([\\d.,]+)\\s*(bin|Mn)?/.exec(t || ''); return m ? +m[1].replace(/\\./g, '').replace(',', '.') * ({bin: 1e3, Mn: 1e6}[m[2]] || 1) : NaN }; const t = [...document.querySelector('.oz-chart').querySelectorAll('svg text')].map(x => x.textContent).filter(x => x.startsWith('₺')); return s(t.at(-1)) }"
+    }
+   ]
+  },
+  {
+   "ad": "Satır sayısı: dosya bilgisi = pano kartı",
+   "kaynaklar": [
+    {
+     "ad": "dosya bilgisi",
+     "adimlar": [
+      {
+       "tikla": "#sample"
+      },
+      {
+       "bekle": 1800
+      }
+     ],
+     "js": "() => +document.querySelector('.file-meta').textContent.match(/[\\d.]+/)[0].replace(/\\D/g, '')"
+    },
+    {
+     "ad": "pano kartı",
+     "adimlar": [
+      {
+       "tikla": "#sample"
+      },
+      {
+       "bekle": 1800
+      },
+      {
+       "js": "() => { const b = [...document.querySelectorAll('button')].find(x => x.checkVisibility() && /^(Pano)$/.test(x.innerText.trim())); if (!b) throw new Error('düğme yok: Pano'); b.click() }"
+      },
+      {
+       "bekle": 900
+      }
+     ],
+     "js": "() => +[...document.querySelectorAll('#kpis .kpi')].map(k => k.querySelector('.v').textContent).find(t => /^[\\d.]+$/.test(t) && +t.replace(/\\D/g, '') > 2000).replace(/\\D/g, '')"
+    }
+   ]
+  }
+ ],
+ "gecersiz": [
+  {
+   "ad": "Hedef",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    }
+   ],
+   "alan": "#ozManInp",
+   "degerler": [
+    "-1",
+    "abc"
+   ],
+   "gonder": "text=Hedefi kaydet",
+   "uyari": "Sayı okunamadı|okunamadı"
+  }
+ ],
+ "dosya": [
+  {
+   "ad": "Yönetici özeti Excel",
+   "adimlar": [
+    {
+     "tikla": "#sample"
+    },
+    {
+     "bekle": 1800
+    }
+   ],
+   "indir": ".oz-xl"
+  }
+ ],
+ "rastgele": [
+  {
+   "ad": "Sekmeler, süzme ve dil",
+   "adet": 25,
+   "eylemler": [
+    {
+     "ad": "örnek dosyayı aç",
+     "agirlik": 4,
+     "js": "async () => { const b = document.querySelector('#sample'); if (b.checkVisibility()) { b.click(); await new Promise(r => setTimeout(r, 1500)); return 'açıldı' } }"
+    },
+    {
+     "ad": "sekme seç",
+     "agirlik": 3,
+     "js": "() => { const t = [...document.querySelectorAll('button')].filter(x => x.checkVisibility() && /^(Pano|Özet|Veriyi düzelt|Formül ve araçlar|Küp arşivi)$/.test(x.innerText.trim())); if (t.length) t[window.__r(t.length)].click() }"
+    },
+    {
+     "ad": "karta bas",
+     "agirlik": 2,
+     "js": "() => { const t = [...document.querySelectorAll('.oz-cardx')].filter(x => x.checkVisibility()); if (t.length) t[window.__r(t.length)].click() }"
+    },
+    {
+     "ad": "detay satırına bas",
+     "js": "() => { const t = [...document.querySelectorAll('.oz tbody tr')].filter(x => x.checkVisibility()); if (t.length) t[window.__r(t.length)].click() }"
+    }
+   ],
+   "kurallar": [
+    {
+     "ad": "dosyanın satır sayısı değişmez",
+     "js": "() => { const t = (document.querySelector('.file-meta') || {}).textContent; return !t || /2[.]596/.test(t) || t }"
+    },
+    {
+     "ad": "cümledeki tutar = ilk kart",
+     "js": "() => { const a = document.querySelector('.oz-lead b'), b = document.querySelector('.oz-card .oz-cv'); return !a || !b || !a.checkVisibility() || a.textContent === b.textContent || a.textContent + ' ≠ ' + b.textContent }"
+    }
+   ]
+  }
+ ]
+}

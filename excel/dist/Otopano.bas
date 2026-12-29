@@ -1275,7 +1275,7 @@ End Function
 
 
 Private Function IsMeasureName(ByVal toks As Variant) As Boolean
-    IsMeasureName = TokenHit(toks, "kar yas age boy", "stok mevcut eldeki envanter deger hedef butce kota koli palet emniyet kritik maks ciro gelir satis tutar revenue sales amount profit toplam total adet aded miktar quantity qty gider maliyet cost harcama expense bakiye balance sayi count fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight hacim volume")
+    IsMeasureName = TokenHit(toks, "kar yas age boy", "stok mevcut eldeki envanter deger hedef butce kota koli palet emniyet kritik maks ciro gelir satis tutar revenue sales amount profit toplam total adet aded miktar quantity qty gider maliyet cost harcama expense bakiye balance sayi count fiyat price oran rate ratio puan skor score yuzde percent marj margin ortalama avg average mean sicaklik temp derece maas salary sure duration kilo agirlik weight hacim volume stock inventory value target budget quota carton pallet income turnover")
 End Function
 
 
@@ -17770,7 +17770,7 @@ End Function
 
 ' Numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.1 - 29.12.2026"
+    OtoSurumNo = "1.3.2 - 29.12.2026"
 End Function
 
 
@@ -26148,7 +26148,7 @@ Private Sub OzMeaning()
                 End If
                 ' 6. Puan olcegi: 0-10 arasi tam sayilar, adi adet demiyor
                 If Not done And ints And mn >= 0 And mx <= 10 And u >= 3 And n >= 30 Then
-                    If Not TokenHit(toks, "", "adet aded miktar qty quant palet koli sayi count gun day saat hour") Then
+                    If Not TokenHit(toks, "", "adet aded miktar qty quant palet koli pallet carton sayi count gun day saat hour") Then
                         dec(c) = 4
                         why(c) = T2(TX("0-10 aras\u0131 puan gibi duruyor; ortalamas\u0131 al\u0131nd\u0131"), "looks like a 0-10 score; averaged")
                     End If

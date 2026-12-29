@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-flXQp8Oc8Uj+os8cg7uqJUEmkz2uKkjIBBPqKMLgvsY=' 'sha256-aGZGvtaRiKDg7VldIMmvIHvoB2+UR8UFYEbw86bXjIU=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-EZYoDhHIiFa55QCSzEpDRMCkK1ueOD+OB0LQGkLGhRg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-SFcQhva57jt5SPlH6/vB7xgkWcxW4toq9d1imOyDSqM=' 'sha256-aGZGvtaRiKDg7VldIMmvIHvoB2+UR8UFYEbw86bXjIU=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-EZYoDhHIiFa55QCSzEpDRMCkK1ueOD+OB0LQGkLGhRg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -638,6 +638,7 @@ details.railcols[open]>summary::before{content:"▾ "}
 .goal span{color:var(--ink2);font-size:14px}
 .samples{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
 @media (max-width:1100px){.goals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.ba-in,.ba-out{padding:10px 8px}.ba table{font-size:11px}.ba th,.ba td{padding:3px 4px}.btn{white-space:normal;max-width:100%}}
 @media (max-width:900px){.landing-hero,.goals{grid-template-columns:1fr}.ba-in{margin-right:4%}.ba-out{margin-left:4%}}
 /* Özet: başlık ve yorum */
 .oz-meta{display:grid;gap:6px;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:12px 14px;max-width:720px}
@@ -711,7 +712,7 @@ table.t th.n{text-align:right}
       <tr><td rowspan="2">Marmara</td><td>Mobilya</td><td>59.300</td><td>62.100</td><td>68.400</td></tr><tr><td>Tekstil</td><td>20.100</td><td>18.700</td><td>21.300</td></tr>
       <tr><td rowspan="2">Akdeniz</td><td>Mobilya</td><td>24.800</td><td>21.900</td><td>17.200</td></tr><tr><td>Tekstil</td><td>7.900</td><td>8.200</td><td>8.100</td></tr>
       <tr class="tot"><td>Toplam</td><td></td><td>112.100</td><td>110.900</td><td>115.000</td></tr></table></div>
-    <div class="ba-out" aria-hidden="true"><p>Ekim satışı <b>115 bin</b>, önceki aya göre <b>+%3,7</b>. En büyük kaynak <b>Marmara · Mobilya</b>.</p>
+    <div class="ba-out" aria-hidden="true"><p>Ekim satışı <b>115 bin</b>, önceki aya göre <b id="baYuzde" translate="no">+%3,7</b>. En büyük kaynak <b>Marmara · Mobilya</b>.</p>
       <svg viewBox="0 0 260 64"><path d="M4,46 L45,38 L86,42 L127,30 L168,33 L209,35 L252,16" class="oz-vl"/><circle cx="252" cy="16" r="4" class="oz-sd"/></svg>
       <div class="ba-al"><i></i><span><b>Akdeniz · Mobilya</b> 3 aydır düşüyor: 27,5 bin → 17,2 bin</span></div></div>
   </figure>
@@ -764,7 +765,7 @@ table.t th.n{text-align:right}
         <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
           <button class="btn" id="themeBtn" type="button">Koyu tema</button>
           <button class="btn" id="newFile" type="button">Yeni dosya</button>
-          <div class="surum" id="surum" translate="no" data-no="1.3.1" data-tarih="2026-12-29"></div>
+          <div class="surum" id="surum" translate="no" data-no="1.3.2" data-tarih="2026-12-29"></div>
         </div></details>
       </div>
     </div>
@@ -954,7 +955,13 @@ function setLang(l){
   try{if(typeof renderArsiv==='function'&&typeof MODE!=='undefined'&&MODE==='arsiv') renderArsiv().catch(e=>console.error(e))}catch(e){console.error(e)}
   try{if(typeof renderSubmodes==='function'&&typeof MODE!=='undefined') renderSubmodes(groupOf(MODE),MODE);if(typeof MODE!=='undefined'&&MODE==='check') renderCheck();if(typeof MODE!=='undefined'&&(MODE==='tools'||MODE==='compare')) renderTools()}catch(e){console.error(e)}
   document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG?'true':'false'));
-  surumYaz();
+  surumYaz();sayfaDili();
+}
+/* Sekme başlığı ve açılıştaki örnek rapor (süs): sayı yazımı da dile uyar */
+function sayfaDili(){
+  document.title=tt('Otopano · Excel raporunu yöneticiye hazır özete çevir','Otopano · Turn your Excel report into a summary ready for your manager');
+  document.querySelectorAll('.ba td').forEach(e=>{if(/^\d+[.,]\d{3}$/.test(e.textContent)) e.textContent=e.textContent.replace(/[.,]/,LANG==='en'?',':'.')});
+  const y=document.getElementById('baYuzde');if(y) y.textContent=LANG==='en'?'+3.7%':'+%3,7';
 }
 /* Diğer menüsündeki sürüm satırı: numara ve tarih derlemede package.json'dan gelir */
 function surumYaz(){
@@ -966,7 +973,7 @@ function i18nStart(){
   document.documentElement.lang=LANG;i18nChartPlugin();
   document.querySelectorAll('.langsw').forEach(sw=>sw.addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)setLang(b.dataset.l)}));
   document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG?'true':'false'));
-  surumYaz();
+  surumYaz();sayfaDili();
   if(LANG==='en'){i18nApply(document.body);i18nWatch()}
 }
 
@@ -2383,7 +2390,9 @@ const refName=toks=>toks.length>0&&(['station','istasyon','istasyonu'].includes(
 const CODE_HEAD=new Set('hesap hesabi account gl ledger malzeme material parca part urun product item sku lokasyon location raf adres address seri serial surum version'.split(' '));
 const HOUR_WORDS=new Set(['saat','hour','of','day','dilimi','gun']);
 const DIM_TOKENS=new Set(['saat','hour','yil','year','ay','month','ceyrek','quarter','hafta','week','gun','day','donem','period','sinif','grade','kat']);
-const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age'];
+const MEASURE_PREFIX=['stok','mevcut','eldeki','envanter','deger','hedef','butce','kota','koli','palet','emniyet','kritik','maks','ciro','gelir','satis','tutar','revenue','sales','amount','profit','toplam','total','adet','aded','miktar','quantity','qty','gider','maliyet','cost','harcama','expense','bakiye','balance','sayi','count','fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','hacim','volume','kar','yas','age',
+  /* Türkçe adların İngilizcesi: eksikken "Cartons" sütunu ölçü sayılmıyor, İngilizce rapor yalnız kayıt sayısıyla özetleniyordu (29 Aralık 2026) */
+  'stock','inventory','value','target','budget','quota','carton','pallet','income','turnover'];
 const MEAN_PREFIX=['fiyat','price','oran','rate','ratio','puan','skor','score','yuzde','percent','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','maas','salary','sure','duration','kilo','agirlik','weight','boy','nps','yas','age'];
 /* Toplanınca anlamı kalmayan ölçüler: başlık bunu söylüyorsa ortalama alınır (eklentideki OzNonAdd ile aynı liste) */
 const NONADD_PREFIX=['oran','rate','ratio','yuzde','percent','puan','skor','score','marj','margin','ortalama','avg','average','mean','sicaklik','temp','derece','nps','kidem','tenure','doluluk','verim'];
@@ -2668,7 +2677,7 @@ function meaningPass(columns,N,overrides){
     const d5=cats.find(d=>d.type==='category'&&d.uniq>=2&&d.uniq<=50&&u<=d.uniq&&n>=5*d.uniq&&fd(d,c)>=0.995);
     if(d5){out.set(c.name,{na:true,why:[`her ${d5.name} değerinde hep aynı; o kırılımın özelliği sayıldı, toplanmadı`,`constant within each ${d5.name}; read as an attribute, not summed`]});continue}
     /* 6. Puan ölçeği: 0-10 arası tam sayılar. Adı adet demiyorsa ortalaması alınır; emin değiliz. */
-    if(ints&&mn>=0&&mx<=10&&u>=3&&n>=30&&!hasPrefix(tokens(c.name),['adet','aded','miktar','qty','quant','palet','koli','sayi','count','gun','day','saat','hour'])){
+    if(ints&&mn>=0&&mx<=10&&u>=3&&n>=30&&!hasPrefix(tokens(c.name),['adet','aded','miktar','qty','quant','palet','koli','pallet','carton','sayi','count','gun','day','saat','hour'])){
       out.set(c.name,{na:true,unsure:true,why:['0-10 arası puan gibi duruyor; ortalaması alındı','looks like a 0-10 score; averaged']});continue}
   }
   return out;
