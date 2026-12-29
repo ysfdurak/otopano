@@ -3330,7 +3330,7 @@ End Function
 
 Private Function FirstDateFormat(ByVal rng As Object) As String
     Dim arr As Variant, r As Long
-    FirstDateFormat = "dd.mm.yyyy"
+    FirstDateFormat = OtoDF()   ' İngilizcede ay adıyla: 02.03.2026 ABD'li okura 3 Şubat'tır
     arr = ColumnArray(rng)
     For r = 1 To UBound(arr, 1)
         If VarType(arr(r, 1)) = vbDate Then

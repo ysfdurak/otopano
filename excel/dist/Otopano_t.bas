@@ -7174,7 +7174,7 @@ End Function
 
 Private Function FirstDateFormat(ByVal rng As Object) As String
     Dim arr As Variant, r As Long
-    FirstDateFormat = "dd.mm.yyyy"
+    FirstDateFormat = OtoDF()   ' Ingilizcede ay adiyla: 02.03.2026 ABD'li okura 3 Subat'tir
     arr = ColumnArray(rng)
     For r = 1 To UBound(arr, 1)
         If VarType(arr(r, 1)) = vbDate Then
@@ -15100,7 +15100,7 @@ End Function
 
 ' Grup bir bolum planinda adiyla geciyor mu
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.0 - 28.12.2026"
+    OtoSurumNo = "1.3.1 - 29.12.2026"
 End Function
 
 
