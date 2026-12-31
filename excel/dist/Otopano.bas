@@ -41,6 +41,7 @@ Private Type ColInfo
     BadAt As String
     KodNot As String
     KodSor As Boolean
+    SepSor As Boolean
 End Type
 
 Private mMissing As String
@@ -49,6 +50,7 @@ Private mStripM As Object
 Private mSrcRow() As Long
 Private mSrcNo() As Long
 Private mKodSor As String
+Private mSepSor As String
 Private mMemoOff As Boolean
 ' Sozluk kurulamadiysa (Mac, LibreOffice) True. Tur her aramada TypeName ile sorulmaz: Excel'de Dictionary icin
 ' tek TypeName 0,5 ms surer, 5.000 satirlik listede ozet 3 dakikayi buluyordu (Excel denemesi, 22 Aralik 2026)
@@ -897,16 +899,34 @@ Public Sub SepTally(ByVal s As String, ByRef k() As Long)
 End Sub
 
 
-' "B": binlik (ayrac sutunda baska yerde binlik kullanilmis ya da butun ondaliklar kuruslu ve 4321.50 gibi binliksiz tutar var;
-' hep iki hane yazan dosya 1,234'u 1.234 yazamazdi). "?": kanit yok, ondalik okunur ve soylenir. "": ondalik oldugu belli
-Public Function SepRule(ByRef k() As Long, ByVal decSep As String) As String
-    Dim b As Long, o As Long
+' Web'deki esi sepRule. "C": iki anlamli deger oylamaya ragmen binliktir. Kesin kanit ayni ayraci binlik kullanan hucredir (1.234,50); yalniz Turkce
+' arayuzde noktali yazimda hep dort haneli ve iki kuruslu tutarlar da yeter (4321.50; en az iki tane ve iki anlamlilarin dortte biri kadar).
+' "D" / "B": okuma degismez (ondalik / binlik) ama kesin degildir, soylenir. tie: dosyanin geri kalani da ayraci gostermiyor
+Public Function SepRule(ByRef k() As Long, ByVal decSep As String, ByVal tie As Boolean) As String
+    Dim b As Long, o As Long, bin As String
     If decSep = "," Then b = 6
     o = 6 - b
-    If k(b) = 0 Or k(b + 4) > 0 Or k(o + 1) > 0 Then Exit Function
-    If k(b + 2) + k(b + 3) > 0 Then SepRule = "?"
-    If k(o) = 0 Then
-        If k(b + 1) > 0 Or (k(b + 5) > 0 And k(b + 2) = 0) Then SepRule = "B"
+    bin = T2(".", ",")
+    If k(b) > 0 Then
+        If k(o + 1) > 0 And k(b + 1) = 0 Then Exit Function
+        If k(o) = 0 And k(o + 1) = 0 And k(b + 4) = 0 Then
+            If k(b + 1) > 0 Or (decSep = "." And bin = "." And k(b + 2) = 0 And k(b + 5) > 1 And k(b + 5) = k(b + 3) And k(b + 5) * 4 >= k(b)) Then
+                SepRule = "C"
+                Exit Function
+            End If
+        End If
+        If k(o) > 0 Or k(b + 1) > 0 Then
+            SepRule = "D"
+        ElseIf k(b + 4) = 0 And (decSep = bin Or (k(b + 3) > 0 And k(b + 2) = 0)) Then
+            SepRule = "D"
+        End If
+        Exit Function
+    End If
+    If k(o) = 0 Or k(o + 1) > 0 Then Exit Function
+    If k(o + 2) + k(o + 3) + k(o + 4) > 0 Then
+        SepRule = "B"
+    ElseIf tie And decSep = bin And k(b + 2) + k(b + 3) + k(b + 4) = 0 Then
+        SepRule = "B"
     End If
 End Function
 
@@ -1183,7 +1203,7 @@ Public Function RangeDec(ByVal rng As Object) As String
         RangeDec = T2(",", ".")
     End If
     dec = RangeDec
-    If SepRule(sk, dec) = "B" Then RangeDec = OtherSep(dec)
+    If SepRule(sk, dec, False) = "C" Then RangeDec = OtherSep(dec)
 End Function
 
 
@@ -1441,13 +1461,16 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     Else
         decSep = "."
     End If
-    sr = SepRule(sk, decSep)
-    If decSep = "," Then exD = exC
-    If sr = "B" Then
-        sepNot = exD & T2(TX(" gibi de\u011Ferler binlik okundu; s\u00FCtunda ayn\u0131 ayra\u00E7la yaz\u0131lm\u0131\u015F ondal\u0131klar da var. Yanl\u0131\u015Fsa dosyada tek yaz\u0131m kullan."), " and similar were read with a thousands separator; the column also has decimals written with the same mark. If that is wrong, use one format in the file.")
+    sr = SepRule(sk, decSep, voteComma = voteDot)
+    If sr = "C" Then
         decSep = OtherSep(decSep)
-    ElseIf sr = "?" And decSep = T2(".", ",") Then
-        sepNot = exD & T2(TX(" gibi de\u011Ferler ondal\u0131k okundu; binlik de olabilir. Binlikse dosyada ayrac\u0131 kald\u0131r."), " and similar were read as decimals; the mark may also be a thousands separator. If it is, remove it in the file.")
+        sr = "B"
+    End If
+    If (sr = "D") = (decSep = ",") Then exD = exC
+    If sr = "B" Then
+        sepNot = exD & T2(TX(" gibi de\u011Ferler binlik okundu; ondal\u0131k da olabilir. Toplam\u0131 raporunla kar\u015F\u0131la\u015Ft\u0131r."), " and similar were read with a thousands separator; they may also be decimals. Compare the total with your report.")
+    ElseIf sr = "D" Then
+        sepNot = exD & T2(TX(" gibi de\u011Ferler ondal\u0131k okundu; binlik de olabilir. Toplam\u0131 raporunla kar\u015F\u0131la\u015Ft\u0131r."), " and similar were read as decimals; the separator may also mark thousands. Compare the total with your report.")
     End If
     info.Dec = decSep
 
@@ -1530,7 +1553,10 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     End If
     info.AutoKind = auto
     If forceKind > 0 Then info.Kind = forceKind Else info.Kind = auto
-    If Len(info.KodNot) = 0 And info.Kind = K_NUM Then info.KodNot = sepNot
+    If Len(info.KodNot) = 0 And info.Kind = K_NUM And Len(sepNot) > 0 Then
+        info.KodNot = sepNot
+        info.SepSor = True
+    End If
 
     Select Case info.Kind
         Case K_NUM
@@ -2660,6 +2686,7 @@ End Sub
 
 ' Tutar da olabilecek sutun kod okunduysa panodan duser; bu, is bitince soylenir
 Private Sub SayKodSor()
+    If Len(mSepSor) > 0 Then MsgBox mSepSor, vbInformation, "Otopano"
     If Len(mKodSor) > 0 Then MsgBox mKodSor & vbCrLf & T2(TX("T\u00FCr, S\u00FCtunlar sayfas\u0131n\u0131n Tip s\u00FCtunundan de\u011Fi\u015Fir."), "Change it in the Tip column of the Sutunlar sheet."), vbInformation, "Otopano"
 End Sub
 
@@ -2837,6 +2864,7 @@ Private Sub MergeAll(ByVal wb As Object)
     wsS.Name = SH_COLS
     PrepareReport wsR, wsS
     mKodSor = ""
+    mSepSor = ""
     reportRow = 4
     colRow = 4
     For i = 1 To nG
@@ -3002,6 +3030,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
         If infos(c).Invalid > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).Invalid & LX(TX(" de\u011Fer okunamad\u0131, bo\u015F say\u0131ld\u0131.")) & BadRows(infos(c).BadAt, infos(c).Invalid, tops, files, nSrc)
         If Len(infos(c).KodNot) > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).KodNot
         If infos(c).KodSor Then mKodSor = mKodSor & infos(c).Nm & ": " & infos(c).KodNot & vbCrLf
+        If infos(c).SepSor Then mSepSor = mSepSor & infos(c).Nm & ": " & infos(c).KodNot & vbCrLf
     Next c
 
     ' Yardimci donem sutunlari
@@ -28310,7 +28339,7 @@ Private Function OzTxtScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
                 End If
             Next i
             If vC > vD Or (vC = vD And aD > 0) Then dec = "," Else dec = "."
-            If SepRule(sk, dec) = "B" Then dec = OtherSep(dec)
+            If SepRule(sk, dec, False) = "C" Then dec = OtherSep(dec)
             If mPKind(c) = K_DATE Then dOrd = DateOrderOf(one, 1, UBound(v))
             For i = 1 To UBound(v)
                 If VarType(v(i)) = vbString Then

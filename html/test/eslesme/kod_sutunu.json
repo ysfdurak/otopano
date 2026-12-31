@@ -33,6 +33,13 @@
 {"ad": "küçük kuruşlu değerler: ondalık okunur, söylenir", "baslik": "Tutar", "girdi": ["1.234", "12.75", "3.25", "8.40"], "tur": "number", "deger": [1.234, 12.75, 3.25, 8.4], "not": "ondalık", "okunamayan": 0},
 {"ad": "üç haneli ondalık başka hücrede de var: ondalık, not yok", "baslik": "Tutar", "girdi": ["1.234", "0.125", "12.5", "4321.875"], "tur": "number", "deger": [1.234, 0.125, 12.5, 4321.875], "not": "", "okunamayan": 0},
 {"ad": "İngilizce binlik kanıtı: noktalı ondalık, not yok", "baslik": "Tutar", "girdi": ["1.234", "1,250.50", "4321.50"], "tur": "number", "deger": [1.234, 1250.5, 4321.5], "not": "", "okunamayan": 0},
-{"ad": "virgülle aynı durum", "baslik": "Tutar", "girdi": ["1,234", "4321,50", "2,750", "1890,25"], "tur": "number", "deger": [1234, 4321.5, 2750, 1890.25], "not": "binlik", "okunamayan": 0},
-{"ad": "Türkçe yazımda üç haneli virgül: not yok", "baslik": "Tutar", "girdi": ["1,234", "12,5", "3,75"], "tur": "number", "deger": [1.234, 12.5, 3.75], "not": "", "okunamayan": 0}
+{"ad": "virgülle aynı durum", "baslik": "Tutar", "girdi": ["1,234", "4321,50", "2,750", "1890,25"], "tur": "number", "deger": [1.234, 4321.5, 2.75, 1890.25], "not": "ondalık", "okunamayan": 0},
+{"ad": "Türkçe yazımda üç haneli virgül: not yok", "baslik": "Tutar", "girdi": ["1,234", "12,5", "3,75"], "tur": "number", "deger": [1.234, 12.5, 3.75], "not": "", "okunamayan": 0},
+{"ad": "kg üç ondalıklı virgül, yanında tek kuruşlu: bin katına çıkmaz", "baslik": "Tutar", "girdi": ["1,234", "2,750", "12,400", "1250,50"], "tur": "number", "deger": [1.234, 2.75, 12.4, 1250.5], "not": "ondalık", "okunamayan": 0},
+{"ad": "kg üç ondalıklı nokta, yanında tek kuruşlu: bin katına çıkmaz", "baslik": "Tutar", "girdi": ["1.234", "2.750", "12.400", "1250.50"], "tur": "number", "deger": [1.234, 2.75, 12.4, 1250.5], "not": "ondalık", "okunamayan": 0},
+{"ad": "0,750 ondalığı kanıtlar", "baslik": "Tutar", "girdi": ["1,234", "0,750", "12,400", "1250,50"], "tur": "number", "deger": [1.234, 0.75, 12.4, 1250.5], "not": "", "okunamayan": 0},
+{"ad": "1.234 ile 99.90", "baslik": "Tutar", "girdi": ["1.234", "99.90", "2.750", "45.10"], "tur": "number", "deger": [1.234, 99.9, 2.75, 45.1], "not": "ondalık", "okunamayan": 0},
+{"ad": "binliksiz dört haneli kg ondalığı kanıtlar", "baslik": "Tutar", "girdi": ["1.234", "1250.375", "4321.50", "1890.25"], "tur": "number", "deger": [1.234, 1250.375, 4321.5, 1890.25], "not": "", "okunamayan": 0},
+{"ad": "Türkçe tutar, tek noktalı ondalık karışmış", "baslik": "Tutar", "girdi": ["1.234", "12,50", "99.90", "45,10", "18,75"], "tur": "number", "deger": [1234, 12.5, 99.9, 45.1, 18.75], "not": "binlik", "okunamayan": 0},
+{"ad": "kg ve tutar karışık, küçük kuruşlular da var: ondalık okunur, söylenir", "baslik": "Tutar", "girdi": ["1.234", "2.750", "4321.50", "12.75", "1890.25"], "tur": "number", "deger": [1.234, 2.75, 4321.5, 12.75, 1890.25], "not": "ondalık", "okunamayan": 0}
 ]

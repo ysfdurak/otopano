@@ -273,12 +273,12 @@ function showStart(){$('start').hidden=false;$('app').hidden=true}
 
 /* ---------- Sol ray ---------- */
 const TYPE_LABEL={number:'Sayı',date:'Tarih',category:'Kategori',text:'Serbest metin',id:'Kimlik (grafikte yok)'};
-/* Tutar da olabilecek sütun kod okunduysa özetten düşer; bu, ilk ekranda sorulur */
+/* Tutar da olabilecek sütun kod okunduysa özetten düşer; bu, ilk ekranda sorulur. Binlik mi ondalık mı kesin değilse o da burada yazar */
 function renderKodSor(){
   const box=$('kodSor');if(!box) return;
-  const L=STATE.columns.filter(c=>c.kodSor);box.textContent='';box.hidden=!L.length;
+  const L=STATE.columns.filter(c=>c.kodSor||c.sepSor);box.textContent='';box.hidden=!L.length;
   L.forEach(c=>box.append(el('div',null,el('span',null,el('b',{translate:'no',text:c.name+': '}),c.kodNot),
-    ...[['number',tt('Sayı yap','Make it a number')],['id',tt('Kod kalsın','Keep as a code')]].map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
+    ...(c.kodSor?[['number',tt('Sayı yap','Make it a number')],['id',tt('Kod kalsın','Keep as a code')]]:[]).map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
 }
 function setColType(name,v){
   if(v===null) delete STATE.overrides[name];else STATE.overrides[name]=v;

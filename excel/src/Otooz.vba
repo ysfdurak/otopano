@@ -3162,7 +3162,7 @@ Private Function OzTxtScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
                 End If
             Next i
             If vC > vD Or (vC = vD And aD > 0) Then dec = "," Else dec = "."
-            If SepRule(sk, dec) = "B" Then dec = OtherSep(dec)
+            If SepRule(sk, dec, False) = "C" Then dec = OtherSep(dec)
             If mPKind(c) = K_DATE Then dOrd = DateOrderOf(one, 1, UBound(v))
             For i = 1 To UBound(v)
                 If VarType(v(i)) = vbString Then

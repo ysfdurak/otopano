@@ -277,13 +277,21 @@ function sepTally(vals){
   }
   return k;
 }
-/* 'binlik': ayraç bu sütunda başka yerde binlik kullanılmış ya da bütün ondalıklar kuruşlu (iki haneli) ve 4321.50 gibi binliksiz tutar var;
-   hep iki hane yazan dosya 1,234'ü 1.234 yazamazdı. 'belirsiz': kanıt yok, ondalık okunur ve söylenir. '': ondalık olduğu belli */
-function sepRule(k,dec){
-  const s=k[dec],o=k[dec===','?'.':','];
-  if(!s.a||s.d3||o.g) return '';
-  if(!o.a&&(s.g||(s.b2&&!s.d1))) return 'binlik';
-  return s.d1||s.d2?'belirsiz':'';
+/* dec: oylamanın verdiği ondalık ayraç. 'cevir': iki anlamlı değer yine de binliktir. Kesin kanıt aynı ayracı binlik kullanan hücredir (1.234,50).
+   Yalnız Türkçe arayüzde noktalı yazımda hep dört haneli ve iki kuruşlu tutarlar da yeter ("4321.50"; en az iki tane ve iki anlamlıların dörtte biri kadar):
+   öteki yöne bununla dönülmez, "1,234 kg" yanındaki tek "1250,50" sütunu bin katına çıkarıyordu.
+   'ondalik' / 'binlik': okuma değişmez ama kesin değildir, ilk ekranda söylenir. berabere: dosyanın geri kalanı da ayracı göstermiyor */
+function sepRule(k,dec,berabere){
+  const d2=dec===','?'.':',',s=k[dec],o=k[d2],bin=LANG==='en'?',':'.';
+  if(s.a){
+    if(o.g&&!s.g) return '';
+    if(!o.a&&!o.g&&!s.d3&&(s.g||(dec==='.'&&bin==='.'&&!s.d1&&s.b2>1&&s.b2===s.d2&&s.b2*4>=s.a))) return 'cevir';
+    if(o.a||s.g) return 'ondalik';
+    return !s.d3&&(dec===bin||(s.d2&&!s.d1))?'ondalik':'';
+  }
+  if(!o.a||o.g) return '';
+  if(o.d1+o.d2+o.d3) return 'binlik';
+  return berabere&&d2!==bin&&!(s.d1+s.d2+s.d3)?'binlik':'';
 }
 /* Tek bir metindeki ondalık ayraç: "1,234" gibi iki türlü okunabilen yazımda arayüz dili belirler (VBA: TextDec) */
 const textDec=s=>{const v=decimalVote(s);return v===','||v==='.'?v:LANG==='en'?'.':','};
@@ -404,7 +412,9 @@ function buildDataset(){
     const first=columns;
     columns=names.map((name,c)=>buildColumn(name,c,working,fileVote,overrides[name]));
     /* İkinci geçişte yeni aykırı aranmaz: yalnız ilk bulunanlar çıkarılır */
-    columns.forEach((col,k)=>{col.outliers=0;col.outRows=null;col.mojibake=first[k].mojibake;col.mojEx=first[k].mojEx});
+    columns.forEach((col,k)=>{col.outliers=0;col.outRows=null;col.mojibake=first[k].mojibake;col.mojEx=first[k].mojEx;
+      /* Kuşku doğuran tek hücre aykırı diye çıkarılsa da not kalır */
+      if(first[k].sepSor&&!col.kodNot&&col.type==='number'&&col.dec===first[k].dec){col.kodNot=first[k].kodNot;col.sepSor=true}});
   }
   /* Sayının anlamı: sütunlar birbirine bakılarak sınanır; karar sütunun yanına ve bildirimlere yazılır */
   if(opts.meaning!==false){
@@ -668,10 +678,12 @@ function buildColumn(name,c,rows,fileVote,override){
     else if(ambD&&!ambC) dec=fileVote['.']>fileVote[',']?'.':',';
     else if(ambC&&!ambD) dec=fileVote[',']>fileVote['.']?',':'.';
     else dec=fileVote[',']>fileVote['.']?',':'.';
-    const sk=sepTally(strPres),sr=sepRule(sk,dec);
-    if(sr==='binlik'){col.sepNote=tt(`${sk[dec].ex} gibi değerler binlik okundu; sütunda aynı ayraçla yazılmış ondalıklar da var. Yanlışsa dosyada tek yazım kullan.`,`Values like ${sk[dec].ex} were read with a thousands separator; the column also has decimals written with the same mark. If that is wrong, use one format in the file.`);dec=dec===','?'.':','}
-    else if(sr&&dec===(LANG==='en'?',':'.')) col.sepNote=tt(`${sk[dec].ex} gibi değerler ondalık okundu; binlik de olabilir. Binlikse dosyada ayracı kaldır.`,`Values like ${sk[dec].ex} were read as decimals; the mark may also be a thousands separator. If it is, remove it in the file.`);
-    if((ambD||ambC)&&!vc&&!vd&&(fileVote[',']===fileVote['.'])){
+    const sk=sepTally(strPres);let sr=sepRule(sk,dec,fileVote[',']===fileVote['.']);
+    if(sr==='cevir'){dec=dec===','?'.':',';sr='binlik'}
+    if(sr){const ex=sk[sr==='binlik'?(dec===','?'.':','):dec].ex;
+      col.sepNote=sr==='binlik'?tt(`${ex} gibi değerler binlik okundu; ondalık da olabilir. Toplamı raporunla karşılaştır.`,`Values like ${ex} were read with a thousands separator; they may also be decimals. Compare the total with your report.`)
+        :tt(`${ex} gibi değerler ondalık okundu; binlik de olabilir. Toplamı raporunla karşılaştır.`,`Values like ${ex} were read as decimals; the separator may also mark thousands. Compare the total with your report.`)}
+    if(!sr&&(ambD||ambC)&&!vc&&!vd&&(fileVote[',']===fileVote['.'])){
       col.ambig=`${ambD?'1.234':'1,234'} gibi değerler binlik ayraçlı kabul edildi. Yanlışsa sütun tipini değiştir veya dosyayı kontrol et.`;
     }
   }
@@ -721,7 +733,7 @@ function buildColumn(name,c,rows,fileVote,override){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);
     col.kodSor=auto==='id'&&!kodBaslik}
-  if(!col.kodNot&&col.sepNote&&(override||auto)==='number') col.kodNot=col.sepNote; /* tür seçiminin yanında ve notlarda yazar */
+  if(!col.kodNot&&col.sepNote&&(override||auto)==='number'){col.kodNot=col.sepNote;col.sepSor=true} /* tür seçiminin yanında, notlarda ve ilk ekranda yazar */
   col.autoType=auto;
   col.type=override||auto;
   /* dönüştürme */
