@@ -102,7 +102,7 @@ async function zipGuard(buf){
     if(total>ZIP_MAX_OUT) throw new Error(tt('Excel dosyası açılınca 800 MB sınırını aşıyor','The Excel file exceeds 800 MB when unpacked'));
   }
 }
-async function readTables(file){
+async function readTables(file,gec){
   if(file.size>200*1024*1024) throw new Error('200 MB sınırını aşıyor');
   const buf=await file.arrayBuffer();
   const ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -110,6 +110,7 @@ async function readTables(file){
   if(['xlsx','xls','xlsm','ods','xlsb'].includes(ext)){
     await zipGuard(buf);
     const wb=XLSX.read(buf,{type:'array',cellNF:true,cellDates:false,cellFormula:true,cellStyles:true});
+    if(gec()) return null;
     MODEL.books=MODEL.books||{};
     const book=bookFrom(file.name,wb,MODEL.books[file.name]);
     if(!book.sheets.some(s=>s.usable)) return out;
@@ -130,10 +131,15 @@ function assignGroups(){
   });
 }
 const groupList=()=>[...new Set(MODEL.tables.map(t=>t.group))].sort();
+/* Süren okumanın sırası: okuma bitmeden yeni dosya, örnek ya da yapıştırılan tablo açılırsa geç biten eski dosya yenisine karışmaz.
+   Karışınca iki dosyanın tutarları toplanıyordu. "Dosya ekle" sırayı değiştirmez: eklenen dosya zaten birleşecek. */
+let okuma=0;
 async function handleFiles(list,append){
   showError('');
   const files=[...list];
   if(!files.length) return;
+  if(!append) okuma++;
+  const benim=okuma,gec=()=>benim!==okuma;
   if(!append){MODEL.tables=[];MODEL.errors=[];MODEL.active=null;MODEL.books={};MODEL.mergeSame=true;Object.keys(WS).forEach(k=>delete WS[k])}
   destroyCharts();
   showStart();
@@ -141,7 +147,8 @@ async function handleFiles(list,append){
     $('status').textContent=`${file.name} okunuyor…`;
     await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     try{
-      const got=await readTables(file);
+      const got=await readTables(file,gec);
+      if(gec()) return;
       if(got===null) continue;
       if(!got.length){MODEL.errors.push(`${file.name} içinde veri satırı bulunamadı. Dosyada en az bir başlık ve bir veri satırı olmalı.`);continue}
       /* Aynı dosya yeniden eklenirse eskisinin yerine geçer ve grubunu korur */
@@ -151,6 +158,7 @@ async function handleFiles(list,append){
         MODEL.tables.push(t);
       });
     }catch(err){
+      if(gec()) return;
       console.error(err);
       MODEL.errors.push(`${file.name} okunamadı. Dosya bozuk veya parola korumalı olabilir. Ayrıntı: ${err.message||err}`);
     }
@@ -1360,7 +1368,7 @@ window.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files;
 function openRows(name,rows,append){
   const ts=makeTables(name,null,rows),t=ts[0];
   if(!t){showError(tt('Bu metinde tablo bulunamadı. Excel\'de başlık satırıyla birlikte seçip kopyala.','No table was found in this text. In Excel, select it together with the heading row and copy.'));return false}
-  showError('');if(!append){MODEL.tables=[];MODEL.errors=[];MODEL.books={};STATE.opts=null;MODEL.mergeSame=true;Object.keys(WS).forEach(k=>delete WS[k])}
+  showError('');if(!append){okuma++;$('status').textContent='';MODEL.tables=[];MODEL.errors=[];MODEL.books={};STATE.opts=null;MODEL.mergeSame=true;Object.keys(WS).forEach(k=>delete WS[k])}
   MODEL.tables.push(...ts);assignGroups();MODEL.active=t.group;activate();return true;
 }
 $('sample').addEventListener('click',e=>{e.stopPropagation();openRows('Örnek mağaza satışları (kurgusal)',parseDelimited(sampleCsv()).rows)});
@@ -1386,7 +1394,7 @@ $('pasteGo').addEventListener('click',()=>{const v=$('pasteArea').value;if(paste
 document.querySelectorAll('[data-goal]').forEach(b=>b.addEventListener('click',()=>{START_GOAL=b.dataset.goal;fileInput.click()}));
 fileInput.addEventListener('cancel',()=>{START_GOAL=null});
 $('arsDemo').addEventListener('click',()=>{START_GOAL='arsiv';$('sample').click()});
-$('newFile').addEventListener('click',()=>{destroyCharts();Object.keys(WS).forEach(k=>delete WS[k]);MODEL.tables=[];MODEL.books={};MODEL.errors=[];MODEL.active=null;STATE.opts=null;showStart()});
+$('newFile').addEventListener('click',()=>{okuma++;destroyCharts();Object.keys(WS).forEach(k=>delete WS[k]);MODEL.tables=[];MODEL.books={};MODEL.errors=[];MODEL.active=null;STATE.opts=null;showStart()});
 document.addEventListener('click',e=>{document.querySelectorAll('details.dd[open]').forEach(d=>{if(location.hash==='#tumformuller')return;if(!d.contains(e.target)||e.target.closest('.ddm'))d.open=false})});
 if(location.hash==='#tumformuller'){document.documentElement.classList.add('alltest');document.querySelectorAll('details.dd').forEach(d=>d.open=true)}
 $('exportHtmlBtn').addEventListener('click',()=>{EXPORT_UI.open=!EXPORT_UI.open;EXPORT_UI.note=null;renderExportBar();if(EXPORT_UI.open)$('exportBar').scrollIntoView({block:'nearest'})});

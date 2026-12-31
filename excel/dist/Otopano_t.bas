@@ -893,6 +893,11 @@ Public Function ParseNum(ByVal v As Variant, ByVal decSep As String) As Variant
         decSep = "."
     ElseIf CountChar(t, ".") > 1 Then
         decSep = ","
+    ' Tek ayrac gecerli binlik yazimi degilse ("2331.40") ondaliktir; sutunun geri kalani oteki yazimda olsa bile
+    ElseIf CountChar(t, ",") = 1 Then
+        If Not GroupedThree(Replace(Replace(t, "-", ""), "+", ""), ",") Then decSep = ","
+    ElseIf CountChar(t, ".") = 1 Then
+        If Not GroupedThree(Replace(Replace(t, "-", ""), "+", ""), ".") Then decSep = "."
     End If
     If decSep = "," Then
         t = Replace(t, ".", "")
@@ -15100,7 +15105,7 @@ End Function
 
 ' Grup bir bolum planinda adiyla geciyor mu
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.2 - 29.12.2026"
+    OtoSurumNo = "1.3.3 - 01.01.2027"
 End Function
 
 

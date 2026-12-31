@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-SFcQhva57jt5SPlH6/vB7xgkWcxW4toq9d1imOyDSqM=' 'sha256-aGZGvtaRiKDg7VldIMmvIHvoB2+UR8UFYEbw86bXjIU=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-WDLl70AAKjgUtWKpoeQmLUdoGfqUBQdiuv7s6syA+OM=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-EZYoDhHIiFa55QCSzEpDRMCkK1ueOD+OB0LQGkLGhRg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-5N4aKTf5/M9A4H9FwAD7X6Z2i1AtF6838KBR40rQzSg=' 'sha256-aGZGvtaRiKDg7VldIMmvIHvoB2+UR8UFYEbw86bXjIU=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-m1AdIlxHQYqES/QY8huoGInEGgy8E516dXSyflxZZX0='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -765,7 +765,7 @@ table.t th.n{text-align:right}
         <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
           <button class="btn" id="themeBtn" type="button">Koyu tema</button>
           <button class="btn" id="newFile" type="button">Yeni dosya</button>
-          <div class="surum" id="surum" translate="no" data-no="1.3.2" data-tarih="2026-12-29"></div>
+          <div class="surum" id="surum" translate="no" data-no="1.3.3" data-tarih="2027-01-01"></div>
         </div></details>
       </div>
     </div>
@@ -2365,6 +2365,8 @@ function parseNum(v,dec){
   if(nComma&&nDot) dec=t.lastIndexOf(',')>t.lastIndexOf('.')?',':'.';
   else if(nComma>1) dec='.';
   else if(nDot>1) dec=',';
+  /* Tek ayraç geçerli binlik yazımı değilse ("2331.40", "12,5") ondalıktır; sütunun geri kalanı öteki yazımda olsa bile. Yoksa 2331.40, 233140 okunuyordu */
+  else if((nComma||nDot)&&!/^[+-]?[1-9]\d{0,2}[.,]\d{3}$/.test(t)) dec=nComma?',':'.';
   if(dec===','){t=t.replace(/\./g,'').replace(',','.')}else{t=t.replace(/,/g,'')}
   if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return null;
   const n=parseFloat(t);
@@ -13824,12 +13826,23 @@ const arsFileStamp=z=>z.replace(/[-:]/g,'').replace(' ','_');
 /* Kendi arşivin: klasörden ya da tarayıcıdan açılır */
 async function arsOpenMine(){
   if(ARSV.mine)return ARSV.mine;
-  const SQL=await arsSql();let bytes=null;
+  const SQL=await arsSql(),bytes=await arsOku();
+  ARSV.mine=new ArsStore(bytes?new SQL.Database(bytes):new SQL.Database());
+  await arsLoadBackups();return ARSV.mine;
+}
+/* Saklanan arşivin şimdiki hâli: klasör bağlıysa oradan, değilse tarayıcıdan */
+async function arsOku(){
+  let bytes=null;
   try{const h=await arsKv('get','klasor');if(h&&(await h.queryPermission({mode:'readwrite'}))==='granted'){ARSV.dir=h;ARSV.dirName=h.name;
     try{const f=await(await h.getFileHandle(ARS_FILE)).getFile();bytes=new Uint8Array(await f.arrayBuffer())}catch(e){}}}catch(e){}
   if(!bytes){try{bytes=await arsKv('get','ana')}catch(e){}}
-  ARSV.mine=new ArsStore(bytes?new SQL.Database(bytes):new SQL.Database());
-  await arsLoadBackups();return ARSV.mine;
+  return bytes;
+}
+/* Arşivi değiştiren her iş tek sekmede yürür ve önce saklanan hâli yeniden okur. Her sekme açılıştaki kopyasını yazıyordu:
+   ikinci sekmenin kaydı birincininkini siliyordu. Okunamazsa bellekteki kopyayla sürer. */
+async function arsSirayla(is){
+  const kos=async()=>{const once=await arsOpenMine(),b=await arsOku();if(b){const SQL=await arsSql();ARSV.mine=new ArsStore(new SQL.Database(b))}else ARSV.mine=once;return is(ARSV.mine)};
+  return navigator.locks?navigator.locks.request('otopano-arsiv',kos):kos();
 }
 async function arsLoadBackups(){
   if(ARSV.dir){ARSV.backups=[];try{const y=await ARSV.dir.getDirectoryHandle('Yedek',{create:true});for await(const [n] of y.entries())if(n.endsWith('.sqlite'))ARSV.backups.push(n)}catch(e){}}
@@ -13852,7 +13865,7 @@ async function arsSave(store){
 }
 /* Bir çekimi kendi arşivine yaz: önce yedek, sonra tek işlemde yazım, sonra kaydet */
 async function arsWriteMine(pull,tur){
-  const st=await arsOpenMine();const bk=await arsBackup(st);const res=st.apply(pull,arsStamp(),tur);await arsSave(st);return {res,bk};
+  return arsSirayla(async st=>{const bk=await arsBackup(st);const res=st.apply(pull,arsStamp(),tur);await arsSave(st);return {res,bk}});
 }
 
 /* Açık tablodan çekim: metin, tarih ve yıl gibi duran sayılar alan; diğer sayılar ölçü (başlığa bakılmaz) */
@@ -13964,9 +13977,9 @@ async function renderArsiv(){
         'showDirectoryPicker' in window?el('button',{class:'btn line',type:'button',text:ARSV.dir?tt('Başka klasör seç','Pick another folder'):tt('Arşiv klasörü bağla','Link an archive folder'),onclick:async()=>{try{const h=await showDirectoryPicker({mode:'readwrite'});await arsKv('set','klasor',h);ARSV.mine=null;ARSV.dir=null;await arsOpenMine();ARSV.note=tt('Klasör bağlandı.','Folder linked.')}catch(e){}renderArsiv()}}):'',
         el('button',{class:'btn line',type:'button',text:tt('Arşivi indir (.sqlite)','Download archive (.sqlite)'),onclick:()=>{const u=URL.createObjectURL(new Blob([mine.db.export()],{type:'application/x-sqlite3'}));const a=el('a',{href:u,download:ARS_FILE});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}),
         el('label',{class:'btn line'},tt('Arşiv dosyası aç','Open archive file'),el('input',{type:'file',accept:'.sqlite,.db',hidden:true,onchange:async e=>{const f=e.target.files[0];if(!f)return;const SQL=await arsSql();const st=new ArsStore(new SQL.Database(new Uint8Array(await f.arrayBuffer())));
-          if(ARSV.mine&&(ARSV.mine.one("SELECT COUNT(*) n FROM arsiv_calisma")||{n:0}).n)await arsBackup(ARSV.mine);ARSV.mine=st;await arsSave(st);ARSV.note=tt(`${f.name} açıldı; önceki arşiv yedeklendi.`,`${f.name} opened; the previous archive was backed up.`);renderArsiv()}}))),
+          await arsSirayla(async eski=>{await arsBackup(eski);ARSV.mine=st;await arsSave(st)});ARSV.note=tt(`${f.name} açıldı; önceki arşiv yedeklendi.`,`${f.name} opened; the previous archive was backed up.`);renderArsiv()}}))),
       ARSV.backups.length?el('details',null,el('summary',{text:tt(`Yedekler (${ARSV.backups.length})`,`Backups (${ARSV.backups.length})`)}),el('ul',{class:'ars-bk'},ARSV.backups.map(b=>el('li',null,b.replace(/^yedek:/,''),' ',
-        ARSV.dir?'':el('button',{class:'btn line',type:'button',text:tt('Geri yükle','Restore'),onclick:async()=>{const bytes=await arsKv('get',b);const SQL=await arsSql();await arsBackup(ARSV.mine);ARSV.mine=new ArsStore(new SQL.Database(bytes));await arsSave(ARSV.mine);ARSV.note=tt('Yedek geri yüklendi; geri yüklemeden önceki hâl de yedeklendi.','Backup restored; the state before restoring was backed up too.');renderArsiv()}}))))):''));
+        ARSV.dir?'':el('button',{class:'btn line',type:'button',text:tt('Geri yükle','Restore'),onclick:async()=>{const bytes=await arsKv('get',b);const SQL=await arsSql();await arsSirayla(async eski=>{await arsBackup(eski);ARSV.mine=new ArsStore(new SQL.Database(bytes));await arsSave(ARSV.mine)});ARSV.note=tt('Yedek geri yüklendi; geri yüklemeden önceki hâl de yedeklendi.','Backup restored; the state before restoring was backed up too.');renderArsiv()}}))))):''));
   }
   const kup=store.cubes()[0];
   box.append(el('section',{class:'ars-card'},el('h3',{text:tt('Rapor: küp ve arşiv birlikte','Report: cube and archive together')}),arsReportBox(kup?arsReport(store,kup):null,ARSV.src==='demo'?24:200)),
@@ -14628,7 +14641,7 @@ async function zipGuard(buf){
     if(total>ZIP_MAX_OUT) throw new Error(tt('Excel dosyası açılınca 800 MB sınırını aşıyor','The Excel file exceeds 800 MB when unpacked'));
   }
 }
-async function readTables(file){
+async function readTables(file,gec){
   if(file.size>200*1024*1024) throw new Error('200 MB sınırını aşıyor');
   const buf=await file.arrayBuffer();
   const ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -14636,6 +14649,7 @@ async function readTables(file){
   if(['xlsx','xls','xlsm','ods','xlsb'].includes(ext)){
     await zipGuard(buf);
     const wb=XLSX.read(buf,{type:'array',cellNF:true,cellDates:false,cellFormula:true,cellStyles:true});
+    if(gec()) return null;
     MODEL.books=MODEL.books||{};
     const book=bookFrom(file.name,wb,MODEL.books[file.name]);
     if(!book.sheets.some(s=>s.usable)) return out;
@@ -14656,10 +14670,15 @@ function assignGroups(){
   });
 }
 const groupList=()=>[...new Set(MODEL.tables.map(t=>t.group))].sort();
+/* Süren okumanın sırası: okuma bitmeden yeni dosya, örnek ya da yapıştırılan tablo açılırsa geç biten eski dosya yenisine karışmaz.
+   Karışınca iki dosyanın tutarları toplanıyordu. "Dosya ekle" sırayı değiştirmez: eklenen dosya zaten birleşecek. */
+let okuma=0;
 async function handleFiles(list,append){
   showError('');
   const files=[...list];
   if(!files.length) return;
+  if(!append) okuma++;
+  const benim=okuma,gec=()=>benim!==okuma;
   if(!append){MODEL.tables=[];MODEL.errors=[];MODEL.active=null;MODEL.books={};MODEL.mergeSame=true;Object.keys(WS).forEach(k=>delete WS[k])}
   destroyCharts();
   showStart();
@@ -14667,7 +14686,8 @@ async function handleFiles(list,append){
     $('status').textContent=`${file.name} okunuyor…`;
     await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     try{
-      const got=await readTables(file);
+      const got=await readTables(file,gec);
+      if(gec()) return;
       if(got===null) continue;
       if(!got.length){MODEL.errors.push(`${file.name} içinde veri satırı bulunamadı. Dosyada en az bir başlık ve bir veri satırı olmalı.`);continue}
       /* Aynı dosya yeniden eklenirse eskisinin yerine geçer ve grubunu korur */
@@ -14677,6 +14697,7 @@ async function handleFiles(list,append){
         MODEL.tables.push(t);
       });
     }catch(err){
+      if(gec()) return;
       console.error(err);
       MODEL.errors.push(`${file.name} okunamadı. Dosya bozuk veya parola korumalı olabilir. Ayrıntı: ${err.message||err}`);
     }
@@ -15886,7 +15907,7 @@ window.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files;
 function openRows(name,rows,append){
   const ts=makeTables(name,null,rows),t=ts[0];
   if(!t){showError(tt('Bu metinde tablo bulunamadı. Excel\'de başlık satırıyla birlikte seçip kopyala.','No table was found in this text. In Excel, select it together with the heading row and copy.'));return false}
-  showError('');if(!append){MODEL.tables=[];MODEL.errors=[];MODEL.books={};STATE.opts=null;MODEL.mergeSame=true;Object.keys(WS).forEach(k=>delete WS[k])}
+  showError('');if(!append){okuma++;$('status').textContent='';MODEL.tables=[];MODEL.errors=[];MODEL.books={};STATE.opts=null;MODEL.mergeSame=true;Object.keys(WS).forEach(k=>delete WS[k])}
   MODEL.tables.push(...ts);assignGroups();MODEL.active=t.group;activate();return true;
 }
 $('sample').addEventListener('click',e=>{e.stopPropagation();openRows('Örnek mağaza satışları (kurgusal)',parseDelimited(sampleCsv()).rows)});
@@ -15912,7 +15933,7 @@ $('pasteGo').addEventListener('click',()=>{const v=$('pasteArea').value;if(paste
 document.querySelectorAll('[data-goal]').forEach(b=>b.addEventListener('click',()=>{START_GOAL=b.dataset.goal;fileInput.click()}));
 fileInput.addEventListener('cancel',()=>{START_GOAL=null});
 $('arsDemo').addEventListener('click',()=>{START_GOAL='arsiv';$('sample').click()});
-$('newFile').addEventListener('click',()=>{destroyCharts();Object.keys(WS).forEach(k=>delete WS[k]);MODEL.tables=[];MODEL.books={};MODEL.errors=[];MODEL.active=null;STATE.opts=null;showStart()});
+$('newFile').addEventListener('click',()=>{okuma++;destroyCharts();Object.keys(WS).forEach(k=>delete WS[k]);MODEL.tables=[];MODEL.books={};MODEL.errors=[];MODEL.active=null;STATE.opts=null;showStart()});
 document.addEventListener('click',e=>{document.querySelectorAll('details.dd[open]').forEach(d=>{if(location.hash==='#tumformuller')return;if(!d.contains(e.target)||e.target.closest('.ddm'))d.open=false})});
 if(location.hash==='#tumformuller'){document.documentElement.classList.add('alltest');document.querySelectorAll('details.dd').forEach(d=>d.open=true)}
 $('exportHtmlBtn').addEventListener('click',()=>{EXPORT_UI.open=!EXPORT_UI.open;EXPORT_UI.note=null;renderExportBar();if(EXPORT_UI.open)$('exportBar').scrollIntoView({block:'nearest'})});

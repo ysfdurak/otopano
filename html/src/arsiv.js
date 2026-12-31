@@ -17,12 +17,23 @@ const arsFileStamp=z=>z.replace(/[-:]/g,'').replace(' ','_');
 /* Kendi arşivin: klasörden ya da tarayıcıdan açılır */
 async function arsOpenMine(){
   if(ARSV.mine)return ARSV.mine;
-  const SQL=await arsSql();let bytes=null;
+  const SQL=await arsSql(),bytes=await arsOku();
+  ARSV.mine=new ArsStore(bytes?new SQL.Database(bytes):new SQL.Database());
+  await arsLoadBackups();return ARSV.mine;
+}
+/* Saklanan arşivin şimdiki hâli: klasör bağlıysa oradan, değilse tarayıcıdan */
+async function arsOku(){
+  let bytes=null;
   try{const h=await arsKv('get','klasor');if(h&&(await h.queryPermission({mode:'readwrite'}))==='granted'){ARSV.dir=h;ARSV.dirName=h.name;
     try{const f=await(await h.getFileHandle(ARS_FILE)).getFile();bytes=new Uint8Array(await f.arrayBuffer())}catch(e){}}}catch(e){}
   if(!bytes){try{bytes=await arsKv('get','ana')}catch(e){}}
-  ARSV.mine=new ArsStore(bytes?new SQL.Database(bytes):new SQL.Database());
-  await arsLoadBackups();return ARSV.mine;
+  return bytes;
+}
+/* Arşivi değiştiren her iş tek sekmede yürür ve önce saklanan hâli yeniden okur. Her sekme açılıştaki kopyasını yazıyordu:
+   ikinci sekmenin kaydı birincininkini siliyordu. Okunamazsa bellekteki kopyayla sürer. */
+async function arsSirayla(is){
+  const kos=async()=>{const once=await arsOpenMine(),b=await arsOku();if(b){const SQL=await arsSql();ARSV.mine=new ArsStore(new SQL.Database(b))}else ARSV.mine=once;return is(ARSV.mine)};
+  return navigator.locks?navigator.locks.request('otopano-arsiv',kos):kos();
 }
 async function arsLoadBackups(){
   if(ARSV.dir){ARSV.backups=[];try{const y=await ARSV.dir.getDirectoryHandle('Yedek',{create:true});for await(const [n] of y.entries())if(n.endsWith('.sqlite'))ARSV.backups.push(n)}catch(e){}}
@@ -45,7 +56,7 @@ async function arsSave(store){
 }
 /* Bir çekimi kendi arşivine yaz: önce yedek, sonra tek işlemde yazım, sonra kaydet */
 async function arsWriteMine(pull,tur){
-  const st=await arsOpenMine();const bk=await arsBackup(st);const res=st.apply(pull,arsStamp(),tur);await arsSave(st);return {res,bk};
+  return arsSirayla(async st=>{const bk=await arsBackup(st);const res=st.apply(pull,arsStamp(),tur);await arsSave(st);return {res,bk}});
 }
 
 /* Açık tablodan çekim: metin, tarih ve yıl gibi duran sayılar alan; diğer sayılar ölçü (başlığa bakılmaz) */
@@ -157,9 +168,9 @@ async function renderArsiv(){
         'showDirectoryPicker' in window?el('button',{class:'btn line',type:'button',text:ARSV.dir?tt('Başka klasör seç','Pick another folder'):tt('Arşiv klasörü bağla','Link an archive folder'),onclick:async()=>{try{const h=await showDirectoryPicker({mode:'readwrite'});await arsKv('set','klasor',h);ARSV.mine=null;ARSV.dir=null;await arsOpenMine();ARSV.note=tt('Klasör bağlandı.','Folder linked.')}catch(e){}renderArsiv()}}):'',
         el('button',{class:'btn line',type:'button',text:tt('Arşivi indir (.sqlite)','Download archive (.sqlite)'),onclick:()=>{const u=URL.createObjectURL(new Blob([mine.db.export()],{type:'application/x-sqlite3'}));const a=el('a',{href:u,download:ARS_FILE});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}),
         el('label',{class:'btn line'},tt('Arşiv dosyası aç','Open archive file'),el('input',{type:'file',accept:'.sqlite,.db',hidden:true,onchange:async e=>{const f=e.target.files[0];if(!f)return;const SQL=await arsSql();const st=new ArsStore(new SQL.Database(new Uint8Array(await f.arrayBuffer())));
-          if(ARSV.mine&&(ARSV.mine.one("SELECT COUNT(*) n FROM arsiv_calisma")||{n:0}).n)await arsBackup(ARSV.mine);ARSV.mine=st;await arsSave(st);ARSV.note=tt(`${f.name} açıldı; önceki arşiv yedeklendi.`,`${f.name} opened; the previous archive was backed up.`);renderArsiv()}}))),
+          await arsSirayla(async eski=>{await arsBackup(eski);ARSV.mine=st;await arsSave(st)});ARSV.note=tt(`${f.name} açıldı; önceki arşiv yedeklendi.`,`${f.name} opened; the previous archive was backed up.`);renderArsiv()}}))),
       ARSV.backups.length?el('details',null,el('summary',{text:tt(`Yedekler (${ARSV.backups.length})`,`Backups (${ARSV.backups.length})`)}),el('ul',{class:'ars-bk'},ARSV.backups.map(b=>el('li',null,b.replace(/^yedek:/,''),' ',
-        ARSV.dir?'':el('button',{class:'btn line',type:'button',text:tt('Geri yükle','Restore'),onclick:async()=>{const bytes=await arsKv('get',b);const SQL=await arsSql();await arsBackup(ARSV.mine);ARSV.mine=new ArsStore(new SQL.Database(bytes));await arsSave(ARSV.mine);ARSV.note=tt('Yedek geri yüklendi; geri yüklemeden önceki hâl de yedeklendi.','Backup restored; the state before restoring was backed up too.');renderArsiv()}}))))):''));
+        ARSV.dir?'':el('button',{class:'btn line',type:'button',text:tt('Geri yükle','Restore'),onclick:async()=>{const bytes=await arsKv('get',b);const SQL=await arsSql();await arsSirayla(async eski=>{await arsBackup(eski);ARSV.mine=new ArsStore(new SQL.Database(bytes));await arsSave(ARSV.mine)});ARSV.note=tt('Yedek geri yüklendi; geri yüklemeden önceki hâl de yedeklendi.','Backup restored; the state before restoring was backed up too.');renderArsiv()}}))))):''));
   }
   const kup=store.cubes()[0];
   box.append(el('section',{class:'ars-card'},el('h3',{text:tt('Rapor: küp ve arşiv birlikte','Report: cube and archive together')}),arsReportBox(kup?arsReport(store,kup):null,ARSV.src==='demo'?24:200)),

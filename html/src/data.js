@@ -275,6 +275,8 @@ function parseNum(v,dec){
   if(nComma&&nDot) dec=t.lastIndexOf(',')>t.lastIndexOf('.')?',':'.';
   else if(nComma>1) dec='.';
   else if(nDot>1) dec=',';
+  /* Tek ayraç geçerli binlik yazımı değilse ("2331.40", "12,5") ondalıktır; sütunun geri kalanı öteki yazımda olsa bile. Yoksa 2331.40, 233140 okunuyordu */
+  else if((nComma||nDot)&&!/^[+-]?[1-9]\d{0,2}[.,]\d{3}$/.test(t)) dec=nComma?',':'.';
   if(dec===','){t=t.replace(/\./g,'').replace(',','.')}else{t=t.replace(/,/g,'')}
   if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return null;
   const n=parseFloat(t);

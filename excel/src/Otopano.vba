@@ -442,6 +442,11 @@ Public Function ParseNum(ByVal v As Variant, ByVal decSep As String) As Variant
         decSep = "."
     ElseIf CountChar(t, ".") > 1 Then
         decSep = ","
+    ' Tek ayraç geçerli binlik yazımı değilse ("2331.40") ondalıktır; sütunun geri kalanı öteki yazımda olsa bile
+    ElseIf CountChar(t, ",") = 1 Then
+        If Not GroupedThree(Replace(Replace(t, "-", ""), "+", ""), ",") Then decSep = ","
+    ElseIf CountChar(t, ".") = 1 Then
+        If Not GroupedThree(Replace(Replace(t, "-", ""), "+", ""), ".") Then decSep = "."
     End If
     If decSep = "," Then
         t = Replace(t, ".", "")
