@@ -47,6 +47,7 @@ jobs:
           node test/buyuk_veri.js
           node test/ingilizce.js
           node test/hoyrat.js
+          node test/gec_dosya.js   # büyük dosya okunurken yenisi açılırsa eskisi karışmaz
           node test/sade.js
           node test/ozet_gorunum.js
           node test/ice_aktarma.js
