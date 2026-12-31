@@ -174,7 +174,7 @@ function sumCols(names,data,skip){
 }
 function numReader(data,cols){
   const vote={',':0,'.':0};data.slice(0,500).forEach(r=>cols.forEach(({c})=>{const v=r[c];if(typeof v==='string'&&sepsOk(v)){const d=decimalVote(v);if(d===','||d==='.')vote[d]++}}));
-  const dec=vote['.']>vote[',']?'.':',';return v=>isMissing(v)?null:typeof v==='number'?v:typeof v==='string'&&looksNumeric(v)?parseNum(v,dec):null;
+  let dec=vote['.']>vote[',']?'.':',';if(sepRule(sepTally(data.slice(0,500).flatMap(r=>cols.map(({c})=>r[c]))),dec)==='binlik')dec=dec===','?'.':',';return v=>isMissing(v)?null:typeof v==='number'?v:typeof v==='string'&&looksNumeric(v)?parseNum(v,dec):null;
 }
 /* Üst satırlar: "Batı Marmara" satırı, altındaki beş ilin toplamı. Adında toplam yazmaz; toplanırsa her tutar iki kez sayılır.
    Tek tük rastlantı elenir: satırların en az %60'ı böyle grupların içinde olmalı */

@@ -36,6 +36,9 @@ E=json.loads((root.parent/'html/test/eslesme/eksi_sayi.json').read_text(encoding
 ws=wb.create_sheet('N1');ws.append(['Yazım','Sıra'])
 for r,(t,_) in enumerate(E): hucre(ws,r+2,1,t)
 S=json.loads((root.parent/'html/test/eslesme/sayi_yazimi.json').read_text(encoding='utf-8'));K=json.loads((root.parent/'html/test/eslesme/kod_sutunu.json').read_text(encoding='utf-8'))
+KR=json.loads((root.parent/'html/test/eslesme/karsilastirma.json').read_text(encoding='utf-8'))
+ws=wb.create_sheet('N3');ws.append(['Sol','Sağ'])
+for a,b_,_ in KR: ws.append([a,b_])
 ws=wb.create_sheet('N2');ws.append(['Yazım'])
 for r,(t,_) in enumerate(S): hucre(ws,r+2,1,t)
 for i,d in enumerate(K):
@@ -166,6 +169,8 @@ try:
     txt=kos('RunKod');ok('BITTI' in txt and 'OOPS' not in txt,'noktalı sütunlar bitti',txt[-600:])
     L=[l.split('|') for l in txt.split('\n')];Z=[p[1] for p in L if p[0]=='YZ'];say=lambda x:None if x=='' else float(x)
     ok(len(Z)==len(S) and all(say(z)==(None if v is None else float(v)) for z,(_,v) in zip(Z,S)),f'sayı yazımı: {len(S)} yazım, binliğe uymayan sayı değil',[(t,v,z) for z,(t,v) in zip(Z,S) if say(z)!=v])
+    k3=[p[1] for p in L if p[0]=='KRS'];kb=[''.join(str(int(x)) for x in (e,not e,not e and a<b_,not e and a>b_,e)) for a,b_,e in KR]
+    ok(k3==kb,'süzgeç karşılaştırması 15 hane, web ile aynı',[x for x in zip(KR,k3,kb) if x[1]!=x[2]] or k3)
     for i,d in enumerate(K):
         o=next((p for p in L if p[:2]==['KOL',f'K{i+1}']),None);v=[p[2] for p in L if p[:2]==['DEG',f'K{i+1}']]
         dog=o and o[2]=={'id':'Kimlik','number':'Sayı','date':'Tarih'}[d['tur']] and o[3]==str(d['okunamayan']) and (f" {d['not']} okundu" in o[5] if d['not'] else o[5]=='')

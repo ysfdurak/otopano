@@ -326,7 +326,7 @@ function parsePairs(rule){
 Object.assign(FX,{
   arith:{group:'Sayı',label:'İki sütun: topla, çıkar, çarp, böl',fields:[{k:'x',t:'col',label:'Birinci sütun'},{k:'op',t:'select',label:'İşlem',options:[['*','Çarp'],['+','Topla'],['-','Çıkar'],['/','Böl']]},{k:'y',t:'col',label:'İkinci sütun'}],
     build(p,w){const a=wsOf(w,p.x),b=wsOf(w,p.y),op=p.op||'*';return {header:`${p.x} ${op==='*'?'×':op==='/'?'÷':op} ${p.y}`,
-      value:i=>{const x=toNum(cellVal(a,i)),y=toNum(cellVal(b,i));if(isErr(x))return x;if(isErr(y))return y;return op==='*'?x*y:op==='+'?x+y:op==='-'?x-y:y===0?ERR.DIV:x/y},
+      value:i=>{const x=toNum(cellVal(a,i)),y=toNum(cellVal(b,i));if(isErr(x))return x;if(isErr(y))return y;return op==='*'?x*y:op==='+'?add15(x,y):op==='-'?add15(x,-y):y===0?ERR.DIV:x/y},
       formula:r=>`${rowRef(w,a,r)}${op}${rowRef(w,b,r)}`}}},
   rowcalc:{group:'Sayı',label:'Satır hesabı: birden çok sütunu topla, ortala, en büyük, en küçük',fields:[{k:'fn',t:'select',label:'Hesap',options:[['SUM','Topla'],['AVERAGE','Ortalama'],['MAX','En büyük'],['MIN','En küçük']]},{k:'x',t:'col',label:'Birinci sütun'},{k:'y',t:'col',label:'İkinci sütun'},{k:'z',t:'colopt',label:'Üçüncü sütun'}],
     build(p,w){const fn=p.fn||'SUM',list=[p.x,p.y,p.z].filter(Boolean).map(n=>wsOf(w,n));return {header:tt(`Satır ${({SUM:'toplamı',AVERAGE:'ortalaması',MAX:'en büyüğü',MIN:'en küçüğü'})[fn]}`,`Row ${({SUM:'total',AVERAGE:'average',MAX:'max',MIN:'min'})[fn]}`),

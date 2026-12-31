@@ -3139,7 +3139,7 @@ End Sub
 
 ' Sayı/tarih sütunlarında metin olarak duran değerler. fixIt ise gerçek sayıya ya da tarihe çevrilir.
 Private Function OzTxtScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
-    Dim c As Long, i As Long, v As Variant, s As String, dec As String, vC As Long, vD As Long, aD As Long, vt As String, cel As Object, p As Variant, dOrd As String, one() As Variant, pct As Boolean
+    Dim c As Long, i As Long, v As Variant, s As String, dec As String, vC As Long, vD As Long, aD As Long, vt As String, cel As Object, p As Variant, dOrd As String, one() As Variant, pct As Boolean, sk(0 To 11) As Long, j As Long
     ex = ""
     For c = 1 To mPN
         If mPKind(c) = K_NUM Or mPKind(c) = K_DATE Then
@@ -3147,6 +3147,9 @@ Private Function OzTxtScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
             vC = 0
             vD = 0
             aD = 0
+            For j = 0 To 11
+                sk(j) = 0
+            Next j
             ReDim one(1 To UBound(v), 1 To 1)
             For i = 1 To UBound(v)
                 If Not IsError(v(i)) Then one(i, 1) = v(i)
@@ -3155,9 +3158,11 @@ Private Function OzTxtScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
                     If vt = "," Then vC = vC + 1
                     If vt = "." Then vD = vD + 1
                     If vt = "?." Then aD = aD + 1
+                    If LooksNumeric(CStr(v(i))) Then SepTally CStr(v(i)), sk
                 End If
             Next i
             If vC > vD Or (vC = vD And aD > 0) Then dec = "," Else dec = "."
+            If SepRule(sk, dec) = "B" Then dec = OtherSep(dec)
             If mPKind(c) = K_DATE Then dOrd = DateOrderOf(one, 1, UBound(v))
             For i = 1 To UBound(v)
                 If VarType(v(i)) = vbString Then

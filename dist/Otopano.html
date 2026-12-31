@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-5N4aKTf5/M9A4H9FwAD7X6Z2i1AtF6838KBR40rQzSg=' 'sha256-aGZGvtaRiKDg7VldIMmvIHvoB2+UR8UFYEbw86bXjIU=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-vbvG0arpc04jHUxPjngdml9ZJoCs1yhvFwdWZV1AzK8=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-m1AdIlxHQYqES/QY8huoGInEGgy8E516dXSyflxZZX0='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-DH8nm1YvLd4tQdBRgg1uWCLoI3U77PqrCx6R3mcOJfI=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-m1AdIlxHQYqES/QY8huoGInEGgy8E516dXSyflxZZX0='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -765,7 +765,7 @@ table.t th.n{text-align:right}
         <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
           <button class="btn" id="themeBtn" type="button">Koyu tema</button>
           <button class="btn" id="newFile" type="button">Yeni dosya</button>
-          <div class="surum" id="surum" translate="no" data-no="1.3.3" data-tarih="2027-01-01"></div>
+          <div class="surum" id="surum" translate="no" data-no="1.3.4" data-tarih="2027-01-01"></div>
         </div></details>
       </div>
     </div>
@@ -2351,6 +2351,30 @@ function decimalVote(s){
   if(d===1) return /^[1-9]\d{0,2}\.\d{3}$/.test(t)?'?.':'.';
   return null;
 }
+/* "1.234" binlik mi ondalık mı: sütundaki öteki sayıların yazımı karar verir (eklentideki eşi: SepTally, SepRule).
+   a: iki anlamlı değer, g: ayracın binlik olduğunu gösteren yazım (1.234,50), d1/d2/d3: 1, 2, 3+ ondalık haneli yazım, b2: iki haneli ve binliksiz (4321.50) */
+function sepTally(vals){
+  const k={'.':{a:0,g:0,d1:0,d2:0,d3:0,b2:0,ex:''},',':{a:0,g:0,d1:0,d2:0,d3:0,b2:0,ex:''}};
+  for(const v of vals){
+    if(typeof v!=='string'||!looksNumeric(v)) continue;
+    const vt=decimalVote(v);if(!vt) continue;
+    if(vt[0]==='?'){const q=k[vt[1]];q.a++;if(!q.ex)q.ex=v.trim();continue}
+    const t=stripNum(v).replace(/[()+-]/g,''),o=vt===','?'.':',',p=t.indexOf(vt);
+    if(t.includes(o)) k[o].g++;
+    if(p<0) continue;
+    const n=t.length-p-1,q=k[vt];
+    if(n>2) q.d3++; else if(n<2) q.d1++; else {q.d2++;if(p>=4&&!t.includes(o)) q.b2++}
+  }
+  return k;
+}
+/* 'binlik': ayraç bu sütunda başka yerde binlik kullanılmış ya da bütün ondalıklar kuruşlu (iki haneli) ve 4321.50 gibi binliksiz tutar var;
+   hep iki hane yazan dosya 1,234'ü 1.234 yazamazdı. 'belirsiz': kanıt yok, ondalık okunur ve söylenir. '': ondalık olduğu belli */
+function sepRule(k,dec){
+  const s=k[dec],o=k[dec===','?'.':','];
+  if(!s.a||s.d3||o.g) return '';
+  if(!o.a&&(s.g||(s.b2&&!s.d1))) return 'binlik';
+  return s.d1||s.d2?'belirsiz':'';
+}
 /* Tek bir metindeki ondalık ayraç: "1,234" gibi iki türlü okunabilen yazımda arayüz dili belirler (VBA: TextDec) */
 const textDec=s=>{const v=decimalVote(s);return v===','||v==='.'?v:LANG==='en'?'.':','};
 function parseNum(v,dec){
@@ -2734,6 +2758,9 @@ function buildColumn(name,c,rows,fileVote,override){
     else if(ambD&&!ambC) dec=fileVote['.']>fileVote[',']?'.':',';
     else if(ambC&&!ambD) dec=fileVote[',']>fileVote['.']?',':'.';
     else dec=fileVote[',']>fileVote['.']?',':'.';
+    const sk=sepTally(strPres),sr=sepRule(sk,dec);
+    if(sr==='binlik'){col.sepNote=tt(`${sk[dec].ex} gibi değerler binlik okundu; sütunda aynı ayraçla yazılmış ondalıklar da var. Yanlışsa dosyada tek yazım kullan.`,`Values like ${sk[dec].ex} were read with a thousands separator; the column also has decimals written with the same mark. If that is wrong, use one format in the file.`);dec=dec===','?'.':','}
+    else if(sr&&dec===(LANG==='en'?',':'.')) col.sepNote=tt(`${sk[dec].ex} gibi değerler ondalık okundu; binlik de olabilir. Binlikse dosyada ayracı kaldır.`,`Values like ${sk[dec].ex} were read as decimals; the mark may also be a thousands separator. If it is, remove it in the file.`);
     if((ambD||ambC)&&!vc&&!vd&&(fileVote[',']===fileVote['.'])){
       col.ambig=`${ambD?'1.234':'1,234'} gibi değerler binlik ayraçlı kabul edildi. Yanlışsa sütun tipini değiştir veya dosyayı kontrol et.`;
     }
@@ -2784,6 +2811,7 @@ function buildColumn(name,c,rows,fileVote,override){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);
     col.kodSor=auto==='id'&&!kodBaslik}
+  if(!col.kodNot&&col.sepNote&&(override||auto)==='number') col.kodNot=col.sepNote; /* tür seçiminin yanında ve notlarda yazar */
   col.autoType=auto;
   col.type=override||auto;
   /* dönüştürme */
@@ -3569,7 +3597,7 @@ function sumCols(names,data,skip){
 }
 function numReader(data,cols){
   const vote={',':0,'.':0};data.slice(0,500).forEach(r=>cols.forEach(({c})=>{const v=r[c];if(typeof v==='string'&&sepsOk(v)){const d=decimalVote(v);if(d===','||d==='.')vote[d]++}}));
-  const dec=vote['.']>vote[',']?'.':',';return v=>isMissing(v)?null:typeof v==='number'?v:typeof v==='string'&&looksNumeric(v)?parseNum(v,dec):null;
+  let dec=vote['.']>vote[',']?'.':',';if(sepRule(sepTally(data.slice(0,500).flatMap(r=>cols.map(({c})=>r[c]))),dec)==='binlik')dec=dec===','?'.':',';return v=>isMissing(v)?null:typeof v==='number'?v:typeof v==='string'&&looksNumeric(v)?parseNum(v,dec):null;
 }
 /* Üst satırlar: "Batı Marmara" satırı, altındaki beş ilin toplamı. Adında toplam yazmaz; toplanırsa her tutar iki kez sayılır.
    Tek tük rastlantı elenir: satırların en az %60'ı böyle grupların içinde olmalı */
@@ -3852,6 +3880,11 @@ function toNum(v){
   const n=parseNum(String(v).trim(),textDec(String(v).trim()));
   return n===null?ERR.VAL:n;
 }
+/* Excel sayıları 15 anlamlı haneyle karşılaştırır: 4116,48+270,54 = 4387,0199999999995, hücredeki 4387,02 ile aynı tutardır (1 Ocak 2027).
+   İki yanı tam sayı olan çift olduğu gibi kalır: 16 haneli iki kod eşit sayılmaz (eklentideki eşi: Same15) */
+const same15=(a,b)=>a===b||(Math.abs(a-b)<=1e-14*Math.max(Math.abs(a),Math.abs(b))&&!(Number.isInteger(a)&&Number.isInteger(b))&&a.toPrecision(15)===b.toPrecision(15));
+/* Toplama ve çıkarmada da: iki yan aynıysa fark 9E-13 değil 0'dır */
+const add15=(a,b)=>same15(a,-b)?0:a+b;
 const lowerTr=s=>String(s).toLocaleLowerCase('tr');
 function compare(a,b){
   /* sayı < metin; boş, karşısındakine göre 0 veya "" */
@@ -3859,7 +3892,7 @@ function compare(a,b){
   if(b===null) b=typeof a==='string'?'':0;
   const ta=typeof a==='number'?0:1,tb=typeof b==='number'?0:1;
   if(ta!==tb) return ta-tb;
-  if(ta===0) return a-b;
+  if(ta===0) return same15(a,b)?0:a-b;
   const x=lowerTr(a),y=lowerTr(b);
   return x<y?-1:x>y?1:0;
 }
@@ -3911,9 +3944,9 @@ function critMatcher(c){
   }
   if(typeof val==='number') return x=>{
     const y=typeof x==='number'?x:(typeof x==='string'&&numberLiteral(x)?numberLiteral(x).val:null);
-    if(op==='<>') return y===null||y!==val;
+    if(op==='<>') return y===null||!same15(y,val);
     if(y===null) return false;
-    return op==='='?y===val:op==='>'?y>val:op==='>='?y>=val:op==='<'?y<val:y<=val;
+    const es=same15(y,val);return op==='='?es:op==='>'?y>val&&!es:op==='>='?y>val||es:op==='<'?y<val&&!es:y<val||es;
   };
   if(val===null||val===undefined) val='';
   const text=lowerTr(val);
@@ -9350,7 +9383,7 @@ function parsePairs(rule){
 Object.assign(FX,{
   arith:{group:'Sayı',label:'İki sütun: topla, çıkar, çarp, böl',fields:[{k:'x',t:'col',label:'Birinci sütun'},{k:'op',t:'select',label:'İşlem',options:[['*','Çarp'],['+','Topla'],['-','Çıkar'],['/','Böl']]},{k:'y',t:'col',label:'İkinci sütun'}],
     build(p,w){const a=wsOf(w,p.x),b=wsOf(w,p.y),op=p.op||'*';return {header:`${p.x} ${op==='*'?'×':op==='/'?'÷':op} ${p.y}`,
-      value:i=>{const x=toNum(cellVal(a,i)),y=toNum(cellVal(b,i));if(isErr(x))return x;if(isErr(y))return y;return op==='*'?x*y:op==='+'?x+y:op==='-'?x-y:y===0?ERR.DIV:x/y},
+      value:i=>{const x=toNum(cellVal(a,i)),y=toNum(cellVal(b,i));if(isErr(x))return x;if(isErr(y))return y;return op==='*'?x*y:op==='+'?add15(x,y):op==='-'?add15(x,-y):y===0?ERR.DIV:x/y},
       formula:r=>`${rowRef(w,a,r)}${op}${rowRef(w,b,r)}`}}},
   rowcalc:{group:'Sayı',label:'Satır hesabı: birden çok sütunu topla, ortala, en büyük, en küçük',fields:[{k:'fn',t:'select',label:'Hesap',options:[['SUM','Topla'],['AVERAGE','Ortalama'],['MAX','En büyük'],['MIN','En küçük']]},{k:'x',t:'col',label:'Birinci sütun'},{k:'y',t:'col',label:'İkinci sütun'},{k:'z',t:'colopt',label:'Üçüncü sütun'}],
     build(p,w){const fn=p.fn||'SUM',list=[p.x,p.y,p.z].filter(Boolean).map(n=>wsOf(w,n));return {header:tt(`Satır ${({SUM:'toplamı',AVERAGE:'ortalaması',MAX:'en büyüğü',MIN:'en küçüğü'})[fn]}`,`Row ${({SUM:'total',AVERAGE:'average',MAX:'max',MIN:'min'})[fn]}`),

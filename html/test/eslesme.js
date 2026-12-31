@@ -72,6 +72,15 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
  /* Noktalı kod sütunu ve sayı yazımları (27 Aralık 2026): beklenenler elle; eklenti aynı iki dosyayı kullanır */
  {const S=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','sayi_yazimi.json'),'utf8')),q=await b.newPage({locale:'tr-TR'});await q.goto(HTML);await q.waitForFunction(()=>typeof diagnose==='function');
   const r=await q.evaluate(L=>L.map(([t])=>[looksNumeric(t)?parseNum(t,','):null,parseNum(t,'.')]),S);ok(S.every((x,i)=>x[1]===r[i][0]&&(x[1]!==null||r[i][1]===null)),`sayı yazımı: ${S.length} yazım, binliğe uymayan sayı değil`,S.map((x,i)=>[...x,...r[i]]).filter(x=>x[1]!==x[2]||x[1]===null&&x[3]!==null));await q.close()}
+ /* Karşılaştırma 15 anlamlı haneyle (1 Ocak 2027): hesaplanmış kuruş farkı görünmez, bir kuruş ve 16 haneli kod farkı görünür; eklenti aynı dosyayı kullanır */
+ {const S=JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','karsilastirma.json'),'utf8')),q=await b.newPage({locale:'tr-TR'});await q.goto(HTML);await q.waitForFunction(()=>typeof diagnose==='function');
+  const r=await q.evaluate(S=>{const say=(a,b)=>['=','<>','<','>','<=','>='].map(o=>evalCond(a,o,b)),olc=(a,b)=>['=','<>','<','>','<=','>='].map(o=>critMatcher(o+String(b))(a));
+   const bek=(a,b,es)=>[es,!es,!es&&a<b,!es&&a>b,es||a<b,es||a>b],Y=[];for(const [a,b,es] of S){const w=JSON.stringify(bek(a,b,es));if(JSON.stringify(say(a,b))!==w||JSON.stringify(olc(a,b))!==w)Y.push([a,b,say(a,b),olc(a,b)])}
+   let s=15;const rd=n=>(s=(s*16807)%2147483647)%n,rows=[['Net','KDV','Brüt','Eksik']];for(let i=0;i<1000;i++){const n=1000+rd(5e7),k=100+rd(9e6);rows.push([n/100,k/100,(n+k)/100,(n+k-1)/100])}
+   openRows('fatura',rows);const w=getWS('A'),sut=(ad,d)=>{const v=Array.from({length:w.N},(_,i)=>d.value(i));w.cols.push({name:ad,type:'number',values:v});return v},f=p=>FX.arith.build(p,w);
+   const T=sut('T',f({x:'Net',y:'KDV',op:'+'})),F=sut('F',f({x:'T',y:'Brüt',op:'-'})),G=sut('G',f({x:'T',y:'Eksik',op:'-'})),B=w.cols.find(c=>c.name==='Brüt').values,E=FX.if.build({x:'F',op:'=',v:'0',yes:'Evet',no:'Hayır'},w);
+   return {Y,ham:T.filter((x,i)=>x!==B[i]).length,es:T.filter((x,i)=>evalCond(x,'=',B[i])&&!evalCond(x,'>',B[i])).length,sifir:F.filter(x=>x===0).length,evet:F.filter((_,i)=>E.value(i)==='Evet').length,kurus:G.filter(x=>evalCond(x,'<>',0)).length}},S);
+  ok(!r.Y.length&&r.ham>100&&[r.es,r.sifir,r.evet,r.kurus].every(x=>x===1000),'karşılaştırma 15 hane: Net+KDV = Brüt, 1.000 satır',r);await q.close()}
  const csv=(f,o)=>{const y=path.join(tmp,f);fs.writeFileSync(y,'\ufeff'+o.map(r=>r.map(v=>'"'+v+'"').join(';')).join('\r\n')+'\r\n');return y};
  const yukle=async f=>{const q=await b.newPage({locale:'tr-TR'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);await q.setInputFiles('#file',f);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(150);return q};
  for(const d of JSON.parse(fs.readFileSync(path.join(__dirname,'eslesme','kod_sutunu.json'),'utf8'))){

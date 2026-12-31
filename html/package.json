@@ -1,6 +1,6 @@
 {
   "name": "otopano",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "surumTarihi": "2027-01-01",
   "description": "Otopano: veriden otomatik pano (tek dosya HTML)",
   "scripts": {
