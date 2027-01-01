@@ -252,6 +252,12 @@ const sepsOk=s=>!/[.,].*[.,]/.test(s)||GROUPED.test(stripNum(s).replace(/^\(|\)$
 const looksNumeric=s=>numShape(s)&&sepsOk(s);
 /* Yalnız rakam ve en az iki noktadan oluşan yazı: hesap ve malzeme kodu, sürüm numarası, ama 1.250.000 da böyledir */
 const dotted=s=>/^\s*\d+(?:\.\d+){2,}\s*$/.test(s);
+/* 10E4, 1E5, 2E3: rakam, E, rakam. Raf ve ürün kodu böyle yazılır; sayıya dönünce 10E4 ile 1E5 aynı 100000 olup birleşiyordu (1 Ocak 2027).
+   Sütundaki sayı yazımlı değerlerin hepsi düz rakam ya da bu biçimdeyse koddur. Tek bir ondalıklı ya da işaretli değer (1,5E+06, 1E+05, -3) sütunu
+   sayı yapar: programlar bilimsel gösterimi böyle yazar (eklentideki eşi: ExpCode) */
+const expCode=s=>/^\s*\d+e\d+\s*$/i.test(s);
+const expColumn=vals=>{let k=false;for(const v of vals){if(typeof v==='number'){if(!Number.isInteger(v)||v<0) return false;continue}
+  if(typeof v!=='string'||!numShape(v)) continue;if(expCode(v)) k=true;else if(!/^\s*\d+\s*$/.test(v)) return false}return k};
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
@@ -670,6 +676,8 @@ function buildColumn(name,c,rows,fileVote,override){
   const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name)||refName(toks);
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
+  /* Adı ölçü diyen sütun (Tutar, Palet) sayı kalır, kod olabileceği söylenir */
+  const usVar=expColumn(present),usKod=usVar&&(!measureHint||idHint);
   let dec='.';
   const strPres=present.filter(v=>typeof v==='string');
   if(numHits){
@@ -696,7 +704,7 @@ function buildColumn(name,c,rows,fileVote,override){
   const kod=!binlik&&noktaKotu>0&&nokta>baska&&(nokta*2>=nP||(kotuSet.size>1&&nokta>nP*.05))&&!(measureHint&&noktaKotu<=nP*.15);
   if(!nP) type='text';
   else if(dateHits/nP>=.85) type='date';
-  else if(kod&&numHits/nP>=.85) type='id';
+  else if((kod||usKod)&&numHits/nP>=.85) type='id';
   else if(numHits/nP>=.85&&kotu*2<=numHits){
     if(leadZero/nP>.2) type='id';
     else type='number';
@@ -729,7 +737,9 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
   if((STATE.forceId||[]).includes(name)) auto='id';
   /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
-  col.dots=type==='id'&&kod;
+  col.dots=type==='id'&&(kod||usKod);
+  if(!override&&usVar&&!idHint&&(type==='id'||auto==='number')){const ex=present.find(v=>typeof v==='string'&&expCode(v)).trim();
+    col.dots=true;col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);col.kodSor=auto==='id'&&!kodBaslik}
   if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta>noktaKotu&&nokta===nP&&duzey>2)){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);

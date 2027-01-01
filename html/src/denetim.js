@@ -169,6 +169,7 @@ function sumCols(names,data,skip){
   const out=[];
   names.forEach((nm,c)=>{const tk=tokens(nm);if(tk.some(t=>ID_TOKENS.has(t))||/#/.test(nm)||nonAdd({name:nm,unit:''})) return;
     let a=0,b=0;const st=[];data.forEach((r,i)=>{if(skip(i))return;const v=r[c];if(isMissing(v))return;a++;if(typeof v==='number')b++;else if(looksNumeric(v))st.push(i)});
+    if(st.length&&expColumn(data.map(r=>r[c]))) return; /* 10E4, 1E5: kod, toplanmaz */
     if(a&&(b+st.length)/a>=.85) out.push({c,st:b>=st.length?st:[],n:b+st.length})});
   return out;
 }

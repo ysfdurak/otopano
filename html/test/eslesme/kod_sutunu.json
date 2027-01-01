@@ -41,5 +41,12 @@
 {"ad": "1.234 ile 99.90", "baslik": "Tutar", "girdi": ["1.234", "99.90", "2.750", "45.10"], "tur": "number", "deger": [1.234, 99.9, 2.75, 45.1], "not": "ondalık", "okunamayan": 0},
 {"ad": "binliksiz dört haneli kg ondalığı kanıtlar", "baslik": "Tutar", "girdi": ["1.234", "1250.375", "4321.50", "1890.25"], "tur": "number", "deger": [1.234, 1250.375, 4321.5, 1890.25], "not": "", "okunamayan": 0},
 {"ad": "Türkçe tutar, tek noktalı ondalık karışmış", "baslik": "Tutar", "girdi": ["1.234", "12,50", "99.90", "45,10", "18,75"], "tur": "number", "deger": [1234, 12.5, 99.9, 45.1, 18.75], "not": "binlik", "okunamayan": 0},
-{"ad": "kg ve tutar karışık, küçük kuruşlular da var: ondalık okunur, söylenir", "baslik": "Tutar", "girdi": ["1.234", "2.750", "4321.50", "12.75", "1890.25"], "tur": "number", "deger": [1.234, 2.75, 4321.5, 12.75, 1890.25], "not": "ondalık", "okunamayan": 0}
+{"ad": "kg ve tutar karışık, küçük kuruşlular da var: ondalık okunur, söylenir", "baslik": "Tutar", "girdi": ["1.234", "2.750", "4321.50", "12.75", "1890.25"], "tur": "number", "deger": [1.234, 2.75, 4321.5, 12.75, 1890.25], "not": "ondalık", "okunamayan": 0},
+{"ad": "üslü yazıma benzeyen raf kodu", "baslik": "Raf", "girdi": ["10E4", "1E5", "2E3", "10E5"], "tur": "id", "not": "kod", "okunamayan": 0},
+{"ad": "üslü yazıma benzeyen kod, yanında düz numara", "baslik": "Yer", "girdi": ["10E4", "1e5", "1200", "45"], "tur": "id", "not": "kod", "ekran": true, "okunamayan": 0},
+{"ad": "başlığı kod diyen sütun", "baslik": "Ürün Kodu", "girdi": ["10E4", "1E5", "7E2"], "tur": "id", "not": "", "okunamayan": 0},
+{"ad": "bilimsel gösterim: işaretli ve ondalıklı", "baslik": "Tutar", "girdi": ["1,5E+06", "2E+03", "1E5", "12"], "tur": "number", "deger": [1500000, 2000, 100000, 12], "not": "", "okunamayan": 0},
+{"ad": "bilimsel gösterim: küçük değer", "baslik": "Ölçüm", "girdi": ["1E-3", "2E-3", "25E-1"], "tur": "number", "deger": [0.001, 0.002, 2.5], "not": "", "okunamayan": 0},
+{"ad": "adı ölçü diyen sütun sayı kalır, söylenir", "baslik": "Palet", "girdi": ["10E4", "1E5", "250"], "tur": "number", "deger": [100000, 100000, 250], "not": "sayı", "okunamayan": 0},
+{"ad": "adında hem ölçü hem kod", "baslik": "Stok Kodu", "girdi": ["10E4", "1E5", "250"], "tur": "id", "not": "", "okunamayan": 0}
 ]

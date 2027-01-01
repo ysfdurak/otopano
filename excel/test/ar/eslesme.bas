@@ -287,6 +287,7 @@ Private Sub KodYaz(ByVal ws As Object)
     GroupVotes d, n, 1, vC, vD
     ConvertColumn d, 1, n, info, vC, vD, False, 0
     Print #1, "KOL|" & ws.Name & "|" & KindName(info.Kind) & "|" & info.Invalid & "|" & info.BadAt & "|" & info.KodNot & "|" & IIf(info.KodSor, "1", "0")
+    Print #1, "USL|" & ws.Name & "|" & IIf(RangeExp(ws.Range(ws.Cells(2, 1), ws.Cells(n + 1, 1))), "1", "0")
     For r = 1 To n
         If IsEmpty(d(r, 1)) Then
             Print #1, "DEG|" & ws.Name & "|"

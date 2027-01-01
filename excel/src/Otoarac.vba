@@ -3623,7 +3623,7 @@ End Function
 
 Private Sub InPlace(ByVal fn As String)
     Dim rng As Object, c As Object, n As Long, nv As Variant, k As Long
-    Dim sepC(1 To 16384) As String
+    Dim sepC(1 To 16384) As String, kodC(1 To 16384) As Boolean
     On Error GoTo Fail
     Set rng = WorkRange()
     If rng Is Nothing Then Exit Sub
@@ -3634,6 +3634,7 @@ Private Sub InPlace(ByVal fn As String)
         If (fn = "tonum" Or fn = "todate") And VarType(c.Value) = vbString Then
             k = c.Column
             If Len(sepC(k)) = 0 Then
+                If fn = "tonum" Then kodC(k) = RangeExp(Application.Intersect(rng, c.EntireColumn))
                 If fn = "tonum" Then sepC(k) = RangeDec(Application.Intersect(rng, c.EntireColumn)) Else sepC(k) = RangeOrder(Application.Intersect(rng, c.EntireColumn))
             End If
         End If
@@ -3651,6 +3652,7 @@ Private Sub InPlace(ByVal fn As String)
                     If VarType(c.Value) = vbString Then
                         If LooksNumeric(CStr(c.Value)) Then
                             nv = ParseNum(CStr(c.Value), sepC(k))
+                            If kodC(k) Then nv = Empty ' 10E4, 1E5: kod, sayıya dönünce birleşir
                             If Not IsEmpty(nv) Then
                                 c.NumberFormat = "General"
                                 c.Value = nv
@@ -4194,7 +4196,7 @@ Public Sub X_MetinSayiSec()
     On Error GoTo Fail
     For Each c In Application.ActiveSheet.UsedRange.Cells
         If VarType(c.Value) = vbString Then
-            If LooksNumeric(CStr(c.Value)) Then
+            If LooksNumeric(CStr(c.Value)) And Not ExpCode(CStr(c.Value)) Then
                 If u Is Nothing Then Set u = c Else Set u = Application.Union(u, c)
                 n = n + 1
             End If
