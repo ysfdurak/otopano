@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-YLEKG0vceddXcwW7qw4SCA+cnzbLAhIB9ijkC3bSIPA=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-6QmrNQ/VKek4gvOwAeCkA8ZA+GoGCDaE3aVIJF+SW20=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-+9PRqBjBjaMGnq7KRXbcuLzdgSSqLVhKOWCdYE7Ex6w='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-hGPvhxiGJXPp97+4eQiHnzIGBhJupcaot23R/I7iA7g=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-H6IlI4h/KfHXqtR4JIJEuJBJ4cYQllQS9AdFsvfC6ew=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-036/u9HutrNW+GsXVdJ9j8sl2J5deYDW2rpcOAMZJcs='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -2532,6 +2532,7 @@ function buildDataset(){
     }
     if(col.apart&&col.apart.length&&opts.mergeVariants) notes.push({k:col.name+':',t:tt(`${fmtInt(col.apart.length)} değer yalnız işaretle ya da Türkçe harfle ayrılıyor; ayrı sayıldı. Örnek: ${col.apart[0].slice(0,3).join(', ')}`,`${fmtInt(col.apart.length)} values differ only by a sign or a Turkish letter; they were counted separately. Example: ${col.apart[0].slice(0,3).join(', ')}`)});
     if(col.ambig) notes.push({k:col.name+':',t:col.ambig});
+    if(col.ayNot) notes.push({k:col.name+':',t:col.ayNot});
     if(col.kodNot) notes.push({k:col.name+':',t:col.kodNot});
     if(col.sem) notes.push({k:col.name+':',t:tt(col.sem[0].charAt(0).toUpperCase()+col.sem[0].slice(1)+'. Yanlışsa sütun tipini değiştir.',col.sem[1].charAt(0).toUpperCase()+col.sem[1].slice(1)+'. Change the column type if this is wrong.'),sem:1});
     if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
@@ -2909,7 +2910,11 @@ function buildColumn(name,c,rows,fileVote,override){
     const f=keys.map(fold);
     const allIn=list=>f.every(x=>list.includes(x));
     if(allNum){col.ordered=true;col.sortOrder=k=>parseFloat(k)}
-    else if(allIn(TR_MONTHS)||allIn(TR_MONTHS.map(m=>m.slice(0,3)))||allIn(EN_MONTHS)||allIn(EN_MONTHS.map(m=>m.slice(0,3)))){col.ordered=true;col.sortOrder=k=>MONTH_LOOKUP.get(fold(k))}
+    else if(allIn(TR_MONTHS)||allIn(TR_MONTHS.map(m=>m.slice(0,3)))||allIn(EN_MONTHS)||allIn(EN_MONTHS.map(m=>m.slice(0,3)))){col.ordered=true;col.sortOrder=k=>MONTH_LOOKUP.get(fold(k));
+      /* Adlarda yıl yok: dosyada aralıktan ocağa geçiliyorsa (kasım, aralık, ocak…) ocaktan aralığa dizmek zaman sırası değildir; söylenir */
+      const mo=f.map(x=>MONTH_LOOKUP.get(x)),adim=y=>mo.reduce((t,x,i)=>i?t+((x-mo[i-1])*y+12)%12:t,0),ile=adim(1),geri=adim(-1); /* dosyadaki ilk görünüş sırası bir turda kalıyor mu */
+      const yy=(ile<12&&mo[mo.length-1]<mo[0]&&ile<geri)||(mo.length>2&&geri<12&&mo[mo.length-1]>mo[0]&&geri<ile);
+      if(yy) col.ayNot=tt(`Ay adlarında yıl yok; aylar ocaktan aralığa dizildi. Dosya ${keys[0]} ile başlayıp yıl değiştiriyor olabilir: o zaman bu zaman sırası değildir. Yıllı bir tarih sütunu ekleyin.`,`The month names carry no year; months are ordered January to December. The file starts with ${keys[0]} and may run into another year, in which case this is not time order. Add a date column with the year.`)}
     else if(allIn(TR_DAYS)){col.ordered=true;col.sortOrder=k=>TR_DAYS.indexOf(fold(k))}
     else if(allIn(EN_DAYS)){col.ordered=true;col.sortOrder=k=>EN_DAYS.indexOf(fold(k))}
   }
@@ -10409,9 +10414,10 @@ const K2={
     const c=k2col(s.x),m=measureOf(s),agg=m?s.agg:'count',title=k2Title(s);
     const all=[...groupBy(mask,c.values,m,agg).entries()].map(([k,a])=>({k,v:finish(a,agg)})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
     if(!all.length)return {title,empty:true};
-    const total=all.reduce((a,b)=>a+b.v,0),rows=all.slice(0,20),labels=rows.map(r=>r.k);let run=0;const cum=rows.map(r=>{run+=r.v;return run/total*100});
-    const n80=cum.findIndex(x=>x>=80)+1,P=pal(),fm=v=>fmtCompact(v,m);
-    return k2Canvas(s,id,title,n80?`İlk ${n80} değer toplamın %80'ini oluşturuyor.`:null,'bar',labels,[barDs(cap(measureName(s)),P.cat[0],rows.map(r=>r.v),{yAxisID:'y'}),lineDs('Kümülatif %',P.cat[1],cum,{yAxisID:'p',pointRadius:3})],{m,legend:true,
+    const total=all.reduce((a,b)=>a+b.v,0),rows=all.slice(0,20),labels=rows.map(r=>r.k);let run=0;const cum=all.map(r=>{run+=r.v;return run/total*100});
+    const n80=cum.findIndex(x=>x>=80)+1,P=pal(),fm=v=>fmtCompact(v,m),more=all.length-rows.length;
+    const find=(n80?tt(`İlk ${n80} değer toplamın %80'ini oluşturuyor.`,`The first ${n80} values make up 80% of the total.`):'')+(more?tt(` En büyük 20 değer gösteriliyor; ${fmtInt(more)} değer daha var, toplamın ${pctS(nf2.format(100-cum[19]))} kadarı onlarda.`,` Showing the 20 largest values; ${fmtInt(more)} more hold ${pctS(nf2.format(100-cum[19]))} of the total.`):'');
+    return k2Canvas(s,id,title,find.trim()||null,'bar',labels,[barDs(cap(measureName(s)),P.cat[0],rows.map(r=>r.v),{yAxisID:'y'}),lineDs('Kümülatif %',P.cat[1],cum.slice(0,20),{yAxisID:'p',pointRadius:3})],{m,legend:true,
       scales:{x:noGrid(axis({ticks:{color:P.muted,font:{size:12},maxRotation:0,autoSkip:true}})),y:axis({beginAtZero:true,ticks:{color:P.muted,font:{size:12},maxTicksLimit:5,callback:fm}}),p:{position:'right',min:0,max:100,grid:{display:false},ticks:{color:P.muted,font:{size:12},callback:v=>`${pctS(v)}`}}},
       tip:ctx=>{const i=ctx.dataPoints[0].dataIndex;return {title:labels[i],main:fm(rows[i].v),rows:[['Kümülatif',`${pctS(nf2.format(cum[i]))}`]]}},onClick:catClick(s,labels,c,mask),
       table:tblOf([s.x,cap(measureName(s)),'Kümülatif'],rows.map((r,i)=>[r.k,fmtVal(r.v,m),`${pctS(nf2.format(cum[i]))}`])),xl:xlOf('column',labels,s.x,m,[{name:cap(measureName(s)),values:rows.map(r=>r.v)}])});
@@ -11408,6 +11414,8 @@ const ozDecCat=c=>{if('_dc' in c) return c._dc;let n=0,k=0;for(const v of c.valu
 function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
+  /* Her satırda aynı tutar (sabit kira, aidat, abonelik): tabloda başka sayı sütunu yoksa adı ölçü diyen sabit sütun raporun sayısıdır (eklentideki OzRoles ile aynı) */
+  const flat=nums.length?[]:cols.filter(c=>c.type==='number'&&c.uniq===1&&!c.geo&&!c.na&&ozStats(c).sum!==0);
   const numCats=cols.filter(c=>c.type==='category'&&c.uniq>1&&c.uniq<=12&&ozNumVals(c));
   /* Çoğu satırda boş olan tarih (ölüm tarihi, iade tarihi) raporun dönemi olamaz */
   const dates=cols.filter(c=>c.type==='date'&&c.uniq>0&&c.missing<=N*0.5&&!hasPrefix(tokens(c.name),['dogum','birth','dob'])); /* doğum tarihi kişinin özelliğidir, olay ya da son hareket değil */
@@ -11524,7 +11532,7 @@ function ozRoles(){
     else if(profile==='stok'&&thr) main=thr.q;
     else{
       const cand=profile==='stok'?pool.filter(c=>ozStats(c).int>=0.95):pool;
-      main=(cand.length?cand:pool).slice().sort((a,b)=>(ozLate(a)-ozLate(b))||((namedRank(b)?2:shapeOk(b)?1:0)-(namedRank(a)?2:shapeOk(a)?1:0))||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums.find(c=>!c.geo)||null;
+      main=(cand.length?cand:pool).slice().sort((a,b)=>(ozLate(a)-ozLate(b))||((namedRank(b)?2:shapeOk(b)?1:0)-(namedRank(a)?2:shapeOk(a)?1:0))||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums.find(c=>!c.geo)||flat.find(named)||null;
     }
   }
   if(profile==='stok'){
@@ -15497,6 +15505,7 @@ function buildBar(s,_mask,id){
   const top=[...rows].filter(r=>r.k!=='Diğer'&&r.v!==null).sort((a,b)=>b.v-a.v)[0];
   let finding=top?`En yüksek: ${top.k} (${fmtVal(top.v,m)}${total&&noNeg?`, ${pctS(nf2.format(top.v/total*100))}`:''}).`:'';
   if(rest) finding+=tt(` İlk ${s.top||10} gösteriliyor, ${rest.count} değer Diğer içinde.`,` Showing the top ${s.top||10}; ${rest.count} values are in Other.`);
+  if(col.ayNot) finding+=tt(' Ay adlarında yıl yok; aylar ocaktan aralığa dizildi.',' The month names carry no year; they are ordered January to December.');
   const table={head:[s.x,cap(measureName(s))],rows:all.slice(0,200).map(r=>[r.k,fmtVal(r.v,m)]),num:[1],more:all.length>200?all.length-200:0};
   const xl={kind:vertical?'column':'bar',labels,catName:s.x,fmt:excelFmtFor(m),series:[{name:cap(measureName(s)),values:data}]};
   return {title,finding,node:box.node,table,xl,canvas:box.canvas,alt:`${title}. ${finding}`,

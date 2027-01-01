@@ -442,6 +442,7 @@ function buildDataset(){
     }
     if(col.apart&&col.apart.length&&opts.mergeVariants) notes.push({k:col.name+':',t:tt(`${fmtInt(col.apart.length)} değer yalnız işaretle ya da Türkçe harfle ayrılıyor; ayrı sayıldı. Örnek: ${col.apart[0].slice(0,3).join(', ')}`,`${fmtInt(col.apart.length)} values differ only by a sign or a Turkish letter; they were counted separately. Example: ${col.apart[0].slice(0,3).join(', ')}`)});
     if(col.ambig) notes.push({k:col.name+':',t:col.ambig});
+    if(col.ayNot) notes.push({k:col.name+':',t:col.ayNot});
     if(col.kodNot) notes.push({k:col.name+':',t:col.kodNot});
     if(col.sem) notes.push({k:col.name+':',t:tt(col.sem[0].charAt(0).toUpperCase()+col.sem[0].slice(1)+'. Yanlışsa sütun tipini değiştir.',col.sem[1].charAt(0).toUpperCase()+col.sem[1].slice(1)+'. Change the column type if this is wrong.'),sem:1});
     if(col.outliers) notes.push({k:col.name+':',t:`${fmtInt(col.outliers)} değer genel dağılımın çok dışında. En uç değer: ${fmtNum(col.outlierMax)}. Veri girişi hatası olabilir.`});
@@ -819,7 +820,11 @@ function buildColumn(name,c,rows,fileVote,override){
     const f=keys.map(fold);
     const allIn=list=>f.every(x=>list.includes(x));
     if(allNum){col.ordered=true;col.sortOrder=k=>parseFloat(k)}
-    else if(allIn(TR_MONTHS)||allIn(TR_MONTHS.map(m=>m.slice(0,3)))||allIn(EN_MONTHS)||allIn(EN_MONTHS.map(m=>m.slice(0,3)))){col.ordered=true;col.sortOrder=k=>MONTH_LOOKUP.get(fold(k))}
+    else if(allIn(TR_MONTHS)||allIn(TR_MONTHS.map(m=>m.slice(0,3)))||allIn(EN_MONTHS)||allIn(EN_MONTHS.map(m=>m.slice(0,3)))){col.ordered=true;col.sortOrder=k=>MONTH_LOOKUP.get(fold(k));
+      /* Adlarda yıl yok: dosyada aralıktan ocağa geçiliyorsa (kasım, aralık, ocak…) ocaktan aralığa dizmek zaman sırası değildir; söylenir */
+      const mo=f.map(x=>MONTH_LOOKUP.get(x)),adim=y=>mo.reduce((t,x,i)=>i?t+((x-mo[i-1])*y+12)%12:t,0),ile=adim(1),geri=adim(-1); /* dosyadaki ilk görünüş sırası bir turda kalıyor mu */
+      const yy=(ile<12&&mo[mo.length-1]<mo[0]&&ile<geri)||(mo.length>2&&geri<12&&mo[mo.length-1]>mo[0]&&geri<ile);
+      if(yy) col.ayNot=tt(`Ay adlarında yıl yok; aylar ocaktan aralığa dizildi. Dosya ${keys[0]} ile başlayıp yıl değiştiriyor olabilir: o zaman bu zaman sırası değildir. Yıllı bir tarih sütunu ekleyin.`,`The month names carry no year; months are ordered January to December. The file starts with ${keys[0]} and may run into another year, in which case this is not time order. Add a date column with the year.`)}
     else if(allIn(TR_DAYS)){col.ordered=true;col.sortOrder=k=>TR_DAYS.indexOf(fold(k))}
     else if(allIn(EN_DAYS)){col.ordered=true;col.sortOrder=k=>EN_DAYS.indexOf(fold(k))}
   }

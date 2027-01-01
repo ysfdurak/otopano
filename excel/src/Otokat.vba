@@ -8,6 +8,7 @@ Private mKC As Long
 Private mNoDraw As Boolean
 Private mKNote As String
 Private mKOther As Boolean
+Private mKAll As Long
 
 Public Sub K2TestMode(ByVal on1 As Boolean)
     mNoDraw = on1
@@ -584,6 +585,7 @@ Private Function TopCats(ByVal xName As String, ByVal yName As String, ByVal agg
         ord(j + 1) = t
     Next i
     mKOther = (n > limit)
+    mKAll = n
     If n > limit Then n = limit
     ReDim names(1 To n)
     ReDim vals(1 To n)
@@ -652,6 +654,8 @@ Private Sub K2CatRows(ByVal wsH As Object, ByRef sp As GSpec, ByVal limit As Lon
         wsH.Cells(3 + n, mKB).Value = "Diğer"
         wsH.Cells(3 + n, mKB + 1).Formula = "=SUM(" & IIf(Len(sp.Y) = 0 Or sp.Agg = "count", "COUNTIFS(" & xr & ",""?*"")", YRefOf(sp.Y)) & ")-SUM(" & wsH.Range(wsH.Cells(4, mKB + 1), wsH.Cells(2 + n, mKB + 1)).Address & ")"
     End If
+    ' "Diğer" satırı olmayan grafikte kesilen değerler söylenir
+    If Not withOther And mKAll > n Then mKNote = T2("En büyük " & n & " değer gösteriliyor; " & (mKAll - n) & " değer daha var.", "Showing the " & n & " largest values; there are " & (mKAll - n) & " more.")
     mKN = n
 End Sub
 

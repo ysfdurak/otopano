@@ -66,4 +66,8 @@ B['anlam_oynak.csv']=dict(ana='Tutar',agg='sum',deger=60*1040,sorar=False,olcu_d
 kat=[1.05**m for m in range(12)]; rows=aylik(kat)
 yaz('anlam_buyume.csv',['Tarih','Kanal','Tutar'],rows)
 B['anlam_buyume.csv']=dict(ana='Tutar',agg='sum',deger=60*int(round(1000*1.05**11)),sorar=False,olcu_degil=[],toplanmaz=[],oynama='belirgin')
+# 9. Sabit kira: bütün satırlarda aynı tutar; özet kayıt saymaz, tutarı toplar
+rows=[[tr(d.date(2026,m,1)),s,25000] for m in range(1,13) for s in ('Avcılar','Beylikdüzü','Bakırköy')]
+yaz('anlam_kira.csv',['Tarih','Dükkân','Kira Tutarı'],rows)
+B['anlam_kira.csv']=dict(ana='Kira Tutarı',agg='sum',deger=3*25000,sorar=False,olcu_degil=[],toplanmaz=[])
 (D/'anlam_beklenen.json').write_text(json.dumps(B,ensure_ascii=False,indent=1)+'\n',encoding='utf-8'); print(B)

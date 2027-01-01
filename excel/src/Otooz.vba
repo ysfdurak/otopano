@@ -1505,6 +1505,18 @@ Private Sub OzRoles(ByVal keepProf As String)
                     End If
                 End If
             Next c
+            ' Her satırda aynı tutar (sabit kira, aidat): başka sayı sütunu yoksa adı ölçü diyen sabit sütun raporun sayısıdır (web ile aynı)
+            aloneM = (oMain = 0)
+            For c = 1 To mPN
+                If mPKind(c) = K_NUM And mPUniq(c) > 1 Then aloneM = False
+            Next c
+            For c = 1 To mPN
+                If aloneM And oMain = 0 And mPKind(c) = K_NUM And mPUniq(c) = 1 Then
+                    If OzOk(c) And Not oGeo(c) And Not oNa(c) Then
+                        If oSt(c, 2) <> 0 And OzNamedSum(c) Then oMain = c
+                    End If
+                End If
+            Next c
         End If
     End If
     oQty = 0
