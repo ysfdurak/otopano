@@ -43,6 +43,7 @@ Private Type ColInfo
     KodNot As String
     KodSor As Boolean
     SepSor As Boolean
+    Exp As Boolean
 End Type
 
 Private mMissing As String
@@ -1041,17 +1042,18 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     kod = Not binlik And nKotu > 0 And nokta > baska And (nokta * 2 >= nP Or (ikiK And nokta > nP * 0.05))
     If kod And nKotu <= nP * 0.15 Then kod = Not IsMeasureName(toks)
 
-    If usYok Then usK = ""
+    If usYok Or numHits < nP * 0.85 Then usK = ""
     ' Adı ölçü diyen sütun (Tutar, Palet) sayı kalır, kod olabileceği söylenir
     If Len(usK) > 0 Then usKod = IsIdName(toks) Or Not IsMeasureName(toks)
+    info.Exp = usKod
 
     If nP = 0 Then
         auto = K_TEXT
     ElseIf dateHits / nP >= 0.85 Then
         auto = K_DATE
-    ElseIf (kod Or usKod) And numHits / nP >= 0.85 Then
+    ElseIf kod And numHits / nP >= 0.85 Then
         auto = K_ID
-    ElseIf numHits / nP >= 0.85 And kotu * 2 <= numHits Then
+    ElseIf Not usKod And numHits / nP >= 0.85 And kotu * 2 <= numHits Then
         If leadZero / nP > 0.2 Then auto = K_ID Else auto = K_NUM
     Else
         auto = K_CAT
@@ -1114,13 +1116,13 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
             End If
         End If
     End If
-    If forceKind = 0 And Len(usK) > 0 And (auto = K_ID Or auto = K_NUM) And Not (IsIdName(toks) Or IsRefName(toks)) Then
+    If forceKind = 0 And Len(usK) > 0 And (usKod Or auto = K_NUM) And Not (IsIdName(toks) Or IsRefName(toks)) Then
         If auto = K_NUM Then
             info.KodNot = usK & T2(" gibi değerler sayı okundu. Kodsa Kimlik seç.", " and similar were read as numbers. If they are codes, choose Kimlik.")
         Else
             info.KodNot = usK & T2(" gibi değerler kod okundu. Sayıysa Sayı seç.", " and similar were read as codes. If they are numbers, choose Sayı.")
         End If
-        info.KodSor = (auto = K_ID And Not IsCodeName(toks))
+        info.KodSor = (auto <> K_NUM And Not IsCodeName(toks))
     End If
     info.AutoKind = auto
     If forceKind > 0 Then info.Kind = forceKind Else info.Kind = auto
@@ -1146,7 +1148,8 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                     ' Çok farklı değer varsa kategori değil serbest metindir
                     If nP > 0 Then
                         If (info.Uniq > 50 And info.Uniq / nP > 0.5) Or (info.Uniq = nP And nP > 20) Then
-                            If IsIdName(toks) Then info.Kind = K_ID Else info.Kind = K_TEXT
+                            ' 10E4 kodu A-1 gibi işlenir: az değerliyse kırılım, çok değerliyse kimlik
+                            If IsIdName(toks) Or usKod Then info.Kind = K_ID Else info.Kind = K_TEXT
                             info.AutoKind = info.Kind
                         End If
                     End If

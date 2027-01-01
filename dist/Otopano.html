@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-OXrFNgfDkufmH6ACY7cDB6zyL2JGrvYDuw5P+jocKcw=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-H6IlI4h/KfHXqtR4JIJEuJBJ4cYQllQS9AdFsvfC6ew=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-036/u9HutrNW+GsXVdJ9j8sl2J5deYDW2rpcOAMZJcs='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-1CXtBUwgfksviWP4I/gMMiung/AOYky5EnISzeNNYwg=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-H6IlI4h/KfHXqtR4JIJEuJBJ4cYQllQS9AdFsvfC6ew=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-2sPoh2DFxoBa7u8zGueg4CEgqZhridx58aALAd/JEKE='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -2767,7 +2767,7 @@ function buildColumn(name,c,rows,fileVote,override){
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
   /* Adı ölçü diyen sütun (Tutar, Palet) sayı kalır, kod olabileceği söylenir */
-  const usVar=expColumn(present),usKod=usVar&&(!measureHint||idHint);
+  const usVar=numHits/nP>=.85&&expColumn(present),usKod=usVar&&(!measureHint||idHint);
   let dec='.';
   const strPres=present.filter(v=>typeof v==='string');
   if(numHits){
@@ -2794,14 +2794,15 @@ function buildColumn(name,c,rows,fileVote,override){
   const kod=!binlik&&noktaKotu>0&&nokta>baska&&(nokta*2>=nP||(kotuSet.size>1&&nokta>nP*.05))&&!(measureHint&&noktaKotu<=nP*.15);
   if(!nP) type='text';
   else if(dateHits/nP>=.85) type='date';
-  else if((kod||usKod)&&numHits/nP>=.85) type='id';
-  else if(numHits/nP>=.85&&kotu*2<=numHits){
+  else if(kod&&numHits/nP>=.85) type='id';
+  else if(!usKod&&numHits/nP>=.85&&kotu*2<=numHits){
     if(leadZero/nP>.2) type='id';
     else type='number';
   }else{
+    /* 10E4 kodu A-1 gibi işlenir: az değerliyse kırılım olur, çok değerliyse kimlik */
     const set=new Set(present.map(v=>fold(v)));
-    if(set.size>50&&set.size/nP>.5) type=idHint?'id':'text';
-    else if(set.size===nP&&nP>20) type=idHint?'id':'text';
+    if(set.size>50&&set.size/nP>.5) type=idHint||usKod?'id':'text';
+    else if(set.size===nP&&nP>20) type=idHint||usKod?'id':'text';
     else type='category';
   }
   let auto=type;
@@ -2827,9 +2828,9 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
   if((STATE.forceId||[]).includes(name)) auto='id';
   /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
-  col.dots=type==='id'&&(kod||usKod);
-  if(!override&&usVar&&!idHint&&(type==='id'||auto==='number')){const ex=present.find(v=>typeof v==='string'&&expCode(v)).trim();
-    col.dots=true;col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);col.kodSor=auto==='id'&&!kodBaslik}
+  col.dots=type==='id'&&kod||usKod;
+  if(!override&&usVar&&!idHint){const ex=present.find(v=>typeof v==='string'&&expCode(v)).trim();
+    col.dots=true;col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);col.kodSor=auto!=='number'&&!kodBaslik}
   if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta>noktaKotu&&nokta===nP&&duzey>2)){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);
@@ -14881,7 +14882,7 @@ function renderKodSor(){
   const box=$('kodSor');if(!box) return;
   const L=STATE.columns.filter(c=>c.kodSor||c.sepSor);box.textContent='';box.hidden=!L.length;
   L.forEach(c=>box.append(el('div',null,el('span',null,el('b',{translate:'no',text:c.name+': '}),c.kodNot),
-    ...(c.kodSor?[['number',tt('Sayı yap','Make it a number')],['id',tt('Kod kalsın','Keep as a code')]]:[]).map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
+    ...(c.kodSor?[['number',tt('Sayı yap','Make it a number')],[c.type,tt('Kod kalsın','Keep as a code')]]:[]).map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
 }
 function setColType(name,v){
   if(v===null) delete STATE.overrides[name];else STATE.overrides[name]=v;

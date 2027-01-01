@@ -510,7 +510,35 @@ Private Function TotF(ByVal nm As String, ByVal agg As String) As String
 End Function
 
 Private Function CatCrit(ByVal xRef As String, ByVal cellAddr As String) As String
-    CatCrit = xRef & ",""=""&" & cellAddr
+    If ExpRef(xRef) Then
+        CatCrit = xRef & "," & ExpCrit(cellAddr, 1) & "," & xRef & "," & ExpCrit(cellAddr, 2)
+    Else
+        CatCrit = xRef & ",""=""&" & cellAddr
+    End If
+End Function
+
+' SUMIFS ve COUNTIFS "1E5" ölçütünü sayıya çevirir ve "10E4" yazan hücreyi de sayar: iki raf birbirinin toplamını alırdı. Kod sütununda ölçüt
+' metin olarak aranır: joker hücreyi metin sayar, REPT uzunluğu sabitler. Harfsiz kodda (1200) da 12E2 yazan hücre dışarıda bırakılır
+Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long) As String
+    If part = 1 Then
+        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & "))," & cellAddr & "&""*"",""=""&" & cellAddr & ")"
+    Else
+        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & ")),REPT(""?"",LEN(" & cellAddr & ")),""<>*e*"")"
+    End If
+End Function
+
+Private Function ExpRef(ByVal xRef As String) As Boolean
+    Dim c As Long
+    If Not mAnyExp Then Exit Function
+    For c = 1 To mPN
+        If mPExp(c) Then
+            If xRef = SrcRef(c) Then ExpRef = True
+            If mOzNmN > 0 Then
+                If xRef = mOzNames(c) Then ExpRef = True
+            End If
+            If ExpRef Then Exit Function
+        End If
+    Next c
 End Function
 Private Function PerCrit(ByVal dRef As String, ByVal a As String, ByVal b As String) As String
     PerCrit = dRef & ","">=""&" & a & "," & dRef & ",""<""&" & b

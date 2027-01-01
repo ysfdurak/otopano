@@ -677,7 +677,7 @@ function buildColumn(name,c,rows,fileVote,override){
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
   /* Adı ölçü diyen sütun (Tutar, Palet) sayı kalır, kod olabileceği söylenir */
-  const usVar=expColumn(present),usKod=usVar&&(!measureHint||idHint);
+  const usVar=numHits/nP>=.85&&expColumn(present),usKod=usVar&&(!measureHint||idHint);
   let dec='.';
   const strPres=present.filter(v=>typeof v==='string');
   if(numHits){
@@ -704,14 +704,15 @@ function buildColumn(name,c,rows,fileVote,override){
   const kod=!binlik&&noktaKotu>0&&nokta>baska&&(nokta*2>=nP||(kotuSet.size>1&&nokta>nP*.05))&&!(measureHint&&noktaKotu<=nP*.15);
   if(!nP) type='text';
   else if(dateHits/nP>=.85) type='date';
-  else if((kod||usKod)&&numHits/nP>=.85) type='id';
-  else if(numHits/nP>=.85&&kotu*2<=numHits){
+  else if(kod&&numHits/nP>=.85) type='id';
+  else if(!usKod&&numHits/nP>=.85&&kotu*2<=numHits){
     if(leadZero/nP>.2) type='id';
     else type='number';
   }else{
+    /* 10E4 kodu A-1 gibi işlenir: az değerliyse kırılım olur, çok değerliyse kimlik */
     const set=new Set(present.map(v=>fold(v)));
-    if(set.size>50&&set.size/nP>.5) type=idHint?'id':'text';
-    else if(set.size===nP&&nP>20) type=idHint?'id':'text';
+    if(set.size>50&&set.size/nP>.5) type=idHint||usKod?'id':'text';
+    else if(set.size===nP&&nP>20) type=idHint||usKod?'id':'text';
     else type='category';
   }
   let auto=type;
@@ -737,9 +738,9 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
   if((STATE.forceId||[]).includes(name)) auto='id';
   /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
-  col.dots=type==='id'&&(kod||usKod);
-  if(!override&&usVar&&!idHint&&(type==='id'||auto==='number')){const ex=present.find(v=>typeof v==='string'&&expCode(v)).trim();
-    col.dots=true;col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);col.kodSor=auto==='id'&&!kodBaslik}
+  col.dots=type==='id'&&kod||usKod;
+  if(!override&&usVar&&!idHint){const ex=present.find(v=>typeof v==='string'&&expCode(v)).trim();
+    col.dots=true;col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);col.kodSor=auto!=='number'&&!kodBaslik}
   if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta>noktaKotu&&nokta===nP&&duzey>2)){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);

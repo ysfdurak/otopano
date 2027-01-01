@@ -278,7 +278,7 @@ function renderKodSor(){
   const box=$('kodSor');if(!box) return;
   const L=STATE.columns.filter(c=>c.kodSor||c.sepSor);box.textContent='';box.hidden=!L.length;
   L.forEach(c=>box.append(el('div',null,el('span',null,el('b',{translate:'no',text:c.name+': '}),c.kodNot),
-    ...(c.kodSor?[['number',tt('Sayı yap','Make it a number')],['id',tt('Kod kalsın','Keep as a code')]]:[]).map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
+    ...(c.kodSor?[['number',tt('Sayı yap','Make it a number')],[c.type,tt('Kod kalsın','Keep as a code')]]:[]).map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
 }
 function setColType(name,v){
   if(v===null) delete STATE.overrides[name];else STATE.overrides[name]=v;

@@ -52,6 +52,7 @@ for f in files:
         if isS and d[c].dropna().astype(str).str.match(r'^\d\d\.\d\d\.\d{4}$').all() and d[c].notna().any():
             d[c]=pd.to_datetime(d[c],dayfirst=True);datecols.append(c)
         elif str(d[c].dtype).startswith('datetime'): datecols.append(c)
+        elif isS and d[c].dropna().astype(str).str.fullmatch(r'\d+[eE]\d+').any(): pass   # 10E4 raf kodu Excel'de metin hücresidir
         elif isS:
             try: d[c]=pd.to_numeric(d[c])
             except Exception:

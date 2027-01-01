@@ -22,6 +22,8 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
+Private mPExp() As Boolean ' sütun 10E4 gibi kodlardan oluşuyor
+Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
@@ -82,6 +84,8 @@ Private Function ProfileActive() As Boolean
     mPN = nC
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
+    ReDim mPExp(1 To nC)
+    mAnyExp = False
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
@@ -127,6 +131,8 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
+    mPExp(c) = info.Exp
+    If info.Exp Then mAnyExp = True
     mPSum(c) = info.AggSum
     mPUniq(c) = info.Uniq
     mPOrd(c) = info.Ordered
