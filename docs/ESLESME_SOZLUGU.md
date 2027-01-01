@@ -175,5 +175,11 @@ Bulunan hata: sayıya dönen 13 haneli barkod `8,6907E+12` görünüyordu (Genel
   Başlık kod demiyorsa (Hesap, Material, Ürün, Kodu gibi değilse) ve en az 20 noktalı değerin %95'i geçerli binlikse sütun sayı kalır: `Net` sütununda tek
   `1.250.00` bütün sütunu kod yapmaz. Değer azsa ya da oran arada kalıyorsa sütun kod okunur ve ilk ekranda "Sayı yap" / "Kod kalsın" diye sorulur;
   eklentide aynı not özet sayfasının başında ve pano kurulunca çıkan iletide yazar.
+- **`1.234` binlik mi ondalık mı (1 Ocak 2027):** önce sütundaki kesin yazımlar oylanır. İki anlamlı değer oylamaya rağmen binliğe ancak kesin kanıtla döner: aynı ayracı binlik kullanan
+  hücre (`1.234,50`). Yalnız Türkçe arayüzde noktalı yazımda bütün ondalıklar binliksiz ve iki kuruşluysa (`4321.50`; en az iki tane ve iki anlamlıların dörtte biri kadar) bu da yeter; aralarında `12.75` gibi küçükler varsa yetmez.
+  `0,750` ya da `1250,375` gibi üç haneli kesin ondalık bunu engeller; tek bir `1250,50` kanıt değildir. Kesin olmayan okuma ilk ekranda (Özet, Pano), tür seçiminin yanında ve notlarda yazar;
+  eklentide birleştirme bitince ileti çıkar. Web: `sepTally`, `sepRule`; eklenti: `SepTally`, `SepRule`.
+- **Sayı karşılaştırması (1 Ocak 2027):** formül ekranı ve eklentinin süzgeci sayıları Excel gibi 15 anlamlı haneyle karşılaştırır (4116,48 + 270,54 = 4387,02). İki yanı tam sayı olan çift
+  ham karşılaştırılır; 16 haneli iki kod eşit sayılmaz. Web: `same15`, `add15`; eklenti: `Same15`.
 - Tarayıcıda türü elle Kimlik yapınca eşleşme ve formül ekranı da sütunu yazıldığı gibi okur; tablodaki öteki düzeltmeler durur. Dört haneli ilk
   öbeği yıl gibi okunabilen kodun (`3764.2.9`) hepsi geçerli tarihse sütun tarih sanılır (önceden de böyleydi); tür elle seçilir.

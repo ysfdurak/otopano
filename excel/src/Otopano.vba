@@ -42,6 +42,7 @@ Private Type ColInfo
     BadAt As String
     KodNot As String
     KodSor As Boolean
+    SepSor As Boolean
 End Type
 
 Private mMissing As String
@@ -50,6 +51,7 @@ Private mStripM As Object
 Private mSrcRow() As Long
 Private mSrcNo() As Long
 Private mKodSor As String
+Private mSepSor As String
 Private mMemoOff As Boolean
 ' Sözlük kurulamadıysa (Mac, LibreOffice) True. Tür her aramada TypeName ile sorulmaz: Excel'de Dictionary için
 ' tek TypeName 0,5 ms sürer, 5.000 satırlık listede özet 3 dakikayı buluyordu (Excel denemesi, 22 Aralık 2026)
@@ -417,6 +419,69 @@ Public Function DecimalVote(ByVal v As String) As String
     End If
 End Function
 
+' "1.234" binlik mi ondalık mı: sütundaki öteki sayıların yazımı karar verir (web'deki eşi: sepTally, sepRule).
+' k: nokta 0-5, virgül 6-11. +0 iki anlamlı değer, +1 ayracın binlik olduğunu gösteren yazım (1.234,50), +2/+3/+4 bir, iki, üç ve çok ondalık hane,
+' +5 iki haneli ve binliksiz (4321.50)
+Public Sub SepTally(ByVal s As String, ByRef k() As Long)
+    Dim vt As String, t As String, o As String, p As Long, n As Long, b As Long
+    vt = DecimalVote(s)
+    If Len(vt) = 0 Then Exit Sub
+    If Right$(vt, 1) = "," Then b = 6
+    If Len(vt) = 2 Then
+        k(b) = k(b) + 1
+        Exit Sub
+    End If
+    t = Replace(Replace(Replace(Replace(StripNum(s), "(", ""), ")", ""), "+", ""), "-", "")
+    If vt = "," Then o = "." Else o = ","
+    If InStr(t, o) > 0 Then k(7 - b) = k(7 - b) + 1
+    p = InStr(t, vt)
+    If p = 0 Then Exit Sub
+    n = Len(t) - p
+    If n > 2 Then
+        k(b + 4) = k(b + 4) + 1
+    ElseIf n < 2 Then
+        k(b + 2) = k(b + 2) + 1
+    Else
+        k(b + 3) = k(b + 3) + 1
+        If p > 4 And InStr(t, o) = 0 Then k(b + 5) = k(b + 5) + 1
+    End If
+End Sub
+
+' Web'deki eşi sepRule. "C": iki anlamlı değer oylamaya rağmen binliktir. Kesin kanıt aynı ayracı binlik kullanan hücredir (1.234,50); yalnız Türkçe
+' arayüzde noktalı yazımda hep dört haneli ve iki kuruşlu tutarlar da yeter (4321.50; en az iki tane ve iki anlamlıların dörtte biri kadar).
+' "D" / "B": okuma değişmez (ondalık / binlik) ama kesin değildir, söylenir. tie: dosyanın geri kalanı da ayracı göstermiyor
+Public Function SepRule(ByRef k() As Long, ByVal decSep As String, ByVal tie As Boolean) As String
+    Dim b As Long, o As Long, bin As String
+    If decSep = "," Then b = 6
+    o = 6 - b
+    bin = T2(".", ",")
+    If k(b) > 0 Then
+        If k(o + 1) > 0 And k(b + 1) = 0 Then Exit Function
+        If k(o) = 0 And k(o + 1) = 0 And k(b + 4) = 0 Then
+            If k(b + 1) > 0 Or (decSep = "." And bin = "." And k(b + 2) = 0 And k(b + 5) > 1 And k(b + 5) = k(b + 3) And k(b + 5) * 4 >= k(b)) Then
+                SepRule = "C"
+                Exit Function
+            End If
+        End If
+        If k(o) > 0 Or k(b + 1) > 0 Then
+            SepRule = "D"
+        ElseIf k(b + 4) = 0 And (decSep = bin Or (k(b + 3) > 0 And k(b + 2) = 0)) Then
+            SepRule = "D"
+        End If
+        Exit Function
+    End If
+    If k(o) = 0 Or k(o + 1) > 0 Then Exit Function
+    If k(o + 2) + k(o + 3) + k(o + 4) > 0 Then
+        SepRule = "B"
+    ElseIf tie And decSep = bin And k(b + 2) + k(b + 3) + k(b + 4) = 0 Then
+        SepRule = "B"
+    End If
+End Function
+
+Public Function OtherSep(ByVal decSep As String) As String
+    If decSep = "," Then OtherSep = "." Else OtherSep = ","
+End Function
+
 Public Function ParseNum(ByVal v As Variant, ByVal decSep As String) As Variant
     Dim t As String, neg As Boolean
     ParseNum = Empty
@@ -654,7 +719,7 @@ End Function
 
 ' Seçili hücrelerdeki metin sayıların ortak ondalık ayracı: tek okunuşlu hücreler karar verir, kanıt yoksa arayüz dili.
 Public Function RangeDec(ByVal rng As Object) As String
-    Dim c As Object, vt As String, nC As Long, nD As Long, i As Long
+    Dim c As Object, vt As String, nC As Long, nD As Long, i As Long, sk(0 To 11) As Long, dec As String
     For Each c In rng.Cells
         i = i + 1
         If i > 5000 Then Exit For
@@ -663,6 +728,7 @@ Public Function RangeDec(ByVal rng As Object) As String
                 vt = DecimalVote(CStr(c.Value))
                 If vt = "," Then nC = nC + 1
                 If vt = "." Then nD = nD + 1
+                SepTally CStr(c.Value), sk
             End If
         End If
     Next c
@@ -673,6 +739,8 @@ Public Function RangeDec(ByVal rng As Object) As String
     Else
         RangeDec = T2(",", ".")
     End If
+    dec = RangeDec
+    If SepRule(sk, dec, False) = "C" Then RangeDec = OtherSep(dec)
 End Function
 
 ' Seçili hücrelerdeki metin tarihlerin gün/ay sırası (tablo okurken kullanılan kural: DateOrderOf)
@@ -840,6 +908,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     Dim decSep As String, toks As Variant, auto As Long, allInt As Boolean, seen As Object, u As Long, nNum As Long
     Dim parsed As Variant, nMin As Double, nMax As Double, lenA As Long, lenOk As Boolean
     Dim kotu As Long, nokta As Long, nKotu As Long, baska As Long, duzey As Long, ilkK As String, ikiK As Boolean, kod As Boolean, orn As String, g As String, tarih As Boolean, gok As Boolean, tek As Long, tekBin As Long, binlik As Boolean
+    Dim sk(0 To 11) As Long, sr As String, exC As String, exD As String, sepNot As String
 
     toks = NameTokens(SplitCamel(info.Nm))
     order = DateOrderOf(data, c, nRows)
@@ -885,6 +954,9 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                     End If
                     vote = ""
                     If gok Then vote = DecimalVote(s)
+                    If gok Then SepTally s, sk
+                    If vote = "?," And Len(exC) = 0 Then exC = Trim$(s)
+                    If vote = "?." And Len(exD) = 0 Then exD = Trim$(s)
                     If vote = "," Then
                         vc = vc + 1
                     ElseIf vote = "." Then
@@ -910,6 +982,17 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
         decSep = ","
     Else
         decSep = "."
+    End If
+    sr = SepRule(sk, decSep, voteComma = voteDot)
+    If sr = "C" Then
+        decSep = OtherSep(decSep)
+        sr = "B"
+    End If
+    If (sr = "D") = (decSep = ",") Then exD = exC
+    If sr = "B" Then
+        sepNot = exD & T2(" gibi değerler binlik okundu; ondalık da olabilir. Toplamı raporunla karşılaştır.", " and similar were read with a thousands separator; they may also be decimals. Compare the total with your report.")
+    ElseIf sr = "D" Then
+        sepNot = exD & T2(" gibi değerler ondalık okundu; binlik de olabilir. Toplamı raporunla karşılaştır.", " and similar were read as decimals; the separator may also mark thousands. Compare the total with your report.")
     End If
     info.Dec = decSep
 
@@ -992,6 +1075,10 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     End If
     info.AutoKind = auto
     If forceKind > 0 Then info.Kind = forceKind Else info.Kind = auto
+    If Len(info.KodNot) = 0 And info.Kind = K_NUM And Len(sepNot) > 0 Then
+        info.KodNot = sepNot
+        info.SepSor = True
+    End If
 
     Select Case info.Kind
         Case K_NUM
@@ -1496,6 +1583,21 @@ Public Function FilterNumber(ByVal v As Variant, ByVal kind As Long) As Variant
     End If
 End Function
 
+' Excel sayıları 15 anlamlı haneyle karşılaştırır, VBA ham kayan noktayla: hesaplanmış 4387,0199999999995 ile yazılan 4387,02 aynı tutardır.
+' İki yanı tam sayı olan çift olduğu gibi kalır: 16 haneli iki kod eşit sayılmaz (web'deki eşi: same15)
+Public Function Same15(ByVal x As Double, ByVal y As Double) As Boolean
+    Dim m As Double
+    If x = y Then
+        Same15 = True
+        Exit Function
+    End If
+    m = Abs(x)
+    If Abs(y) > m Then m = Abs(y)
+    If Abs(x - y) > 0.00000000000001 * m Then Exit Function
+    If x = Int(x) And y = Int(y) Then Exit Function
+    Same15 = (Format$(x, "0.00000000000000E+00") = Format$(y, "0.00000000000000E+00"))
+End Function
+
 Public Function CondHolds(ByVal v As Variant, ByVal kind As Long, ByVal cond As String, ByVal a As Variant, ByVal b As Variant) As Boolean
     Dim isNum As Boolean, x As Double, na As Variant, nb As Variant, sv As String, parts As Variant, i As Long
     If IsEmpty(v) Then
@@ -1514,7 +1616,7 @@ Public Function CondHolds(ByVal v As Variant, ByVal kind As Long, ByVal cond As 
         Case "esittir", "esit degil"
             Dim hit As Boolean
             If isNum And VarType(a) <> vbString Then
-                If Not IsEmpty(na) Then hit = (x = CDbl(na))
+                If Not IsEmpty(na) Then hit = Same15(x, CDbl(na))
                 If cond = "esittir" Then CondHolds = hit Else CondHolds = Not hit
                 Exit Function
             End If
@@ -1524,7 +1626,7 @@ Public Function CondHolds(ByVal v As Variant, ByVal kind As Long, ByVal cond As 
                     Dim np As Variant
                     np = FilterNumber(CleanSpaces(CStr(parts(i))), kind)
                     If Not IsEmpty(np) Then
-                        If x = CDbl(np) Then hit = True
+                        If Same15(x, CDbl(np)) Then hit = True
                     End If
                 ElseIf sv = Fold(CStr(parts(i))) Then
                     hit = True
@@ -1538,11 +1640,11 @@ Public Function CondHolds(ByVal v As Variant, ByVal kind As Long, ByVal cond As 
                 CondHolds = InStr(sv, Fold(CStr(a))) > 0
             End If
         Case "buyuktur"
-            If isNum And Not IsEmpty(na) Then CondHolds = x > CDbl(na)
+            If isNum And Not IsEmpty(na) Then CondHolds = (x > CDbl(na) And Not Same15(x, CDbl(na)))
         Case "kucuktur"
-            If isNum And Not IsEmpty(na) Then CondHolds = x < CDbl(na)
+            If isNum And Not IsEmpty(na) Then CondHolds = (x < CDbl(na) And Not Same15(x, CDbl(na)))
         Case "arasinda"
-            If isNum And Not IsEmpty(na) And Not IsEmpty(nb) Then CondHolds = (x >= CDbl(na) And x <= CDbl(nb))
+            If isNum And Not IsEmpty(na) And Not IsEmpty(nb) Then CondHolds = ((x >= CDbl(na) Or Same15(x, CDbl(na))) And (x <= CDbl(nb) Or Same15(x, CDbl(nb))))
         Case Else
             CondHolds = True
     End Select
@@ -2057,6 +2159,7 @@ End Sub
 
 ' Tutar da olabilecek sütun kod okunduysa panodan düşer; bu, iş bitince söylenir
 Private Sub SayKodSor()
+    If Len(mSepSor) > 0 Then MsgBox mSepSor, vbInformation, "Otopano"
     If Len(mKodSor) > 0 Then MsgBox mKodSor & vbCrLf & T2("Tür, Sütunlar sayfasının Tip sütunundan değişir.", "Change it in the Tip column of the Sutunlar sheet."), vbInformation, "Otopano"
 End Sub
 
@@ -2224,6 +2327,7 @@ Private Sub MergeAll(ByVal wb As Object)
     wsS.Name = SH_COLS
     PrepareReport wsR, wsS
     mKodSor = ""
+    mSepSor = ""
     reportRow = 4
     colRow = 4
     For i = 1 To nG
@@ -2385,6 +2489,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
         If infos(c).Invalid > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).Invalid & " değer okunamadı, boş sayıldı." & BadRows(infos(c).BadAt, infos(c).Invalid, tops, files, nSrc)
         If Len(infos(c).KodNot) > 0 Then AddReport wsR, reportRow, g, infos(c).Nm, "", 0, 0, infos(c).KodNot
         If infos(c).KodSor Then mKodSor = mKodSor & infos(c).Nm & ": " & infos(c).KodNot & vbCrLf
+        If infos(c).SepSor Then mSepSor = mSepSor & infos(c).Nm & ": " & infos(c).KodNot & vbCrLf
     Next c
 
     ' Yardımcı dönem sütunları

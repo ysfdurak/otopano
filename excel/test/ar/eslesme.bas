@@ -262,6 +262,11 @@ Public Sub RunKod(ByVal outPath As String)
                 If LooksNumeric(CStr(ws.Cells(r, 1).Value)) Then p = ParseNum(CStr(ws.Cells(r, 1).Value), ",")
                 If IsEmpty(p) Then Print #1, "YZ|" Else Print #1, "YZ|" & Trim$(Str$(p))
             Next r
+        ElseIf ws.Name = "N3" Then
+            For r = 2 To LastRow(ws, 1)
+                p = CDbl(ws.Cells(r, 1).Value)
+                Print #1, "KRS|" & Abs(CondHolds(p, K_NUM, "esittir", CDbl(ws.Cells(r, 2).Value), Empty)) & Abs(CondHolds(p, K_NUM, "esit degil", CDbl(ws.Cells(r, 2).Value), Empty)) & Abs(CondHolds(p, K_NUM, "kucuktur", CDbl(ws.Cells(r, 2).Value), Empty)) & Abs(CondHolds(p, K_NUM, "buyuktur", CDbl(ws.Cells(r, 2).Value), Empty)) & Abs(CondHolds(p, K_NUM, "arasinda", CDbl(ws.Cells(r, 2).Value), CDbl(ws.Cells(r, 2).Value)))
+            Next r
         End If
     Next k
     Print #1, "BITTI"

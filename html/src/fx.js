@@ -74,6 +74,11 @@ function toNum(v){
   const n=parseNum(String(v).trim(),textDec(String(v).trim()));
   return n===null?ERR.VAL:n;
 }
+/* Excel sayıları 15 anlamlı haneyle karşılaştırır: 4116,48+270,54 = 4387,0199999999995, hücredeki 4387,02 ile aynı tutardır (1 Ocak 2027).
+   İki yanı tam sayı olan çift olduğu gibi kalır: 16 haneli iki kod eşit sayılmaz (eklentideki eşi: Same15) */
+const same15=(a,b)=>a===b||(Math.abs(a-b)<=1e-14*Math.max(Math.abs(a),Math.abs(b))&&!(Number.isInteger(a)&&Number.isInteger(b))&&a.toPrecision(15)===b.toPrecision(15));
+/* Toplama ve çıkarmada da: iki yan aynıysa fark 9E-13 değil 0'dır */
+const add15=(a,b)=>same15(a,-b)?0:a+b;
 const lowerTr=s=>String(s).toLocaleLowerCase('tr');
 function compare(a,b){
   /* sayı < metin; boş, karşısındakine göre 0 veya "" */
@@ -81,7 +86,7 @@ function compare(a,b){
   if(b===null) b=typeof a==='string'?'':0;
   const ta=typeof a==='number'?0:1,tb=typeof b==='number'?0:1;
   if(ta!==tb) return ta-tb;
-  if(ta===0) return a-b;
+  if(ta===0) return same15(a,b)?0:a-b;
   const x=lowerTr(a),y=lowerTr(b);
   return x<y?-1:x>y?1:0;
 }
@@ -133,9 +138,9 @@ function critMatcher(c){
   }
   if(typeof val==='number') return x=>{
     const y=typeof x==='number'?x:(typeof x==='string'&&numberLiteral(x)?numberLiteral(x).val:null);
-    if(op==='<>') return y===null||y!==val;
+    if(op==='<>') return y===null||!same15(y,val);
     if(y===null) return false;
-    return op==='='?y===val:op==='>'?y>val:op==='>='?y>=val:op==='<'?y<val:y<=val;
+    const es=same15(y,val);return op==='='?es:op==='>'?y>val&&!es:op==='>='?y>val||es:op==='<'?y<val&&!es:y<val||es;
   };
   if(val===null||val===undefined) val='';
   const text=lowerTr(val);
