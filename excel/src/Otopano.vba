@@ -43,6 +43,7 @@ Private Type ColInfo
     KodNot As String
     KodSor As Boolean
     SepSor As Boolean
+    Exp As Boolean
 End Type
 
 Private mMissing As String
@@ -342,6 +343,34 @@ Private Function GroupedOk(ByVal s As String) As Boolean
         End If
     Next i
     GroupedOk = a Or b
+End Function
+
+' 10E4, 1E5, 2E3: rakam, E, rakam. Raf ve ürün kodu böyle yazılır; sayıya dönünce 10E4 ile 1E5 aynı 100000 oluyordu. Sütundaki sayı yazımlı
+' değerlerin hepsi düz rakam ya da bu biçimdeyse koddur; 1,5E+06 ya da 1E+05 gibi tek değer sütunu sayı yapar. Web'deki eşi: expCode, expColumn
+Public Function ExpCode(ByVal s As String) As Boolean
+    Dim p As Long
+    s = Trim$(s)
+    p = InStr(1, s, "e", vbTextCompare)
+    If p < 2 Or p = Len(s) Then Exit Function
+    ExpCode = OnlyDigits(Left$(s, p - 1)) And OnlyDigits(Mid$(s, p + 1))
+End Function
+
+' Seçili hücreler 10E4 gibi kodlar mı: "sayıya çevir" bunlara dokunmaz
+Public Function RangeExp(ByVal rng As Object) As Boolean
+    Dim c As Object, k As Boolean, s As String, g As String
+    For Each c In rng.Cells
+        If VarType(c.Value) = vbDouble Then
+            If c.Value < 0 Or c.Value <> Int(c.Value) Then Exit Function
+        ElseIf VarType(c.Value) = vbString Then
+            s = CStr(c.Value)
+            If ExpCode(s) Then
+                k = True
+            ElseIf NumShape(s, g) Then
+                If Not OnlyDigits(Trim$(s)) Then Exit Function
+            End If
+        End If
+    Next c
+    RangeExp = k
 End Function
 
 ' Yalnız rakam ve en az iki nokta: hesap ve malzeme kodu, sürüm numarası, ama 1.250.000 da böyledir
@@ -908,7 +937,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     Dim decSep As String, toks As Variant, auto As Long, allInt As Boolean, seen As Object, u As Long, nNum As Long
     Dim parsed As Variant, nMin As Double, nMax As Double, lenA As Long, lenOk As Boolean
     Dim kotu As Long, nokta As Long, nKotu As Long, baska As Long, duzey As Long, ilkK As String, ikiK As Boolean, kod As Boolean, orn As String, g As String, tarih As Boolean, gok As Boolean, tek As Long, tekBin As Long, binlik As Boolean
-    Dim sk(0 To 11) As Long, sr As String, exC As String, exD As String, sepNot As String
+    Dim sk(0 To 11) As Long, sr As String, exC As String, exD As String, sepNot As String, usK As String, usYok As Boolean, usKod As Boolean
 
     toks = NameTokens(SplitCamel(info.Nm))
     order = DateOrderOf(data, c, nRows)
@@ -923,6 +952,8 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
             Case vbDouble
                 nP = nP + 1
                 numHits = numHits + 1
+                If v < 0 Then usYok = True
+                If v <> Int(v) Then usYok = True
             Case vbString
                 nP = nP + 1
                 s = CStr(v)
@@ -930,6 +961,13 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                 If tarih Then dateHits = dateHits + 1
                 If NumShape(s, g) Then
                     numHits = numHits + 1
+                    If Not OnlyDigits(Trim$(s)) Then
+                        If Not ExpCode(s) Then
+                            usYok = True
+                        ElseIf Len(usK) = 0 Then
+                            usK = Trim$(s)
+                        End If
+                    End If
                     If Len(s) > 1 And Left$(s, 1) = "0" And OnlyDigits(s) Then leadZero = leadZero + 1
                     gok = GroupedOk(g)
                     If Not gok Then kotu = kotu + 1
@@ -1004,13 +1042,18 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     kod = Not binlik And nKotu > 0 And nokta > baska And (nokta * 2 >= nP Or (ikiK And nokta > nP * 0.05))
     If kod And nKotu <= nP * 0.15 Then kod = Not IsMeasureName(toks)
 
+    If usYok Or numHits < nP * 0.85 Then usK = ""
+    ' Adı ölçü diyen sütun (Tutar, Palet) sayı kalır, kod olabileceği söylenir
+    If Len(usK) > 0 Then usKod = IsIdName(toks) Or Not IsMeasureName(toks)
+    info.Exp = usKod
+
     If nP = 0 Then
         auto = K_TEXT
     ElseIf dateHits / nP >= 0.85 Then
         auto = K_DATE
     ElseIf kod And numHits / nP >= 0.85 Then
         auto = K_ID
-    ElseIf numHits / nP >= 0.85 And kotu * 2 <= numHits Then
+    ElseIf Not usKod And numHits / nP >= 0.85 And kotu * 2 <= numHits Then
         If leadZero / nP > 0.2 Then auto = K_ID Else auto = K_NUM
     Else
         auto = K_CAT
@@ -1073,6 +1116,14 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
             End If
         End If
     End If
+    If forceKind = 0 And Len(usK) > 0 And (usKod Or auto = K_NUM) And Not (IsIdName(toks) Or IsRefName(toks)) Then
+        If auto = K_NUM Then
+            info.KodNot = usK & T2(" gibi değerler sayı okundu. Kodsa Kimlik seç.", " and similar were read as numbers. If they are codes, choose Kimlik.")
+        Else
+            info.KodNot = usK & T2(" gibi değerler kod okundu. Sayıysa Sayı seç.", " and similar were read as codes. If they are numbers, choose Sayı.")
+        End If
+        info.KodSor = (auto <> K_NUM And Not IsCodeName(toks))
+    End If
     info.AutoKind = auto
     If forceKind > 0 Then info.Kind = forceKind Else info.Kind = auto
     If Len(info.KodNot) = 0 And info.Kind = K_NUM And Len(sepNot) > 0 Then
@@ -1097,7 +1148,8 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                     ' Çok farklı değer varsa kategori değil serbest metindir
                     If nP > 0 Then
                         If (info.Uniq > 50 And info.Uniq / nP > 0.5) Or (info.Uniq = nP And nP > 20) Then
-                            If IsIdName(toks) Then info.Kind = K_ID Else info.Kind = K_TEXT
+                            ' 10E4 kodu A-1 gibi işlenir: az değerliyse kırılım, çok değerliyse kimlik
+                            If IsIdName(toks) Or usKod Then info.Kind = K_ID Else info.Kind = K_TEXT
                             info.AutoKind = info.Kind
                         End If
                     End If

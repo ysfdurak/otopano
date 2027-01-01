@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-hGPvhxiGJXPp97+4eQiHnzIGBhJupcaot23R/I7iA7g=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-H6IlI4h/KfHXqtR4JIJEuJBJ4cYQllQS9AdFsvfC6ew=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-036/u9HutrNW+GsXVdJ9j8sl2J5deYDW2rpcOAMZJcs='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-1CXtBUwgfksviWP4I/gMMiung/AOYky5EnISzeNNYwg=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-H6IlI4h/KfHXqtR4JIJEuJBJ4cYQllQS9AdFsvfC6ew=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-2sPoh2DFxoBa7u8zGueg4CEgqZhridx58aALAd/JEKE='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -765,7 +765,7 @@ table.t th.n{text-align:right}
         <details class="dd" id="ddMore"><summary class="btn">Diğer</summary><div class="ddm">
           <button class="btn" id="themeBtn" type="button">Koyu tema</button>
           <button class="btn" id="newFile" type="button">Yeni dosya</button>
-          <div class="surum" id="surum" translate="no" data-no="1.3.5" data-tarih="2027-01-01"></div>
+          <div class="surum" id="surum" translate="no" data-no="1.3.6" data-tarih="2027-01-01"></div>
         </div></details>
       </div>
     </div>
@@ -2342,6 +2342,12 @@ const sepsOk=s=>!/[.,].*[.,]/.test(s)||GROUPED.test(stripNum(s).replace(/^\(|\)$
 const looksNumeric=s=>numShape(s)&&sepsOk(s);
 /* Yalnız rakam ve en az iki noktadan oluşan yazı: hesap ve malzeme kodu, sürüm numarası, ama 1.250.000 da böyledir */
 const dotted=s=>/^\s*\d+(?:\.\d+){2,}\s*$/.test(s);
+/* 10E4, 1E5, 2E3: rakam, E, rakam. Raf ve ürün kodu böyle yazılır; sayıya dönünce 10E4 ile 1E5 aynı 100000 olup birleşiyordu (1 Ocak 2027).
+   Sütundaki sayı yazımlı değerlerin hepsi düz rakam ya da bu biçimdeyse koddur. Tek bir ondalıklı ya da işaretli değer (1,5E+06, 1E+05, -3) sütunu
+   sayı yapar: programlar bilimsel gösterimi böyle yazar (eklentideki eşi: ExpCode) */
+const expCode=s=>/^\s*\d+e\d+\s*$/i.test(s);
+const expColumn=vals=>{let k=false;for(const v of vals){if(typeof v==='number'){if(!Number.isInteger(v)||v<0) return false;continue}
+  if(typeof v!=='string'||!numShape(v)) continue;if(expCode(v)) k=true;else if(!/^\s*\d+\s*$/.test(v)) return false}return k};
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
@@ -2760,6 +2766,8 @@ function buildColumn(name,c,rows,fileVote,override){
   const idHint=toks.some(t=>ID_TOKENS.has(t)||t==='sira'||t==='rank')||/#/.test(name)||refName(toks);
   const dimHint=toks.some(t=>DIM_TOKENS.has(t));
   const measureHint=hasPrefix(toks,MEASURE_PREFIX);
+  /* Adı ölçü diyen sütun (Tutar, Palet) sayı kalır, kod olabileceği söylenir */
+  const usVar=numHits/nP>=.85&&expColumn(present),usKod=usVar&&(!measureHint||idHint);
   let dec='.';
   const strPres=present.filter(v=>typeof v==='string');
   if(numHits){
@@ -2787,13 +2795,14 @@ function buildColumn(name,c,rows,fileVote,override){
   if(!nP) type='text';
   else if(dateHits/nP>=.85) type='date';
   else if(kod&&numHits/nP>=.85) type='id';
-  else if(numHits/nP>=.85&&kotu*2<=numHits){
+  else if(!usKod&&numHits/nP>=.85&&kotu*2<=numHits){
     if(leadZero/nP>.2) type='id';
     else type='number';
   }else{
+    /* 10E4 kodu A-1 gibi işlenir: az değerliyse kırılım olur, çok değerliyse kimlik */
     const set=new Set(present.map(v=>fold(v)));
-    if(set.size>50&&set.size/nP>.5) type=idHint?'id':'text';
-    else if(set.size===nP&&nP>20) type=idHint?'id':'text';
+    if(set.size>50&&set.size/nP>.5) type=idHint||usKod?'id':'text';
+    else if(set.size===nP&&nP>20) type=idHint||usKod?'id':'text';
     else type='category';
   }
   let auto=type;
@@ -2819,7 +2828,9 @@ function buildColumn(name,c,rows,fileVote,override){
   if((STATE.forceNum||[]).includes(name)&&(auto==='category'||auto==='id')) auto='number'; /* satıra çevrilen dönem değerleri az çeşitli olsa da ölçüdür */
   if((STATE.forceId||[]).includes(name)) auto='id';
   /* Hepsi geçerli binlik ama hepsi aynı sayıda noktalı (150.100.200): kod da olabilir; karar tür seçiminin yanında yazar */
-  col.dots=type==='id'&&kod;
+  col.dots=type==='id'&&kod||usKod;
+  if(!override&&usVar&&!idHint){const ex=present.find(v=>typeof v==='string'&&expCode(v)).trim();
+    col.dots=true;col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);col.kodSor=auto!=='number'&&!kodBaslik}
   if(!override&&!measureHint&&!idHint&&nP>1&&(auto==='number'||auto==='id'||auto==='category')&&(kod?nokta>2*noktaKotu:nokta>noktaKotu&&nokta===nP&&duzey>2)){
     const ex=present.find(v=>typeof v==='string'&&dotted(v)&&sepsOk(v)).trim();col.dots=true;
     col.kodNot=auto==='number'?tt(`${ex} gibi değerler sayı okundu. Kodsa Kimlik seç.`,`Values like ${ex} were read as numbers. If they are codes, choose ID.`):tt(`${ex} gibi değerler kod okundu. Sayıysa Sayı seç.`,`Values like ${ex} were read as codes. If they are numbers, choose Number.`);
@@ -3609,6 +3620,7 @@ function sumCols(names,data,skip){
   const out=[];
   names.forEach((nm,c)=>{const tk=tokens(nm);if(tk.some(t=>ID_TOKENS.has(t))||/#/.test(nm)||nonAdd({name:nm,unit:''})) return;
     let a=0,b=0;const st=[];data.forEach((r,i)=>{if(skip(i))return;const v=r[c];if(isMissing(v))return;a++;if(typeof v==='number')b++;else if(looksNumeric(v))st.push(i)});
+    if(st.length&&expColumn(data.map(r=>r[c]))) return; /* 10E4, 1E5: kod, toplanmaz */
     if(a&&(b+st.length)/a>=.85) out.push({c,st:b>=st.length?st:[],n:b+st.length})});
   return out;
 }
@@ -14870,7 +14882,7 @@ function renderKodSor(){
   const box=$('kodSor');if(!box) return;
   const L=STATE.columns.filter(c=>c.kodSor||c.sepSor);box.textContent='';box.hidden=!L.length;
   L.forEach(c=>box.append(el('div',null,el('span',null,el('b',{translate:'no',text:c.name+': '}),c.kodNot),
-    ...(c.kodSor?[['number',tt('Sayı yap','Make it a number')],['id',tt('Kod kalsın','Keep as a code')]]:[]).map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
+    ...(c.kodSor?[['number',tt('Sayı yap','Make it a number')],[c.type,tt('Kod kalsın','Keep as a code')]]:[]).map(([t,l])=>el('button',{class:'btn line',type:'button','aria-label':c.name+': '+l,text:l,onclick:()=>setColType(c.name,t)})))));
 }
 function setColType(name,v){
   if(v===null) delete STATE.overrides[name];else STATE.overrides[name]=v;

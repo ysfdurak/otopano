@@ -173,9 +173,10 @@ try:
     ok(k3==kb,'süzgeç karşılaştırması 15 hane, web ile aynı',[x for x in zip(KR,k3,kb) if x[1]!=x[2]] or k3)
     for i,d in enumerate(K):
         o=next((p for p in L if p[:2]==['KOL',f'K{i+1}']),None);v=[p[2] for p in L if p[:2]==['DEG',f'K{i+1}']]
-        dog=o and o[2]=={'id':'Kimlik','number':'Sayı','date':'Tarih'}[d['tur']] and o[3]==str(d['okunamayan']) and (f" {d['not']} okundu" in o[5] if d['not'] else o[5]=='')
+        ok(['USL',f'K{i+1}','1' if any('E' in x.upper() for x in d['girdi']) and all(re.fullmatch(r'\d+([eE]\d+)?',x) for x in d['girdi'] if re.fullmatch(r'[\d.,eE+-]+',x)) else '0'] in [p[:3] for p in L],'sayıya çevir 10E4 gibi koda dokunmaz: '+d['ad'])
+        dog=o and o[2]=={'id':'Kimlik','number':'Sayı','date':'Tarih','category':'Kategori'}[d['tur']] and o[3]==str(d['okunamayan']) and (f" {d['not']} okundu" in o[5] if d['not'] else o[5]=='')
         dog=dog and (o[6]=='1')==d.get('ekran',False)
-        dog=dog and (v==d['girdi'] if d['tur']=='id' else [say(x) for x in v]==[None if x is None else float(x) for x in d['deger']] if 'deger' in d else True)
+        dog=dog and (v==d['girdi'] if d['tur'] in('id','category') else [say(x) for x in v]==[None if x is None else float(x) for x in d['deger']] if 'deger' in d else True)
         ok(dog and (o[4]==''.join(f',{r+1}' for r,x in enumerate(d.get('deger',[])) if x is None)),'noktalı sütun: '+d['ad'],(o,v))
     txt=kos('RunToplu');ok('BITTI' in txt and 'OOPS' not in txt,'toplu onay bitti',txt[-600:])
     r=[l.split('|')[1] for l in txt.split('\n') if l.startswith('TOP|')];g=[l.split('|')[1:] for l in txt.split('\n') if l.startswith('GRP|')]

@@ -42,6 +42,7 @@ Private Type ColInfo
     KodNot As String
     KodSor As Boolean
     SepSor As Boolean
+    Exp As Boolean
 End Type
 
 Private mMissing As String
@@ -200,6 +201,8 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
+Private mPExp() As Boolean ' sutun 10E4 gibi kodlardan olusuyor
+Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
@@ -787,6 +790,36 @@ Private Function GroupedOk(ByVal s As String) As Boolean
         End If
     Next i
     GroupedOk = a Or b
+End Function
+
+
+' 10E4, 1E5, 2E3: rakam, E, rakam. Raf ve urun kodu boyle yazilir; sayiya donunce 10E4 ile 1E5 ayni 100000 oluyordu. Sutundaki sayi yazimli
+' degerlerin hepsi duz rakam ya da bu bicimdeyse koddur; 1,5E+06 ya da 1E+05 gibi tek deger sutunu sayi yapar. Web'deki esi: expCode, expColumn
+Public Function ExpCode(ByVal s As String) As Boolean
+    Dim p As Long
+    s = Trim$(s)
+    p = InStr(1, s, "e", vbTextCompare)
+    If p < 2 Or p = Len(s) Then Exit Function
+    ExpCode = OnlyDigits(Left$(s, p - 1)) And OnlyDigits(Mid$(s, p + 1))
+End Function
+
+
+' Secili hucreler 10E4 gibi kodlar mi: "sayiya cevir" bunlara dokunmaz
+Public Function RangeExp(ByVal rng As Object) As Boolean
+    Dim c As Object, k As Boolean, s As String, g As String
+    For Each c In rng.Cells
+        If VarType(c.Value) = vbDouble Then
+            If c.Value < 0 Or c.Value <> Int(c.Value) Then Exit Function
+        ElseIf VarType(c.Value) = vbString Then
+            s = CStr(c.Value)
+            If ExpCode(s) Then
+                k = True
+            ElseIf NumShape(s, g) Then
+                If Not OnlyDigits(Trim$(s)) Then Exit Function
+            End If
+        End If
+    Next c
+    RangeExp = k
 End Function
 
 
@@ -1387,7 +1420,7 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     Dim decSep As String, toks As Variant, auto As Long, allInt As Boolean, seen As Object, u As Long, nNum As Long
     Dim parsed As Variant, nMin As Double, nMax As Double, lenA As Long, lenOk As Boolean
     Dim kotu As Long, nokta As Long, nKotu As Long, baska As Long, duzey As Long, ilkK As String, ikiK As Boolean, kod As Boolean, orn As String, g As String, tarih As Boolean, gok As Boolean, tek As Long, tekBin As Long, binlik As Boolean
-    Dim sk(0 To 11) As Long, sr As String, exC As String, exD As String, sepNot As String
+    Dim sk(0 To 11) As Long, sr As String, exC As String, exD As String, sepNot As String, usK As String, usYok As Boolean, usKod As Boolean
 
     toks = NameTokens(SplitCamel(info.Nm))
     order = DateOrderOf(data, c, nRows)
@@ -1402,6 +1435,8 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
             Case vbDouble
                 nP = nP + 1
                 numHits = numHits + 1
+                If v < 0 Then usYok = True
+                If v <> Int(v) Then usYok = True
             Case vbString
                 nP = nP + 1
                 s = CStr(v)
@@ -1409,6 +1444,13 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                 If tarih Then dateHits = dateHits + 1
                 If NumShape(s, g) Then
                     numHits = numHits + 1
+                    If Not OnlyDigits(Trim$(s)) Then
+                        If Not ExpCode(s) Then
+                            usYok = True
+                        ElseIf Len(usK) = 0 Then
+                            usK = Trim$(s)
+                        End If
+                    End If
                     If Len(s) > 1 And Left$(s, 1) = "0" And OnlyDigits(s) Then leadZero = leadZero + 1
                     gok = GroupedOk(g)
                     If Not gok Then kotu = kotu + 1
@@ -1483,13 +1525,18 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
     kod = Not binlik And nKotu > 0 And nokta > baska And (nokta * 2 >= nP Or (ikiK And nokta > nP * 0.05))
     If kod And nKotu <= nP * 0.15 Then kod = Not IsMeasureName(toks)
 
+    If usYok Or numHits < nP * 0.85 Then usK = ""
+    ' Adi olcu diyen sutun (Tutar, Palet) sayi kalir, kod olabilecegi soylenir
+    If Len(usK) > 0 Then usKod = IsIdName(toks) Or Not IsMeasureName(toks)
+    info.Exp = usKod
+
     If nP = 0 Then
         auto = K_TEXT
     ElseIf dateHits / nP >= 0.85 Then
         auto = K_DATE
     ElseIf kod And numHits / nP >= 0.85 Then
         auto = K_ID
-    ElseIf numHits / nP >= 0.85 And kotu * 2 <= numHits Then
+    ElseIf Not usKod And numHits / nP >= 0.85 And kotu * 2 <= numHits Then
         If leadZero / nP > 0.2 Then auto = K_ID Else auto = K_NUM
     Else
         auto = K_CAT
@@ -1552,6 +1599,14 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
             End If
         End If
     End If
+    If forceKind = 0 And Len(usK) > 0 And (usKod Or auto = K_NUM) And Not (IsIdName(toks) Or IsRefName(toks)) Then
+        If auto = K_NUM Then
+            info.KodNot = usK & T2(TX(" gibi de\u011Ferler say\u0131 okundu. Kodsa Kimlik se\u00E7."), " and similar were read as numbers. If they are codes, choose Kimlik.")
+        Else
+            info.KodNot = usK & T2(TX(" gibi de\u011Ferler kod okundu. Say\u0131ysa Say\u0131 se\u00E7."), TX(" and similar were read as codes. If they are numbers, choose Say\u0131."))
+        End If
+        info.KodSor = (auto <> K_NUM And Not IsCodeName(toks))
+    End If
     info.AutoKind = auto
     If forceKind > 0 Then info.Kind = forceKind Else info.Kind = auto
     If Len(info.KodNot) = 0 And info.Kind = K_NUM And Len(sepNot) > 0 Then
@@ -1576,7 +1631,8 @@ Private Sub ConvertColumn(ByRef data As Variant, ByVal c As Long, ByVal nRows As
                     ' Cok farkli deger varsa kategori degil serbest metindir
                     If nP > 0 Then
                         If (info.Uniq > 50 And info.Uniq / nP > 0.5) Or (info.Uniq = nP And nP > 20) Then
-                            If IsIdName(toks) Then info.Kind = K_ID Else info.Kind = K_TEXT
+                            ' 10E4 kodu A-1 gibi islenir: az degerliyse kirilim, cok degerliyse kimlik
+                            If IsIdName(toks) Or usKod Then info.Kind = K_ID Else info.Kind = K_TEXT
                             info.AutoKind = info.Kind
                         End If
                     End If
@@ -8611,6 +8667,8 @@ Private Function ProfileActive() As Boolean
     mPN = nC
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
+    ReDim mPExp(1 To nC)
+    mAnyExp = False
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
@@ -8658,6 +8716,8 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
+    mPExp(c) = info.Exp
+    If info.Exp Then mAnyExp = True
     mPSum(c) = info.AggSum
     mPUniq(c) = info.Uniq
     mPOrd(c) = info.Ordered
@@ -12540,7 +12600,7 @@ End Function
 
 Private Sub InPlace(ByVal fn As String)
     Dim rng As Object, c As Object, n As Long, nv As Variant, k As Long
-    Dim sepC(1 To 16384) As String
+    Dim sepC(1 To 16384) As String, kodC(1 To 16384) As Boolean
     On Error GoTo Fail
     Set rng = WorkRange()
     If rng Is Nothing Then Exit Sub
@@ -12551,6 +12611,7 @@ Private Sub InPlace(ByVal fn As String)
         If (fn = "tonum" Or fn = "todate") And VarType(c.Value) = vbString Then
             k = c.Column
             If Len(sepC(k)) = 0 Then
+                If fn = "tonum" Then kodC(k) = RangeExp(Application.Intersect(rng, c.EntireColumn))
                 If fn = "tonum" Then sepC(k) = RangeDec(Application.Intersect(rng, c.EntireColumn)) Else sepC(k) = RangeOrder(Application.Intersect(rng, c.EntireColumn))
             End If
         End If
@@ -12568,6 +12629,7 @@ Private Sub InPlace(ByVal fn As String)
                     If VarType(c.Value) = vbString Then
                         If LooksNumeric(CStr(c.Value)) Then
                             nv = ParseNum(CStr(c.Value), sepC(k))
+                            If kodC(k) Then nv = Empty ' 10E4, 1E5: kod, sayiya donunce birlesir
                             If Not IsEmpty(nv) Then
                                 c.NumberFormat = "General"
                                 c.Value = nv
@@ -13139,7 +13201,7 @@ Public Sub X_MetinSayiSec()
     On Error GoTo Fail
     For Each c In Application.ActiveSheet.UsedRange.Cells
         If VarType(c.Value) = vbString Then
-            If LooksNumeric(CStr(c.Value)) Then
+            If LooksNumeric(CStr(c.Value)) And Not ExpCode(CStr(c.Value)) Then
                 If u Is Nothing Then Set u = c Else Set u = Application.Union(u, c)
                 n = n + 1
             End If
@@ -15172,7 +15234,37 @@ End Function
 
 
 Private Function CatCrit(ByVal xRef As String, ByVal cellAddr As String) As String
-    CatCrit = xRef & ",""=""&" & cellAddr
+    If ExpRef(xRef) Then
+        CatCrit = xRef & "," & ExpCrit(cellAddr, 1) & "," & xRef & "," & ExpCrit(cellAddr, 2)
+    Else
+        CatCrit = xRef & ",""=""&" & cellAddr
+    End If
+End Function
+
+
+' SUMIFS ve COUNTIFS "1E5" olcutunu sayiya cevirir ve "10E4" yazan hucreyi de sayar: iki raf birbirinin toplamini alirdi. Kod sutununda olcut
+' metin olarak aranir: joker hucreyi metin sayar, REPT uzunlugu sabitler. Harfsiz kodda (1200) da 12E2 yazan hucre disarida birakilir
+Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long) As String
+    If part = 1 Then
+        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & "))," & cellAddr & "&""*"",""=""&" & cellAddr & ")"
+    Else
+        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & ")),REPT(""?"",LEN(" & cellAddr & ")),""<>*e*"")"
+    End If
+End Function
+
+
+Private Function ExpRef(ByVal xRef As String) As Boolean
+    Dim c As Long
+    If Not mAnyExp Then Exit Function
+    For c = 1 To mPN
+        If mPExp(c) Then
+            If xRef = SrcRef(c) Then ExpRef = True
+            If mOzNmN > 0 Then
+                If xRef = mOzNames(c) Then ExpRef = True
+            End If
+            If ExpRef Then Exit Function
+        End If
+    Next c
 End Function
 
 Private Function PerCrit(ByVal dRef As String, ByVal a As String, ByVal b As String) As String
@@ -17888,7 +17980,7 @@ End Function
 
 ' Numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.5 - 01.01.2027"
+    OtoSurumNo = "1.3.6 - 01.01.2027"
 End Function
 
 
@@ -27857,6 +27949,7 @@ Private Sub OzFilters()
             mOS.Cells(5, col).Value = "'" & mPNames(c)
             mOS.Cells(5, col).Font.Bold = True
             oFCell(oNF) = OA(5, col + 1)
+            If mPExp(c) Then mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden secilen 1E5 kodu sayiya donmesin
             If c = oCur Then mOS.Cells(5, col + 1).Value = "'" & oCurV Else mOS.Cells(5, col + 1).Value = OzAll()
             mOS.Cells(5, col + 1).Interior.Color = RGB(255, 247, 214)
             mOS.Cells(4, lc).Value = "'" & mPNames(c)
@@ -27899,7 +27992,12 @@ Private Function OzFS(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
+            If mPExp(oFDim(k)) Then
+                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 1) & ")"
+                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 2) & ")"
+            Else
+                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
+            End If
         End If
     Next k
     If oTotCol > 0 Then
