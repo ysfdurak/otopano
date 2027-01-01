@@ -124,6 +124,16 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   ok(r.once[0][0]==='Ek veya kısaltma farkı'&&r.once[0][1]==='3 değer, 3 satır'&&r.once[0][2]&&!r.once.some(x=>x[3])&&r.once.at(-1)[0]==='Listede yok'&&!r.once.at(-1)[2],'onaylar türe göre tek satırda, ayrıntı kapalı',r);
   ok(JSON.stringify(r.toplu)===JSON.stringify(['2026.57512','202690161','Ak Gıda Ltd','Boz Yapı','Can Plastik']),'harf, eksi, ondalık, ayrılma yeri, şapka ve şirket türü farkı toplu düğmeye girmiyor',r.toplu);
   ok(JSON.stringify(r.v)===JSON.stringify(['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','28.2','10-5','ZZZ','-64','KIL','KIL Döküm','0,75 lt','7-51','Akarsu Cam A.Ş.','Kar payı','202690161','2026.57512'])&&r.sonra.length===r.once.length-1,'toplu onay yalnız kendi türünü eşleştiriyor',r);await q.close()}
+ /* İndirilen Excel özetinin formülleri (1 Ocak 2027): Excel "="&1E5 ölçütünü 100000 sayar, 10E4'ün tutarı da eklenirdi. Kod sütununda ölçüt metin aranır, süzgeç hücresi metindir.
+    Başında ya da sonunda boşluk olan kod ( 1E5 , 007 ) yazı kalır. Eklenti yarısı: excel/test/ar/uslu_kod.py */
+ {const sat=[['Ay','Raf','Kategori','Tutar']],K=['1E5','10E4','2E3','31E4','007','012'];let n=0;
+  for(const y of [2025,2026])for(let a=1;a<=12;a++)K.forEach((k,i)=>['Mobilya','Tekstil'].forEach((t,j)=>sat.push(['01.'+String(a).padStart(2,'0')+'.'+y,n++%2?k:' '+k+' ',t,String((i+1)*10000+a*100+j*3000+y-2025)])));
+  const q=await yukle(csv('bosluklu.csv',sat));
+  const bytes=await q.evaluate(()=>Array.from(ozXlsxBytes())),wb=XLSX.read(Buffer.from(bytes),{cellFormula:true,cellNF:true,sheetStubs:true}),oz=wb.Sheets[wb.SheetNames[0]],ve=wb.Sheets.Veri;
+  const f=Object.keys(oz).filter(k=>oz[k].f).map(k=>oz[k].f.replace(/&quot;/g,'"').replace(/&amp;/g,'&')).filter(x=>x.includes('v_Raf')&&/SUMIFS/.test(x)),say=re=>f.filter(x=>re.test(x)).length;
+  const r={raf:[...new Set(Object.keys(ve).filter(k=>/^B\d+$/.test(k)&&k!=='B1').map(k=>ve[k].t+':'+ve[k].v))].sort(),n:f.length,duz:say(/v_Raf,"="&/),metin:say(/v_Raf,IF\(ISNUMBER\(SEARCH/),suz:say(/v_Raf,IF\([^,]*,"<>"&CHAR\(1\),\$/),diger:say(/v_Kategori,"="&/),bicim:Object.keys(oz).some(k=>oz[k].z==='@')};
+  ok(JSON.stringify(r.raf)===JSON.stringify(K.map(x=>'s:'+x).sort()),'boşluklu 1E5 ve 007 kodları indirilen Excel\'in Veri sayfasında yazı kalıyor',r);
+  ok(r.duz===0&&r.metin>0&&r.suz===0&&r.diger>0&&r.bicim,'indirilen Excel özetinde 1E5 ölçütü 10E4 ile toplanmıyor',r);await q.close()}
  /* İngilizcede düzeltme iletisi baştan sona İngilizce; Türkçede yazılıp dil değişince de */
  {const q=await b.newPage({locale:'en-US'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
   await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['TR31936L','TR31936L','N.36.7','28.2']),yaz('liste.xlsx','Kod',['TR-31936/L','N.36.07','282'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);
