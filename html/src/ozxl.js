@@ -77,7 +77,8 @@ function ozxBuild(){
   const ValF=(yRef,agg,crit)=>!yRef||agg==='count'?`COUNTIFS(${crit})`:agg==='mean'?`IFERROR(AVERAGEIFS(${yRef},${crit}),0)`:`SUMIFS(${yRef},${crit})`;
   /* Excel ölçütü de metin hücreyi de sayıya çevirir, 15 haneden sonrasını atar: 1E5 ile 10E4, 012 ile 12, son hanesi farklı iki SSCC birlikte toplanır.
      Böyle sütunda ölçüt metin aranır; düz yazılan kod (12) hücrede sayı da olabilir, "=" ile aranır, 012 ve 12E2 dışarıda kalır (eklentideki eşi: ExpCrit) */
-  const ExpCrit=k=>{const t=`IF(OR(ISNUMBER(SEARCH("e",${k})),AND(LEFT(${k})="0",LEN(${k})>1),LEN(${k})>15),`;return [`${t}${k}&"*","="&${k})`,`${t}REPT("?",LEN(${k})),"<>*e*")`,`${t}"*","<>0?*")`]};
+  const ExpCrit=k=>{const t=`IF(IFERROR(OR(${k}=""&--${k},ISERROR(--(${k}&0))),FALSE),`;return [`${t}"="&${k},SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${k},"~","~~"),"*","~*"),"?","~?")&"*")`,
+    `${t}IF(ISNUMBER(FIND("E",${k})),"<>"&REPT("?",RIGHT(${k},2)+1),"<>*e*"),REPT("?",LEN(${k})))`,`${t}IF(AND(LEFT(${k})="0",LEN(${k})>1),"<>"&CHAR(1),"<>0?*"),"*")`]};
   const expCol=new Map(),isExp=c=>{if(!expCol.has(c))expCol.set(c,c.type!=='date'&&c.type!=='number'&&(c.values.some(v=>typeof v==='string'&&expCode(v))||twinCodes(c.values)));return expCol.get(c)};
   const CatCrit=(c,cell)=>{const x=SrcRef(c);return isExp(c)?ExpCrit(cell).map(k=>`${x},${k}`).join(','):`${x},"="&${cell}`};
   const PerCrit=(dRef,a,b)=>`${dRef},">="&${a},${dRef},"<"&${b}`;

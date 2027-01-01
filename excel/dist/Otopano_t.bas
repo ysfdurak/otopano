@@ -14844,14 +14844,17 @@ End Function
 ' hucrede sayi da olabilir; o "=" ile aranir, 012 ve 12E2 yazan hucreler disarida birakilir. Web'deki esi: ozxl.js ExpCrit
 Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long) As String
     Dim t As String
-    t = "IF(OR(ISNUMBER(SEARCH(""e""," & cellAddr & ")),AND(LEFT(" & cellAddr & ")=""0"",LEN(" & cellAddr & ")>1),LEN(" & cellAddr & ")>15),"
+    ' Sayi hucresinin etiketi sayiya cevrilip yeniden yazilinca ayni kalir (12; 0,5; 3,869E+17); tarih hucresininki sonuna 0 eklenince okunmaz.
+    ' Bunlar "=" ile aranir. 012, 1E5, 18 haneli metin ayni kalmaz, yalniz metin hucrede olabilir
+    t = "IF(IFERROR(OR(#=""""&--#,ISERROR(--(#&0))),FALSE),"
     If part = 1 Then
-        ExpCrit = t & cellAddr & "&""*"",""=""&" & cellAddr & ")"
+        t = t & """=""&#,SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(#,""~"",""~~""),""*"",""~*""),""?"",""~?"")&""*"")"
     ElseIf part = 2 Then
-        ExpCrit = t & "REPT(""?"",LEN(" & cellAddr & ")),""<>*e*"")"
+        t = t & "IF(ISNUMBER(FIND(""E"",#)),""<>""&REPT(""?"",RIGHT(#,2)+1),""<>*e*""),REPT(""?"",LEN(#)))"
     Else
-        ExpCrit = t & """*"",""<>0?*"")"
+        t = t & "IF(AND(LEFT(#)=""0"",LEN(#)>1),""<>""&CHAR(1),""<>0?*""),""*"")"
     End If
+    ExpCrit = Replace(t, "#", cellAddr)
 End Function
 
 
@@ -14892,11 +14895,12 @@ Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Lon
         If VarType(data(r, c)) = vbString Then
             s = Trim$(CStr(data(r, c)))
         ElseIf VarType(data(r, c)) = vbDouble Then
-            If data(r, c) >= 0 And data(r, c) = Int(data(r, c)) Then s = Format$(data(r, c), "0")
+            If data(r, c) >= 0 And data(r, c) = Int(data(r, c)) Then s = CStr(data(r, c))
         End If
         If s <> son And s Like "[0-9]*" Then
             son = s
-            k = TwinKey(s)
+            ' 1E+15 ve buyuk sayinin etiketi usludur; ayni haneli metinden ayri koddur
+            If VarType(data(r, c)) = vbDouble Then k = TwinKey(Format$(data(r, c), "0")) Else k = TwinKey(s)
             If Len(k) > 0 Then
                 ix = IndexGet(seen, k)
                 If ix = 0 Then
@@ -19022,7 +19026,7 @@ Private Sub OzFilters()
                         If IndexGet(keys, key) = 0 Then
                             n = n + 1
                             IndexPut keys, key, n
-                            If VarType(v(i)) = vbString Then
+                            If VarType(v(i)) = vbString Or mPExp(c) Then
                                 mOS.Cells(5 + n, lc).Value = "'" & key
                             Else
                                 mOS.Cells(5 + n, lc).Value = v(i)

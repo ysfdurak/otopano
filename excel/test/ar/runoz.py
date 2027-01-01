@@ -67,7 +67,7 @@ for f in files:
     sh=doc.Sheets.getByIndex(0);sh.Name='Veri'
     def cv(v):
         if v is None or (isinstance(v,float) and v!=v) or v is pd.NaT: return ''
-        if isinstance(v,pd.Timestamp): return float(ser(v))
+        if isinstance(v,(pd.Timestamp,dt.datetime)): return float(ser(v))
         if isinstance(v,str): return v
         return float(v)
     rows=[tuple(d.columns)]+[tuple(cv(v) for v in r) for r in d.itertuples(index=False)]
@@ -77,6 +77,10 @@ for f in files:
     if fk<0: fk=nf.addNew('DD.MM.YYYY',loc)
     for c in datecols:
         j=list(d.columns).index(c);sh.getCellRangeByPosition(j,1,j,len(d)).NumberFormat=fk
+    for j,c in enumerate(d.columns):   # kod sütununa karışmış tarih hücreleri
+        if c not in datecols:
+            for k,v in enumerate(d[c]):
+                if isinstance(v,dt.datetime): sh.getCellByPosition(j,k+1).NumberFormat=fk
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
     libs.getByName('Standard').insertByName('Of',mod)

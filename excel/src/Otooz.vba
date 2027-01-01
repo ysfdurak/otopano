@@ -2708,7 +2708,7 @@ Private Sub OzFilters()
                         If IndexGet(keys, key) = 0 Then
                             n = n + 1
                             IndexPut keys, key, n
-                            If VarType(v(i)) = vbString Then
+                            If VarType(v(i)) = vbString Or mPExp(c) Then
                                 mOS.Cells(5 + n, lc).Value = "'" & key
                             Else
                                 mOS.Cells(5 + n, lc).Value = v(i)
