@@ -15218,7 +15218,7 @@ End Function
 
 ' Grup bir bolum planinda adiyla geciyor mu
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.4 - 01.01.2027"
+    OtoSurumNo = "1.3.5 - 01.01.2027"
 End Function
 
 
