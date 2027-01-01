@@ -75,12 +75,9 @@ function ozxBuild(){
     if(g==='week') return LANG==='en'?`"week of "&DAY(${a})&" "&${m}&" "&YEAR(${a})`:`DAY(${a})&" "&${m}&" "&YEAR(${a})&" haftası"`;
     return `DAY(${a})&" "&${m}&" "&YEAR(${a})`};
   const ValF=(yRef,agg,crit)=>!yRef||agg==='count'?`COUNTIFS(${crit})`:agg==='mean'?`IFERROR(AVERAGEIFS(${yRef},${crit}),0)`:`SUMIFS(${yRef},${crit})`;
-  /* Excel ölçütü de metin hücreyi de sayıya çevirir, 15 haneden sonrasını atar: 1E5 ile 10E4, 012 ile 12, son hanesi farklı iki SSCC birlikte toplanır.
-     Böyle sütunda ölçüt metin aranır; düz yazılan kod (12) hücrede sayı da olabilir, "=" ile aranır, 012 ve 12E2 dışarıda kalır (eklentideki eşi: ExpCrit) */
-  const ExpCrit=k=>{const t=`IF(IFERROR(OR(${k}=""&--${k},ISERROR(--(${k}&0))),FALSE),`;return [`${t}"="&${k},SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${k},"~","~~"),"*","~*"),"?","~?")&"*")`,
-    `${t}IF(ISNUMBER(FIND("E",${k})),"<>"&REPT("?",RIGHT(${k},2)+1),"<>*e*"),REPT("?",LEN(${k})))`,`${t}IF(AND(LEFT(${k})="0",LEN(${k})>1),"<>"&CHAR(1),"<>0?*"),"*")`]};
+  /* SUMIFS'in karıştırabileceği kodlar (012 ile 12): data.js expCrit */
   const expCol=new Map(),isExp=c=>{if(!expCol.has(c))expCol.set(c,c.type!=='date'&&c.type!=='number'&&(c.values.some(v=>typeof v==='string'&&expCode(v))||twinCodes(c.values)));return expCol.get(c)};
-  const CatCrit=(c,cell)=>{const x=SrcRef(c);return isExp(c)?ExpCrit(cell).map(k=>`${x},${k}`).join(','):`${x},"="&${cell}`};
+  const CatCrit=(c,cell)=>{const x=SrcRef(c);return isExp(c)?expCrit(cell).map(k=>`${x},${k}`).join(','):`${x},"="&${cell}`};
   const PerCrit=(dRef,a,b)=>`${dRef},">="&${a},${dRef},"<"&${b}`;
   const Delta=(a,b,word)=>`=IF(N(${b})=0,"",IF(${a}>=${b},"▲ ","▼ ")&${FP(a+'/'+b+'-1',true)}&" ${word}")`;
 
@@ -114,6 +111,8 @@ function ozxBuild(){
       const cc=11+k*3,lc=30+k;
       T(5,cc,nm(c),{b:1,wrap:1,v:'center',sz:9});fCell.push(OA(5,cc+1));fDim.push(c);
       const IN=isExp(c)?{...INPUT,fmt:'@'}:INPUT;T(5,cc+1,ALL,IN);if(c===curC0&&curV!==null) T(5,cc+1,String(curV),IN);T(4,lc,nm(c));T(5,lc,ALL);
+      /* Süzgecin ölçütleri gizli hücrelerde (AN14:AP18) bir kez hesaplanır, toplam formülleri oraya bakar */
+      if(isExp(c)) expCrit(fCell[k]).forEach((q,i)=>F(14+i,40+k,`=IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${q})`));
       const seen=new Set();let n=0;
       for(let i=0;i<N&&n<300;i++){if(skip[i]&&c!==curC0)continue;const kk=key(c,i);if(!kk||seen.has(kk))continue;seen.add(kk);n++;
         const v=c.type==='date'?raw(c,i):c.values[i];V(5+n,lc,typeof v==='number'?v:String(v),c.type==='date'?{fmt:'dd.mm.yyyy'}:{})}
@@ -121,7 +120,7 @@ function ozxBuild(){
     });
     if(fDim.length) T(4,11,tt('Süzgeç','Filter'),MUTED);
   };
-  const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)for(const q of isExp(c)?ExpCrit(fCell[k]):[fCell[k]])s+=`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${q})`});
+  const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)s+=isExp(c)?[0,1,2,3,4].map(i=>`,${SrcRef(c)},${OA(14+i,40+k)}`).join(''):`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${fCell[k]})`});
     if(totCol){const r=SrcRef(totCol);s+=`,${r},"<>*toplam",${r},"<>*total"`}return s};
   const FM=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except){const t=isExp(c)?'&""':'';s+=`*((${fCell[k]}="${ALL}")+(${SrcRef(c)}${t}=${fCell[k]}${t})>0)`}});
     if(totCol){const r=SrcRef(totCol);s+=`*(RIGHT(LOWER(${r}),6)<>"toplam")*(RIGHT(LOWER(${r}),5)<>"total")`}return s};
@@ -486,9 +485,10 @@ function ozxSheetXml(cells,S,opt){
 }
 function ozxDataCells(){
   const out=[],cols=STATE.columns,N=STATE.N;
-  cols.forEach((c,k)=>{out.push({r:1,c:k+1,t:'s',v:c.name,s:{b:1}});const nv=c.type==='category'?ozNumVals(c):null;
+  cols.forEach((c,k)=>{out.push({r:1,c:k+1,t:'s',v:c.name,s:{b:1}});const metin=c.type!=='number'&&c.type!=='date'&&twinCodes(c.values),nv=c.type==='category'?ozNumVals(c):null;
     for(let i=0;i<N;i++){const v=c.values[i];if(v===null||v===undefined||v==='')continue;
       if(c.type==='date') out.push({r:i+2,c:k+1,t:'n',v:ozxSer(v),s:{fmt:'dd.mm.yyyy'}});
+      else if(metin) out.push({r:i+2,c:k+1,t:'s',v:String(v)});
       else if(typeof v==='number'&&isFinite(v)) out.push({r:i+2,c:k+1,t:'n',v});
       else if(nv&&nv[i]!==null&&nv[i]!==undefined) out.push({r:i+2,c:k+1,t:'n',v:nv[i]});
       else out.push({r:i+2,c:k+1,t:'s',v:String(v)})}});

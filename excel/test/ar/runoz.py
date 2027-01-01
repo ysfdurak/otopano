@@ -7,6 +7,7 @@ from shake import shake
 import socket as _so
 with _so.socket() as _s: _s.bind(('127.0.0.1',0));PORT=_s.getsockname()[1]
 proc=subprocess.Popen(['soffice','-env:UserInstallation=file://'+scr+'/loprof','--headless','--norestore','--nologo',f'--accept=socket,host=localhost,port={PORT};urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+import atexit;atexit.register(proc.terminate)   # deneme hata verip kesilse de LibreOffice açık kalmasın
 for i in range(60):
     try:
         local=uno.getComponentContext();res=local.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver',local)
@@ -81,6 +82,16 @@ for f in files:
         if c not in datecols:
             for k,v in enumerate(d[c]):
                 if isinstance(v,dt.datetime): sh.getCellByPosition(j,k+1).NumberFormat=fk
+    # OZHAM: rastgele sütunlar (sumifs_benzet.py --sutunlar), her biri "Ham" sayfasında bir satır; olcut.bas okur
+    if os.environ.get('OZHAM'):
+        import json
+        doc.Sheets.insertNewByName('Ham',1);hs=doc.Sheets.getByName('Ham')
+        ham=json.load(open(os.environ['OZHAM']));cv2=lambda x:x['v'] if x['t']=='s' else float(ser(dt.datetime.fromisoformat(x['v']))) if x['t']=='d' else float(x['v'])
+        hs.getCellRangeByPosition(0,0,19,len(ham)-1).setDataArray(tuple(tuple(cv2(k[j]) if j<len(k) else '' for j in range(20)) for k in ham))
+        for i,k in enumerate(ham):
+            for j,x in enumerate(k):
+                if x['t']=='b': hs.getCellByPosition(j,i).Formula='=TRUE()' if x['v'] else '=FALSE()'
+                elif x['t']=='d': hs.getCellByPosition(j,i).NumberFormat=fk
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
     libs.getByName('Standard').insertByName('Of',mod)

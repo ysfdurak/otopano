@@ -22,7 +22,8 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
-Private mPExp() As Boolean ' SUMIFS'in karıştıracağı kodlar var: 10E4, 012 ile 12, son hanesi farklı uzun barkodlar
+Private mPExp() As Boolean ' SUMIFS'in karıştırabileceği kodlar var: 10E4, 012 ile 12, 10-5 ile 10-05, son hanesi farklı uzun barkodlar
+Private mPExpK() As Long ' o sütundaki hücreler: 1 büyük sayı, 2 tarih (ExpCrit)
 Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
@@ -85,6 +86,7 @@ Private Function ProfileActive() As Boolean
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
     ReDim mPExp(1 To nC)
+    ReDim mPExpK(1 To nC)
     mAnyExp = False
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
@@ -125,14 +127,15 @@ Private Function ClockCol(ByRef t As TableCtx, ByVal c As Long, ByVal nR As Long
 End Function
 
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
-    Dim info As ColInfo, p As Variant, i As Long, s As String
+    Dim info As ColInfo, p As Variant, i As Long, s As String, twin As Boolean
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2("Sütun ", "Column ") & c
+    twin = TwinCol(data, c, nR, mPExpK(c)) ' dönüştürmeden önce: hücre türleri burada belli
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
     mPExp(c) = info.Exp
-    If Not info.Exp And info.Kind <> K_NUM And info.Kind <> K_DATE Then mPExp(c) = TwinCol(data, c, nR)
+    If Not info.Exp And info.Kind <> K_NUM And info.Kind <> K_DATE Then mPExp(c) = twin
     If mPExp(c) Then mAnyExp = True
     mPSum(c) = info.AggSum
     mPUniq(c) = info.Uniq

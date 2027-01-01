@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-QfYPpQTIKynHtUweQQY9rOdBcZ084AMui3vArDF+DV0=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-r9WY4Ue5ujABv7HyHDj2k8hMRjOqgexnTa+8RUETdxA=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-2sPoh2DFxoBa7u8zGueg4CEgqZhridx58aALAd/JEKE='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-fR1pX28IN8XhPb2htJNQlr113V3nZhBLBYWkHc5Gpns=' 'sha256-aMYkkHP3SCmRAK/OXPwg4O4tMTKrkmDAZwayM1Kzuls=' 'sha256-f4cLlH8oEf0bajhQA5EiXZE7kK8tfdFyJzaE5XFvT0o=' 'sha256-576SJdvbho81R8P8urmxrtreVTdE2aVPEwdT13h7tlM=' 'sha256-W75+QKh7CMHUGWpvVNp4R1ywqc9hehmSwWaU9TRrm5s=' 'sha256-RGY3sMXbvKOXQXG0fSX12SzVCMi6shpwlRPbdwmz9Lo=' 'sha256-4AjJITLhFowUi1WfDDZwFfwqcs3LYTiH8s2Bh0AMqYQ=' 'sha256-awaLs8KsZPz+qJFbYnINaWoS2WcEDWCe4O1w1V8tDXA=' 'sha256-jDSpztcaZRRcOTMEwfNsCbbv/0+uyl/IsHITJkum+7Y=' 'sha256-7Vgq//7KhZcnnGCZYNPMnuWzOA/0CJYzbnm+eSWUv4Q=' 'sha256-0mPz4u2L4Y8sjnjC2VArtENiWFrXlhvA27NQ0uMujjI=' 'sha256-BOLBI90ELfqMxscqyBmm/XOI2e9dsAytYcAKwPPpMok=' 'sha256-wS8rB9yKJpP6EdOFv+Ua6jvAhVLsZ4Z+EhgRdIMq0Tw=' 'sha256-1fuhQvhkaWPkig/b6SjrDTFHyyqTv1/FpWNkIJgZKtA=' 'sha256-2sPoh2DFxoBa7u8zGueg4CEgqZhridx58aALAd/JEKE='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otopano · Excel raporunu yöneticiye hazır özete çevir</title>
@@ -2348,11 +2348,17 @@ const dotted=s=>/^\s*\d+(?:\.\d+){2,}\s*$/.test(s);
 const expCode=s=>/^\s*\d+e\d+\s*$/i.test(s);
 const expColumn=vals=>{let k=false;for(const v of vals){if(typeof v==='number'){if(!Number.isInteger(v)||v<0) return false;continue}
   if(typeof v!=='string'||!numShape(v)) continue;if(expCode(v)) k=true;else if(!/^\s*\d+\s*$/.test(v)) return false}return k};
-/* Farklı yazılıp Excel'de aynı sayıya düşen kod var mı: ilk 15 anlamlı hane ve büyüklük aynı (012 ile 12, 1E5 ile 10E4, son hanesi farklı 18 haneli
-   barkodlar). SUMIFS bunları birlikte toplar (eklentideki eşi: TwinCol) */
-const twinKey=s=>{const m=/^(\d+)(?:e(\d{1,4}))?$/i.exec(s);if(!m) return '';const d=m[1].replace(/^0+/,'');return d?d.slice(0,15).replace(/0+$/,'')+'E'+(d.length+ +(m[2]||0)):'0'};
-const twinCodes=vals=>{const m=new Map();for(const v of new Set(vals)){const s=typeof v==='number'?(Number.isInteger(v)&&v>=0?String(v):''):typeof v==='string'?v.trim().toUpperCase():'',k=twinKey(s);
-  if(!k) continue;if(!m.has(k)) m.set(k,s);else if(m.get(k)!==s) return true}return false};
+/* Excel'in sayıya ya da tarihe çevirebileceği yazı mı: 0 değil, 1 düz sayı (12; 0,5), 2 başka yazım (012, +5, %5, 1E5, 10-05, 1.10, 16 hane); eklentideki eşi: NumGibi */
+const numGibi=s=>{if(!s||s.length>40||!/^[\d+\-.,%()\/:Ee$'\u00a0 €£₺]+$/.test(s)||!/\d/.test(s)) return 0;
+  return /^-?(0|[1-9]\d*)([.,]\d*[1-9])?$/.test(s)&&s!=='-0'&&s.replace(/\D/g,'').length<=15?1:2};
+/* Sütunda Excel'in aynı sayı sayabileceği farklı yazımlar olabilir mi (012 ile 12, 1E5 ile 10E4, 10-5 ile 10-05, son hanesi farklı 18 haneli barkodlar):
+   SUMIFS bunları birlikte toplar. Gerçekten çakışıp çakışmadığına bakılmaz; metin yolu çakışma yokken de doğrudur (eklentideki eşi: TwinCol) */
+const twinCodes=vals=>{let ilk=null,iki=false,odd=false;for(const v of new Set(vals)){const s=typeof v==='number'?String(v):typeof v==='string'?v:'',k=typeof v==='number'?1:numGibi(s);
+  if(!k) continue;if(k===2) odd=true;if(ilk===null) ilk=s.toUpperCase();else if(ilk!==s.toUpperCase()) iki=true;if(odd&&iki) return true}return false};
+/* Böyle sütunda ölçüt metin aranır: joker yalnız metin hücreyi tutar, REPT uzunluğu sabitler. Etiket düz sayıysa (12; 0,5) hücre sayı da olabilir: "=" ile aranır,
+   aynı sayıya düşen başka yazımlar dışarıda bırakılır. Beş ölçüt birlikte kullanılır (eklentideki eşi: ExpCrit) */
+const expCrit=k=>[[`"="&${k}`,`"="&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${k},"~","~~"),"*","~*"),"?","~?")&"*"`],[`"<>*e*"`,`REPT("?",LEN(${k}))`],[`"<>"&REPT("?",LEN(${k})+1)&"*"`,`"*"`],[`"<>*%*"`,`"*"`],
+  [`IF(AND(LEN(${k})>1,ABS(${k})<1),"<>"&SUBSTITUTE(${k},"0","",1)&"*","<>?*-")`,`"*"`]].map(([n,t])=>`IF(IFERROR(AND(LEN(${k})<16,${k}=""&--${k},ISERROR(FIND("E",${k}))),FALSE),${n},${t})`);
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;
@@ -11390,7 +11396,8 @@ function ozNumVals(c){
   if(!c) return null;
   if(c.type==='number') return c.values;
   if('_nv' in c) return c._nv;
-  let bad=false;
+  /* 1.1 ile 1.10, +5 ile 5 gibi ayrı yazımlar koddur, sayıya inmez */
+  let bad=c.type==='category'&&twinCodes(c.values);
   const v=c.values.map(x=>{if(x===null||x===undefined||x==='')return null;if(typeof x==='string'&&(expCode(x)||/^\s*(0\d|\d{16})/.test(x))){bad=true;return null}const n=typeof x==='number'?x:Number(String(x).trim().replace(',','.'));if(!isFinite(n)){bad=true;return null}return n});
   return c._nv=bad?null:v;
 }
@@ -12720,12 +12727,9 @@ function ozxBuild(){
     if(g==='week') return LANG==='en'?`"week of "&DAY(${a})&" "&${m}&" "&YEAR(${a})`:`DAY(${a})&" "&${m}&" "&YEAR(${a})&" haftası"`;
     return `DAY(${a})&" "&${m}&" "&YEAR(${a})`};
   const ValF=(yRef,agg,crit)=>!yRef||agg==='count'?`COUNTIFS(${crit})`:agg==='mean'?`IFERROR(AVERAGEIFS(${yRef},${crit}),0)`:`SUMIFS(${yRef},${crit})`;
-  /* Excel ölçütü de metin hücreyi de sayıya çevirir, 15 haneden sonrasını atar: 1E5 ile 10E4, 012 ile 12, son hanesi farklı iki SSCC birlikte toplanır.
-     Böyle sütunda ölçüt metin aranır; düz yazılan kod (12) hücrede sayı da olabilir, "=" ile aranır, 012 ve 12E2 dışarıda kalır (eklentideki eşi: ExpCrit) */
-  const ExpCrit=k=>{const t=`IF(IFERROR(OR(${k}=""&--${k},ISERROR(--(${k}&0))),FALSE),`;return [`${t}"="&${k},SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${k},"~","~~"),"*","~*"),"?","~?")&"*")`,
-    `${t}IF(ISNUMBER(FIND("E",${k})),"<>"&REPT("?",RIGHT(${k},2)+1),"<>*e*"),REPT("?",LEN(${k})))`,`${t}IF(AND(LEFT(${k})="0",LEN(${k})>1),"<>"&CHAR(1),"<>0?*"),"*")`]};
+  /* SUMIFS'in karıştırabileceği kodlar (012 ile 12): data.js expCrit */
   const expCol=new Map(),isExp=c=>{if(!expCol.has(c))expCol.set(c,c.type!=='date'&&c.type!=='number'&&(c.values.some(v=>typeof v==='string'&&expCode(v))||twinCodes(c.values)));return expCol.get(c)};
-  const CatCrit=(c,cell)=>{const x=SrcRef(c);return isExp(c)?ExpCrit(cell).map(k=>`${x},${k}`).join(','):`${x},"="&${cell}`};
+  const CatCrit=(c,cell)=>{const x=SrcRef(c);return isExp(c)?expCrit(cell).map(k=>`${x},${k}`).join(','):`${x},"="&${cell}`};
   const PerCrit=(dRef,a,b)=>`${dRef},">="&${a},${dRef},"<"&${b}`;
   const Delta=(a,b,word)=>`=IF(N(${b})=0,"",IF(${a}>=${b},"▲ ","▼ ")&${FP(a+'/'+b+'-1',true)}&" ${word}")`;
 
@@ -12759,6 +12763,8 @@ function ozxBuild(){
       const cc=11+k*3,lc=30+k;
       T(5,cc,nm(c),{b:1,wrap:1,v:'center',sz:9});fCell.push(OA(5,cc+1));fDim.push(c);
       const IN=isExp(c)?{...INPUT,fmt:'@'}:INPUT;T(5,cc+1,ALL,IN);if(c===curC0&&curV!==null) T(5,cc+1,String(curV),IN);T(4,lc,nm(c));T(5,lc,ALL);
+      /* Süzgecin ölçütleri gizli hücrelerde (AN14:AP18) bir kez hesaplanır, toplam formülleri oraya bakar */
+      if(isExp(c)) expCrit(fCell[k]).forEach((q,i)=>F(14+i,40+k,`=IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${q})`));
       const seen=new Set();let n=0;
       for(let i=0;i<N&&n<300;i++){if(skip[i]&&c!==curC0)continue;const kk=key(c,i);if(!kk||seen.has(kk))continue;seen.add(kk);n++;
         const v=c.type==='date'?raw(c,i):c.values[i];V(5+n,lc,typeof v==='number'?v:String(v),c.type==='date'?{fmt:'dd.mm.yyyy'}:{})}
@@ -12766,7 +12772,7 @@ function ozxBuild(){
     });
     if(fDim.length) T(4,11,tt('Süzgeç','Filter'),MUTED);
   };
-  const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)for(const q of isExp(c)?ExpCrit(fCell[k]):[fCell[k]])s+=`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${q})`});
+  const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)s+=isExp(c)?[0,1,2,3,4].map(i=>`,${SrcRef(c)},${OA(14+i,40+k)}`).join(''):`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${fCell[k]})`});
     if(totCol){const r=SrcRef(totCol);s+=`,${r},"<>*toplam",${r},"<>*total"`}return s};
   const FM=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except){const t=isExp(c)?'&""':'';s+=`*((${fCell[k]}="${ALL}")+(${SrcRef(c)}${t}=${fCell[k]}${t})>0)`}});
     if(totCol){const r=SrcRef(totCol);s+=`*(RIGHT(LOWER(${r}),6)<>"toplam")*(RIGHT(LOWER(${r}),5)<>"total")`}return s};
@@ -13131,9 +13137,10 @@ function ozxSheetXml(cells,S,opt){
 }
 function ozxDataCells(){
   const out=[],cols=STATE.columns,N=STATE.N;
-  cols.forEach((c,k)=>{out.push({r:1,c:k+1,t:'s',v:c.name,s:{b:1}});const nv=c.type==='category'?ozNumVals(c):null;
+  cols.forEach((c,k)=>{out.push({r:1,c:k+1,t:'s',v:c.name,s:{b:1}});const metin=c.type!=='number'&&c.type!=='date'&&twinCodes(c.values),nv=c.type==='category'?ozNumVals(c):null;
     for(let i=0;i<N;i++){const v=c.values[i];if(v===null||v===undefined||v==='')continue;
       if(c.type==='date') out.push({r:i+2,c:k+1,t:'n',v:ozxSer(v),s:{fmt:'dd.mm.yyyy'}});
+      else if(metin) out.push({r:i+2,c:k+1,t:'s',v:String(v)});
       else if(typeof v==='number'&&isFinite(v)) out.push({r:i+2,c:k+1,t:'n',v});
       else if(nv&&nv[i]!==null&&nv[i]!==undefined) out.push({r:i+2,c:k+1,t:'n',v:nv[i]});
       else out.push({r:i+2,c:k+1,t:'s',v:String(v)})}});

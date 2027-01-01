@@ -12,7 +12,8 @@ function ozNumVals(c){
   if(!c) return null;
   if(c.type==='number') return c.values;
   if('_nv' in c) return c._nv;
-  let bad=false;
+  /* 1.1 ile 1.10, +5 ile 5 gibi ayrı yazımlar koddur, sayıya inmez */
+  let bad=c.type==='category'&&twinCodes(c.values);
   const v=c.values.map(x=>{if(x===null||x===undefined||x==='')return null;if(typeof x==='string'&&(expCode(x)||/^\s*(0\d|\d{16})/.test(x))){bad=true;return null}const n=typeof x==='number'?x:Number(String(x).trim().replace(',','.'));if(!isFinite(n)){bad=true;return null}return n});
   return c._nv=bad?null:v;
 }

@@ -2693,7 +2693,13 @@ Private Sub OzFilters()
             mOS.Cells(5, col).Value = "'" & mPNames(c)
             mOS.Cells(5, col).Font.Bold = True
             oFCell(oNF) = OA(5, col + 1)
-            If mPExp(c) Then mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden seçilen 1E5 kodu sayıya dönmesin
+            If mPExp(c) Then
+                mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden seçilen 1E5 kodu sayıya dönmesin
+                ' Süzgecin ölçütleri gizli hücrelerde (AN14:AP18) bir kez hesaplanır, toplam formülleri oraya bakar
+                For i = 1 To 5
+                    mOS.Cells(13 + i, 39 + oNF).Formula = "=IF(" & oFCell(oNF) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(oNF), i, mPExpK(c)) & ")"
+                Next i
+            End If
             If c = oCur Then mOS.Cells(5, col + 1).Value = "'" & oCurV Else mOS.Cells(5, col + 1).Value = OzAll()
             mOS.Cells(5, col + 1).Interior.Color = RGB(255, 247, 214)
             mOS.Cells(4, lc).Value = "'" & mPNames(c)
@@ -2736,8 +2742,8 @@ Private Function OzFS(ByVal exceptCol As Long) As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
             If mPExp(oFDim(k)) Then
-                For i = 1 To 3
-                    s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), i) & ")"
+                For i = 1 To 5
+                    s = s & "," & OzSrc(oFDim(k)) & "," & OA(13 + i, 39 + k)
                 Next i
             Else
                 s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"

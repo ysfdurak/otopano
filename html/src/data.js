@@ -258,11 +258,17 @@ const dotted=s=>/^\s*\d+(?:\.\d+){2,}\s*$/.test(s);
 const expCode=s=>/^\s*\d+e\d+\s*$/i.test(s);
 const expColumn=vals=>{let k=false;for(const v of vals){if(typeof v==='number'){if(!Number.isInteger(v)||v<0) return false;continue}
   if(typeof v!=='string'||!numShape(v)) continue;if(expCode(v)) k=true;else if(!/^\s*\d+\s*$/.test(v)) return false}return k};
-/* Farklı yazılıp Excel'de aynı sayıya düşen kod var mı: ilk 15 anlamlı hane ve büyüklük aynı (012 ile 12, 1E5 ile 10E4, son hanesi farklı 18 haneli
-   barkodlar). SUMIFS bunları birlikte toplar (eklentideki eşi: TwinCol) */
-const twinKey=s=>{const m=/^(\d+)(?:e(\d{1,4}))?$/i.exec(s);if(!m) return '';const d=m[1].replace(/^0+/,'');return d?d.slice(0,15).replace(/0+$/,'')+'E'+(d.length+ +(m[2]||0)):'0'};
-const twinCodes=vals=>{const m=new Map();for(const v of new Set(vals)){const s=typeof v==='number'?(Number.isInteger(v)&&v>=0?String(v):''):typeof v==='string'?v.trim().toUpperCase():'',k=twinKey(s);
-  if(!k) continue;if(!m.has(k)) m.set(k,s);else if(m.get(k)!==s) return true}return false};
+/* Excel'in sayıya ya da tarihe çevirebileceği yazı mı: 0 değil, 1 düz sayı (12; 0,5), 2 başka yazım (012, +5, %5, 1E5, 10-05, 1.10, 16 hane); eklentideki eşi: NumGibi */
+const numGibi=s=>{if(!s||s.length>40||!/^[\d+\-.,%()\/:Ee$'\u00a0 €£₺]+$/.test(s)||!/\d/.test(s)) return 0;
+  return /^-?(0|[1-9]\d*)([.,]\d*[1-9])?$/.test(s)&&s!=='-0'&&s.replace(/\D/g,'').length<=15?1:2};
+/* Sütunda Excel'in aynı sayı sayabileceği farklı yazımlar olabilir mi (012 ile 12, 1E5 ile 10E4, 10-5 ile 10-05, son hanesi farklı 18 haneli barkodlar):
+   SUMIFS bunları birlikte toplar. Gerçekten çakışıp çakışmadığına bakılmaz; metin yolu çakışma yokken de doğrudur (eklentideki eşi: TwinCol) */
+const twinCodes=vals=>{let ilk=null,iki=false,odd=false;for(const v of new Set(vals)){const s=typeof v==='number'?String(v):typeof v==='string'?v:'',k=typeof v==='number'?1:numGibi(s);
+  if(!k) continue;if(k===2) odd=true;if(ilk===null) ilk=s.toUpperCase();else if(ilk!==s.toUpperCase()) iki=true;if(odd&&iki) return true}return false};
+/* Böyle sütunda ölçüt metin aranır: joker yalnız metin hücreyi tutar, REPT uzunluğu sabitler. Etiket düz sayıysa (12; 0,5) hücre sayı da olabilir: "=" ile aranır,
+   aynı sayıya düşen başka yazımlar dışarıda bırakılır. Beş ölçüt birlikte kullanılır (eklentideki eşi: ExpCrit) */
+const expCrit=k=>[[`"="&${k}`,`"="&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${k},"~","~~"),"*","~*"),"?","~?")&"*"`],[`"<>*e*"`,`REPT("?",LEN(${k}))`],[`"<>"&REPT("?",LEN(${k})+1)&"*"`,`"*"`],[`"<>*%*"`,`"*"`],
+  [`IF(AND(LEN(${k})>1,ABS(${k})<1),"<>"&SUBSTITUTE(${k},"0","",1)&"*","<>?*-")`,`"*"`]].map(([n,t])=>`IF(IFERROR(AND(LEN(${k})<16,${k}=""&--${k},ISERROR(FIND("E",${k}))),FALSE),${n},${t})`);
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;

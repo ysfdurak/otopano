@@ -201,7 +201,8 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
-Private mPExp() As Boolean ' SUMIFS'in karistiracagi kodlar var: 10E4, 012 ile 12, son hanesi farkli uzun barkodlar
+Private mPExp() As Boolean ' SUMIFS'in karistirabilecegi kodlar var: 10E4, 012 ile 12, 10-5 ile 10-05, son hanesi farkli uzun barkodlar
+Private mPExpK() As Long ' o sutundaki hucreler: 1 buyuk sayi, 2 tarih (ExpCrit)
 Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
@@ -8668,6 +8669,7 @@ Private Function ProfileActive() As Boolean
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
     ReDim mPExp(1 To nC)
+    ReDim mPExpK(1 To nC)
     mAnyExp = False
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
@@ -8710,14 +8712,15 @@ End Function
 
 
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
-    Dim info As ColInfo, p As Variant, i As Long, s As String
+    Dim info As ColInfo, p As Variant, i As Long, s As String, twin As Boolean
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2(TX("S\u00FCtun "), "Column ") & c
+    twin = TwinCol(data, c, nR, mPExpK(c)) ' donusturmeden once: hucre turleri burada belli
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
     mPExp(c) = info.Exp
-    If Not info.Exp And info.Kind <> K_NUM And info.Kind <> K_DATE Then mPExp(c) = TwinCol(data, c, nR)
+    If Not info.Exp And info.Kind <> K_NUM And info.Kind <> K_DATE Then mPExp(c) = twin
     If mPExp(c) Then mAnyExp = True
     mPSum(c) = info.AggSum
     mPUniq(c) = info.Uniq
@@ -15235,103 +15238,124 @@ End Function
 
 
 Private Function CatCrit(ByVal xRef As String, ByVal cellAddr As String) As String
-    If ExpRef(xRef) Then
-        CatCrit = xRef & "," & ExpCrit(cellAddr, 1) & "," & xRef & "," & ExpCrit(cellAddr, 2) & "," & xRef & "," & ExpCrit(cellAddr, 3)
+    Dim c As Long, i As Long
+    c = ExpRef(xRef)
+    If c > 0 Then
+        For i = 1 To 5
+            CatCrit = CatCrit & IIf(i > 1, ",", "") & xRef & "," & ExpCrit(cellAddr, i, mPExpK(c))
+        Next i
     Else
         CatCrit = xRef & ",""=""&" & cellAddr
     End If
 End Function
 
 
-' SUMIFS ve COUNTIFS olcutu de metin hucreyi de sayiya cevirir, 15 haneden sonrasini atar: 1E5 ile 10E4, 012 ile 12, son hanesi farkli iki SSCC
-' birbirinin toplamini alirdi. Boyle sutunda (mPExp) olcut metin aranir: joker hucreyi metin sayar, REPT uzunlugu sabitler. Duz yazilan kod (12)
-' hucrede sayi da olabilir; o "=" ile aranir, 012 ve 12E2 yazan hucreler disarida birakilir. Web'deki esi: ozxl.js ExpCrit
-Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long) As String
-    Dim t As String
-    ' Sayi hucresinin etiketi sayiya cevrilip yeniden yazilinca ayni kalir (12; 0,5; 3,869E+17); tarih hucresininki sonuna 0 eklenince okunmaz.
-    ' Bunlar "=" ile aranir. 012, 1E5, 18 haneli metin ayni kalmaz, yalniz metin hucrede olabilir
-    t = "IF(IFERROR(OR(#=""""&--#,ISERROR(--(#&0))),FALSE),"
-    If part = 1 Then
-        t = t & """=""&#,SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(#,""~"",""~~""),""*"",""~*""),""?"",""~?"")&""*"")"
-    ElseIf part = 2 Then
-        t = t & "IF(ISNUMBER(FIND(""E"",#)),""<>""&REPT(""?"",RIGHT(#,2)+1),""<>*e*""),REPT(""?"",LEN(#)))"
-    Else
-        t = t & "IF(AND(LEFT(#)=""0"",LEN(#)>1),""<>""&CHAR(1),""<>0?*""),""*"")"
+' SUMIFS ve COUNTIFS olcutu de metin hucreyi de sayiya ya da tarihe cevirir, 15 haneden sonrasini atar: 1E5 ile 10E4, 012 ile 12, 10-5 ile 10-05,
+' son hanesi farkli iki SSCC birbirinin toplamini alirdi. Boyle sutunda (mPExp) olcut metin aranir: joker yalniz metin hucreyi tutar, REPT uzunlugu
+' sabitler. Sayi hucresi yalniz "=" ile bulunur: etiket duz sayiysa (12; 0,5) "=" ile aranir, ayni sayiya dusen baska yazimlar disarida birakilir.
+' kind: sutunda gercekten varsa 1 = etiketi uslu yazilan sayi hucresi (1E+15 ve buyuk), 2 = tarih hucresi. Web'deki esi: data.js expCrit
+Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long, ByVal kind As Long) As String
+    Dim t As String, n As String, x As String
+    t = Array("""=""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(#,""~"",""~~""),""*"",""~*""),""?"",""~?"")&""*""", "REPT(""?"",LEN(#))", """*""", """*""", """*""")(part - 1)
+    n = Array("""=""&#", """<>*e*""", """<>""&REPT(""?"",LEN(#)+1)&""*""", """<>*%*""", "IF(AND(LEN(#)>1,ABS(#)<1),""<>""&SUBSTITUTE(#,""0"","""",1)&""*"",""<>?*-"")")(part - 1)
+    x = "IF(IFERROR(AND(LEN(#)<16,#=""""&--#,ISERROR(FIND(""E"",#))),FALSE)," & n & ","
+    If kind And 1 Then
+        x = x & "IF(IFERROR(AND(FIND(""E+"",SUBSTITUTE(#,""E-"",""E+""))=LEN(#)-3,OR(ABS(#)>=1E+15,ABS(#)<0.0001)),FALSE),"
+        x = x & Array("""=""&#", """<>*E??""", """<>""&REPT(""?"",LEN(#)+1)&""*""", """<>""&REPT(""?"",RIGHT(#,2)+1)", """<>?*-""")(part - 1) & ","
+        t = t & ")"
     End If
-    ExpCrit = Replace(t, "#", cellAddr)
+    If kind And 2 Then
+        x = x & "IF(IFERROR(AND(--#>0," & IIf(Len(CStr(DateSerial(2001, 2, 3))) = 10, "LEN(#)=10", "LEN(#)>7,LEFT(#)<>""0""") & ",LEN(#)-LEN(SUBSTITUTE(#,""" & DateSep() & """,""""))=2),FALSE),"
+        x = x & Array("""=""&#", """<>*e*""", """<>""&REPT(""?"",LEN(#)+1)&""*""", """<>*%*""", """<>?*-""")(part - 1) & ","
+        t = t & ")"
+    End If
+    ExpCrit = Replace(x & t & ")", "#", cellAddr)
 End Function
 
 
-' Kodun Excel'in gordugu sayi hli: ilk 15 anlamli hane ve buyukluk. Farkli yazilip ayni cikanlari SUMIFS birlestirir
-Private Function TwinKey(ByVal s As String) As String
-    Dim p As Long, e As Long, d As String
-    d = s
-    p = InStr(1, s, "e", vbTextCompare)
-    If p > 1 Then
-        If Len(s) - p > 4 Or Not OnlyDigits(Mid$(s, p + 1)) Then Exit Function
-        e = CLng(Mid$(s, p + 1))
-        d = Left$(s, p - 1)
-    End If
-    If Not OnlyDigits(d) Then Exit Function
-    Do While Left$(d, 1) = "0"
-        d = Mid$(d, 2)
-    Loop
-    If Len(d) = 0 Then
-        TwinKey = "0"
-        Exit Function
-    End If
-    e = e + Len(d)
-    d = Left$(d, 15)
-    Do While Right$(d, 1) = "0"
-        d = Left$(d, Len(d) - 1)
-    Loop
-    TwinKey = d & "E" & e
-End Function
-
-
-' Sutunda farkli yazilip Excel'de ayni sayiya dusen kod var mi (012 ve 12, 1E5 ve 10E4, 16 ve daha cok haneli kodlar)
-Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Long) As Boolean
-    Dim seen As Object, ilk() As String, r As Long, n As Long, ix As Long, s As String, k As String, son As String
-    Set seen = NewSet()
-    ReDim ilk(1 To 64)
-    For r = 1 To nR
-        s = ""
-        If VarType(data(r, c)) = vbString Then
-            s = Trim$(CStr(data(r, c)))
-        ElseIf VarType(data(r, c)) = vbDouble Then
-            If data(r, c) >= 0 And data(r, c) = Int(data(r, c)) Then s = CStr(data(r, c))
+' Tarih hucresinin etiketindeki (CStr) ayrac
+Private Function DateSep() As String
+    Dim s As String, i As Long
+    s = CStr(DateSerial(2026, 11, 22))
+    For i = 1 To Len(s)
+        If InStr("0123456789", Mid$(s, i, 1)) = 0 Then
+            DateSep = Mid$(s, i, 1)
+            Exit Function
         End If
-        If s <> son And s Like "[0-9]*" Then
-            son = s
-            ' 1E+15 ve buyuk sayinin etiketi usludur; ayni haneli metinden ayri koddur
-            If VarType(data(r, c)) = vbDouble Then k = TwinKey(Format$(data(r, c), "0")) Else k = TwinKey(s)
-            If Len(k) > 0 Then
-                ix = IndexGet(seen, k)
-                If ix = 0 Then
-                    n = n + 1
-                    If n > UBound(ilk) Then ReDim Preserve ilk(1 To 2 * n)
-                    ilk(n) = s
-                    IndexPut seen, k, n
-                ElseIf StrComp(ilk(ix), s, vbTextCompare) <> 0 Then
-                    TwinCol = True
-                    Exit Function
-                End If
+    Next i
+    DateSep = "."
+End Function
+
+
+' Excel'in sayiya ya da tarihe cevirebilecegi yazi mi: 0 degil, 1 duz sayi (12; 0,5), 2 baska yazim (012, +5, %5, 1E5, 10-05, 1.10, 16 hane)
+Private Function NumGibi(ByVal s As String) As Long
+    Dim i As Long, p As Long, a As String, b As String
+    If Len(s) = 0 Or Len(s) > 40 Then Exit Function
+    For i = 1 To Len(s)
+        If InStr("0123456789+-.,%()/:Ee$'" & ChrW$(160) & " " & ChrW$(8364) & ChrW$(163) & ChrW$(8378), Mid$(s, i, 1)) = 0 Then Exit Function
+    Next i
+    If Not (s Like "*[0-9]*") Then Exit Function
+    NumGibi = 2
+    a = s
+    If Left$(a, 1) = "-" Then a = Mid$(a, 2)
+    p = InStr(Replace(a, ",", "."), ".")
+    If p > 0 Then
+        b = Mid$(a, p + 1)
+        a = Left$(a, p - 1)
+        If Not OnlyDigits(b) Or Right$(b, 1) = "0" Then Exit Function
+    End If
+    If Not OnlyDigits(a) Or Len(a) + Len(b) > 15 Then Exit Function
+    If Len(a) > 1 And Left$(a, 1) = "0" Then Exit Function
+    If s = "-0" Then Exit Function
+    NumGibi = 1
+End Function
+
+
+' Sutunda Excel'in ayni sayi sayabilecegi farkli yazimlar olabilir mi: duz sayi disinda yazilmis en az bir deger ve en az iki farkli sayi gibi deger.
+' Gercekten cakisip cakismadigina bakilmaz; metin yolu cakisma yokken de dogrudur
+Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByRef kind As Long) As Boolean
+    Dim r As Long, s As String, ilk As String, son As String, iki As Boolean, odd As Boolean, k As Long
+    kind = 0
+    For r = 1 To nR
+        k = 0
+        Select Case VarType(data(r, c))
+            Case vbString
+                s = CStr(data(r, c))
+                If s <> son Then k = NumGibi(s)
+                son = s
+            Case vbDouble
+                s = CStr(data(r, c))
+                k = 1
+                If Abs(data(r, c)) >= 1E+15 Or InStr(s, "E") > 0 Then kind = kind Or 1
+            Case vbDate
+                s = CStr(data(r, c))
+                k = 1
+                kind = kind Or 2
+        End Select
+        If k > 0 Then
+            If k = 2 Then odd = True
+            If Len(ilk) = 0 Then
+                ilk = s
+            ElseIf StrComp(ilk, s, vbTextCompare) <> 0 Then
+                iki = True
             End If
         End If
     Next r
+    TwinCol = odd And iki
 End Function
 
 
-Private Function ExpRef(ByVal xRef As String) As Boolean
+' xRef karisan kodlu bir sutunsa sutun numarasi, degilse 0
+Private Function ExpRef(ByVal xRef As String) As Long
     Dim c As Long
     If Not mAnyExp Then Exit Function
     For c = 1 To mPN
         If mPExp(c) Then
-            If xRef = SrcRef(c) Then ExpRef = True
+            If xRef = SrcRef(c) Then ExpRef = c
             If mOzNmN > 0 Then
-                If xRef = mOzNames(c) Then ExpRef = True
+                If xRef = mOzNames(c) Then ExpRef = c
             End If
-            If ExpRef Then Exit Function
+            If ExpRef > 0 Then Exit Function
         End If
     Next c
 End Function
@@ -28018,7 +28042,13 @@ Private Sub OzFilters()
             mOS.Cells(5, col).Value = "'" & mPNames(c)
             mOS.Cells(5, col).Font.Bold = True
             oFCell(oNF) = OA(5, col + 1)
-            If mPExp(c) Then mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden secilen 1E5 kodu sayiya donmesin
+            If mPExp(c) Then
+                mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden secilen 1E5 kodu sayiya donmesin
+                ' Suzgecin olcutleri gizli hucrelerde (AN14:AP18) bir kez hesaplanir, toplam formulleri oraya bakar
+                For i = 1 To 5
+                    mOS.Cells(13 + i, 39 + oNF).Formula = "=IF(" & oFCell(oNF) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(oNF), i, mPExpK(c)) & ")"
+                Next i
+            End If
             If c = oCur Then mOS.Cells(5, col + 1).Value = "'" & oCurV Else mOS.Cells(5, col + 1).Value = OzAll()
             mOS.Cells(5, col + 1).Interior.Color = RGB(255, 247, 214)
             mOS.Cells(4, lc).Value = "'" & mPNames(c)
@@ -28062,8 +28092,8 @@ Private Function OzFS(ByVal exceptCol As Long) As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
             If mPExp(oFDim(k)) Then
-                For i = 1 To 3
-                    s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), i) & ")"
+                For i = 1 To 5
+                    s = s & "," & OzSrc(oFDim(k)) & "," & OA(13 + i, 39 + k)
                 Next i
             Else
                 s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
