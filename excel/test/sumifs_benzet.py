@@ -24,7 +24,7 @@ def etiket(v,yer=None):
     return v
 def lo(v):
     """LibreOffice'in CStr yazısı: 1E+017, 05/12/2026"""
-    return v.strftime('%m/%d/%Y') if isinstance(v,dt.date) else re.sub(r'E\+(\d\d)$',r'E+0\1',etiket(v,'en'))
+    return v.strftime('%m/%d/%Y'+(' %H:%M:%S' if isinstance(v,dt.datetime) and (v.hour or v.minute) else '')) if isinstance(v,dt.date) else re.sub(r'E\+(\d\d)$',r'E+0\1',etiket(v,'en'))
 def _tarih(y,a,g):
     y=int(y);y+=0 if y>99 else 2000 if y<30 else 1900
     try: return Decimal((dt.date(y,int(a),int(g))-dt.date(1899,12,30)).days)
@@ -230,7 +230,9 @@ def denetle(yol,ad,olcu='Tutar'):
                 if any('ANAHTAR(' in o for o in ol):
                     lk=next(lo(k) for k,_ in veri if etiket(k)==v) if v!='(Tümü)' else v
                     olc=['<>\x01' if v=='(Tümü)' else '='+AL.get(kat(lk),'\x01')];bakilan=AK
-                else: olc=[hesap(o.replace('"/",""','".",""') if YER=='tr' else o,lambda _:hv) for o in ol]   # LibreOffice'in tarih ayracı /;bakilan=[k for k,_ in veri]
+                else:
+                    olc=[hesap(o.replace('"/",""','".",""') if YER=='tr' else o,lambda _:hv) for o in ol]   # LibreOffice'in tarih ayracı /
+                    bakilan=[k for k,_ in veri]
                 tut=[i for i,k in enumerate(bakilan) if all(uyar(k,o) for o in olc)];bek=[i for i,(k,_) in enumerate(veri) if v=='(Tümü)' or kat(etiket(k))==kat(v)]
                 if tut!=bek or not bek: hata.append(f'{YER} {sh}!{yer} {"süzgeç " if suz else ""}{v}: {len(tut)} satır, doğrusu {len(bek)}; tutanlar {sorted({etiket(veri[i][0]) for i in tut})}')
                 if v!='(Tümü)': blok.setdefault((sh,z if suz else re.sub(r'\d+','',z),*(re.sub(r'\d+','#',o) for o in ol)),{})[v]=sum(veri[i][1] for i in tut)

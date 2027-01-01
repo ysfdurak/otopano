@@ -69,7 +69,7 @@ for f in files:
     sh=doc.Sheets.getByIndex(0);sh.Name='Veri'
     def cv(v):
         if v is None or (isinstance(v,float) and v!=v) or v is pd.NaT: return ''
-        if isinstance(v,(pd.Timestamp,dt.datetime)): return float(ser(v))
+        if isinstance(v,(pd.Timestamp,dt.datetime)): return ser(v)+(v.hour*60+v.minute)/1440
         if isinstance(v,str): return v
         return float(v)
     rows=[tuple(d.columns)]+[tuple(cv(v) for v in r) for r in d.itertuples(index=False)]
