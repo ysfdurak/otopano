@@ -28050,7 +28050,7 @@ Private Function OzMojScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
                     If f <> t Then
                         n = n + 1
                         If Len(ex) = 0 Then ex = t & TX(" \u2192 ") & f
-                        If fixIt Then rng.Cells(r, c).Value = f
+                        If fixIt Then rng.Cells(r, c).Value = "'" & f   ' tirnaksiz yazilan "1E5" 100000, "007" 7 olur
                     End If
                 End If
             End If
@@ -28139,7 +28139,7 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                                     n = n + 1
                                     ' Tek fark fazla bosluksa da ornek yazilir; bosluk gorunsun diye tirnakla
                                     If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & TX(""" \u2192 """) & t & """"
-                                    If fixIt Then rng.Cells(r, c).Value = t
+                                    If fixIt Then rng.Cells(r, c).Value = "'" & t   ' tirnaksiz yazilan "1E5" 100000, "007" 7 olur
                                 End If
                             End If
                         End If

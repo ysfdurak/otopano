@@ -18,6 +18,8 @@ for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFo
     code=re.sub(r'Private Function %s\('%n,'Private Function %s_P('%n,code)
 code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
 code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
+# LibreOffice'te Worksheet.Parent boş döner (Excel'de çalışma kitabıdır); sayfanın temiz kopyasını kuran adım burada hiç sınanmıyordu (1 Ocak 2027)
+code=code.replace('ws.Parent.Worksheets','ActiveWorkbook.Worksheets').replace('DzSheetName(ws.Parent,','DzSheetName(ActiveWorkbook,')
 code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
 t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar'/os.environ.get('OZBAS','oz.bas')).read_text()
 if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error GoTo Bad\n    OtoSetLang "en"\n    Print #1, "LXT|" & LX(TX("Y\\u0131lba\\u015F\\u0131ndan beri")) & "|" & LX("Kaynak: ") & "|" & LX("Ocak")\n',1)
@@ -52,7 +54,7 @@ for f in files:
         if isS and d[c].dropna().astype(str).str.match(r'^\d\d\.\d\d\.\d{4}$').all() and d[c].notna().any():
             d[c]=pd.to_datetime(d[c],dayfirst=True);datecols.append(c)
         elif str(d[c].dtype).startswith('datetime'): datecols.append(c)
-        elif isS and d[c].dropna().astype(str).str.fullmatch(r'\d+[eE]\d+').any(): pass   # 10E4 raf kodu Excel'de metin hücresidir
+        elif isS and d[c].dropna().astype(str).str.fullmatch(r' *\d+[eE]\d+ *').any(): pass   # 10E4 raf kodu Excel'de metin hücresidir
         elif isS:
             try: d[c]=pd.to_numeric(d[c])
             except Exception:
@@ -69,6 +71,7 @@ for f in files:
         return float(v)
     rows=[tuple(d.columns)]+[tuple(cv(v) for v in r) for r in d.itertuples(index=False)]
     sh.getCellRangeByPosition(0,0,len(d.columns)-1,len(d)).setDataArray(tuple(rows))
+    sh.getCellRangeByPosition(0,0,len(d.columns)-1,len(d)).NumberFormat=0   # LibreOffice sayıya benzeyen yazıya kendi "@" biçimini verir; Excel'de başka programdan gelen hücre Genel'dir ve yazılan "1E5" 100000 olur
     nf=doc.NumberFormats;loc=uno.createUnoStruct('com.sun.star.lang.Locale','tr','TR','');fk=nf.queryKey('DD.MM.YYYY',loc,False)
     if fk<0: fk=nf.addNew('DD.MM.YYYY',loc)
     for c in datecols:
@@ -81,5 +84,10 @@ for f in files:
     doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunOz?language=Basic&location=document').invoke((out,),(),())
     print('=====',f)
     print(open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK')
+    # Temiz kopyada sayıya dönmüş kod: kaynakta yazı olan sütunda sayı hücresi kaldıysa adresi yazılır
+    t=next((n for n in doc.Sheets.ElementNames if n.endswith('(temiz)')),None)
+    if t:
+        say=[(d.columns[j],k+1) for j,c in enumerate(d.columns) for k,(a,b) in enumerate(zip(doc.Sheets.getByName(t).getCellRangeByPosition(j,1,j,len(d)).getDataArray(),d[c])) if isinstance(b,str) and isinstance(a[0],float)]
+        print('TEMIZ_SAYI|%d|%s'%(len(say),say[:3]))
     doc.close(True)
 proc.terminate()
