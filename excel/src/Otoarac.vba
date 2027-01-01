@@ -23,7 +23,8 @@ Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
 Private mPExp() As Boolean ' SUMIFS'in karıştırabileceği kodlar var: 10E4, 012 ile 12, 10-5 ile 10-05, son hanesi farklı uzun barkodlar
-Private mPExpK() As Long ' o sütundaki hücreler: 1 büyük sayı, 2 tarih (ExpCrit)
+Private mPKeyC() As Long ' o sütunun Panom_Anahtar'daki yeri (0: kurulmadı) ve etiket sayısı
+Private mPKeyN() As Long
 Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
@@ -86,7 +87,8 @@ Private Function ProfileActive() As Boolean
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
     ReDim mPExp(1 To nC)
-    ReDim mPExpK(1 To nC)
+    ReDim mPKeyC(1 To nC)
+    ReDim mPKeyN(1 To nC)
     mAnyExp = False
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
@@ -97,6 +99,7 @@ Private Function ProfileActive() As Boolean
     ReDim mPMax(1 To nC)
     GroupVotes data, nR, nC, voteC, voteD
     For c = 1 To nC
+        mPExp(c) = TwinCol(arr, c, nR) ' ham hücreler: boşluk ve tür burada belli
         ' Düz tablodaki değer sütunları az çeşitli olsa da (her ay aynı plan) ölçüdür
         ProfileOne t, data, c, nR, voteC, voteD, IIf(dzAt > 0, K_NUM, 0)
         If InStr(t.ws.Name, T2(" (düz)", " (tidy)")) > 0 And mPNames(c) = T2("Dönem", "Period") Then dzAt = c
@@ -130,7 +133,7 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     Dim info As ColInfo, p As Variant, i As Long, s As String, twin As Boolean
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2("Sütun ", "Column ") & c
-    twin = TwinCol(data, c, nR, mPExpK(c)) ' dönüştürmeden önce: hücre türleri burada belli
+    twin = mPExp(c)
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind

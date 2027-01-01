@@ -3,8 +3,7 @@ LibreOffice bu hatayı göstermez: 012 ile 12'yi, 1E5 ile 10E4'ü, son hanesi fa
 Kural: ölçüt de hücre de sayıya çevrilebiliyorsa 15 anlamlı haneyle sayı karşılaştırılır; joker varsa yalnız metin hücre tutar.
 Gerçek Excel ölçümü (1 Ocak 2027, yedi metin kod, düz SUMIFS): 31, 31, 31, 96, 96, 384, 384; her koşuda yeniden denetlenir.
 Kullanım: sumifs_benzet.py <özet.xlsx> <sütun adı>   |   --uret <veri.xlsx>   |   --sutunlar <n> <tohum> <çıktı.json>   |   --rastgele <sonuç.json>
-Bilinen sınırlar (karışan kodlu sütunda): mantıksal hücre kendi satırında sayılmaz; sayı hücresiyle aynı etikette olmayan ama ondan kısa ya da aynı
-uzunlukta yazılmış birkaç metin (+,5 ile 0,5; 1.5.26 ile tarih hücresi) o sayının satırına eklenir."""
+Web karışan kodu metin ölçütüyle (data.js expCrit; indirilen Veri sayfasında bütün kodlar yazıdır), eklenti gizli anahtar sütunuyla (KeyEnsure) ayırır."""
 import datetime as dt,functools,json,random,re,sys
 from decimal import Decimal
 from openpyxl import Workbook,load_workbook
@@ -17,7 +16,7 @@ YER='tr'   # ondalık ayraç ve tarih yazımı: tr 0,5 ve 12.05.2026; en 0.5 ve 
 def etiket(v,yer=None):
     """hücrenin CStr yazısı (özetteki kırılım adı)"""
     yer=yer or YER
-    if isinstance(v,dt.datetime): v=v.date()
+    if isinstance(v,dt.datetime) and (v.hour or v.minute): return etiket(v.date(),yer)+v.strftime(' %H:%M:%S')
     if isinstance(v,dt.date): return f'{v.day:02}.{v.month:02}.{v.year}' if yer=='tr' else f'{v.day:02}/{v.month:02}/{v.year}'
     if isinstance(v,(int,float)) and not isinstance(v,bool):
         t='%.15g'%v
@@ -32,7 +31,7 @@ def _tarih(y,a,g):
     except ValueError: return None
 def sayi(v):
     return _sayi(v,YER) if isinstance(v,str) else None if v is None or isinstance(v,(bool,Hata)) else v if isinstance(v,Decimal) else \
-        Decimal(((v.date() if isinstance(v,dt.datetime) else v)-dt.date(1899,12,30)).days) if isinstance(v,dt.date) else _ondalik(repr(v))
+        _ondalik(repr((v-dt.datetime(1899,12,30)).total_seconds()/86400)) if isinstance(v,dt.datetime) else Decimal((v-dt.date(1899,12,30)).days) if isinstance(v,dt.date) else _ondalik('%.15g'%v)
 def _ondalik(v):
     d=Decimal(v);t=d.as_tuple();h=''.join(map(str,t.digits)).lstrip('0')
     return Decimal(0) if not h else Decimal(int(h[:15])).scaleb(t.exponent+len(h)-len(h[:15])).normalize()*(-1 if t.sign else 1)
@@ -47,6 +46,8 @@ def _sayi(v,yer):
         elif r is None: k=_tarih(2026,q,p) or (_tarih(q,p,1) if 1<=int(p)<=12 else None)
         else: k=_tarih(r,q,p)
         if k is not None: return k
+    m=re.fullmatch(r"(\S+) (\d{1,2}):(\d\d)(?::(\d\d))?",v)
+    if m and re.search(r'[./-]',m[1]) and _sayi(m[1],yer) is not None: return _ondalik(repr(float(_sayi(m[1],yer))+(int(m[2])*3600+int(m[3])*60+int(m[4] or 0))/86400))
     m=re.fullmatch(r"(\d{1,3}):(\d\d)(?::(\d\d))?",v)
     if m: return _ondalik(repr((int(m[1])*3600+int(m[2])*60+int(m[3] or 0))/86400))
     e=1;t=v
@@ -166,11 +167,11 @@ def olcum():
     kod=['10E4','1E5','100000','10E4','1E5','2E3','2000','1200','12E2']
     r=[sum(2**j for j,h in enumerate(kod) if uyar(h,'='+k)) for k in dict.fromkeys(kod)]
     assert r==[31,31,31,96,96,384,384],r
-def uret(yol):
+def uret(yol,kodlar=KODLAR):
     wb=Workbook();w=wb.active;w.title='Veri';w.append(['Ay','Raf','Kategori','Tutar']);n=0;T={}
     for y in(2025,2026):
         for a in range(1,13):
-            for i,k in enumerate(KODLAR):
+            for i,k in enumerate(kodlar):
                 for j,g in enumerate(('Mobilya','Tekstil')):
                     t=(i+1)*10000+a*100*(i+2)+j*3000+(y-2025)*(1500 if i%2 else -700)*(i+1)
                     w.append([dt.date(y,a,1),12 if k=='12' and n%3==0 else k,g,t]);n+=1   # 12'lerin bir kısmı sayı hücresi
@@ -187,12 +188,15 @@ def denetle(yol,ad,olcu='Tutar'):
     def sutun(x):
         m=ref.match(adlar.get(x.split('!')[-1],x))
         if not m or m[1] not in wb.sheetnames: return None
+        if m[1]=='Panom_Anahtar':   # eklentinin anahtar sütunu: başlığı kaynak sütunun adresidir
+            k=wb[m[1]][m[2]+'1'];h=sutun(k.value);anah[h[3]]=k.column;return h
         s=wb[m[1]];b=int(m[3])
         return s,m[2],b,s[f'{m[2]}{b-1}'].value if b>1 else None
     def ac(o,s):
         m=re.fullmatch(r'\$?[A-Z]{1,3}\$?\d+',o);f=s[o.replace('$','')].value if m else None
         return f[1:] if isinstance(f,str) and f.startswith('=') and 'CHAR(1)' in f else o
-    bak={};veri=None
+    LK=re.compile(r'IFERROR\(LOOKUP\(2,1/\([^=()]+=(\$?[A-Z]+\$?\d+)&""\),[^()]+\),CHAR\(1\)\)')
+    bak={};veri=None;anah={}
     for s in wb:
         for sat in s.iter_rows():
             for c in sat:
@@ -205,10 +209,13 @@ def denetle(yol,ad,olcu='Tutar'):
                         if veri is None:
                             oc=next(k.column_letter for k in h[0][h[2]-1] if k.value==olcu)
                             veri=[(h[0][f'{h[1]}{r}'].value,h[0][f'{oc}{r}'].value or 0) for r in range(h[2],h[0].max_row+1)];veri=[v for v in veri if v[0] is not None]
-                        o=ac(o,s)
+                        o=LK.sub(r'ANAHTAR(\1)',ac(o,s))
                         for z in set(re.findall(r'\$?[A-Z]{1,3}\$?\d+',re.sub(r'"[^"]*"','',o))): g.setdefault(z.replace('$',''),[]).append(o)
                     for z,ol in g.items(): bak.setdefault((s.title,z,*ol),c.coordinate)
     hata=[];veri=veri or[];top=sum(t for _,t in veri)
+    if ad in anah:   # LibreOffice'in hesapladığı anahtarlar ve etiket -> ölçüt listesi
+        ka=load_workbook(yol,data_only=True)['Panom_Anahtar'];g=anah[ad];AK=[ka.cell(r+2,g).value for r in range(len(veri))]
+        AL={kat(str(ka.cell(r,g+1).value)):ka.cell(r,g+2).value for r in range(2,ka.max_row+1) if ka.cell(r,g+1).value not in(None,'')}
     for YER in('tr','en'):
         # LibreOffice'in yazdığı etiket başka ayraçla olabilir; kod, bu ayraçtaki yazımına çevrilir
         ev={e:etiket(v) for v,_ in veri for e in(etiket(v,'tr'),etiket(v,'en'),lo(v))};kod=sorted(set(ev.values()));blok={}
@@ -220,8 +227,11 @@ def denetle(yol,ad,olcu='Tutar'):
             for v in dene:
                 # Süzgeçten seçilen kod Genel hücrede sayıya döner; yalnız '@' biçimli hücrede yazı kalır
                 hv=v if not suz or v=='(Tümü)' or s[z].number_format=='@' or sayi(v) is None else float(sayi(v))
-                olc=[hesap(o.replace('"/",""','".",""') if YER=='tr' else o,lambda _:hv) for o in ol]   # LibreOffice'in tarih ayracı /
-                tut=[i for i,(k,_) in enumerate(veri) if all(uyar(k,o) for o in olc)];bek=[i for i,(k,_) in enumerate(veri) if v=='(Tümü)' or kat(etiket(k))==kat(v)]
+                if any('ANAHTAR(' in o for o in ol):
+                    lk=next(lo(k) for k,_ in veri if etiket(k)==v) if v!='(Tümü)' else v
+                    olc=['<>\x01' if v=='(Tümü)' else '='+AL.get(kat(lk),'\x01')];bakilan=AK
+                else: olc=[hesap(o.replace('"/",""','".",""') if YER=='tr' else o,lambda _:hv) for o in ol]   # LibreOffice'in tarih ayracı /;bakilan=[k for k,_ in veri]
+                tut=[i for i,k in enumerate(bakilan) if all(uyar(k,o) for o in olc)];bek=[i for i,(k,_) in enumerate(veri) if v=='(Tümü)' or kat(etiket(k))==kat(v)]
                 if tut!=bek or not bek: hata.append(f'{YER} {sh}!{yer} {"süzgeç " if suz else ""}{v}: {len(tut)} satır, doğrusu {len(bek)}; tutanlar {sorted({etiket(veri[i][0]) for i in tut})}')
                 if v!='(Tümü)': blok.setdefault((sh,z if suz else re.sub(r'\d+','',z),*(re.sub(r'\d+','#',o) for o in ol)),{})[v]=sum(veri[i][1] for i in tut)
         for (sh,z,*_),b in blok.items():
@@ -247,9 +257,10 @@ def sutunlar(n,tohum):
         for _ in range(r.randint(2,9)):
             t=r.random() if i%2 else 0
             if t<.6: k.append({'t':'s','v':_deger(r)})
-            elif t<.9: k.append({'t':'n','v':r.choice([0,1,5,12,50,100,1200,-5,-12,.5,.05,-.5,1.5,1.1,2.25,45000,1e15,1e17,386900000000123000,386900000000012000,123456789012345])})
-            elif t<.96: k.append({'t':'d','v':r.choice(['2026-05-12','2026-12-05','2026-05-01'])})
-            else: k.append({'t':'b','v':r.random()<.5})
+            elif t<.9: k.append({'t':'n','v':r.choice([0,1,5,12,50,100,1200,-5,-12,.5,.05,-.5,1.5,1.1,2.25,1/3,2/3,100/7,1e-7,45000,1e15,1e17,386900000000123000,386900000000012000,123456789012345])})
+            elif t<.96: k.append({'t':'d','v':r.choice(['2026-05-12','2026-12-05','2026-05-01','2023-03-15','2026-05-12T09:30','2026-05-12T14:05'])})
+            elif t<.99: k.append({'t':'b','v':r.random()<.5})
+            else: k.append({'t':'e','v':0})
         k=[x for x in k if x['t']!='s' or x['v'].strip()] or [{'t':'s','v':'A'}]
         S.append([dict(r.choice(k)) for _ in range(len(k))]+k)
     return S
@@ -259,8 +270,10 @@ def rastgele(S,bayrak,sablon,metin=False,ayrac=None):
     global YER
     hata=[];sinir={};den=0
     for i,(k,b) in enumerate(zip(S,bayrak)):
+        if b<0: continue   # anahtar sütunuyla ayrılır: anahtar_denetle
+        k=[x for x in k if x['t']!='e']
         for YER in('tr','en'):
-            H=[dt.date.fromisoformat(x['v']) if x['t']=='d' else x['v'] for x in k]
+            H=[(dt.datetime if 'T' in x['v'] else dt.date).fromisoformat(x['v']) if x['t']=='d' else x['v'] for x in k]
             if metin: H=[x for x in H if isinstance(x,str)]
             if not H: continue
             E=[('True' if x else 'False') if isinstance(x,bool) else etiket(x) for x in H];den+=YER=='tr';top=[0]*len(H)
@@ -280,6 +293,22 @@ def rastgele(S,bayrak,sablon,metin=False,ayrac=None):
                     if top[j] is not None: top[j]+=1
             if not hata and any(t not in(1,None) for t in top): hata.append(f'{YER} sütun {i}: kırılım toplamı genel toplamı vermiyor {top} {H}')
     YER='tr';return den,hata,sinir
+def anahtar_denetle(satirlar,S):
+    """Eklentinin olcut.bas çıktısı: her satırın etiketi, anahtarı ve etiketlerin anahtarları. Hata hücreleri LibreOffice'te 0 okunur, sayılmaz.
+    Döner: (denenen sütun, hatalar)"""
+    global YER
+    hata=[];n=0
+    for no,l in enumerate(satirlar):
+        if not l.startswith('ANAHTAR|'): continue
+        n+=1;a,b=l[8:].split('\x1d');R=[x.split('\x1f') for x in a.split('\x1e')[1:]];R=[x[1:] for x in R if S[no][int(x[0])-1]['t']!='e'];D={kat(x[0]):x[1] for x in (y.split('\x1f') for y in b.split('\x1e')[1:])}
+        for YER in('tr','en'):
+            say=[0]*len(R)
+            for e in {kat(x[0]) for x in R}:
+                ham=olc=D.get(e,'\x01');tut=[i for i,x in enumerate(R) if uyar(x[1],'='+olc)];bek=[i for i,x in enumerate(R) if kat(x[0])==e]
+                for i in tut: say[i]+=1
+                if tut!=bek or [i for i,x in enumerate(R) if kat(x[1])==kat(ham)]!=bek: hata.append(f'sütun {no} {e!r}: {[R[i] for i in tut]}, doğrusu {[R[i] for i in bek]}')
+            if any(x!=1 for x in say): hata.append(f'sütun {no}: toplam tutmuyor {say}')
+    YER='tr';return n,hata
 if __name__=='__main__':
     olcum()
     if sys.argv[1]=='--sutunlar': json.dump(sutunlar(int(sys.argv[2]),int(sys.argv[3])),open(sys.argv[4],'w'),ensure_ascii=False);sys.exit()

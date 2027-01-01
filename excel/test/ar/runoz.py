@@ -20,13 +20,14 @@ for n in ['AskCellUI','AskTextUI','AskYesUI','AskThree','ExcelFinds','ScenarioFo
 code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private Sub RunCommand(','Private Sub RunCommand_P(')
 code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
 # LibreOffice'te Worksheet.Parent boş döner (Excel'de çalışma kitabıdır); sayfanın temiz kopyasını kuran adım burada hiç sınanmıyordu (1 Ocak 2027)
-code=code.replace('ws.Parent.Worksheets','ActiveWorkbook.Worksheets').replace('DzSheetName(ws.Parent,','DzSheetName(ActiveWorkbook,')
+code=code.replace('ws.Parent.Worksheets','ActiveWorkbook.Worksheets').replace('mPWs.Parent.Worksheets','ActiveWorkbook.Worksheets').replace('In anySheet.Parent.Worksheets','In ActiveWorkbook.Worksheets').replace('DzSheetName(ws.Parent,','DzSheetName(ActiveWorkbook,')
 code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
 t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar'/os.environ.get('OZBAS','oz.bas')).read_text()
 if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error GoTo Bad\n    OtoSetLang "en"\n    Print #1, "LXT|" & LX(TX("Y\\u0131lba\\u015F\\u0131ndan beri")) & "|" & LX("Kaynak: ") & "|" & LX("Ocak")\n',1)
 if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Worksheets(LX("Yönetici özeti"))')
 if os.environ.get('OZEN'): t=t.replace('Public Sub RunOz(ByVal outPath As String)\n','Public Sub RunOz(ByVal outPath As String)\n    OtoSetLang "en"\n',1)
 mod='Option VBASupport 1\n'+shake(code,t)+t
+if os.environ.get('OZHAM'): mod=mod.replace('IIf(nR \\ 4 > 2000, nR \\ 4, 2000)','0')   # 6.000 sütunun yedek satırları denemede gerekmez
 for _n in [x for x in os.environ.get('DROP','').split(',') if x]:
     mod=re.sub(r'(?ms)^(?:Public |Private )(?:Sub|Function) %s\b.*?^End (?:Sub|Function)\n'%_n,'',mod)
 for _d in [x for x in os.environ.get('DROPDECL','').split(',') if x]:
@@ -82,16 +83,22 @@ for f in files:
         if c not in datecols:
             for k,v in enumerate(d[c]):
                 if isinstance(v,dt.datetime): sh.getCellByPosition(j,k+1).NumberFormat=fk
-    # OZHAM: rastgele sütunlar (sumifs_benzet.py --sutunlar), her biri "Ham" sayfasında bir satır; olcut.bas okur
+    # OZHAM: rastgele sütunlar (sumifs_benzet.py --sutunlar): "Ham" sayfasında 1000 sütunluk bloklar, blok 30 satır; olcut.bas okur
     if os.environ.get('OZHAM'):
         import json
-        doc.Sheets.insertNewByName('Ham',1);hs=doc.Sheets.getByName('Ham')
-        ham=json.load(open(os.environ['OZHAM']));cv2=lambda x:x['v'] if x['t']=='s' else float(ser(dt.datetime.fromisoformat(x['v']))) if x['t']=='d' else float(x['v'])
-        hs.getCellRangeByPosition(0,0,19,len(ham)-1).setDataArray(tuple(tuple(cv2(k[j]) if j<len(k) else '' for j in range(20)) for k in ham))
-        for i,k in enumerate(ham):
-            for j,x in enumerate(k):
-                if x['t']=='b': hs.getCellByPosition(j,i).Formula='=TRUE()' if x['v'] else '=FALSE()'
-                elif x['t']=='d': hs.getCellByPosition(j,i).NumberFormat=fk
+        doc.Sheets.insertNewByName('Ham',1);hs=doc.Sheets.getByName('Ham');ham=json.load(open(os.environ['OZHAM']))
+        cv2=lambda x:x['v'] if x['t']=='s' else 0.0 if x['t'] in 'be' else float(x['v']) if x['t']=='n' else (lambda z:ser(z)+(z.hour*60+z.minute)/1440)(dt.datetime.fromisoformat(x['v']))
+        fs=nf.queryKey('DD.MM.YYYY HH:MM',loc,False)
+        if fs<0: fs=nf.addNew('DD.MM.YYYY HH:MM',loc)
+        for b in range(0,len(ham),1000):
+            par=ham[b:b+1000];y=b//1000*30
+            hs.getCellRangeByPosition(0,y,len(par)-1,y+29).setDataArray(tuple(tuple('K%d'%(b+i) if r==0 else cv2(k[r-1]) if r<=len(k) else '' for i,k in enumerate(par)) for r in range(30)))
+            for i,k in enumerate(par):
+                for r,x in enumerate(k,1):
+                    if x['t'] in 'bed':
+                        h=hs.getCellByPosition(i,y+r)
+                        if x['t']=='d': h.NumberFormat=fs if 'T' in x['v'] else fk
+                        else: h.Formula='=NA()' if x['t']=='e' else '=TRUE()' if x['v'] else '=FALSE()'
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
     libs.getByName('Standard').insertByName('Of',mod)

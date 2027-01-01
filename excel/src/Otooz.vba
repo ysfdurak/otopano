@@ -2695,10 +2695,9 @@ Private Sub OzFilters()
             oFCell(oNF) = OA(5, col + 1)
             If mPExp(c) Then
                 mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden seçilen 1E5 kodu sayıya dönmesin
-                ' Süzgecin ölçütleri gizli hücrelerde (AN14:AP18) bir kez hesaplanır, toplam formülleri oraya bakar
-                For i = 1 To 5
-                    mOS.Cells(13 + i, 39 + oNF).Formula = "=IF(" & oFCell(oNF) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(oNF), i, mPExpK(c)) & ")"
-                Next i
+                ' Süzgecin ölçütü ve anahtarı gizli hücrelerde (AN14:AP15) bir kez bulunur, toplam formülleri oraya bakar
+                mOS.Cells(14, 39 + oNF).Formula = "=IF(" & oFCell(oNF) & "=""" & OzAll() & """,""<>""&CHAR(1),""=""&" & KeyCell(c, oFCell(oNF)) & ")"
+                mOS.Cells(15, 39 + oNF).Formula = "=" & KeyCell(c, oFCell(oNF))
             End If
             If c = oCur Then mOS.Cells(5, col + 1).Value = "'" & oCurV Else mOS.Cells(5, col + 1).Value = OzAll()
             mOS.Cells(5, col + 1).Interior.Color = RGB(255, 247, 214)
@@ -2738,13 +2737,11 @@ End Sub
 
 ' SUMIFS/COUNTIFS için ek ölçüt çiftleri (başında virgül); exceptCol süzgeci dışarıda bırakılır
 Private Function OzFS(ByVal exceptCol As Long) As String
-    Dim k As Long, i As Long, s As String, r As String
+    Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
             If mPExp(oFDim(k)) Then
-                For i = 1 To 5
-                    s = s & "," & OzSrc(oFDim(k)) & "," & OA(13 + i, 39 + k)
-                Next i
+                s = s & "," & KeyRef(oFDim(k), OzSrc(oFDim(k))) & "," & OA(14, 39 + k)
             Else
                 s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
             End If
@@ -2766,9 +2763,11 @@ Private Function OzFM(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            ' Kod sütununun süzgeç hücresi metindir; hücrede sayı duran 12 de tutsun diye iki taraf metin karşılaştırılır
-            r = IIf(mPExp(oFDim(k)), "&""""", "")
-            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & r & "=" & oFCell(k) & r & ")>0)"
+            If mPExp(oFDim(k)) Then
+                s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & KeyRef(oFDim(k), OzSrc(oFDim(k))) & "=" & OA(15, 39 + k) & ")>0)"
+            Else
+                s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
+            End If
         End If
     Next k
     If oTotCol > 0 Then

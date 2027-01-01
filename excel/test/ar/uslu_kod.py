@@ -38,12 +38,17 @@ finally: ik.unlink(missing_ok=True)
 ok('BITTI' in c.stdout and 'kırılım: Raf' in c.stdout,'aynı sayıya düşen kodlu dosyanın özeti kuruldu',(c.stderr[-500:],c.stdout[:300]))
 g,h=sb.denetle(kay,'Raf');ok(g>=20 and not h,'özetin her formülü yalnız kendi kodunu sayar, kırılım toplamı genel toplamı verir (Excel kuralıyla, tr ve en)',(g,h[:4]))
 l=next((l for l in c.stdout.split('\n') if l.startswith('SUZ1|')),'|||').split('|');ok((l[1],2026,12) in T and float(l[2])==T[l[1],2026,12],'süzgeçten seçilen 12, sayı ve metin hücreleri birlikte sayar, 012 ayrı',l[:4])
-# 6.000 rastgele sütun: kararı (TwinCol) ve ölçütleri (ExpCrit) eklentinin kendisi yazar, benzetim her kodun yalnız kendi satırını tuttuğunu denetler
-import json;ham=tempfile.mkdtemp()+'/ham.json';S=sb.sutunlar(6000,20270101);json.dump(S,open(ham,'w'));bos=D/'gecici_ham.csv';bos.write_text('A;B\n1;2\n')
+# Pano yardımcı tabloları aynı kodlarla; kaynakta değişen ve alta eklenen kodun anahtarı da değişir
+sb.uret(ik,[k for k in sb.KODLAR if k!=int(sb.BUYUK)]);kay=tempfile.mkdtemp()+'/pano.xlsx'   # sayı ve metin yazılışı aynı olan barkod anahtarı değere çevirir; burada formül denenir
+try: c=subprocess.run([sys.executable,str(AR/'runoz.py'),ik.name],capture_output=True,text=True,timeout=600,env={**os.environ,'OZKAYIT':kay,'OZBAS':'pano.bas'})
+finally: ik.unlink(missing_ok=True)
+g,h=sb.denetle(kay,'Raf');ok('BITTI' in c.stdout and g>=60 and not h,'pano tablolarının her formülü yalnız kendi kodunu sayar',(g,h[:3],c.stdout[-300:]))
+ok('CANLI|k|YENI1|k|YENI2' in c.stdout,'kaynakta değişen ve alta eklenen kodun anahtarı formülle değişir',[l for l in c.stdout.split('\n') if 'CANLI' in l])
+# 5.200 rastgele sütun: kararı (TwinCol) ve anahtar sütununu (KeyEnsure) eklentinin kendisi yazar, benzetim her kodun yalnız kendi satırını tuttuğunu denetler
+import json;ham=tempfile.mkdtemp()+'/ham.json';S=sb.sutunlar(5200,20270101);json.dump(S,open(ham,'w'));bos=D/'gecici_ham.csv';bos.write_text('A;B\n1;2\n')
 try: c=subprocess.run([sys.executable,str(AR/'runoz.py'),bos.name],capture_output=True,text=True,timeout=600,env={**os.environ,'OZHAM':ham,'OZBAS':'olcut.bas'})
 finally: bos.unlink(missing_ok=True)
-L=c.stdout.split('\n');sab={};[sab.setdefault(l.split('|',2)[1],[]).append(l.split('|',2)[2]) for l in L if l.startswith('SABLON|')]
-kar=[int(l.split('|')[1]) for l in L if l.startswith('KARAR|')];ayr=next((l[6:] for l in L if l.startswith('AYRAC|')),None)
-n,h,z=sb.rastgele(S,kar,sab,ayrac=ayr) if len(kar)==len(S) else (0,[c.stdout[-300:]+c.stderr[-300:]],{})
-ok(n>5000 and not h,f'{n} rastgele sütunda her kod yalnız kendi satırını tutar, toplam tutar (bilinen sınır: {z})',h[:4])
+L=[l for l in c.stdout.split('\n') if l.startswith(('ANAHTAR|','DUZ|'))]
+n,h=sb.anahtar_denetle(L,S) if len(L)==len(S) else (0,[]);m,h2,z=sb.rastgele(S,[-1 if l[0]=='A' else 0 for l in L],{}) if len(L)==len(S) else (0,[c.stdout[-300:]+c.stderr[-300:]],{})
+ok(n>3800 and n+m>5000 and not h and not h2,f'{n} rastgele karışan sütunda anahtar, {m} düz sütunda ölçüt yalnız kendi satırını tutar, toplam tutar ({z})',(h[:3],h2[:3]))
 print('TAMAM' if not bad else f'{bad} HATA');sys.exit(1 if bad else 0)

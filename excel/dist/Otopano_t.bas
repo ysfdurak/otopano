@@ -202,7 +202,8 @@ Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
 Private mPExp() As Boolean ' SUMIFS'in karistirabilecegi kodlar var: 10E4, 012 ile 12, 10-5 ile 10-05, son hanesi farkli uzun barkodlar
-Private mPExpK() As Long ' o sutundaki hucreler: 1 buyuk sayi, 2 tarih (ExpCrit)
+Private mPKeyC() As Long ' o sutunun Panom_Anahtar'daki yeri (0: kurulmadi) ve etiket sayisi
+Private mPKeyN() As Long
 Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
@@ -8669,7 +8670,8 @@ Private Function ProfileActive() As Boolean
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
     ReDim mPExp(1 To nC)
-    ReDim mPExpK(1 To nC)
+    ReDim mPKeyC(1 To nC)
+    ReDim mPKeyN(1 To nC)
     mAnyExp = False
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
@@ -8680,6 +8682,7 @@ Private Function ProfileActive() As Boolean
     ReDim mPMax(1 To nC)
     GroupVotes data, nR, nC, voteC, voteD
     For c = 1 To nC
+        mPExp(c) = TwinCol(arr, c, nR) ' ham hucreler: bosluk ve tur burada belli
         ' Duz tablodaki deger sutunlari az cesitli olsa da (her ay ayni plan) olcudur
         ProfileOne t, data, c, nR, voteC, voteD, IIf(dzAt > 0, K_NUM, 0)
         If InStr(t.ws.Name, T2(TX(" (d\u00FCz)"), " (tidy)")) > 0 And mPNames(c) = T2(TX("D\u00F6nem"), "Period") Then dzAt = c
@@ -8715,7 +8718,7 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     Dim info As ColInfo, p As Variant, i As Long, s As String, twin As Boolean
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2(TX("S\u00FCtun "), "Column ") & c
-    twin = TwinCol(data, c, nR, mPExpK(c)) ' donusturmeden once: hucre turleri burada belli
+    twin = mPExp(c)
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
@@ -14834,52 +14837,161 @@ End Function
 
 
 Private Function CatCrit(ByVal xRef As String, ByVal cellAddr As String) As String
-    Dim c As Long, i As Long
+    Dim c As Long
     c = ExpRef(xRef)
     If c > 0 Then
-        For i = 1 To 5
-            CatCrit = CatCrit & IIf(i > 1, ",", "") & xRef & "," & ExpCrit(cellAddr, i, mPExpK(c))
-        Next i
+        CatCrit = KeyRef(c, xRef) & ",""=""&" & KeyCell(c, cellAddr)
     Else
         CatCrit = xRef & ",""=""&" & cellAddr
     End If
 End Function
 
 
+' ---------- Anahtar sutunu ----------
 ' SUMIFS ve COUNTIFS olcutu de metin hucreyi de sayiya ya da tarihe cevirir, 15 haneden sonrasini atar: 1E5 ile 10E4, 012 ile 12, 10-5 ile 10-05,
-' son hanesi farkli iki SSCC birbirinin toplamini alirdi. Boyle sutunda (mPExp) olcut metin aranir: joker yalniz metin hucreyi tutar, REPT uzunlugu
-' sabitler. Sayi hucresi yalniz "=" ile bulunur: etiket duz sayiysa (12; 0,5) "=" ile aranir, ayni sayiya dusen baska yazimlar disarida birakilir.
-' kind: sutunda gercekten varsa 1 = etiketi uslu yazilan sayi hucresi (1E+15 ve buyuk), 2 = tarih hucresi. Web'deki esi: data.js expCrit
-Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long, ByVal kind As Long) As String
-    Dim t As String, n As String, x As String
-    t = Array("""=""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(#,""~"",""~~""),""*"",""~*""),""?"",""~?"")&""*""", "REPT(""?"",LEN(#))", """*""", """*""", """*""")(part - 1)
-    n = Array("""=""&#", """<>*e*""", """<>""&REPT(""?"",LEN(#)+1)&""*""", """<>*%*""", "IF(AND(LEN(#)>1,ABS(#)<1),""<>""&SUBSTITUTE(#,""0"","""",1)&""*"",""<>?*-"")")(part - 1)
-    x = "IF(IFERROR(AND(LEN(#)<16,#=""""&--#,ISERROR(FIND(""E"",#))),FALSE)," & n & ","
-    If kind And 1 Then
-        x = x & "IF(IFERROR(AND(FIND(""E+"",SUBSTITUTE(#,""E-"",""E+""))=LEN(#)-3,OR(ABS(#)>=1E+15,ABS(#)<0.0001)),FALSE),"
-        x = x & Array("""=""&#", """<>*E??""", """<>""&REPT(""?"",LEN(#)+1)&""*""", """<>""&REPT(""?"",RIGHT(#,2)+1)", """<>?*-""")(part - 1) & ","
-        t = t & ")"
+' son hanesi farkli iki SSCC birbirinin toplamini alirdi. Boyle sutunda (mPExp) kaynaga degil gizli "Panom_Anahtar" sayfasindaki esine bakilir:
+' her satirda "k|" ve hucrenin yazisi durur. Onek yuzunden hicbir deger sayiya, tarihe ya da islece (<18) donmez; joker sayilan ~ * ? anahtarda
+' |t |y |s yazilir (| de ||), olcutte kacirma gerekmez.
+' Anahtar formuldur, kaynak degisince degisir; kaynak sayfaya sutun eklenmez. Sayfada her sutun icin uc sutun: anahtar, etiket, etiketin anahtari
+
+' c sutununun anahtarini kurar ya da yeniler. Etiket kirilim listelerindekiyle ayni islevden (CStr) gelir, anahtari o etiketli satirdan okunur
+Private Sub KeyEnsure(ByVal c As Long)
+    Dim ws As Object, home As Object, id As String, g As Long, src As String, nR As Long, nX As Long, r As Long, k As Long, n As Long, n0 As Long
+    Dim xv As Variant, kv As Variant, kk() As Variant, seen As Object, keys As Object, s As String, lb() As String, ky() As String, ok As Boolean, out() As Variant
+    If mPKeyC(c) > 0 Then Exit Sub
+    Set ws = FindInBook(mPWs, "Panom_Anahtar")
+    If ws Is Nothing Then
+        Set home = ActiveSheet
+        Set ws = mPWs.Parent.Worksheets.Add(After:=mPWs.Parent.Worksheets(mPWs.Parent.Worksheets.Count))
+        ws.Name = "Panom_Anahtar"
+        home.Activate
+        ws.Visible = 0
     End If
-    If kind And 2 Then
-        x = x & "IF(IFERROR(AND(--#>0," & IIf(Len(CStr(DateSerial(2001, 2, 3))) = 10, "LEN(#)=10", "LEN(#)>7,LEFT(#)<>""0""") & ",LEN(#)-LEN(SUBSTITUTE(#,""" & DateSep() & """,""""))=2),FALSE),"
-        x = x & Array("""=""&#", """<>*e*""", """<>""&REPT(""?"",LEN(#)+1)&""*""", """<>*%*""", """<>?*-""")(part - 1) & ","
-        t = t & ")"
+    src = "'" & Replace(mPWs.Name, "'", "''") & "'!$" & ColLetters(mPCol1 + c - 1)
+    id = src & "$" & mPFirst
+    g = 1
+    Do While Len(CStr(ws.Cells(1, g).Value)) > 0
+        If CStr(ws.Cells(1, g).Value) = id Then Exit Do
+        g = g + 3
+    Loop
+    nR = mPLast - mPFirst + 1
+    ' Ozet, altina yapistirilan yeni satirlari da sayar: anahtar formulu onlar icin de hazir durur
+    nX = nR + IIf(nR \ 4 > 2000, nR \ 4, 2000)
+    If mPFirst + nX - 1 > 1048576 Then nX = 1048576 - mPFirst + 1
+    ws.Cells(1, g).Value = "'" & id
+    ws.Cells(2, g).Formula = "=IFERROR(IF(" & src & mPFirst & "="""","""",""k|""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(" & src & mPFirst & ",""|"",""||""),""~"",""|t""),""*"",""|y""),""?"",""|s"")),"""")"
+    If nX > 1 Then ws.Range(ws.Cells(2, g), ws.Cells(nX + 1, g)).FillDown
+    ws.Range(ws.Cells(2, g), ws.Cells(nX + 1, g)).Calculate
+    xv = SourceColumn(c)
+    ReDim kk(1 To nR, 1 To 1)
+    If nR = 1 Then
+        kk(1, 1) = ws.Cells(2, g).Value
+    Else
+        kv = ws.Range(ws.Cells(2, g), ws.Cells(nR + 1, g)).Value
+        For r = 1 To nR
+            kk(r, 1) = kv(r, 1)
+        Next r
     End If
-    ExpCrit = Replace(x & t & ")", "#", cellAddr)
+    Set seen = NewSet()
+    Set keys = NewSet()
+    ReDim lb(1 To 64)
+    ReDim ky(1 To 64)
+    ' Onceki pano ve ozetlerin baktigi etiketler yerinde kalir, yeniler alta eklenir
+    Do While Len(CStr(ws.Cells(n + 2, g + 1).Value)) > 0
+        n = n + 1
+        If n > UBound(lb) Then
+            ReDim Preserve lb(1 To 2 * n)
+            ReDim Preserve ky(1 To 2 * n)
+        End If
+        lb(n) = CStr(ws.Cells(n + 1, g + 1).Value)
+        IndexPut seen, LCase$(lb(n)), n
+    Loop
+    ok = True
+    For r = 1 To nR
+        s = ""
+        If Not IsEmpty(xv(r, 1)) Then
+            If Not IsError(xv(r, 1)) Then s = CStr(xv(r, 1))
+        End If
+        If Len(s) > 0 Then
+            k = IndexGet(seen, LCase$(s))
+            If k = 0 Then
+                n = n + 1
+                If n > UBound(lb) Then
+                    ReDim Preserve lb(1 To 2 * n)
+                    ReDim Preserve ky(1 To 2 * n)
+                End If
+                lb(n) = s
+                k = n
+                IndexPut seen, LCase$(s), k
+            End If
+            If Len(ky(k)) = 0 Then
+                ky(k) = CStr(kk(r, 1))
+                n0 = IndexGet(keys, LCase$(ky(k)))
+                If n0 > 0 Then ok = False
+                IndexPut keys, LCase$(ky(k)), k
+            ElseIf LCase$(ky(k)) <> LCase$(CStr(kk(r, 1))) Then
+                ok = False
+            End If
+        End If
+    Next r
+    ' Etiket ile anahtar bire bir degilse (sayi 45000 ile o gunun tarihi) anahtar formul degil etiketin kendisi olur
+    If Not ok Then
+        For r = 1 To nR
+            s = ""
+            If Not IsEmpty(xv(r, 1)) Then
+                If Not IsError(xv(r, 1)) Then s = CStr(xv(r, 1))
+            End If
+            kk(r, 1) = IIf(Len(s) > 0, KeyText(s), "")
+        Next r
+        ws.Range(ws.Cells(2, g), ws.Cells(nR + 1, g)).Value = kk
+        For k = 1 To n
+            ky(k) = KeyText(lb(k))
+        Next k
+    End If
+    If n > 0 Then
+        ReDim out(1 To n, 1 To 2)
+        For k = 1 To n
+            out(k, 1) = "'" & lb(k)
+            out(k, 2) = ky(k)
+        Next k
+        ws.Range(ws.Cells(2, g + 1), ws.Cells(n + 1, g + 2)).Value = out
+    End If
+    mPKeyC(c) = g
+    mPKeyN(c) = n
+End Sub
+
+
+' Anahtar formulunun yaptigi cevirinin aynisi
+Private Function KeyText(ByVal s As String) As String
+    KeyText = "k|" & Replace(Replace(Replace(Replace(s, "|", "||"), "~", "|t"), "*", "|y"), "?", "|s")
 End Function
 
 
-' Tarih hucresinin etiketindeki (CStr) ayrac
-Private Function DateSep() As String
-    Dim s As String, i As Long
-    s = CStr(DateSerial(2026, 11, 22))
-    For i = 1 To Len(s)
-        If InStr("0123456789", Mid$(s, i, 1)) = 0 Then
-            DateSep = Mid$(s, i, 1)
-            Exit Function
-        End If
-    Next i
-    DateSep = "."
+Private Function KeyArea(ByVal c As Long, ByVal off As Long, ByVal n As Long) As String
+    Dim L As String
+    KeyEnsure c
+    L = ColLetters(mPKeyC(c) + off)
+    KeyArea = "Panom_Anahtar!$" & L & "$2:$" & L & "$" & (n + 1)
+End Function
+
+
+' Kaynak sutun yerine bakilacak anahtar araligi; ozette kaynak adla buyuyorsa anahtar da buyur
+Private Function KeyRef(ByVal c As Long, ByVal xRef As String) As String
+    Dim nm As String, L As String
+    KeyRef = KeyArea(c, 0, mPLast - mPFirst + 1)
+    If mOzNmN = 0 Or mOzNoNm Then Exit Function
+    If xRef <> mOzNames(c) Or Len(xRef) = 0 Then Exit Function
+    L = ColLetters(mPKeyC(c))
+    nm = Left$("k" & xRef, 40)
+    mOS.Names.Add Name:=nm, RefersTo:="=Panom_Anahtar!$" & L & "$2:INDEX(Panom_Anahtar!$" & L & ":$" & L & "," & mOzLastNm & "-" & (mPFirst - 2) & ")"
+    KeyRef = nm
+End Function
+
+
+' Etiketi tasiyan hucreden anahtar
+Private Function KeyCell(ByVal c As Long, ByVal cellAddr As String) As String
+    KeyEnsure c
+    KeyCell = "IFERROR(LOOKUP(2,1/(" & KeyArea(c, 1, mPKeyN(c)) & "=" & cellAddr & "&"""")," & KeyArea(c, 2, mPKeyN(c)) & "),CHAR(1))"
 End Function
 
 
@@ -14908,10 +15020,9 @@ End Function
 
 
 ' Sutunda Excel'in ayni sayi sayabilecegi farkli yazimlar olabilir mi: duz sayi disinda yazilmis en az bir deger ve en az iki farkli sayi gibi deger.
-' Gercekten cakisip cakismadigina bakilmaz; metin yolu cakisma yokken de dogrudur
-Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByRef kind As Long) As Boolean
+' Gercekten cakisip cakismadigina bakilmaz; anahtar yolu cakisma yokken de dogrudur
+Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Long) As Boolean
     Dim r As Long, s As String, ilk As String, son As String, iki As Boolean, odd As Boolean, k As Long
-    kind = 0
     For r = 1 To nR
         k = 0
         Select Case VarType(data(r, c))
@@ -14919,14 +15030,13 @@ Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Lon
                 s = CStr(data(r, c))
                 If s <> son Then k = NumGibi(s)
                 son = s
-            Case vbDouble
+            Case vbDouble, vbCurrency
                 s = CStr(data(r, c))
                 k = 1
-                If Abs(data(r, c)) >= 1E+15 Or InStr(s, "E") > 0 Then kind = kind Or 1
             Case vbDate
+                ' Tarih hucresi o gunun sayisina esittir (45000 ile 15.03.2023)
                 s = CStr(data(r, c))
-                k = 1
-                kind = kind Or 2
+                k = 2
         End Select
         If k > 0 Then
             If k = 2 Then odd = True
@@ -19037,10 +19147,9 @@ Private Sub OzFilters()
             oFCell(oNF) = OA(5, col + 1)
             If mPExp(c) Then
                 mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden secilen 1E5 kodu sayiya donmesin
-                ' Suzgecin olcutleri gizli hucrelerde (AN14:AP18) bir kez hesaplanir, toplam formulleri oraya bakar
-                For i = 1 To 5
-                    mOS.Cells(13 + i, 39 + oNF).Formula = "=IF(" & oFCell(oNF) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(oNF), i, mPExpK(c)) & ")"
-                Next i
+                ' Suzgecin olcutu ve anahtari gizli hucrelerde (AN14:AP15) bir kez bulunur, toplam formulleri oraya bakar
+                mOS.Cells(14, 39 + oNF).Formula = "=IF(" & oFCell(oNF) & "=""" & OzAll() & """,""<>""&CHAR(1),""=""&" & KeyCell(c, oFCell(oNF)) & ")"
+                mOS.Cells(15, 39 + oNF).Formula = "=" & KeyCell(c, oFCell(oNF))
             End If
             If c = oCur Then mOS.Cells(5, col + 1).Value = "'" & oCurV Else mOS.Cells(5, col + 1).Value = OzAll()
             mOS.Cells(5, col + 1).Interior.Color = RGB(255, 247, 214)
@@ -19081,13 +19190,11 @@ End Sub
 
 ' SUMIFS/COUNTIFS icin ek olcut ciftleri (basinda virgul); exceptCol suzgeci disarida birakilir
 Private Function OzFS(ByVal exceptCol As Long) As String
-    Dim k As Long, i As Long, s As String, r As String
+    Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
             If mPExp(oFDim(k)) Then
-                For i = 1 To 5
-                    s = s & "," & OzSrc(oFDim(k)) & "," & OA(13 + i, 39 + k)
-                Next i
+                s = s & "," & KeyRef(oFDim(k), OzSrc(oFDim(k))) & "," & OA(14, 39 + k)
             Else
                 s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
             End If
@@ -19110,9 +19217,11 @@ Private Function OzFM(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            ' Kod sutununun suzgec hucresi metindir; hucrede sayi duran 12 de tutsun diye iki taraf metin karsilastirilir
-            r = IIf(mPExp(oFDim(k)), "&""""", "")
-            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & r & "=" & oFCell(k) & r & ")>0)"
+            If mPExp(oFDim(k)) Then
+                s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & KeyRef(oFDim(k), OzSrc(oFDim(k))) & "=" & OA(15, 39 + k) & ")>0)"
+            Else
+                s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
+            End If
         End If
     Next k
     If oTotCol > 0 Then
