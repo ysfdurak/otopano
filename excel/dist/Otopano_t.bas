@@ -225,6 +225,7 @@ Private mKC As Long
 Private mNoDraw As Boolean
 Private mKNote As String
 Private mKOther As Boolean
+Private mKAll As Long
 
 
 Private Const VURGU_RENK As Long = 10092543
@@ -14846,6 +14847,7 @@ Private Function TopCats(ByVal xName As String, ByVal yName As String, ByVal agg
         ord(j + 1) = t
     Next i
     mKOther = (n > limit)
+    mKAll = n
     If n > limit Then n = limit
     ReDim names(1 To n)
     ReDim vals(1 To n)
@@ -14918,6 +14920,8 @@ Private Sub K2CatRows(ByVal wsH As Object, ByRef sp As GSpec, ByVal limit As Lon
         wsH.Cells(3 + n, mKB).Value = LX(TX("Di\u011Fer"))
         wsH.Cells(3 + n, mKB + 1).Formula = "=SUM(" & IIf(Len(sp.Y) = 0 Or sp.Agg = "count", "COUNTIFS(" & xr & ",""?*"")", YRefOf(sp.Y)) & ")-SUM(" & wsH.Range(wsH.Cells(4, mKB + 1), wsH.Cells(2 + n, mKB + 1)).Address & ")"
     End If
+    ' "Diger" satiri olmayan grafikte kesilen degerler soylenir
+    If Not withOther And mKAll > n Then mKNote = T2(TX("En b\u00FCy\u00FCk ") & n & TX(" de\u011Fer g\u00F6steriliyor; ") & (mKAll - n) & TX(" de\u011Fer daha var."), "Showing the " & n & " largest values; there are " & (mKAll - n) & " more.")
     mKN = n
 End Sub
 
@@ -15214,7 +15218,7 @@ End Function
 
 ' Grup bir bolum planinda adiyla geciyor mu
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.4 - 01.01.2027"
+    OtoSurumNo = "1.3.5 - 01.01.2027"
 End Function
 
 
@@ -17610,6 +17614,18 @@ Private Sub OzRoles(ByVal keepProf As String)
                         oMain = c
                     Else
                         OzNoteAdd mPNames(c) & T2(TX(": b\u00FCt\u00FCn say\u0131lar metin olarak yaz\u0131lm\u0131\u015F, toplanamad\u0131."), ": every number is stored as text, so it could not be summed.")
+                    End If
+                End If
+            Next c
+            ' Her satirda ayni tutar (sabit kira, aidat): baska sayi sutunu yoksa adi olcu diyen sabit sutun raporun sayisidir (web ile ayni)
+            aloneM = (oMain = 0)
+            For c = 1 To mPN
+                If mPKind(c) = K_NUM And mPUniq(c) > 1 Then aloneM = False
+            Next c
+            For c = 1 To mPN
+                If aloneM And oMain = 0 And mPKind(c) = K_NUM And mPUniq(c) = 1 Then
+                    If OzOk(c) And Not oGeo(c) And Not oNa(c) Then
+                        If oSt(c, 2) <> 0 And OzNamedSum(c) Then oMain = c
                     End If
                 End If
             Next c

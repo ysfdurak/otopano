@@ -412,9 +412,10 @@ const K2={
     const c=k2col(s.x),m=measureOf(s),agg=m?s.agg:'count',title=k2Title(s);
     const all=[...groupBy(mask,c.values,m,agg).entries()].map(([k,a])=>({k,v:finish(a,agg)})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
     if(!all.length)return {title,empty:true};
-    const total=all.reduce((a,b)=>a+b.v,0),rows=all.slice(0,20),labels=rows.map(r=>r.k);let run=0;const cum=rows.map(r=>{run+=r.v;return run/total*100});
-    const n80=cum.findIndex(x=>x>=80)+1,P=pal(),fm=v=>fmtCompact(v,m);
-    return k2Canvas(s,id,title,n80?`İlk ${n80} değer toplamın %80'ini oluşturuyor.`:null,'bar',labels,[barDs(cap(measureName(s)),P.cat[0],rows.map(r=>r.v),{yAxisID:'y'}),lineDs('Kümülatif %',P.cat[1],cum,{yAxisID:'p',pointRadius:3})],{m,legend:true,
+    const total=all.reduce((a,b)=>a+b.v,0),rows=all.slice(0,20),labels=rows.map(r=>r.k);let run=0;const cum=all.map(r=>{run+=r.v;return run/total*100});
+    const n80=cum.findIndex(x=>x>=80)+1,P=pal(),fm=v=>fmtCompact(v,m),more=all.length-rows.length;
+    const find=(n80?tt(`İlk ${n80} değer toplamın %80'ini oluşturuyor.`,`The first ${n80} values make up 80% of the total.`):'')+(more?tt(` En büyük 20 değer gösteriliyor; ${fmtInt(more)} değer daha var, toplamın ${pctS(nf2.format(100-cum[19]))} kadarı onlarda.`,` Showing the 20 largest values; ${fmtInt(more)} more hold ${pctS(nf2.format(100-cum[19]))} of the total.`):'');
+    return k2Canvas(s,id,title,find.trim()||null,'bar',labels,[barDs(cap(measureName(s)),P.cat[0],rows.map(r=>r.v),{yAxisID:'y'}),lineDs('Kümülatif %',P.cat[1],cum.slice(0,20),{yAxisID:'p',pointRadius:3})],{m,legend:true,
       scales:{x:noGrid(axis({ticks:{color:P.muted,font:{size:12},maxRotation:0,autoSkip:true}})),y:axis({beginAtZero:true,ticks:{color:P.muted,font:{size:12},maxTicksLimit:5,callback:fm}}),p:{position:'right',min:0,max:100,grid:{display:false},ticks:{color:P.muted,font:{size:12},callback:v=>`${pctS(v)}`}}},
       tip:ctx=>{const i=ctx.dataPoints[0].dataIndex;return {title:labels[i],main:fm(rows[i].v),rows:[['Kümülatif',`${pctS(nf2.format(cum[i]))}`]]}},onClick:catClick(s,labels,c,mask),
       table:tblOf([s.x,cap(measureName(s)),'Kümülatif'],rows.map((r,i)=>[r.k,fmtVal(r.v,m),`${pctS(nf2.format(cum[i]))}`])),xl:xlOf('column',labels,s.x,m,[{name:cap(measureName(s)),values:rows.map(r=>r.v)}])});

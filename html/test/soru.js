@@ -78,5 +78,18 @@ const fUc=path.join(D,'uc_sayfa.xlsx');XL.writeFile(wb,fUc);
  {const k=[];let top={A:0,B:0};for(let i=0;i<400;i++){const s=['A','B'][i%2],ad=1+Math.floor(rnd()*9);top[s]+=ad;k.push(`${gun(2026,1+Math.floor(i/40),1+i%28)};${s};${(41+rnd()).toFixed(5).replace('.',',')};${(-(29+rnd())).toFixed(5).replace('.',',')};${ad};${top[s]}`)}
   p=await ac(yaz('koor.csv','Tarih;Şube;Lat;Lon;Adet;Sayaç',k));const r=await p.evaluate(()=>{const m=ozModel(),R=m.R,c=n=>STATE.byName.get(n);return {ana:R.main&&R.main.name,geo:[c('Lat').geo,c('Lon').geo],cum:c('Sayaç').cum,kart:m.cards.map(q=>q.l)}});
   ok(r.ana==='Adet'&&r.geo[0]&&r.geo[1]&&r.cum&&!r.kart.some(l=>/^(Lat|Lon)/.test(l)),'enlem ve boylam kartlara girmiyor, sayaç birikimli sayılıyor, ana sayı Adet',r);await p.close()}
+ /* Pareto en büyük 20 değeri çizer: kesildiği ve dışarıda kalan pay yazılır; %80 sınırı kesilen listeden değil bütün değerlerden bulunur (1 Ocak 2027) */
+ {const sat=[],top={};for(let k=0;k<37;k++)for(let i=0;i<3;i++){const t=1000+k*10+i;sat.push(`Ü${k};${t}`);top['Ü'+k]=(top['Ü'+k]||0)+t}
+  const v=Object.values(top).sort((a,b)=>b-a),hep=v.reduce((a,b)=>a+b,0);let n=0,t=0;while(t/hep<.8)t+=v[n++];const kalan=v.slice(20).reduce((a,b)=>a+b,0)/hep*100;
+  const f=yaz('pareto.csv','Ürün;Tutar',sat),g=yaz('pareto20.csv','Ürün;Tutar',sat.slice(0,60));
+  const par=p=>p.evaluate(()=>{const b=buildChart(mkSpec({type:'k2',k:'pareto',x:'Ürün',y:'Tutar',agg:'sum'}),computeMask(null),'t');return {f:b.finding||'',n:b.table.rows.length}});
+  p=await ac(f);let r=await par(p);ok(r.n===20&&r.f.includes(`İlk ${n} değer`)&&r.f.includes('17 değer daha var')&&r.f.includes('%'+kalan.toFixed(2).replace('.',',').replace(/0$/,'')),'Pareto: 37 değerin 20\'si çizildiğini, kalanın payını ve doğru %80 sınırını yazıyor',[r,n,kalan]);
+  await p.evaluate(()=>{LANG='en'});r=await par(p);ok(/17 more hold/.test(r.f),'Pareto notu İngilizcede de var',r);await p.close();
+  p=await ac(g);r=await par(p);ok(r.n===20&&!/daha var/.test(r.f),'tam 20 değerde kesilme notu yok',r);await p.close()}
+ /* Yılsız ay adları: kasımda başlayıp ocağa geçen dosyada takvim sırası zaman sırası değildir, söylenir */
+ for(const [ad,ay,not] of [['kasimdan',['Kasım','Aralık','Ocak','Şubat'],true],['tersten',['Şub','Oca','Ara','Kas'],true],['ocaktan',['Ocak','Şubat','Kasım','Aralık'],false],['yilicitersten',['Aralık','Kasım','Şubat','Ocak'],false],['karisik',['Mart','Ocak','Kasım','Nisan','Şubat'],false]]){
+  p=await ac(yaz('ay_'+ad+'.csv','Ay;Bölge;Tutar',ay.flatMap((m,i)=>['A','B','C'].map((b,k)=>`${m};${b};${100+i*10+k}`))));
+  const r=await p.evaluate(()=>({not:(STATE.notes||[]).some(n=>/yıl yok/.test(n.t)),graf:/yıl yok/.test(buildChart(mkSpec({type:'bar',x:'Ay',y:'Tutar',agg:'sum'}),computeMask(null),'t').finding)}));
+  ok(r.not===not&&r.graf===not,'yılsız ay adları ('+ad+'): takvim sırası '+(not?'söyleniyor':'için not yok'),r);await p.close()}
  ok(!errs.length,'sayfa hatası yok',errs);
  await b.close();fs.rmSync(D,{recursive:true,force:true});console.log(hata?hata+' HATA':'TAMAM');process.exit(hata?1:0)})();

@@ -81,11 +81,11 @@
   "toplanmaz": [],
   "oynama": "belirgin"
  },
- "anlam_bozuk_hucre.csv": {
-  "ana": "Net",
+ "anlam_kira.csv": {
+  "ana": "Kira Tutarı",
   "agg": "sum",
-  "deger": 558615,
-  "sorar": true,
+  "deger": 75000,
+  "sorar": false,
   "olcu_degil": [],
   "toplanmaz": []
  }

@@ -53,6 +53,8 @@ const ozDecCat=c=>{if('_dc' in c) return c._dc;let n=0,k=0;for(const v of c.valu
 function ozRoles(){
   const cols=STATE.columns,N=STATE.N,ov=OZ.ov,by=n=>n?STATE.byName.get(n)||null:null,notes=[];
   const nums=cols.filter(c=>c.type==='number'&&c.uniq>1);
+  /* Her satırda aynı tutar (sabit kira, aidat, abonelik): tabloda başka sayı sütunu yoksa adı ölçü diyen sabit sütun raporun sayısıdır (eklentideki OzRoles ile aynı) */
+  const flat=nums.length?[]:cols.filter(c=>c.type==='number'&&c.uniq===1&&!c.geo&&!c.na&&ozStats(c).sum!==0);
   const numCats=cols.filter(c=>c.type==='category'&&c.uniq>1&&c.uniq<=12&&ozNumVals(c));
   /* Çoğu satırda boş olan tarih (ölüm tarihi, iade tarihi) raporun dönemi olamaz */
   const dates=cols.filter(c=>c.type==='date'&&c.uniq>0&&c.missing<=N*0.5&&!hasPrefix(tokens(c.name),['dogum','birth','dob'])); /* doğum tarihi kişinin özelliğidir, olay ya da son hareket değil */
@@ -169,7 +171,7 @@ function ozRoles(){
     else if(profile==='stok'&&thr) main=thr.q;
     else{
       const cand=profile==='stok'?pool.filter(c=>ozStats(c).int>=0.95):pool;
-      main=(cand.length?cand:pool).slice().sort((a,b)=>(ozLate(a)-ozLate(b))||((namedRank(b)?2:shapeOk(b)?1:0)-(namedRank(a)?2:shapeOk(a)?1:0))||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums.find(c=>!c.geo)||null;
+      main=(cand.length?cand:pool).slice().sort((a,b)=>(ozLate(a)-ozLate(b))||((namedRank(b)?2:shapeOk(b)?1:0)-(namedRank(a)?2:shapeOk(a)?1:0))||Math.abs(ozStats(b).sum)-Math.abs(ozStats(a).sum))[0]||nums.find(c=>!c.geo)||flat.find(named)||null;
     }
   }
   if(profile==='stok'){

@@ -913,6 +913,7 @@ function buildBar(s,_mask,id){
   const top=[...rows].filter(r=>r.k!=='Diğer'&&r.v!==null).sort((a,b)=>b.v-a.v)[0];
   let finding=top?`En yüksek: ${top.k} (${fmtVal(top.v,m)}${total&&noNeg?`, ${pctS(nf2.format(top.v/total*100))}`:''}).`:'';
   if(rest) finding+=tt(` İlk ${s.top||10} gösteriliyor, ${rest.count} değer Diğer içinde.`,` Showing the top ${s.top||10}; ${rest.count} values are in Other.`);
+  if(col.ayNot) finding+=tt(' Ay adlarında yıl yok; aylar ocaktan aralığa dizildi.',' The month names carry no year; they are ordered January to December.');
   const table={head:[s.x,cap(measureName(s))],rows:all.slice(0,200).map(r=>[r.k,fmtVal(r.v,m)]),num:[1],more:all.length>200?all.length-200:0};
   const xl={kind:vertical?'column':'bar',labels,catName:s.x,fmt:excelFmtFor(m),series:[{name:cap(measureName(s)),values:data}]};
   return {title,finding,node:box.node,table,xl,canvas:box.canvas,alt:`${title}. ${finding}`,
