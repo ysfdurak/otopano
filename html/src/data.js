@@ -258,6 +258,11 @@ const dotted=s=>/^\s*\d+(?:\.\d+){2,}\s*$/.test(s);
 const expCode=s=>/^\s*\d+e\d+\s*$/i.test(s);
 const expColumn=vals=>{let k=false;for(const v of vals){if(typeof v==='number'){if(!Number.isInteger(v)||v<0) return false;continue}
   if(typeof v!=='string'||!numShape(v)) continue;if(expCode(v)) k=true;else if(!/^\s*\d+\s*$/.test(v)) return false}return k};
+/* Farklı yazılıp Excel'de aynı sayıya düşen kod var mı: ilk 15 anlamlı hane ve büyüklük aynı (012 ile 12, 1E5 ile 10E4, son hanesi farklı 18 haneli
+   barkodlar). SUMIFS bunları birlikte toplar (eklentideki eşi: TwinCol) */
+const twinKey=s=>{const m=/^(\d+)(?:e(\d{1,4}))?$/i.exec(s);if(!m) return '';const d=m[1].replace(/^0+/,'');return d?d.slice(0,15).replace(/0+$/,'')+'E'+(d.length+ +(m[2]||0)):'0'};
+const twinCodes=vals=>{const m=new Map();for(const v of new Set(vals)){const s=typeof v==='number'?(Number.isInteger(v)&&v>=0?String(v):''):typeof v==='string'?v.trim().toUpperCase():'',k=twinKey(s);
+  if(!k) continue;if(!m.has(k)) m.set(k,s);else if(m.get(k)!==s) return true}return false};
 function decimalVote(s){
   const t=stripNum(s).replace(/[()+-]/g,'');
   const c=(t.match(/,/g)||[]).length,d=(t.match(/\./g)||[]).length;

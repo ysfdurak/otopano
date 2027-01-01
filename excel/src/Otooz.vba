@@ -2732,12 +2732,13 @@ End Sub
 
 ' SUMIFS/COUNTIFS için ek ölçüt çiftleri (başında virgül); exceptCol süzgeci dışarıda bırakılır
 Private Function OzFS(ByVal exceptCol As Long) As String
-    Dim k As Long, s As String, r As String
+    Dim k As Long, i As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
             If mPExp(oFDim(k)) Then
-                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 1) & ")"
-                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 2) & ")"
+                For i = 1 To 3
+                    s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), i) & ")"
+                Next i
             Else
                 s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
             End If
@@ -2759,7 +2760,9 @@ Private Function OzFM(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
+            ' Kod sütununun süzgeç hücresi metindir; hücrede sayı duran 12 de tutsun diye iki taraf metin karşılaştırılır
+            r = IIf(mPExp(oFDim(k)), "&""""", "")
+            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & r & "=" & oFCell(k) & r & ")>0)"
         End If
     Next k
     If oTotCol > 0 Then

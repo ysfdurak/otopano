@@ -131,9 +131,13 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   const q=await yukle(csv('bosluklu.csv',sat));
   const bytes=await q.evaluate(()=>Array.from(ozXlsxBytes())),wb=XLSX.read(Buffer.from(bytes),{cellFormula:true,cellNF:true,sheetStubs:true}),oz=wb.Sheets[wb.SheetNames[0]],ve=wb.Sheets.Veri;
   const f=Object.keys(oz).filter(k=>oz[k].f).map(k=>oz[k].f.replace(/&quot;/g,'"').replace(/&amp;/g,'&')).filter(x=>x.includes('v_Raf')&&/SUMIFS/.test(x)),say=re=>f.filter(x=>re.test(x)).length;
-  const r={raf:[...new Set(Object.keys(ve).filter(k=>/^B\d+$/.test(k)&&k!=='B1').map(k=>ve[k].t+':'+ve[k].v))].sort(),n:f.length,duz:say(/v_Raf,"="&/),metin:say(/v_Raf,IF\(ISNUMBER\(SEARCH/),suz:say(/v_Raf,IF\([^,]*,"<>"&CHAR\(1\),\$/),diger:say(/v_Kategori,"="&/),bicim:Object.keys(oz).some(k=>oz[k].z==='@')};
+  const r={raf:[...new Set(Object.keys(ve).filter(k=>/^B\d+$/.test(k)&&k!=='B1').map(k=>ve[k].t+':'+ve[k].v))].sort(),n:f.length,duz:say(/v_Raf,"="&/),metin:say(/v_Raf,IF\(OR\(ISNUMBER\(SEARCH/),suz:say(/v_Raf,IF\([^,]*,"<>"&CHAR\(1\),\$/),diger:say(/v_Kategori,"="&/),bicim:Object.keys(oz).some(k=>oz[k].z==='@')};
   ok(JSON.stringify(r.raf)===JSON.stringify(K.map(x=>'s:'+x).sort()),'boşluklu 1E5 ve 007 kodları indirilen Excel\'in Veri sayfasında yazı kalıyor',r);
-  ok(r.duz===0&&r.metin>0&&r.suz===0&&r.diger>0&&r.bicim,'indirilen Excel özetinde 1E5 ölçütü 10E4 ile toplanmıyor',r);await q.close()}
+  ok(r.duz===0&&r.metin>0&&r.suz===0&&r.diger>0&&r.bicim,'indirilen Excel özetinde 1E5 ölçütü 10E4 ile toplanmıyor',r);
+  /* 012 ile 12, son hanesi farklı iki SSCC de Excel'de aynı sayıdır: indirilen özetin her formülü Excel kuralını taklit eden betikle denetlenir */
+  const py=(...x)=>require('child_process').spawnSync('python3',[path.join(__dirname,'../../excel/test/sumifs_benzet.py'),...x],{encoding:'utf8'}),ik=path.join(tmp,'ikiz.xlsx'),oz2=path.join(tmp,'ikiz_ozet.xlsx');py('--uret',ik);
+  const q2=await yukle(ik);fs.writeFileSync(oz2,Buffer.from(await q2.evaluate(()=>Array.from(ozXlsxBytes()))));await q2.close();
+  const d=py(oz2,'Raf');ok(d.status===0,'indirilen özette 012, 12, 1E5, 10E4 ve uzun barkodlar yalnız kendi satırını sayıyor',(d.stdout+d.stderr).slice(0,450));await q.close()}
  /* İngilizcede düzeltme iletisi baştan sona İngilizce; Türkçede yazılıp dil değişince de */
  {const q=await b.newPage({locale:'en-US'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
   await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['TR31936L','TR31936L','N.36.7','28.2']),yaz('liste.xlsx','Kod',['TR-31936/L','N.36.07','282'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);

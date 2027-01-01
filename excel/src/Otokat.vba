@@ -511,20 +511,82 @@ End Function
 
 Private Function CatCrit(ByVal xRef As String, ByVal cellAddr As String) As String
     If ExpRef(xRef) Then
-        CatCrit = xRef & "," & ExpCrit(cellAddr, 1) & "," & xRef & "," & ExpCrit(cellAddr, 2)
+        CatCrit = xRef & "," & ExpCrit(cellAddr, 1) & "," & xRef & "," & ExpCrit(cellAddr, 2) & "," & xRef & "," & ExpCrit(cellAddr, 3)
     Else
         CatCrit = xRef & ",""=""&" & cellAddr
     End If
 End Function
 
-' SUMIFS ve COUNTIFS "1E5" ölçütünü sayıya çevirir ve "10E4" yazan hücreyi de sayar: iki raf birbirinin toplamını alırdı. Kod sütununda ölçüt
-' metin olarak aranır: joker hücreyi metin sayar, REPT uzunluğu sabitler. Harfsiz kodda (1200) da 12E2 yazan hücre dışarıda bırakılır
+' SUMIFS ve COUNTIFS ölçütü de metin hücreyi de sayıya çevirir, 15 haneden sonrasını atar: 1E5 ile 10E4, 012 ile 12, son hanesi farklı iki SSCC
+' birbirinin toplamını alırdı. Böyle sütunda (mPExp) ölçüt metin aranır: joker hücreyi metin sayar, REPT uzunluğu sabitler. Düz yazılan kod (12)
+' hücrede sayı da olabilir; o "=" ile aranır, 012 ve 12E2 yazan hücreler dışarıda bırakılır. Web'deki eşi: ozxl.js ExpCrit
 Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long) As String
+    Dim t As String
+    t = "IF(OR(ISNUMBER(SEARCH(""e""," & cellAddr & ")),AND(LEFT(" & cellAddr & ")=""0"",LEN(" & cellAddr & ")>1),LEN(" & cellAddr & ")>15),"
     If part = 1 Then
-        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & "))," & cellAddr & "&""*"",""=""&" & cellAddr & ")"
+        ExpCrit = t & cellAddr & "&""*"",""=""&" & cellAddr & ")"
+    ElseIf part = 2 Then
+        ExpCrit = t & "REPT(""?"",LEN(" & cellAddr & ")),""<>*e*"")"
     Else
-        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & ")),REPT(""?"",LEN(" & cellAddr & ")),""<>*e*"")"
+        ExpCrit = t & """*"",""<>0?*"")"
     End If
+End Function
+
+' Kodun Excel'in gördüğü sayı hâli: ilk 15 anlamlı hane ve büyüklük. Farklı yazılıp aynı çıkanları SUMIFS birleştirir
+Private Function TwinKey(ByVal s As String) As String
+    Dim p As Long, e As Long, d As String
+    d = s
+    p = InStr(1, s, "e", vbTextCompare)
+    If p > 1 Then
+        If Len(s) - p > 4 Or Not OnlyDigits(Mid$(s, p + 1)) Then Exit Function
+        e = CLng(Mid$(s, p + 1))
+        d = Left$(s, p - 1)
+    End If
+    If Not OnlyDigits(d) Then Exit Function
+    Do While Left$(d, 1) = "0"
+        d = Mid$(d, 2)
+    Loop
+    If Len(d) = 0 Then
+        TwinKey = "0"
+        Exit Function
+    End If
+    e = e + Len(d)
+    d = Left$(d, 15)
+    Do While Right$(d, 1) = "0"
+        d = Left$(d, Len(d) - 1)
+    Loop
+    TwinKey = d & "E" & e
+End Function
+
+' Sütunda farklı yazılıp Excel'de aynı sayıya düşen kod var mı (012 ve 12, 1E5 ve 10E4, 16 ve daha çok haneli kodlar)
+Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Long) As Boolean
+    Dim seen As Object, ilk() As String, r As Long, n As Long, ix As Long, s As String, k As String, son As String
+    Set seen = NewSet()
+    ReDim ilk(1 To 64)
+    For r = 1 To nR
+        s = ""
+        If VarType(data(r, c)) = vbString Then
+            s = Trim$(CStr(data(r, c)))
+        ElseIf VarType(data(r, c)) = vbDouble Then
+            If data(r, c) >= 0 And data(r, c) = Int(data(r, c)) Then s = Format$(data(r, c), "0")
+        End If
+        If s <> son And s Like "[0-9]*" Then
+            son = s
+            k = TwinKey(s)
+            If Len(k) > 0 Then
+                ix = IndexGet(seen, k)
+                If ix = 0 Then
+                    n = n + 1
+                    If n > UBound(ilk) Then ReDim Preserve ilk(1 To 2 * n)
+                    ilk(n) = s
+                    IndexPut seen, k, n
+                ElseIf StrComp(ilk(ix), s, vbTextCompare) <> 0 Then
+                    TwinCol = True
+                    Exit Function
+                End If
+            End If
+        End If
+    Next r
 End Function
 
 Private Function ExpRef(ByVal xRef As String) As Boolean

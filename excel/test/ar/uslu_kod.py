@@ -30,4 +30,12 @@ ok('BITTI' in b1 and 'BITTI' in b2 and 'Veri (temiz)' in b1,'boşluklu kodlu dos
 ok(t.startswith('TEMIZ_SAYI|0|'),'" 1E5 " ve " 007 " temizlenince yazı kalır, 100000 ve 7 olmaz',t)
 at=lambda q:[l.replace('Veri (temiz)','Veri') for l in sat(q) if not l.startswith('TEMIZ_SAYI')]
 x,y=at(b1),at(b2);fark=[(p,q) for p,q in zip(x,y) if p!=q];ok(len(y)>20 and len(x)==len(y) and not fark,'boşluklu dosya boşluksuz dosyayla aynı özeti verir',(len(x),len(y),fark[:4]))
+# 012 ile 12, 1E5 ile 10E4, son hanesi farklı iki SSCC; 12'lerin bir kısmı sayı hücresi. LibreOffice bunları zaten ayırır, formülü Excel'in kuralıyla benzetim denetler
+import os,tempfile;sys.path.insert(0,str(AR.parent));import sumifs_benzet as sb
+sb.olcum();ik=D/'gecici_ikiz.xlsx';kay=tempfile.mkdtemp()+'/ozet.xlsx';T=sb.uret(ik)
+try: c=subprocess.run([sys.executable,str(AR/'runoz.py'),ik.name],capture_output=True,text=True,timeout=600,env={**os.environ,'OZKAYIT':kay})
+finally: ik.unlink(missing_ok=True)
+ok('BITTI' in c.stdout and 'kırılım: Raf' in c.stdout,'aynı sayıya düşen kodlu dosyanın özeti kuruldu',(c.stderr[-500:],c.stdout[:300]))
+g,h=sb.denetle(kay,'Raf');ok(g>=20 and not h,'özetin her formülü yalnız kendi kodunu sayar (Excel kuralıyla)',(g,h[:4]))
+l=next((l for l in c.stdout.split('\n') if l.startswith('SUZ1|')),'|||').split('|');ok(l[1] in sb.KODLAR and float(l[2])==T[l[1],2026,12],'süzgeçten seçilen 12, sayı ve metin hücreleri birlikte sayar, 012 ayrı',l[:4])
 print('TAMAM' if not bad else f'{bad} HATA');sys.exit(1 if bad else 0)

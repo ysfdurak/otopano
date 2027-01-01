@@ -201,7 +201,7 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
-Private mPExp() As Boolean ' sutun 10E4 gibi kodlardan olusuyor
+Private mPExp() As Boolean ' SUMIFS'in karistiracagi kodlar var: 10E4, 012 ile 12, son hanesi farkli uzun barkodlar
 Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
@@ -8717,7 +8717,8 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
     mPExp(c) = info.Exp
-    If info.Exp Then mAnyExp = True
+    If Not info.Exp And info.Kind <> K_NUM And info.Kind <> K_DATE Then mPExp(c) = TwinCol(data, c, nR)
+    If mPExp(c) Then mAnyExp = True
     mPSum(c) = info.AggSum
     mPUniq(c) = info.Uniq
     mPOrd(c) = info.Ordered
@@ -14831,21 +14832,85 @@ End Function
 
 Private Function CatCrit(ByVal xRef As String, ByVal cellAddr As String) As String
     If ExpRef(xRef) Then
-        CatCrit = xRef & "," & ExpCrit(cellAddr, 1) & "," & xRef & "," & ExpCrit(cellAddr, 2)
+        CatCrit = xRef & "," & ExpCrit(cellAddr, 1) & "," & xRef & "," & ExpCrit(cellAddr, 2) & "," & xRef & "," & ExpCrit(cellAddr, 3)
     Else
         CatCrit = xRef & ",""=""&" & cellAddr
     End If
 End Function
 
 
-' SUMIFS ve COUNTIFS "1E5" olcutunu sayiya cevirir ve "10E4" yazan hucreyi de sayar: iki raf birbirinin toplamini alirdi. Kod sutununda olcut
-' metin olarak aranir: joker hucreyi metin sayar, REPT uzunlugu sabitler. Harfsiz kodda (1200) da 12E2 yazan hucre disarida birakilir
+' SUMIFS ve COUNTIFS olcutu de metin hucreyi de sayiya cevirir, 15 haneden sonrasini atar: 1E5 ile 10E4, 012 ile 12, son hanesi farkli iki SSCC
+' birbirinin toplamini alirdi. Boyle sutunda (mPExp) olcut metin aranir: joker hucreyi metin sayar, REPT uzunlugu sabitler. Duz yazilan kod (12)
+' hucrede sayi da olabilir; o "=" ile aranir, 012 ve 12E2 yazan hucreler disarida birakilir. Web'deki esi: ozxl.js ExpCrit
 Private Function ExpCrit(ByVal cellAddr As String, ByVal part As Long) As String
+    Dim t As String
+    t = "IF(OR(ISNUMBER(SEARCH(""e""," & cellAddr & ")),AND(LEFT(" & cellAddr & ")=""0"",LEN(" & cellAddr & ")>1),LEN(" & cellAddr & ")>15),"
     If part = 1 Then
-        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & "))," & cellAddr & "&""*"",""=""&" & cellAddr & ")"
+        ExpCrit = t & cellAddr & "&""*"",""=""&" & cellAddr & ")"
+    ElseIf part = 2 Then
+        ExpCrit = t & "REPT(""?"",LEN(" & cellAddr & ")),""<>*e*"")"
     Else
-        ExpCrit = "IF(ISNUMBER(SEARCH(""e""," & cellAddr & ")),REPT(""?"",LEN(" & cellAddr & ")),""<>*e*"")"
+        ExpCrit = t & """*"",""<>0?*"")"
     End If
+End Function
+
+
+' Kodun Excel'in gordugu sayi hli: ilk 15 anlamli hane ve buyukluk. Farkli yazilip ayni cikanlari SUMIFS birlestirir
+Private Function TwinKey(ByVal s As String) As String
+    Dim p As Long, e As Long, d As String
+    d = s
+    p = InStr(1, s, "e", vbTextCompare)
+    If p > 1 Then
+        If Len(s) - p > 4 Or Not OnlyDigits(Mid$(s, p + 1)) Then Exit Function
+        e = CLng(Mid$(s, p + 1))
+        d = Left$(s, p - 1)
+    End If
+    If Not OnlyDigits(d) Then Exit Function
+    Do While Left$(d, 1) = "0"
+        d = Mid$(d, 2)
+    Loop
+    If Len(d) = 0 Then
+        TwinKey = "0"
+        Exit Function
+    End If
+    e = e + Len(d)
+    d = Left$(d, 15)
+    Do While Right$(d, 1) = "0"
+        d = Left$(d, Len(d) - 1)
+    Loop
+    TwinKey = d & "E" & e
+End Function
+
+
+' Sutunda farkli yazilip Excel'de ayni sayiya dusen kod var mi (012 ve 12, 1E5 ve 10E4, 16 ve daha cok haneli kodlar)
+Private Function TwinCol(ByRef data As Variant, ByVal c As Long, ByVal nR As Long) As Boolean
+    Dim seen As Object, ilk() As String, r As Long, n As Long, ix As Long, s As String, k As String, son As String
+    Set seen = NewSet()
+    ReDim ilk(1 To 64)
+    For r = 1 To nR
+        s = ""
+        If VarType(data(r, c)) = vbString Then
+            s = Trim$(CStr(data(r, c)))
+        ElseIf VarType(data(r, c)) = vbDouble Then
+            If data(r, c) >= 0 And data(r, c) = Int(data(r, c)) Then s = Format$(data(r, c), "0")
+        End If
+        If s <> son And s Like "[0-9]*" Then
+            son = s
+            k = TwinKey(s)
+            If Len(k) > 0 Then
+                ix = IndexGet(seen, k)
+                If ix = 0 Then
+                    n = n + 1
+                    If n > UBound(ilk) Then ReDim Preserve ilk(1 To 2 * n)
+                    ilk(n) = s
+                    IndexPut seen, k, n
+                ElseIf StrComp(ilk(ix), s, vbTextCompare) <> 0 Then
+                    TwinCol = True
+                    Exit Function
+                End If
+            End If
+        End If
+    Next r
 End Function
 
 
@@ -18982,12 +19047,13 @@ End Sub
 
 ' SUMIFS/COUNTIFS icin ek olcut ciftleri (basinda virgul); exceptCol suzgeci disarida birakilir
 Private Function OzFS(ByVal exceptCol As Long) As String
-    Dim k As Long, s As String, r As String
+    Dim k As Long, i As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
             If mPExp(oFDim(k)) Then
-                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 1) & ")"
-                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 2) & ")"
+                For i = 1 To 3
+                    s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), i) & ")"
+                Next i
             Else
                 s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
             End If
@@ -19010,7 +19076,9 @@ Private Function OzFM(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
+            ' Kod sutununun suzgec hucresi metindir; hucrede sayi duran 12 de tutsun diye iki taraf metin karsilastirilir
+            r = IIf(mPExp(oFDim(k)), "&""""", "")
+            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & r & "=" & oFCell(k) & r & ")>0)"
         End If
     Next k
     If oTotCol > 0 Then

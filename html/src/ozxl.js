@@ -75,9 +75,10 @@ function ozxBuild(){
     if(g==='week') return LANG==='en'?`"week of "&DAY(${a})&" "&${m}&" "&YEAR(${a})`:`DAY(${a})&" "&${m}&" "&YEAR(${a})&" haftası"`;
     return `DAY(${a})&" "&${m}&" "&YEAR(${a})`};
   const ValF=(yRef,agg,crit)=>!yRef||agg==='count'?`COUNTIFS(${crit})`:agg==='mean'?`IFERROR(AVERAGEIFS(${yRef},${crit}),0)`:`SUMIFS(${yRef},${crit})`;
-  /* Excel "="&1E5 ölçütünü 100000 sayar ve 10E4'ü de toplar; 10E4 gibi kod taşıyan sütunda ölçüt metin aranır (eklentideki eşi: ExpCrit) */
-  const ExpCrit=k=>[`IF(ISNUMBER(SEARCH("e",${k})),${k}&"*","="&${k})`,`IF(ISNUMBER(SEARCH("e",${k})),REPT("?",LEN(${k})),"<>*e*")`];
-  const expCol=new Map(),isExp=c=>{if(!expCol.has(c))expCol.set(c,c.type!=='date'&&c.values.some(v=>typeof v==='string'&&expCode(v)));return expCol.get(c)};
+  /* Excel ölçütü de metin hücreyi de sayıya çevirir, 15 haneden sonrasını atar: 1E5 ile 10E4, 012 ile 12, son hanesi farklı iki SSCC birlikte toplanır.
+     Böyle sütunda ölçüt metin aranır; düz yazılan kod (12) hücrede sayı da olabilir, "=" ile aranır, 012 ve 12E2 dışarıda kalır (eklentideki eşi: ExpCrit) */
+  const ExpCrit=k=>{const t=`IF(OR(ISNUMBER(SEARCH("e",${k})),AND(LEFT(${k})="0",LEN(${k})>1),LEN(${k})>15),`;return [`${t}${k}&"*","="&${k})`,`${t}REPT("?",LEN(${k})),"<>*e*")`,`${t}"*","<>0?*")`]};
+  const expCol=new Map(),isExp=c=>{if(!expCol.has(c))expCol.set(c,c.type!=='date'&&c.type!=='number'&&(c.values.some(v=>typeof v==='string'&&expCode(v))||twinCodes(c.values)));return expCol.get(c)};
   const CatCrit=(c,cell)=>{const x=SrcRef(c);return isExp(c)?ExpCrit(cell).map(k=>`${x},${k}`).join(','):`${x},"="&${cell}`};
   const PerCrit=(dRef,a,b)=>`${dRef},">="&${a},${dRef},"<"&${b}`;
   const Delta=(a,b,word)=>`=IF(N(${b})=0,"",IF(${a}>=${b},"▲ ","▼ ")&${FP(a+'/'+b+'-1',true)}&" ${word}")`;
@@ -121,7 +122,7 @@ function ozxBuild(){
   };
   const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)for(const q of isExp(c)?ExpCrit(fCell[k]):[fCell[k]])s+=`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${q})`});
     if(totCol){const r=SrcRef(totCol);s+=`,${r},"<>*toplam",${r},"<>*total"`}return s};
-  const FM=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)s+=`*((${fCell[k]}="${ALL}")+(${SrcRef(c)}=${fCell[k]})>0)`});
+  const FM=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except){const t=isExp(c)?'&""':'';s+=`*((${fCell[k]}="${ALL}")+(${SrcRef(c)}${t}=${fCell[k]}${t})>0)`}});
     if(totCol){const r=SrcRef(totCol);s+=`*(RIGHT(LOWER(${r}),6)<>"toplam")*(RIGHT(LOWER(${r}),5)<>"total")`}return s};
 
   /* Bir kırılımın tablosu ve çubuk grafiği; anahtarlar büyüklüğe göre ilk 8 */

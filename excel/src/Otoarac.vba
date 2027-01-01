@@ -22,7 +22,7 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
-Private mPExp() As Boolean ' sütun 10E4 gibi kodlardan oluşuyor
+Private mPExp() As Boolean ' SUMIFS'in karıştıracağı kodlar var: 10E4, 012 ile 12, son hanesi farklı uzun barkodlar
 Private mAnyExp As Boolean
 Private mPBad() As String
 Private mPSum() As Boolean
@@ -132,7 +132,8 @@ Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Lo
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
     mPExp(c) = info.Exp
-    If info.Exp Then mAnyExp = True
+    If Not info.Exp And info.Kind <> K_NUM And info.Kind <> K_DATE Then mPExp(c) = TwinCol(data, c, nR)
+    If mPExp(c) Then mAnyExp = True
     mPSum(c) = info.AggSum
     mPUniq(c) = info.Uniq
     mPOrd(c) = info.Ordered

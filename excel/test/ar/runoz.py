@@ -47,13 +47,14 @@ ser=lambda v:(v.date()-dt.date(1899,12,30)).days
 files=sys.argv[1:] or ['1_satis.csv','2_toplama.csv','3_stok.xlsx','4_stok_haftalik.csv','5_ik.csv','6_kisa_donem.csv']
 for f in files:
     p=str(root.parent/'html/test/oz')+'/'+f
-    d=pd.read_excel(p) if f.endswith('xlsx') else pd.read_csv(p,sep=';',dtype=str)
+    d=pd.read_excel(p,dtype={'Raf':object}) if f.endswith('xlsx') else pd.read_csv(p,sep=';',dtype=str)
     datecols=[]
     for c in d.columns:
         isS=d[c].dtype==object or str(d[c].dtype) in ('str','string')
         if isS and d[c].dropna().astype(str).str.match(r'^\d\d\.\d\d\.\d{4}$').all() and d[c].notna().any():
             d[c]=pd.to_datetime(d[c],dayfirst=True);datecols.append(c)
         elif str(d[c].dtype).startswith('datetime'): datecols.append(c)
+        elif c=='Raf' and f.endswith('xlsx'): pass   # Excel dosyasında hücre türü bellidir: metin 012 metin, sayı 12 sayı kalır
         elif isS and d[c].dropna().astype(str).str.fullmatch(r' *\d+[eE]\d+ *').any(): pass   # 10E4 raf kodu Excel'de metin hücresidir
         elif isS:
             try: d[c]=pd.to_numeric(d[c])
@@ -89,5 +90,8 @@ for f in files:
     if t:
         say=[(d.columns[j],k+1) for j,c in enumerate(d.columns) for k,(a,b) in enumerate(zip(doc.Sheets.getByName(t).getCellRangeByPosition(j,1,j,len(d)).getDataArray(),d[c])) if isinstance(b,str) and isinstance(a[0],float)]
         print('TEMIZ_SAYI|%d|%s'%(len(say),say[:3]))
+    # OZKAYIT: özet kurulmuş kitabı xlsx yazar (formülleri excel/test/sumifs_benzet.py denetler)
+    if os.environ.get('OZKAYIT'):
+        fl=PropertyValue();fl.Name='FilterName';fl.Value='Calc MS Excel 2007 XML';doc.storeToURL('file://'+os.environ['OZKAYIT'],(fl,))
     doc.close(True)
 proc.terminate()
