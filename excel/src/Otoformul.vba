@@ -138,7 +138,7 @@ End Function
 ' Immediate penceresinden: Application.Run "'Otopano.xlam'!Otopano_Deneme", "X_BenzersizListe", ""
 ' "BIRLESTIR": yanit dosya yolları, ~ ile ayrılır; tarar ve ilk sayfaları yeni kitapta birleştirir
 Public Sub Otopano_Deneme(ByVal cmd As String, ByVal yanit As String)
-    Dim wb As Object, ws As Object
+    Dim wb As Object, ws As Object, s As String
     On Error GoTo Son
     mDene = True
     mDeneQ = Split(yanit, "~")
@@ -159,11 +159,13 @@ Public Sub Otopano_Deneme(ByVal cmd As String, ByVal yanit As String)
     Debug.Print cmd & ": bitti"
     Exit Sub
 Son:
+    ' EndWork hatayı siler
+    s = Err.Number & " " & Err.Description
     If cmd = "BIRLESTIR" Then
         EndWork
     End If
     mDene = False
-    Debug.Print cmd & ": hata " & Err.Number & " " & Err.Description
+    Debug.Print cmd & ": hata " & s
 End Sub
 Private Function DeneSira(ByVal prompt As String) As String
     If mDeneI <= UBound(mDeneQ) Then DeneSira = mDeneQ(mDeneI)

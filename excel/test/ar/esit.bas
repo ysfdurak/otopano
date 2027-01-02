@@ -51,6 +51,7 @@ Public Sub RunOz(ByVal outPath As String)
     Next c
     xv = TamArgs("SUMIFS('A, B (1)'!$D$2:$D$9,'A, B (1)'!$B$2:$B$9,""=""&$A$4)", 8, r)
     Print #1, "VIRGUL|" & UBound(xv) & "|" & xv(1) & "|" & xv(3)
+    Print #1, "UZUN|" & Len(KeepText(String$(32767, "a"))) & "|" & Len(KeepText("=" & String$(32766, "a"))) & "|" & KeepText("012")
     Print #1, "DENENEN|" & den
     Print #1, "BITTI"
     Close #1

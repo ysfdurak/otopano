@@ -88,13 +88,11 @@ jobs:
       - name: LibreOffice kur
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno python3-openpyxl python3-pandas
+          sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno python3-openpyxl
       - name: Eklentiyi rapor dosyalarıyla çalıştır
         run: /usr/bin/python3 excel/test/ar/runduz.py
       - name: DÜŞEYARA ile getirilen tarih tarih görünür
         run: /usr/bin/python3 excel/test/ar/duseyara.py
-      - name: Birleştirilen .csv ve .txt dosyalarında kodlar yazı kalır
-        run: /usr/bin/python3 excel/test/ar/metin_dosya.py
       - name: Eşleşme kontrolü web ile aynı (tarih, baştaki sıfır, ek ve kısaltma)
         run: /usr/bin/python3 excel/test/ar/eslesme.py
   eklenti_kod:

@@ -16,10 +16,6 @@ Private Const CTRL_FIRST As Long = 10
 Private Const FILTER_FIRST As Long = 4
 Private Const FILTER_ROWS As Long = 30
 Private Const MAX_ROWS As Long = 1048000
-Private mMtV() As String ' okunan metin dosyasinin alanlari
-Private mMtS() As Long ' satirlarin ilk alani
-Private mMtF As Long ' alan sayisi
-Private mMtR As Long ' satir sayisi
 
 Private Const K_NUM As Long = 1
 Private Const K_DATE As Long = 2
@@ -2377,265 +2373,6 @@ Private Function IsTextFile(ByVal path As String) As Boolean
 End Function
 
 
-' Metin dosyasini yeni, tek sayfali bir kitaba yazi olarak koyar. Okunamayan dosyada Nothing; sigmayanda errMsg dolar
-Private Function MetinKitap(ByVal path As String, ByRef errMsg As String) As Object
-    Dim a As Variant, wb As Object, s As String, nm As String
-    On Error GoTo Son
-    If Not MetinOku(path, s) Then Exit Function
-    a = MetinAyir(s)
-    If IsArray(a) Then
-        If UBound(a, 1) > MAX_ROWS Or UBound(a, 2) > 16384 Then
-            errMsg = T2(TX("Dosya bir Excel sayfas\u0131na s\u0131\u011Fm\u0131yor."), "The file does not fit on one Excel sheet.")
-            Exit Function
-        End If
-    End If
-    Set wb = Application.Workbooks.Add(-4167)
-    nm = FileNameOf(path)
-    If InStrRev(nm, ".") > 1 Then nm = Left$(nm, InStrRev(nm, ".") - 1)
-    On Error Resume Next
-    wb.Worksheets(1).Name = Left$(CleanSheetName(nm), 31)
-    Err.Clear
-    On Error GoTo Son
-    If IsArray(a) Then wb.Worksheets(1).Range(wb.Worksheets(1).Cells(1, 1), wb.Worksheets(1).Cells(UBound(a, 1), UBound(a, 2))).Value = KeepText(a)
-    Set MetinKitap = wb
-    Exit Function
-Son:
-    Err.Clear
-    On Error Resume Next
-    If Not wb Is Nothing Then wb.Close SaveChanges:=False
-End Function
-
-
-' Dosyanin yazisi. Kodlama: UTF-8 (imzali ya da imzasiz), UTF-16 (imzali), degilse Windows-1254
-Private Function MetinOku(ByVal path As String, ByRef s As String) As Boolean
-    Dim f As Integer, n As Long, b() As Byte, i As Long, k As Long, c As Long, u As Long, j As Long, utf As Boolean, h As Variant
-    On Error GoTo Son
-    s = ""
-    If Len(Dir$(path)) = 0 Then Exit Function
-    f = FreeFile
-    Open path For Binary Access Read As #f
-    n = LOF(f)
-    If n > 0 Then
-        ReDim b(0 To n - 1)
-        Get #f, 1, b
-    End If
-    Close #f
-    f = 0
-    MetinOku = True
-    If n = 0 Then Exit Function
-    s = Space$(n)
-    If n >= 2 Then
-        If (b(0) = 255 And b(1) = 254) Or (b(0) = 254 And b(1) = 255) Then
-            j = IIf(b(0) = 255, 0, 1)
-            For i = 2 To n - 2 Step 2
-                k = k + 1
-                Mid$(s, k, 1) = ChrW$(Kisa(CLng(b(i + 1 - j)) * 256 + b(i + j)))
-            Next i
-            s = Left$(s, k)
-            Exit Function
-        End If
-    End If
-    ' Butun dosya gecerli UTF-8 mi
-    utf = True
-    i = 0
-    Do While i < n
-        If b(i) >= 128 Then
-            If b(i) >= 194 And b(i) <= 223 Then
-                u = 1
-            ElseIf b(i) >= 224 And b(i) <= 239 Then
-                u = 2
-            ElseIf b(i) >= 240 And b(i) <= 244 Then
-                u = 3
-            Else
-                u = 9
-            End If
-            If i + u >= n Then
-                utf = False
-                Exit Do
-            End If
-            For j = 1 To u
-                If b(i + j) < 128 Or b(i + j) > 191 Then utf = False
-            Next j
-            If Not utf Then Exit Do
-            i = i + u
-        End If
-        i = i + 1
-    Loop
-    i = 0
-    If utf Then
-        If n >= 3 Then
-            If b(0) = 239 And b(1) = 187 And b(2) = 191 Then i = 3
-        End If
-        Do While i < n
-            c = b(i)
-            If c < 128 Then
-                i = i + 1
-            ElseIf c < 224 Then
-                c = (c And 31) * 64 + (b(i + 1) And 63)
-                i = i + 2
-            ElseIf c < 240 Then
-                c = (c And 15) * 4096 + (b(i + 1) And 63) * 64& + (b(i + 2) And 63)
-                i = i + 3
-            Else
-                c = (c And 7) * 262144 + (b(i + 1) And 63) * 4096& + (b(i + 2) And 63) * 64& + (b(i + 3) And 63) - 65536
-                k = k + 1
-                Mid$(s, k, 1) = ChrW$(Kisa(55296 + c \ 1024))
-                c = 56320 + c Mod 1024
-                i = i + 4
-            End If
-            k = k + 1
-            Mid$(s, k, 1) = ChrW$(Kisa(c))
-        Loop
-        s = Left$(s, k)
-    Else
-        ' Windows-1254: 128-159 arasi ve alti Turkce harf disinda Latin-1 ile ayni
-        h = Array(8364, 129, 8218, 402, 8222, 8230, 8224, 8225, 710, 8240, 352, 8249, 338, 141, 142, 143, 144, 8216, 8217, 8220, 8221, 8226, 8211, 8212, 732, 8482, 353, 8250, 339, 157, 158, 376)
-        For i = 0 To n - 1
-            c = b(i)
-            Select Case c
-                Case 128 To 159: c = h(c - 128)
-                Case 208: c = 286
-                Case 221: c = 304
-                Case 222: c = 350
-                Case 240: c = 287
-                Case 253: c = 305
-                Case 254: c = 351
-            End Select
-            Mid$(s, i + 1, 1) = ChrW$(c)
-        Next i
-    End If
-    Exit Function
-Son:
-    MetinOku = False
-    Err.Clear
-    If f > 0 Then Close #f
-End Function
-
-' ChrW isaretli 16 bit alir
-Private Function Kisa(ByVal c As Long) As Long
-    Kisa = IIf(c > 32767, c - 65536, c)
-End Function
-
-
-' Yaziyi satir ve sutunlara ayirir: ayrac sekme, ; ya da , ; tirnak icinde ayrac, satir sonu ve "" olabilir. Kapanmayan tirnak varsa tirnaklar duz harf sayilir
-Private Function MetinAyir(ByVal s As String) As Variant
-    Dim d As String, a() As Variant, nC As Long, i As Long, k As Long, c As Long, r As Long, ilk As Long
-    ilk = 1
-    ' Excel'in "sep=;" satiri
-    If LCase$(Left$(s, 4)) = "sep=" And Len(s) >= 5 Then
-        d = Mid$(s, 5, 1)
-        i = InStr(s, vbLf)
-        If i = 0 Then i = InStr(s, vbCr)
-        If i = 0 Then Exit Function
-        ilk = i + 1
-    Else
-        d = MetinAyrac(s)
-    End If
-    If Not MetinTara(s, ilk, d, True) Then MetinTara s, ilk, d, False
-    If mMtR = 0 Then Exit Function
-    For r = 1 To mMtR
-        If r < mMtR Then c = mMtS(r + 1) - mMtS(r) Else c = mMtF + 1 - mMtS(r)
-        If c > nC Then nC = c
-    Next r
-    ReDim a(1 To mMtR, 1 To nC)
-    For r = 1 To mMtR
-        If r < mMtR Then k = mMtS(r + 1) - 1 Else k = mMtF
-        For i = mMtS(r) To k
-            If Len(mMtV(i)) > 0 Then a(r, i - mMtS(r) + 1) = Left$(mMtV(i), 32767)
-        Next i
-    Next r
-    MetinAyir = a
-End Function
-
-
-Private Function MetinAyrac(ByRef s As String) As String
-    Dim i As Long, n As Long, cS As Long, cV As Long, cT As Long, q As Boolean
-    n = Len(s)
-    If n > 262144 Then n = 262144
-    For i = 1 To n
-        Select Case Mid$(s, i, 1)
-            Case """": q = Not q
-            Case ";": If Not q Then cS = cS + 1
-            Case ",": If Not q Then cV = cV + 1
-            Case vbTab: If Not q Then cT = cT + 1
-        End Select
-    Next i
-    If cT > cS And cT > cV Then
-        MetinAyrac = vbTab
-    ElseIf cS > 0 And cS >= cV Then
-        MetinAyrac = ";"
-    Else
-        MetinAyrac = ","
-    End If
-End Function
-
-
-' mMtV: alanlar, mMtS(r): r. satirin ilk alani. Tirnak kapanmadan dosya biterse False
-Private Function MetinTara(ByRef s As String, ByVal ilk As Long, ByVal d As String, ByVal tirnak As Boolean) As Boolean
-    Dim i As Long, n As Long, bas As Long, ch As String, t As String, son As Boolean
-    n = Len(s)
-    mMtF = 0
-    mMtR = 0
-    ReDim mMtV(1 To 256)
-    ReDim mMtS(1 To 64)
-    i = ilk
-    MetinTara = True
-    Do While i <= n
-        mMtR = mMtR + 1
-        If mMtR > UBound(mMtS) Then
-            ReDim Preserve mMtS(1 To 2 * mMtR)
-        End If
-        mMtS(mMtR) = mMtF + 1
-        son = False
-        Do
-            t = ""
-            If tirnak And Mid$(s, i, 1) = """" Then
-                i = i + 1
-                Do
-                    bas = InStr(i, s, """")
-                    If bas = 0 Then
-                        MetinTara = False
-                        Exit Function
-                    End If
-                    t = t & Mid$(s, i, bas - i)
-                    i = bas + 1
-                    If Mid$(s, i, 1) <> """" Then Exit Do
-                    t = t & """"
-                    i = i + 1
-                Loop
-            End If
-            bas = i
-            Do While i <= n
-                ch = Mid$(s, i, 1)
-                If ch = d Or ch = vbCr Or ch = vbLf Then Exit Do
-                i = i + 1
-            Loop
-            mMtF = mMtF + 1
-            If mMtF > UBound(mMtV) Then
-                ReDim Preserve mMtV(1 To 2 * mMtF)
-            End If
-            mMtV(mMtF) = Replace(t & Mid$(s, bas, i - bas), vbCrLf, vbLf)
-            If i > n Then Exit Do
-            If ch = d Then
-                i = i + 1
-                If i > n Then
-                    ' Satir sonundaki ayrac: son alan bos
-                    mMtF = mMtF + 1
-                    If mMtF > UBound(mMtV) Then
-                        ReDim Preserve mMtV(1 To 2 * mMtF)
-                    End If
-                    Exit Do
-                End If
-            Else
-                i = i + 1
-                If ch = vbCr And Mid$(s, i, 1) = vbLf Then i = i + 1
-                son = True
-            End If
-        Loop Until son
-    Loop
-End Function
-
-
 ' Metin dosyasinin ayracini ve kodlamasini bulur
 Private Sub SniffText(ByVal path As String, ByRef delim As String, ByRef origin As Long)
     Dim f As Integer, n As Long, b() As Byte, i As Long, cSemi As Long, cComma As Long, cTab As Long, inQ As Boolean, ch As Long, good As Boolean, need As Long, seenHigh As Boolean
@@ -2719,10 +2456,6 @@ Private Function OpenSource(ByVal path As String, ByRef wasOpen As Boolean, ByRe
     End If
     On Error GoTo Fail
     If IsTextFile(path) Then
-        ' Excel .csv uzantisinda sutun turu ve ayrac ayarini yok sayar, "012" 12 olur: dosya burada okunur, butun hucreler yazi kalir
-        Set OpenSource = MetinKitap(path, errMsg)
-        If Not OpenSource Is Nothing Or Len(errMsg) > 0 Then Exit Function
-        ' Dosya dogrudan okunamadiysa (ag adresi) Excel'in kendi yolu
         SniffText path, delim, origin
         For i = 1 To 256
             fi(i) = Array(i, 2)
@@ -4146,7 +3879,7 @@ End Sub
 ' Immediate penceresinden: Application.Run "'Otopano.xlam'!Otopano_Deneme", "X_BenzersizListe", ""
 ' "BIRLESTIR": yanit dosya yollari, ~ ile ayrilir; tarar ve ilk sayfalari yeni kitapta birlestirir
 Public Sub Otopano_Deneme(ByVal cmd As String, ByVal yanit As String)
-    Dim wb As Object, ws As Object
+    Dim wb As Object, ws As Object, s As String
     On Error GoTo Son
     mDene = True
     mDeneQ = Split(yanit, "~")
@@ -4167,11 +3900,13 @@ Public Sub Otopano_Deneme(ByVal cmd As String, ByVal yanit As String)
     Debug.Print cmd & ": bitti"
     Exit Sub
 Son:
+    ' EndWork hatayi siler
+    s = Err.Number & " " & Err.Description
     If cmd = "BIRLESTIR" Then
         EndWork
     End If
     mDene = False
-    Debug.Print cmd & ": hata " & Err.Number & " " & Err.Description
+    Debug.Print cmd & ": hata " & s
 End Sub
 
 Private Function DeneSira(ByVal prompt As String) As String

@@ -107,5 +107,6 @@ finally:
     for f in ad: (D/f).unlink(missing_ok=True)
 n=sum(map(int,re.findall(r'DENENEN\|(\d+)',c)));y=[l for l in c.split('\n') if l.startswith('YANLIS|') and l.split('|')[2] not in('0','True','False')]
 ok("VIRGUL|3|'A, B (1)'!$D$2:$D$9|\"=\"&$A$4" in c,'virgüllü sayfa adı formül okumayı bozmaz',re.findall('VIRGUL.*',c)[:1])
+ok("UZUN|32767|32767|'012" in c,'32.767 harfli hücre öneksiz yazılır, öteki metinler önekli',re.findall('UZUN.*',c)[:1])
 ok(c.count('BITTI')==3 and n>4000 and not y,f'900 rastgele sütunda {n} etiketin her biri yalnız kendi hücrelerini tutar',(y[:3],c[-300:]))
 print('TAMAM' if not bad else f'{bad} HATA');sys.exit(1 if bad else 0)
