@@ -1159,6 +1159,8 @@ Private Sub TamFixIc(ByVal rng As Object, ByRef f As Variant, ByRef q As Double)
     Next r
     mTamTop = False
     TamSayTop rng.Worksheet
+    ' Ön geçiş bellekteki karışan etiketleri de saymıştı; eşikler yalnız asıl geçişi sayar
+    mTamCan = 0
     ReDim y(1 To 64)
     ReDim a(1 To 2, 1 To 64)
     For r = 1 To UBound(f, 1)

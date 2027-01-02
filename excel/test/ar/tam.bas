@@ -79,6 +79,12 @@ Public Sub RunOz(ByVal outPath As String)
         Print #1, "PANO|" & sp.K & "|" & mKN & "|" & mKB
         Tablo wsH, sp.K
     Next i
+    ' Aynı pano bir daha: etiketler bellekteyken de çağrı bir kez sayılır (yavaşlık eşiği buna bakar)
+    n = mTamCan
+    K2Helper wsH, sp
+    If mKC = 0 And mKN = 0 Then K2Helper2 wsH, sp
+    K2Tam wsH
+    Print #1, "ESIK|" & n & "|" & mTamCan
     Print #1, "CEVRILEN|" & mTamN & "|sn|" & Round(Timer - t0, 1)
     ' Kaynakta satır ekleme, silme, sıralama, araya sütun ekleme: formüllerin hiçbiri hataya düşmez, toplamlar kaynakla aynı kalır
     Durum "ilk", wv, wsH, ws

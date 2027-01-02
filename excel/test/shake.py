@@ -18,7 +18,7 @@ def shake(code,tests):
     head=code[:ms[0].start()]+''.join(tails)
     seen=set();st=[tests,head]
     while st:
-        t0=re.sub(r'"[^"\n]*"','""',st.pop())
+        t0=re.sub(r"'[^\n]*",'',re.sub(r'"[^"\n]*"','""',st.pop()))   # yorumda adı geçen yordam ulaşılmış sayılmaz
         for w in set(re.findall(r'[A-Za-z_]\w*',t0)):
             k=w.lower()
             if k in body and k not in seen:
@@ -61,6 +61,8 @@ def bol(code,sinir=45000):
     return mod+[bas+par]
 def koy(lib,mod,giris):
     """Kodu havuz sınırını aşmayacak modüllere bölüp kitaplığa koyar; giris yordamının bulunduğu modülün adını verir"""
+    # LibreOffice, bölünmüş modülde (Option Explicit yok) tek satırlık "If ... Then ReDim" ile diziyi yeniden tanımlar, öncesindeki yazımlar kaybolur
+    mod=re.sub(r'(?m)^(\s*)If ([^\n]+?) Then (ReDim [^\n]+)$',r'\1If \2 Then\n\1    \3\n\1End If',mod)
     p=bol(yaz_izle(mod))
     for i,x in enumerate(p): lib.insertByName('Of%d'%i,x)
     return next('Of%d'%i for i,x in enumerate(p) if re.search(r'(?m)^(?:Public |Private )?Sub %s\b'%giris,x))

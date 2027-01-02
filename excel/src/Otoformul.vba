@@ -90,6 +90,9 @@ Private mStepExtra As String
 Private mInMismatch As Boolean
 Private mStepFix As Boolean
 Private mReplay As Boolean
+Private mDene As Boolean ' Otopano_Deneme: sorular sıradaki yanıtla geçer, iletiler Immediate penceresine yazılır
+Private mDeneQ As Variant
+Private mDeneI As Long
 Private mQ() As String
 Private mQN As Long
 Private mQI As Long
@@ -131,9 +134,51 @@ End Function
 
 ' ---------- Soru pencereleri ----------
 
+' Gerçek Excel denemesi için: komutu iletişim kutusu açmadan çalıştırır. yanit: soruların yanıtları, ~ ile ayrılır (evet E, hayır H, hücre Sayfa1!A2)
+' Immediate penceresinden: Application.Run "'Otopano.xlam'!Otopano_Deneme", "X_BenzersizListe", ""
+' "BIRLESTIR": yanit dosya yolları, ~ ile ayrılır; tarar ve ilk sayfaları yeni kitapta birleştirir
+Public Sub Otopano_Deneme(ByVal cmd As String, ByVal yanit As String)
+    Dim wb As Object, ws As Object
+    On Error GoTo Son
+    mDene = True
+    mDeneQ = Split(yanit, "~")
+    mDeneI = 0
+    If cmd = "BIRLESTIR" Then
+        BeginWork
+        Set wb = Application.Workbooks.Add
+        ScanFiles mDeneQ, wb
+        MergeAll wb
+        EndWork
+        For Each ws In wb.Worksheets
+            Debug.Print ws.Name
+        Next ws
+    Else
+        RunCommand cmd
+    End If
+    mDene = False
+    Debug.Print cmd & ": bitti"
+    Exit Sub
+Son:
+    If cmd = "BIRLESTIR" Then
+        EndWork
+    End If
+    mDene = False
+    Debug.Print cmd & ": hata " & Err.Number & " " & Err.Description
+End Sub
+Private Function DeneSira(ByVal prompt As String) As String
+    If mDeneI <= UBound(mDeneQ) Then DeneSira = mDeneQ(mDeneI)
+    mDeneI = mDeneI + 1
+    Debug.Print prompt & " -> " & DeneSira
+End Function
+
 Private Function AskCellUI(ByVal prompt As String) As Object
     ' Vazgeçilirse Nothing döner
-    Dim r As Object
+    Dim r As Object, s As String
+    If mDene Then
+        s = DeneSira(prompt)
+        If Len(s) > 0 Then Set AskCellUI = Application.Range(s).Cells(1, 1)
+        Exit Function
+    End If
     On Error Resume Next
     Set r = Application.InputBox(prompt:=prompt, Title:="Otoformül", Type:=8)
     On Error GoTo 0
@@ -143,6 +188,11 @@ End Function
 
 Private Function AskTextUI(ByVal prompt As String, ByVal defaultText As String, ByRef answer As String) As Boolean
     Dim v As Variant
+    If mDene Then
+        answer = DeneSira(prompt)
+        AskTextUI = True
+        Exit Function
+    End If
     ' Uzun listeler için VBA kutusu: 1024 karaktere kadar gösterir
     If Len(prompt) > 240 Then
         v = VBA.InputBox(Left$(prompt, 1020), "Otoformül", defaultText)
@@ -156,6 +206,10 @@ Private Function AskTextUI(ByVal prompt As String, ByVal defaultText As String, 
 End Function
 
 Private Function AskYesUI(ByVal prompt As String) As Boolean
+    If mDene Then
+        AskYesUI = (UCase$(DeneSira(prompt)) = "E")
+        Exit Function
+    End If
     AskYesUI = (MsgBox(prompt, vbYesNo + vbQuestion, "Otoformül") = vbYes)
 End Function
 
@@ -241,6 +295,8 @@ End Function
 Private Sub Say(ByVal prompt As String)
     If mReplay Then
         mRepNotes = mRepNotes & prompt & vbCrLf
+    ElseIf mDene Then
+        Debug.Print prompt
     Else
         MsgBox prompt, vbInformation, "Otoformül"
     End If
@@ -586,13 +642,14 @@ Public Function KeepText(ByRef v As Variant) As Variant
             For c = LBound(v, 2) To UBound(v, 2)
                 w(r, c) = v(r, c)
                 If VarType(v(r, c)) = vbString Then
-                    If Len(v(r, c)) > 0 Then w(r, c) = "'" & v(r, c)
+                    ' Hücre en çok 32.767 karakter alır: önekle bir fazla olur, Excel bütün diziyi geri çevirir. Bu boyda yazı sayıya da dönmez
+                    If Len(v(r, c)) > 0 And (Len(v(r, c)) < 32767 Or Left$(v(r, c), 1) = "=") Then w(r, c) = "'" & Left$(v(r, c), 32766)
                 End If
             Next c
         Next r
         KeepText = w
     ElseIf VarType(v) = vbString Then
-        KeepText = IIf(Len(v) > 0, "'" & v, v)
+        If Len(v) = 0 Or (Len(v) >= 32767 And Left$(v, 1) <> "=") Then KeepText = v Else KeepText = "'" & Left$(v, 32766)
     Else
         KeepText = v
     End If
@@ -843,7 +900,7 @@ Private Sub Oops()
     Dim m As String
     m = OopsText(Err.Number, Err.Description)
     Err.Clear
-    MsgBox m, vbExclamation, "Otopano"
+    If mDene Then Debug.Print m Else MsgBox m, vbExclamation, "Otopano"
 End Sub
 
 ' Excel'in ham (çoğu zaman İngilizce) hata iletisi yerine ne olduğunu ve ne yapılacağını söyler.

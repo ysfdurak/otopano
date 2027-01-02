@@ -29,6 +29,8 @@ if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error 
 if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Worksheets(LX("Yönetici özeti"))')
 if os.environ.get('OZEN'): t=t.replace('Public Sub RunOz(ByVal outPath As String)\n','Public Sub RunOz(ByVal outPath As String)\n    OtoSetLang "en"\n',1)
 mod='Option VBASupport 1\n'+shake(code,t)+t
+# LibreOffice Get ile bayt dizisi okuyamaz; tek tek okunur
+mod=mod.replace('    Get #f, 1, b\n','    Dim _x As Byte\n        For i = 0 To n - 1\n            Get #f, i + 1, _x\n            b(i) = _x\n        Next i\n'.replace('_x','bx'))
 # OZDEGIS: koşuya özel bozma ("eski=>yeni", birden çoksa || ile)
 for _n in [x for x in os.environ.get('OZDEGIS','').split('||') if x]:
     _a,_b=_n.split('=>');assert _a in mod,_a;mod=mod.replace(_a,_b)
