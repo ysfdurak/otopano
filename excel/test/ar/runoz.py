@@ -27,10 +27,15 @@ if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error 
 if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Worksheets(LX("Yönetici özeti"))')
 if os.environ.get('OZEN'): t=t.replace('Public Sub RunOz(ByVal outPath As String)\n','Public Sub RunOz(ByVal outPath As String)\n    OtoSetLang "en"\n',1)
 mod='Option VBASupport 1\n'+shake(code,t)+t
+# Worksheet.Evaluate LibreOffice'te yok: aynı formül boş bir hücrede hesaplanır
+mod=mod.replace('    TamHes = ws.Evaluate(f)\n','    ws.Range("IV1").Formula = "=" & f\n    TamHes = ws.Range("IV1").Value\n    ws.Range("IV1").Clear\n')
+# OZDEGIS: koşuya özel bozma ("eski=>yeni", birden çoksa || ile)
+for _n in [x for x in os.environ.get('OZDEGIS','').split('||') if x]:
+    _a,_b=_n.split('=>');assert _a in mod,_a;mod=mod.replace(_a,_b)
 # OZSAY: Excel'in COUNTIFS'i. LibreOffice 012 ile 12'yi ayırdığı için karışan etiket denemede görünmez; sayıları sumifs_benzet.py (--say) Excel kuralıyla hazırlar
 if os.environ.get('OZSAY') and 'Private Function TamSay(' in mod:
     mod=mod.replace('Private Function TamSay(','Private Function TamSay_P(')+'''
-Private Function TamSay(ByVal c As Long, ByVal k1 As String, ByVal k2 As String) As Long
+Private Function TamSay(ByVal c As Long, ByVal k1 As String, ByVal k2 As String, ByVal f As String) As Long
     Dim s As String, n As Long, k As Long, p As Variant
     If mSayM Is Nothing Then
         Set mSayM = NewSet()

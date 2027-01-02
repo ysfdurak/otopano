@@ -167,18 +167,19 @@ def olcum():
     kod=['10E4','1E5','100000','10E4','1E5','2E3','2000','1200','12E2']
     r=[sum(2**j for j,h in enumerate(kod) if uyar(h,'='+k)) for k in dict.fromkeys(kod)]
     assert r==[31,31,31,96,96,384,384],r
-def uret(yol,kodlar=KODLAR):
+def uret(yol,kodlar=KODLAR,kat=('Mobilya','Tekstil')):
     wb=Workbook();w=wb.active;w.title='Veri';w.append(['Ay','Raf','Kategori','Tutar']);n=0;T={}
     for y in(2025,2026):
         for a in range(1,13):
             for i,k in enumerate(kodlar):
-                for j,g in enumerate(('Mobilya','Tekstil')):
+                for j,g in enumerate(kat):
                     t=(i+1)*10000+a*100*(i+2)+j*3000+(y-2025)*(1500 if i%2 else -700)*(i+1)
                     w.append([dt.date(y,a,1),12 if k=='12' and n%3==0 else k,g,t]);n+=1   # 12'lerin bir kısmı sayı hücresi
                     w.cell(w.max_row,1).number_format='dd.mm.yyyy'
                     if isinstance(k,str) and k[0]=='=': w.cell(w.max_row,2).data_type='s'   # "=5" formül değil yazı
                     if isinstance(k,dt.date): w.cell(w.max_row,2).number_format='dd.mm.yyyy'
                     elif not isinstance(k,str) and k>1e14: w.cell(w.max_row,2).number_format='0'
+                    if isinstance(g,dt.datetime): w.cell(w.max_row,3).number_format='dd.mm.yyyy hh:mm'
                     T[etiket(k),y,a]=T.get((etiket(k),y,a),0)+t
     w.column_dimensions['A'].width=12;w.column_dimensions['B'].width=24;wb.save(yol);return T
 def denetle(yol,ad,olcu='Tutar',yerler=('tr','en')):
@@ -298,27 +299,29 @@ def rastgele(S,bayrak,sablon,metin=False,ayrac=None):
                     if top[j] is not None: top[j]+=1
             if not hata and any(t not in(1,None) for t in top): hata.append(f'{YER} sütun {i}: kırılım toplamı genel toplamı vermiyor {top} {H}')
     YER='tr';return den,hata,sinir
-def karisan(H):
-    """1.3.6 ölçütüyle ("="&etiket) başka hücreyi de tutan ya da kendi hücresini kaçıran etiketler"""
+def karisan(H,e=False):
+    """1.3.6 ölçütüyle ("="&etiket) başka hücreyi de tutan ya da kendi hücresini kaçıran etiketler; e: 10E4 sütununun iki parçalı ölçütüyle"""
+    ol=lambda l:['='+l] if not e else [l+'*','?'*len(l)] if 'e' in l.lower() else ['='+l,'<>*e*']
     D={}
     for h in H: D[type(h),h]=D.get((type(h),h),0)+1
-    return {etiket(x) for _,x in D if sum(n for (_,h),n in D.items() if uyar(h,'='+etiket(x)))!=sum(n for (_,h),n in D.items() if kat(etiket(h))==kat(etiket(x)))}
+    return {etiket(x) for _,x in D if sum(n for (_,h),n in D.items() if all(uyar(h,o) for o in ol(etiket(x))))!=sum(n for (_,h),n in D.items() if kat(etiket(h))==kat(etiket(x)))}
 def fark(yalin,yeni,ad='Raf'):
     """Aynı kitap iki kez kurulur: yalin'de karışma denetimi kapalı (1.3.6 formülleri). Yalnız karışan etiketin formülü değişebilir; süzgeç sarması eski çağrıyı aynen içerir.
     Döner: (formül, değişen, sarılan, hata listesi)"""
     a,y=load_workbook(yalin),load_workbook(yeni);v=y['Veri'];j=next(c.column for c in v[1] if c.value==ad)
-    K=karisan([v.cell(r,j).value for r in range(2,v.max_row+1)]);K|={lo(x) for c in range(2,v.max_row+1) for x in [v.cell(c,j).value] if etiket(x) in K}
+    H=[v.cell(r,j).value for r in range(2,v.max_row+1)];K,KE=({*k,*(lo(x) for x in H if etiket(x) in k)} for k in(karisan(H),karisan(H,True)))
     n=d=w=0;h=[]
     for s in a.sheetnames:
         for sat in a[s].iter_rows():
             for c in sat:
                 p,q=c.value,y[s][c.coordinate].value
                 if not isinstance(p,str) or p[:1]!='=' or s=='Veri': continue
-                n+=1;q=str(q);et={yazi(a[s][z.replace('$','')].value) for z in re.findall(r'"="&(\$?[A-Z]+\$?\d+)',p)}|{yazi(a[s][z.replace('$','')].value) for z in re.findall(r'SEARCH\("e",(\$?[A-Z]+\$?\d+)\)',p)}
-                kar=bool(et&K) and 'IFS(' in p
+                n+=1;q=str(q)
+                al=lambda k:{yazi(a[s][z.replace('$','')].value) for z in re.findall(k,p)}
+                ee=al(r'SEARCH\("e",(\$?[A-Z]+\$?\d+)\)');et=(al(r'"="&(\$?[A-Z]+\$?\d+)')-ee&K)|(ee&KE);kar=bool(et) and 'IFS(' in p
                 if kar:
                     d+=1
-                    if 'IFS(' in q and not re.search(r'IF\((\$A[RST]\$3\+?)+,SUMPRODUCT',q): h.append(f'{s}!{c.coordinate} {et&K} değişmedi: {q[:150]}')
+                    if 'IFS(' in q and not re.search(r'IF\((\$A[RST]\$3\+?)+,SUMPRODUCT',q): h.append(f'{s}!{c.coordinate} {et} değişmedi: {q[:150]}')
                 elif p!=q:
                     # IF(işaret,SUMPRODUCT(...),eski çağrı) -> eski çağrı
                     t=q
@@ -327,6 +330,17 @@ def fark(yalin,yeni,ad='Raf'):
                     if t==p: w+=1
                     else: h.append(f'{s}!{c.coordinate} {et}: {p[:120]} -> {q[:150]}')
     return n,d,w,h
+def deger_fark(eski,yeni):
+    """LibreOffice'in hesapladığı değerler: denetim kapalı ve açık kurulumda her formül hücresi aynı sayıyı verir (LibreOffice'in SUMIFS'i kodları zaten ayırır)"""
+    a,y=(load_workbook(f,data_only=True) for f in(eski,yeni));f=load_workbook(yeni);n=0;h=[]
+    for s in f.sheetnames:
+        if s=='Veri': continue
+        for c in (c for sat in f[s].iter_rows() for c in sat if isinstance(c.value,str) and 'SUMPRODUCT' in c.value):
+            et={yazi(f[s][z].value) for z in re.findall(r'\$([A-Z]+\$\d+)&""',c.value) for z in [z.replace('$','')]}
+            if et&{'0B*1','012',BUYUK}: continue   # LibreOffice'in SUMIFS'i 0B*1 ile 0BX1'i, "=012" ile 12 sayı hücresini, 18 haneli yazıyla aynı sayı hücresini de tutar; bu üçü TAB ve SUZ satırlarında denetlenir
+            p,q=a[s][c.coordinate].value,y[s][c.coordinate].value;n+=1
+            if p!=q and not(isinstance(p,(int,float)) and isinstance(q,(int,float)) and abs(p-q)<=1e-9*(abs(p)+1)): h.append(f'{s}!{c.coordinate}: {p} -> {q}')
+    return n,h
 def say_tablosu(H,ad):
     """Eklentinin TamSay sorularının Excel kuralıyla cevabı: {sütun|ölçüt 1|ölçüt 2: hücre sayısı}. Etiketler LibreOffice yazımıyla sorulur"""
     R={};D={}

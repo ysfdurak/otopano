@@ -39,6 +39,7 @@ try: eski=kos('bos.txt','eski.xlsx');yeni=kos('say.txt','yeni.xlsx');yapi=kos('s
 finally: ik.unlink(missing_ok=True)
 ok('BITTI' in yeni and 'kırılım: Raf' in yeni and 'SAYIYOK' not in yeni,'aynı sayıya düşen kodlu dosyanın özeti ve panoları kuruldu',yeni[-400:])
 n,d,w,h=sb.fark(kl+'/eski.xlsx',kl+'/yeni.xlsx');ok(n>500 and d>100 and w>50 and not h,f'{n} formülden yalnız karışan etiketlerin {d} formülü değişir; süzgeçli {w} formül eski çağrıyı aynen içerir',h[:3])
+n,h=sb.deger_fark(kl+'/eski.xlsx',kl+'/yeni.xlsx');ok(n>100 and not h and 'ayrılamadı' not in yeni,f'{n} değişen formül kurulumda 1.3.6 ile aynı değeri verir (LibreOffice kodları zaten ayırır), hiçbiri geri alınmadı',(n,h[:4]))
 g,h=sb.denetle(kl+'/yeni.xlsx','Raf',yerler=('tr',));ok(g>=40 and not h,'kalan SUMIFS formülleri yalnız kendi kodunu sayar (Excel kuralıyla)',(g,h[:3]))
 g,h=sb.denetle(kl+'/eski.xlsx','Raf',yerler=('tr',));ok(len(h)>50,'denetim kapalıyken benzetim hatayı görür',(g,len(h)))
 A={sb.lo(k):sb.etiket(k) for k in sb.KODLAR};top=lambda k,y=None:sum(v for (e,q,_),v in T.items() if e==A[k] and y in(None,q))
@@ -54,6 +55,23 @@ Y=[dict(x.split('=') if x.count('=')==1 else ('=5',x[3:]) for x in l.split('|')[
 E={sb.lo(k):str(top(sb.lo(k))) for k in sb.KODLAR}|{'hata':'0'};Z=E|{'386900000000000028':str(top('386900000000000028')-60700)}
 ok(len(Y)==6 and Y[:2]==[E,E] and Y[2:]==[Z]*4,'satır ekleme, silme, sıralama, araya sütun ve ikinci pano: 20 kodun toplamı hep doğru',Y[:1] or yapi[-300:])
 ok(tablo(yapi,'ikinci') and {k:v[0] for k,v in tablo(yapi,'ikinci').items()}=={k:v[0] for k,v in tablo(yapi,'lollipop').items()},'sütun eklendikten sonra kurulan ikinci pano aynı toplamları verir',tablo(yapi,'ikinci'))
+# Karışan kod × 1/3 ve saatli tarih içeren ikinci kırılım; sonradan yazılan sayı hücresi; denetimi geçmeyen formül ve eşik notu
+S2=(1/3,sb.dt.datetime(2026,5,12,9,30),'Mobilya');T2=sb.uret(ik,['015','15','1E5','10E4','05','5'],S2);sb.say_yaz(ik,kl+'/say.txt')
+boz=lambda a,b:{'OZDEGIS':a+'=>'+b}
+try:
+    e2=kos('bos.txt','e2.xlsx');y2=kos('say.txt','y2.xlsx',OZYAPI='1',OZYAZ='5')
+    b2=kos('say.txt','b2.xlsx',**boz('TamText = "ISNUMBER(1/("','TamText = "2*ISNUMBER(1/("'));q2=kos('say.txt','q2.xlsx',**boz('q > 200000000# Then\n','q > 1000# Then\n'));z2=kos('say.txt','z2.xlsx',**boz('q > 20000000# Then\n','q > 1000# Then\n'))
+finally: ik.unlink(missing_ok=True)
+n,d,w,h=sb.fark(kl+'/e2.xlsx',kl+'/z2.xlsx');g,h2=sb.deger_fark(kl+'/e2.xlsx',kl+'/b2.xlsx')
+ok(d>70 and not h and 'ayrılamadı' not in y2,'1/3 ve saatli tarih kırılımıyla birlikte de karışan kodların formülü çalışır, denetimden geçer',(d,h[:3],y2[-300:]))
+t={tuple(l.split('|')[2:4]):float(l.split('|')[4]) for l in y2.split('\n') if l.startswith('TAB|sunburst|')}
+ok(len(t)>=10 and all(v>0 for v in t.values()),'iki kırılımlı pano tablosunda sıfıra düşen hücre yok',t)
+D2=[dict(x.split('=') for x in l.split('|')[3:])|{'ad':l.split('|')[1]} for l in y2.split('\n') if l.startswith('DURUM|')]
+ok(len(D2)==3 and float(D2[2]['5'])==float(D2[0]['5'])+1e6 and all(D2[2][k]==D2[0][k] for k in('05','15','015','1E5')),'kurulumda yalnız yazı olan 5 koduna sonradan yazılan sayı 5 de girer, 05 değişmez',D2)
+n,d,w,h=sb.fark(kl+'/e2.xlsx',kl+'/b2.xlsx');N=lambda c:next((l for l in c.split('\n') if l.startswith('NOT|')),'')
+# Ortalama iki kat sayılınca değişmez; değeri doğru olduğu için kalır
+ok(len(h)>=70 and not h2 and 'denetimden geçmedi' in N(b2),'yanlış sonuç veren formül geri alınır, özette not görünür',(d,len(h),h2[:3],N(b2)))
+ok('satır ve kod sayısı çok fazla' in N(q2) and 'birkaç saniye' in N(z2) and 'birkaç saniye' not in N(y2),'çok satır ve yavaşlık uyarısı özetin not satırında görünür',(N(q2),N(z2)))
 # Tam eşitlik çarpanı rastgele sütunlarda (yüzde, para, negatif, tarih, 15+ hane, joker, işleç, hata hücresi). LibreOffice mantıksal hücreyi sayı sayar, hata hücresini 0 okur: o ikisi dışarıda
 ad=[f'gecici_esit{i}.xlsx' for i in range(3)]
 try:
@@ -62,5 +80,6 @@ try:
 finally:
     for f in ad: (D/f).unlink(missing_ok=True)
 n=sum(map(int,re.findall(r'DENENEN\|(\d+)',c)));y=[l for l in c.split('\n') if l.startswith('YANLIS|') and l.split('|')[2] not in('0','True','False')]
+ok("VIRGUL|3|'A, B (1)'!$D$2:$D$9|\"=\"&$A$4" in c,'virgüllü sayfa adı formül okumayı bozmaz',re.findall('VIRGUL.*',c)[:1])
 ok(c.count('BITTI')==3 and n>4000 and not y,f'900 rastgele sütunda {n} etiketin her biri yalnız kendi hücrelerini tutar',(y[:3],c[-300:]))
 print('TAMAM' if not bad else f'{bad} HATA');sys.exit(1 if bad else 0)

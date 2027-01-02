@@ -45,6 +45,7 @@ Public Sub RunOz(ByVal outPath As String)
     X_YoneticiOzeti
     Set ws = ActiveWorkbook.Worksheets("Yönetici özeti")
     Print #1, "KURULUM|sn|" & Round(Timer - t0, 1) & "|" & mTamN
+    Print #1, "NOT|" & ws.Range("B2").Value
     Print #1, "ROL|" & ws.Range("B2").Value
     n = 5
     Do While Len("" & ws.Cells(n + 1, 30).Value) > 0
@@ -88,6 +89,17 @@ Public Sub RunOz(ByVal outPath As String)
     End If
     wv.Rows(10).Insert
     Durum "satir ekle", wv, wsH, ws
+    ' Kurulumda yalnız yazı olan kodun sayı hücresi sonradan yazılır
+    If Len(Environ("OZYAZ")) > 0 Then
+        wv.Range("A10").Value = wv.Range("A9").Value
+        wv.Range("B10").Value = CDbl(Environ("OZYAZ"))
+        wv.Range("C10").Value = "Yeni"
+        wv.Range("D10").Value = 1000000
+        Durum "sayi yaz", wv, wsH, ws
+        Print #1, "BITTI"
+        Close #1
+        Exit Sub
+    End If
     wv.Rows(10).Delete
     wv.Rows(12).Delete
     Durum "satir sil", wv, wsH, ws

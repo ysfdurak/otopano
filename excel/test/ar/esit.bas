@@ -45,10 +45,12 @@ Public Sub RunOz(ByVal outPath As String)
             r = IndexGet(mTamM(c), LCase$(lb(k)))
             den = den + 1
             If CStr(wt.Cells(k, 2).Value) <> CStr(mTamA(c)(1, r) + mTamA(c)(2, r) + mTamA(c)(3, r)) Then
-                If mTamA(c)(5, r) = 0 And Not Cift(c, r) Then Print #1, "YANLIS|" & mPNames(c) & "|" & lb(k) & "|" & wt.Cells(k, 2).Text & "|" & (mTamA(c)(1, r) + mTamA(c)(2, r) + mTamA(c)(3, r)) & "|" & wt.Cells(k, 2).Formula
+                If Not Cift(c, r) Then Print #1, "YANLIS|" & mPNames(c) & "|" & lb(k) & "|" & wt.Cells(k, 2).Text & "|" & (mTamA(c)(1, r) + mTamA(c)(2, r) + mTamA(c)(3, r)) & "|" & wt.Cells(k, 2).Formula
             End If
         Next k
     Next c
+    xv = TamArgs("SUMIFS('A, B (1)'!$D$2:$D$9,'A, B (1)'!$B$2:$B$9,""=""&$A$4)", 8, r)
+    Print #1, "VIRGUL|" & UBound(xv) & "|" & xv(1) & "|" & xv(3)
     Print #1, "DENENEN|" & den
     Print #1, "BITTI"
     Close #1
