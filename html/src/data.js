@@ -262,7 +262,7 @@ const expColumn=vals=>{let k=false;for(const v of vals){if(typeof v==='number'){
 const numGibi=s=>{if(!s||s.length>40||!/^[\d+\-.,%()\/:Ee$'\u00a0 €£₺]+$/.test(s)||!/\d/.test(s)) return 0;
   return /^-?(0|[1-9]\d*)([.,]\d*[1-9])?$/.test(s)&&s!=='-0'&&s.replace(/\D/g,'').length<=15?1:2};
 /* Sütunda Excel'in aynı sayı sayabileceği farklı yazımlar olabilir mi (012 ile 12, 1E5 ile 10E4, 10-5 ile 10-05, son hanesi farklı 18 haneli barkodlar):
-   SUMIFS bunları birlikte toplar. Gerçekten çakışıp çakışmadığına bakılmaz; metin yolu çakışma yokken de doğrudur (eklentideki eşi: TwinCol) */
+   SUMIFS bunları birlikte toplar. Gerçekten çakışıp çakışmadığına bakılmaz; metin yolu çakışma yokken de doğrudur (eklentide TamFix yalnız karışan etiketi ayırır) */
 const twinCodes=vals=>{let ilk=null,iki=false,odd=false;for(const v of new Set(vals)){const s=typeof v==='number'?String(v):typeof v==='string'?v:'',k=typeof v==='number'?1:numGibi(s);
   if(!k) continue;if(k===2) odd=true;if(ilk===null) ilk=s.toUpperCase();else if(ilk!==s.toUpperCase()) iki=true;if(odd&&iki) return true}return false};
 /* Böyle sütunda ölçüt metin aranır: joker yalnız metin hücreyi tutar, REPT uzunluğu sabitler. Etiket düz sayıysa (12; 0,5) hücre sayı da olabilir: "=" ile aranır,
