@@ -2,7 +2,7 @@ import uno,subprocess,time,os,pathlib,re,sys,datetime as dt,tempfile
 from com.sun.star.beans import PropertyValue
 root=pathlib.Path(__file__).resolve().parents[2];repo=root.parent;scr=os.environ.get('SCR') or tempfile.mkdtemp()
 sys.path.insert(0,str(root/'test'))
-from shake import shake
+from shake import shake,koy
 proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2002;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 for i in range(60):
     try:
@@ -66,10 +66,10 @@ for f,want in T:
     ilk=doc.Sheets.getByIndex(0);once=[tuple(r) for r in ilk.getCellRangeByPosition(0,0,14,25).getFormulaArray()]
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-    libs.getByName('Standard').insertByName('Of',mod)
+    ana=koy(libs.getByName('Standard'),mod,'RunOz')
     out=os.path.join(scr,'duz.txt')
     if os.path.exists(out): os.remove(out)
-    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunOz?language=Basic&location=document').invoke((out,),(),())
+    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.'+ana+'.RunOz?language=Basic&location=document').invoke((out,),(),())
     t=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
     print('=====',f);print('\n'.join(l[:300] for l in t.split('\n') if l.strip()))
     ok('HATA' not in t and 'OOPS' not in t and 'BITTI' in t,f+' hatasız kuruldu')
@@ -124,10 +124,10 @@ if len(sys.argv)<2 or 'ingilizce' in sys.argv[1:]:
     doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,())
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-    libs.getByName('Standard').insertByName('Of',modEn)
+    ana=koy(libs.getByName('Standard'),modEn,'RunEn')
     out=os.path.join(scr,'en.txt')
     if os.path.exists(out): os.remove(out)
-    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunEn?language=Basic&location=document').invoke((out,),(),())
+    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.'+ana+'.RunEn?language=Basic&location=document').invoke((out,),(),())
     t=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
     print('===== İngilizce seçim araçları');print(t)
     g=lambda s:ser(dt.datetime.strptime(s,'%Y-%m-%d'))

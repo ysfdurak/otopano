@@ -59,3 +59,8 @@ def bol(code,sinir=45000):
         if n+k>sinir and par: mod.append(bas+par);par='';n=0;havuz=set();yeni={w for w in re.findall(r'"[^"\n]*"|[A-Za-z_]\w*',seg)};k=sum(map(len,yeni))
         par+=seg;n+=k;havuz|=yeni
     return mod+[bas+par]
+def koy(lib,mod,giris):
+    """Kodu havuz sınırını aşmayacak modüllere bölüp kitaplığa koyar; giris yordamının bulunduğu modülün adını verir"""
+    p=bol(mod)
+    for i,x in enumerate(p): lib.insertByName('Of%d'%i,x)
+    return next('Of%d'%i for i,x in enumerate(p) if re.search(r'(?m)^(?:Public |Private )?Sub %s\b'%giris,x))

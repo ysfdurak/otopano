@@ -3686,8 +3686,7 @@ Private Sub OzBuildSheet()
     OzInputNames
     OzLeadSplit
     ' Karışan etiketlerin (012 ile 12) formülleri tam eşitliğe çevrilir; öteki formüller olduğu gibi kalır
-    TamFilters
-    TamFix mOS.UsedRange
+    TamOzet
     OzMeta
     OzPageSetup
     OzMemLine

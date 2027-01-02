@@ -2,7 +2,7 @@ import uno,subprocess,time,os,pathlib,re,sys,tempfile,datetime as dt,pandas as p
 from com.sun.star.beans import PropertyValue
 root=pathlib.Path(__file__).resolve().parents[2];scr=os.environ.get('SCR') or tempfile.mkdtemp()
 sys.path.insert(0,str(root/'test'))
-from shake import shake,bol
+from shake import shake,koy
 # Kendi profili ve boş bir port: açık bir LibreOffice ya da aynı anda koşan başka deneme karışmaz
 import socket as _so
 with _so.socket() as _s: _s.bind(('127.0.0.1',0));PORT=_s.getsockname()[1]
@@ -28,7 +28,8 @@ if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Workshe
 if os.environ.get('OZEN'): t=t.replace('Public Sub RunOz(ByVal outPath As String)\n','Public Sub RunOz(ByVal outPath As String)\n    OtoSetLang "en"\n',1)
 mod='Option VBASupport 1\n'+shake(code,t)+t
 # Worksheet.Evaluate LibreOffice'te yok: aynı formül boş bir hücrede hesaplanır
-mod=mod.replace('    TamHes = ws.Evaluate(f)\n','    ws.Range("IV1").Formula = "=" & f\n    TamHes = ws.Range("IV1").Value\n    ws.Range("IV1").Clear\n')
+assert 'TamHes' not in mod or mod.count('    v = ws.Evaluate(f)\n')==1
+if not os.environ.get('OZEVAL'): mod=mod.replace('    v = ws.Evaluate(f)\n','    ws.Range("IV1").Formula = "=" & f\n    v = ws.Range("IV1").Value\n    ws.Range("IV1").Clear\n')
 # OZDEGIS: koşuya özel bozma ("eski=>yeni", birden çoksa || ile)
 for _n in [x for x in os.environ.get('OZDEGIS','').split('||') if x]:
     _a,_b=_n.split('=>');assert _a in mod,_a;mod=mod.replace(_a,_b)
@@ -123,9 +124,7 @@ for f in files:
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
     # Ad ve metin havuzu dolunca LibreOffice sessizce yanlış çalışır: büyük sınama modüllere bölünür
-    parca=bol(mod) if os.environ.get('OZBAS')in('tam.bas','esit.bas') else [mod]
-    for i,x in enumerate(parca): libs.getByName('Standard').insertByName('Of%d'%i if len(parca)>1 else 'Of',x)
-    ana='Of' if len(parca)==1 else next('Of%d'%i for i,x in enumerate(parca) if 'Public Sub RunOz(' in x)
+    ana=koy(libs.getByName('Standard'),mod,'RunOz')
     out=os.path.join(scr,'oz.txt')
     if os.path.exists(out): os.remove(out)
     doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.%s.RunOz?language=Basic&location=document'%ana).invoke((out,),(),())

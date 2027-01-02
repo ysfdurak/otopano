@@ -6,7 +6,7 @@ import uno,subprocess,time,os,pathlib,re,sys,tempfile,json,datetime as dt
 from openpyxl import Workbook
 root=pathlib.Path(__file__).resolve().parents[2];scr=tempfile.mkdtemp();port=os.environ.get('PORT','2004')
 sys.path.insert(0,str(root/'test'))
-from shake import shake
+from shake import shake,koy
 D=json.loads((root.parent/'html/test/eslesme/durumlar.json').read_text(encoding='utf-8'))
 def hucre(ws,r,c,v):
     if isinstance(v,dict) and 'g' in v: ws.cell(r,c,v['g'])       # Genel biçimli hücrede metin
@@ -91,8 +91,8 @@ try:
         doc=desk.loadComponentFromURL(pathlib.Path(yol).as_uri(),'_blank',0,())
         libs=doc.BasicLibraries
         if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-        libs.getByName('Standard').insertByName('Of',mod);out=os.path.join(scr,sub+'.txt')
-        try: doc.getScriptProvider().getScript(f'vnd.sun.star.script:Standard.Of.{sub}?language=Basic&location=document').invoke((out,),(),())
+        ana=koy(libs.getByName('Standard'),mod,sub);out=os.path.join(scr,sub+'.txt')
+        try: doc.getScriptProvider().getScript(f'vnd.sun.star.script:Standard.{ana}.{sub}?language=Basic&location=document').invoke((out,),(),())
         except Exception as e: print('EXC',str(e)[:600])
         txt=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
         doc.close(True)

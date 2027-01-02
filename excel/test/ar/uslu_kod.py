@@ -61,6 +61,10 @@ boz=lambda a,b:{'OZDEGIS':a+'=>'+b}
 try:
     e2=kos('bos.txt','e2.xlsx');y2=kos('say.txt','y2.xlsx',OZYAPI='1',OZYAZ='5')
     b2=kos('say.txt','b2.xlsx',**boz('TamText = "ISNUMBER(1/("','TamText = "2*ISNUMBER(1/("'));q2=kos('say.txt','q2.xlsx',**boz('q > 200000000# Then\n','q > 1000# Then\n'));z2=kos('say.txt','z2.xlsx',**boz('q > 20000000# Then\n','q > 1000# Then\n'))
+    # Denetim adımının neresi hata verirse versin özet denetimsiz kurulumla aynı kalır
+    AR2='            mOS.Range("AR:AW").EntireColumn.Hidden = True\n';YZ='            TamYazF mTamHuc, s, CStr(f(a(1, i), a(2, i)))\n'
+    DUS={'evaluate yok':kos('say.txt','d1.xlsx',OZEVAL='1',OZSAY=''),'süzgeç adımı':kos('say.txt','d2.xlsx',**boz(AR2,AR2+'            Err.Raise 5\n')),
+         'yazma':kos('say.txt','d3.xlsx',**boz(YZ,YZ+'            If i = 40 Then Err.Raise 5\n'))}
 finally: ik.unlink(missing_ok=True)
 n,d,w,h=sb.fark(kl+'/e2.xlsx',kl+'/z2.xlsx');g,h2=sb.deger_fark(kl+'/e2.xlsx',kl+'/b2.xlsx')
 ok(d>70 and not h and 'ayrılamadı' not in y2,'1/3 ve saatli tarih kırılımıyla birlikte de karışan kodların formülü çalışır, denetimden geçer',(d,h[:3],y2[-300:]))
@@ -68,6 +72,8 @@ t={tuple(l.split('|')[2:4]):float(l.split('|')[4]) for l in y2.split('\n') if l.
 ok(len(t)>=10 and all(v>0 for v in t.values()),'iki kırılımlı pano tablosunda sıfıra düşen hücre yok',t)
 D2=[dict(x.split('=') for x in l.split('|')[3:])|{'ad':l.split('|')[1]} for l in y2.split('\n') if l.startswith('DURUM|')]
 ok(len(D2)==3 and float(D2[2]['5'])==float(D2[0]['5'])+1e6 and all(D2[2][k]==D2[0][k] for k in('05','15','015','1E5')),'kurulumda yalnız yazı olan 5 koduna sonradan yazılan sayı 5 de girer, 05 değişmez',D2)
+for i,(a,c) in enumerate(DUS.items(),1):
+    h=[x for x in sb.ayni(kl+'/e2.xlsx',kl+f'/d{i}.xlsx') if x.startswith('Yönetici')];ok('BITTI' in c and 'OOPS' not in c and 'denetlenemedi' in c and not h,f'denetim hata verirse ({a}) özet hücre hücre denetimsiz kurulumla aynı kalır, not düşer',(h[:3],c[-300:]))
 n,d,w,h=sb.fark(kl+'/e2.xlsx',kl+'/b2.xlsx');N=lambda c:next((l for l in c.split('\n') if l.startswith('NOT|')),'')
 # Ortalama iki kat sayılınca değişmez; değeri doğru olduğu için kalır
 ok(len(h)>=70 and not h2 and 'denetimden geçmedi' in N(b2),'yanlış sonuç veren formül geri alınır, özette not görünür',(d,len(h),h2[:3],N(b2)))

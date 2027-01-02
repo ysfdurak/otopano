@@ -3,7 +3,7 @@ import uno,subprocess,time,os,pathlib,re,sys
 from com.sun.star.beans import PropertyValue
 root=pathlib.Path(__file__).resolve().parents[2];scr=os.environ.get('SCR','/tmp')
 sys.path.insert(0,str(root/'test'))
-from shake import shake
+from shake import shake,koy
 proc=subprocess.Popen(['soffice','-env:UserInstallation=file://'+scr+'/loprofA','--headless','--norestore','--nologo','--accept=socket,host=localhost,port=2009;urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 for i in range(60):
     try:
@@ -26,10 +26,10 @@ doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,(hid,))
 doc.Sheets.getByIndex(0).Name='Veri'
 libs=doc.BasicLibraries
 if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-libs.getByName('Standard').insertByName('Of',mod)
+ana=koy(libs.getByName('Standard'),mod,'RunOz')
 out=os.path.join(scr,'arsiv_vba.txt')
 if os.path.exists(out): os.remove(out)
-try: doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunOz?language=Basic&location=document').invoke((out,),(),())
+try: doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.'+ana+'.RunOz?language=Basic&location=document').invoke((out,),(),())
 except Exception as e: print('EXC',str(e)[:600])
 print(open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK')
 doc.close(True);proc.terminate()

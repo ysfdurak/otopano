@@ -32,12 +32,13 @@ Private mTamC As Object
 Private mTamF(1 To 3) As Boolean
 Private mTamN As Long
 Private mTamCan As Long ' her hesapta çalışan (süzgece bağlı olmayan) SUMPRODUCT sayısı
-Private mTamKal As Long ' ayrılamama nedeni: 1 hata hücresi, 2 çok satır, 4 sonuç denetim toplamını tutmadı, 8 formül uzun
+Private mTamKal As Long ' ayrılamama nedeni: 1 hata hücresi, 2 çok satır, 4 sonuç denetim toplamını tutmadı, 8 formül uzun, 16 denetlenemedi
 Private mTamR() As Variant ' satır -> etiket sırası
 Private mTamX() As Variant ' aynı etiketin sonraki satırı
 Private mTamV() As Variant ' sütunun değerleri
 Private mTamK(1 To 4, 1 To 40) As Double ' son çağrının koşulları: tür, sütun, değer, değer
 Private mTamKS As Long
+Private mTamSus As Boolean ' etiket sayımı yapılamadı
 Private mTamHuc As Object ' denetlenen hücre (boşsa denetim yok)
 Private mTamYaz As String
 Private mTamSoz As String
@@ -109,6 +110,7 @@ Private Function ProfileActive() As Boolean
     ReDim mTamR(1 To nC)
     ReDim mTamX(1 To nC)
     ReDim mTamV(1 To nC)
+    mTamSus = False
     Set mTamC = NewSet()
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)

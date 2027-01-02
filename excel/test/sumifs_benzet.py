@@ -341,6 +341,16 @@ def deger_fark(eski,yeni):
             p,q=a[s][c.coordinate].value,y[s][c.coordinate].value;n+=1
             if p!=q and not(isinstance(p,(int,float)) and isinstance(q,(int,float)) and abs(p-q)<=1e-9*(abs(p)+1)): h.append(f'{s}!{c.coordinate}: {p} -> {q}')
     return n,h
+def ayni(a,b):
+    """İki kitabın özet ve pano sayfaları hücre hücre aynı mı (not satırı B2 dışında)"""
+    a,b=load_workbook(a),load_workbook(b);h=[]
+    for s in a.sheetnames:
+        if s=='Veri': continue
+        for r in range(1,max(a[s].max_row,b[s].max_row)+1):
+            for c in range(1,max(a[s].max_column,b[s].max_column)+1):
+                p,q=a[s].cell(r,c),b[s].cell(r,c)
+                if (p.value,p.data_type,p.number_format)!=(q.value,q.data_type,q.number_format) and p.coordinate!='B2': h.append(f'{s}!{p.coordinate}: {p.value!r} -> {q.value!r}')
+    return h
 def say_tablosu(H,ad):
     """Eklentinin TamSay sorularının Excel kuralıyla cevabı: {sütun|ölçüt 1|ölçüt 2: hücre sayısı}. Etiketler LibreOffice yazımıyla sorulur"""
     R={};D={}

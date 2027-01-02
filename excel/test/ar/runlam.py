@@ -46,7 +46,7 @@ while _st:
         if k in _body and k not in _seen:
             _seen.add(k);_st.append(_body[k][1])
 code=code[:_ms[0].start()]+''.join(_body[k][1] for k in _body if k in _seen)
-sys.path.insert(0,str(root/'test'));from shake import lxtrim;code=lxtrim(code,_txt)
+sys.path.insert(0,str(root/'test'));from shake import lxtrim,koy;code=lxtrim(code,_txt)
 print('kod',len(code),len(_seen),'metin',sum(len(x) for x in re.findall(r'"[^"\n]*"',code)))
 libs=doc.BasicLibraries
 if not libs.hasByName('Standard'): libs.createLibrary('Standard')
@@ -60,13 +60,13 @@ for _pat in [x for x in _o.environ.get('REMS','').split('@@') if x]:
 for _pat in [x for x in _o.environ.get('DBGI','').split('@@') if x]:
     a,b=_pat.split('=>');code=code.replace(a,a+'\n'+b,1)
 if _o.environ.get('MINI'): t=t.split('Public Sub RunLam(')[0]+'Public Sub RunLam(ByVal outPath As String)\n Open outPath For Output As #1\n Print #1, "MINI"\n Close #1\nEnd Sub\n'
-libs.getByName('Standard').insertByName('Of','Option VBASupport 1\n'+code+t)
+ana=koy(libs.getByName('Standard'),'Option VBASupport 1\n'+code+t,'RunLam')
 open(scr+'/mod.txt','w').write('Option VBASupport 1\n'+code+t)
 
 
 out=os.path.join(scr,'lam.txt')
 if os.path.exists(out): os.remove(out)
-sp=doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunLam?language=Basic&location=document')
+sp=doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.'+ana+'.RunLam?language=Basic&location=document')
 sp.invoke((out,),(),())
 L=open(out,errors='replace').read().splitlines()
 print('\n'.join(L))
