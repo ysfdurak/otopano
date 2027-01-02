@@ -3,7 +3,7 @@
 import uno,subprocess,time,os,pathlib,re,sys,tempfile
 root=pathlib.Path(__file__).resolve().parents[2];scr=tempfile.mkdtemp();port=os.environ.get('PORT','2003')
 sys.path.insert(0,str(root/'test'))
-from shake import shake
+from shake import shake,koy
 proc=subprocess.Popen(['soffice','--headless','--norestore','--nologo','-env:UserInstallation=file://'+scr+'/profil',f'--accept=socket,host=localhost,port={port};urp;'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 ctx=None
 for i in range(60):
@@ -45,8 +45,8 @@ try:
     u.getCellRangeByPosition(1,1,1,3).NumberFormat=k
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-    libs.getByName('Standard').insertByName('Of',mod);out=os.path.join(scr,'d.txt')
-    try: doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunDusey?language=Basic&location=document').invoke((out,),(),())
+    ana=koy(libs.getByName('Standard'),mod,'RunDusey');out=os.path.join(scr,'d.txt')
+    try: doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.'+ana+'.RunDusey?language=Basic&location=document').invoke((out,),(),())
     except Exception as e: print('EXC',str(e)[:600])
     txt=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
     x=[l.split('|') for l in txt.split('\n') if l.startswith('SONUC|')]

@@ -24,6 +24,39 @@ Private mPNames() As String
 Private mPKind() As Long
 Private mPExp() As Boolean ' sütun 10E4 gibi kodlardan oluşuyor
 Private mAnyExp As Boolean
+' Karışan etiketler (TamFix): sütun başına etiket sözlüğü, sayıları, hata hücresi var mı; sayım belleği; özet süzgecinde karışma var mı
+Private mTamM() As Object
+Private mTamA() As Variant
+Private mTamE() As Boolean
+Private mTamC As Object
+Private mTamF(1 To 3) As Boolean
+Private mTamN As Long
+Private mTamCan As Long ' her hesapta çalışan (süzgece bağlı olmayan) SUMPRODUCT sayısı
+Private mTamKal As Long ' ayrılamama nedeni: 1 hata hücresi, 2 çok satır, 4 sonuç denetim toplamını tutmadı, 8 formül uzun, 16 denetlenemedi
+Private mTamR() As Variant ' satır -> etiket sırası
+Private mTamX() As Variant ' aynı etiketin sonraki satırı
+Private mTamV() As Variant ' sütunun değerleri
+Private mTamK(1 To 4, 1 To 40) As Double ' son çağrının koşulları: tür, sütun, değer, değer
+Private mTamKS As Long
+Private mTamSus As Boolean ' etiket sayımı yapılamadı
+Private mTamBoz As Boolean ' formül adımı hatayla bitti, sayfa eski hâline döndü
+Private mTamErr As String ' ilk hatanın adımı, numarası ve açıklaması (nota yazılır)
+Private mTamAdim As String
+Private mTamTop As Boolean ' sayılacak etiketler toplanıyor; hepsi tek seferde hücre formülüyle sayılır (TamSayTop)
+Private mTamQN As Long
+Private mTamQF() As String ' formül
+Private mTamQK() As String ' bellek anahtarı
+Private mTamQ1() As String ' ölçüt yazısı
+Private mTamQ2() As String
+Private mTamQC() As Long ' sütun (0: koşul değeri)
+Private mTamQB() As Long ' olması gereken sayı
+Private mTamEM As Object ' koşul değerleri
+Private mTamEV() As Double
+Private mTamEN As Long
+Private mTamTur As Long
+Private mTamHuc As Object ' denetlenen hücre (boşsa denetim yok)
+Private mTamYaz As String
+Private mTamSoz As String
 Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
@@ -86,6 +119,17 @@ Private Function ProfileActive() As Boolean
     ReDim mPKind(1 To nC)
     ReDim mPExp(1 To nC)
     mAnyExp = False
+    ReDim mTamM(1 To nC)
+    ReDim mTamA(1 To nC)
+    ReDim mTamE(1 To nC)
+    ReDim mTamR(1 To nC)
+    ReDim mTamX(1 To nC)
+    ReDim mTamV(1 To nC)
+    mTamSus = False
+    mTamErr = ""
+    mTamTop = False
+    mTamQN = 0
+    Set mTamC = NewSet()
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
@@ -1073,7 +1117,7 @@ Public Sub BuildListSheet(ByVal wb As Object)
         If mPKind(c) = K_CAT And mPUniq(c) >= 2 Then dims = UniqueJoined(dims, mPNames(c))
     Next c
     m = 9 + n
-    ws.Range(ws.Cells(10, 26), ws.Cells(m, 35)).Value = arr
+    ws.Range(ws.Cells(10, 26), ws.Cells(m, 35)).Value = KeepText(arr)
     ws.Cells(9, 34).Value = 0
     all0 = "Tümü"
     ws.Cells(6, 37).Value = "'" & all0
@@ -1643,7 +1687,7 @@ Private Sub BuildRawChart(ByVal wsP As Object, ByVal wsH As Object, ByRef sp As 
         b0 = NextPivotCol(wsH)
         mn = Int(mn / stepV) * stepV
         cc = "'" & Replace(mPWs.Name, "'", "''") & "'!$" & ColLetters(mPCol1 + L - 1) & "$" & mPFirst & ":$" & ColLetters(mPCol1 + L - 1) & "$" & mPLast
-        wsH.Cells(3, b0).Value = sp.X
+        wsH.Cells(3, b0).Value = "'" & sp.X
         wsH.Cells(3, b0 + 1).Value = "Kayıt"
         i = 0
         Do While mn + i * stepV <= mx And i < 60
@@ -3353,7 +3397,7 @@ Private Sub ValueTool(ByVal fn As String, ByVal headerFmt As String, ByVal a1 As
     h = Replace(headerFmt, "{h}", HeaderOf(t, col))
     If t.hdrRow > 0 Then
         Set cellH = t.outWs.Cells(t.hdrRow, t.destCol)
-        cellH.Value = UniqueHeader(t, h)
+        cellH.Value = "'" & UniqueHeader(t, h)
         On Error Resume Next
         cellH.Font.Bold = t.ws.Cells(t.hdrRow, t.lastCol).Font.Bold
         On Error GoTo Fail
@@ -3361,7 +3405,8 @@ Private Sub ValueTool(ByVal fn As String, ByVal headerFmt As String, ByVal a1 As
     Set target = t.outWs.Range(t.outWs.Cells(t.firstRow, t.destCol), t.outWs.Cells(t.lastRow, t.destCol))
     If fn = "pad" Then target.NumberFormat = "@"
     If fn = "dateFix" Then target.NumberFormat = OtoDF()
-    target.Value = v
+    ' Telefon 0532..., 012 gibi metin sonuç metin kalır; sayı ve tarih sonuç kendi türünde yazılır
+    target.Value = KeepText(v)
     On Error Resume Next
     t.outWs.Columns(t.destCol).AutoFit
     On Error GoTo 0
@@ -3373,6 +3418,11 @@ End Sub
 Private Function ApplyValueFn(ByVal fn As String, ByVal v As Variant, ByVal a1 As String, ByVal a2 As String) As Variant
     Dim s As String, p As Variant
     s = CStr(v)
+    ' Yazıyla ilgili işlemler sayı ve tarih hücresine dokunmaz
+    If VarType(v) <> vbString And (fn = "upperTr" Or fn = "lowerTr" Or fn = "properTr" Or fn = "mojibake") Then
+        ApplyValueFn = v
+        Exit Function
+    End If
     Select Case fn
         Case "email": ApplyValueFn = ExtractEmail(s)
         Case "phone": ApplyValueFn = ExtractPhone(s)
@@ -3895,7 +3945,7 @@ Public Sub X_BenzersizListe()
     Set ws = NewReport("Benzersiz")
     HeaderRow ws, 1, Array(HeaderOf(t, col), "Kaç kez")
     For r = 1 To n
-        ws.Cells(r + 1, 1).Value = vals(r)
+        ws.Cells(r + 1, 1).Value = KeepText(vals(r))
         ws.Cells(r + 1, 2).Value = cnt(r)
     Next r
     ws.Columns(1).AutoFit
@@ -3934,10 +3984,10 @@ Public Sub X_ListeKarsilastir()
             IndexPut a, k, 1
             If IndexGet(b, k) > 0 Then
                 both = both + 1
-                ws.Cells(both + 1, 3).Value = v(r, 1)
+                ws.Cells(both + 1, 3).Value = KeepText(v(r, 1))
             Else
                 onlyA = onlyA + 1
-                ws.Cells(onlyA + 1, 1).Value = v(r, 1)
+                ws.Cells(onlyA + 1, 1).Value = KeepText(v(r, 1))
             End If
         End If
     Next r
@@ -3948,7 +3998,7 @@ Public Sub X_ListeKarsilastir()
         If Len(k) > 0 And IndexGet(a, k) = 0 And IndexGet(seenB, k) = 0 Then
             IndexPut seenB, k, 1
             onlyB = onlyB + 1
-            ws.Cells(onlyB + 1, 2).Value = o(r, 1)
+            ws.Cells(onlyB + 1, 2).Value = KeepText(o(r, 1))
         End If
     Next r
     ws.Columns("A:C").AutoFit
@@ -4016,7 +4066,7 @@ Public Sub X_SayfalaraBol()
         safe = Left$(CleanSheetName(keys(i)), 28)
         Set ws = NewReport(safe)
         t.ws.Range(t.ws.Cells(t.hdrRow, t.firstCol), t.ws.Cells(t.hdrRow, t.lastCol)).Copy ws.Cells(1, 1)
-        ws.Range(ws.Cells(2, 1), ws.Cells(tgt + 1, nC)).Value = out0
+        ws.Range(ws.Cells(2, 1), ws.Cells(tgt + 1, nC)).Value = KeepText(out0)
         For c = 1 To nC
             ws.Range(ws.Cells(2, c), ws.Cells(tgt + 1, c)).NumberFormat = t.ws.Cells(t.firstRow, t.firstCol + c - 1).NumberFormat
         Next c
@@ -4063,7 +4113,7 @@ Public Sub X_PivotAc()
     v = t.ws.Range(t.ws.Cells(t.hdrRow, t.firstCol), t.ws.Cells(t.lastRow, t.lastCol)).Value
     Set ws = NewReport("Uzun")
     For i = 1 To keepN
-        ws.Cells(1, i).Value = v(1, i)
+        ws.Cells(1, i).Value = KeepText(v(1, i))
     Next i
     ws.Cells(1, keepN + 1).Value = "Başlık"
     ws.Cells(1, keepN + 2).Value = "Değer"
@@ -4092,7 +4142,7 @@ Public Sub X_PivotAc()
             End If
         Next c
     Next r
-    ws.Range(ws.Cells(2, 1), ws.Cells(nOut + 1, keepN + 2)).Value = out0
+    ws.Range(ws.Cells(2, 1), ws.Cells(nOut + 1, keepN + 2)).Value = KeepText(out0)
     o = nOut + 1
     ws.Columns.AutoFit
     Application.ScreenUpdating = True

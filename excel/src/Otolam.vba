@@ -312,7 +312,7 @@ Public Sub X_FormulDosyasi()
             nm = d(i)(0)
             g.Cells(r, 1).Value = d(i)(6)
             g.Cells(r, 2).Value = "'=" & nm & "(" & d(i)(1) & ")"
-            g.Cells(r, 3).Value = d(i)(3)
+            g.Cells(r, 3).Value = "'" & d(i)(3)
             g.Cells(r, 4).Value = "'=" & d(i)(4)
             If InStr(" " & skL & badL, " " & nm & " ") > 0 Then
                 If InStr(" " & skL, " " & nm & " ") > 0 Then st = "Bu Excel'de yok (Excel 365 gerekir)" Else st = "Sınamada çalışmadı"

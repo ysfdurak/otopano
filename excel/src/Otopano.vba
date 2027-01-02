@@ -1993,9 +1993,9 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
         Set wb = OpenSource(CStr(files(i)), wasOpen, errMsg)
         If wb Is Nothing Then
             wsC.Cells(row, 1).Value = "Hayır"
-            wsC.Cells(row, 3).Value = FileNameOf(CStr(files(i)))
-            wsC.Cells(row, 8).Value = errMsg
-            wsC.Cells(row, 9).Value = files(i)
+            wsC.Cells(row, 3).Value = "'" & FileNameOf(CStr(files(i)))
+            wsC.Cells(row, 8).Value = "'" & errMsg
+            wsC.Cells(row, 9).Value = "'" & files(i)
             row = row + 1
         Else
             firstInFile = True
@@ -2035,7 +2035,7 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
                                 If MapGet(allNames, k) = 0 Then
                                     nAll = nAll + 1
                                     MapSet allNames, k, nAll
-                                    wsL.Cells(nAll, 3).Value = nm
+                                    wsL.Cells(nAll, 3).Value = "'" & nm
                                 End If
                             End If
                         Next c
@@ -2049,14 +2049,14 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
                         wsC.Cells(row, 1).Value = IIf(firstInFile, "Evet", "Hayır")
                         If Not firstInFile Then mScanSkipped = mScanSkipped + 1
                         firstInFile = False
-                        wsC.Cells(row, 2).Value = grp
-                        wsC.Cells(row, 3).Value = FileNameOf(CStr(files(i)))
-                        wsC.Cells(row, 4).Value = ws.Name
+                        wsC.Cells(row, 2).Value = "'" & grp
+                        wsC.Cells(row, 3).Value = "'" & FileNameOf(CStr(files(i)))
+                        wsC.Cells(row, 4).Value = "'" & ws.Name
                         wsC.Cells(row, 5).Value = IIf(hdr > 0, top + hdr - 1, 0)
                         wsC.Cells(row, 6).Value = dataRows
                         wsC.Cells(row, 7).Value = n
                         wsC.Cells(row, 8).Value = "'" & nameList
-                        wsC.Cells(row, 9).Value = files(i)
+                        wsC.Cells(row, 9).Value = "'" & files(i)
                         row = row + 1
                     End If
                 End If
@@ -2613,7 +2613,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
         End If
     Next c
     Set rng = wsD.Range(wsD.Cells(1, 1), wsD.Cells(nKeep + 1, tc))
-    rng.Value = out2
+    rng.Value = KeepText(out2)
     If nKeep > 0 Then
         Set lo = wsD.ListObjects.Add(1, rng, , 1)
         lo.Name = "tbl" & sg
@@ -2979,7 +2979,7 @@ Private Sub BuildDashboard(ByVal wb As Object, ByVal g As String, ByVal wsS As O
     If h1 > 0 And h2 > 0 Then
         Dim heatRow As Long
         heatRow = RowAtTop(wsP, chartTop) + 1
-        wsP.Cells(heatRow, 4).Value = m1Cap & ", " & dNames(h1) & " ve " & dNames(h2)
+        wsP.Cells(heatRow, 4).Value = "'" & m1Cap & ", " & dNames(h1) & " ve " & dNames(h2)
         wsP.Cells(heatRow, 4).Font.Bold = True
         Set pt = pc.CreatePivotTable(TableDestination:=wsP.Cells(heatRow + 1, 4), TableName:="ptH" & sg)
         nPt = nPt + 1

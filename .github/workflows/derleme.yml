@@ -75,6 +75,7 @@ jobs:
         working-directory: excel
         run: |
           python3 test/kisa_devre.py
+          python3 test/metin_yazimi.py
           python3 build_vba.py
           git diff --exit-code --stat -- dist ../dist
   eklenti:
@@ -94,6 +95,18 @@ jobs:
         run: /usr/bin/python3 excel/test/ar/duseyara.py
       - name: Eşleşme kontrolü web ile aynı (tarih, baştaki sıfır, ek ve kısaltma)
         run: /usr/bin/python3 excel/test/ar/eslesme.py
+  eklenti_kod:
+    # eklenti_esit'ten ayrıldı (1 Ocak 2027): özet denemeleri tek işte 20 dakika sınırına yaklaşıyordu
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: LibreOffice kur
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno python3-openpyxl python3-pandas
+      - name: 10E4 gibi kodlar A-1 gibi işlenir, süzgeçte ve temiz kopyada sayıya dönmez
+        run: /usr/bin/python3 excel/test/ar/uslu_kod.py
   eklenti_esit:
     # Eklentinin özeti web'le aynı sayıyı verir (OTO-04); formül paketi tanımları ve şerit de burada sınanır.
     runs-on: ubuntu-24.04
@@ -108,8 +121,6 @@ jobs:
         run: /usr/bin/python3 excel/test/ar/esit_ozet.py
       - name: Sayının anlamı, ana sayı sorusu ve olağan oynama web ile aynı
         run: /usr/bin/python3 excel/test/ar/anlam.py
-      - name: 10E4 gibi kodlar A-1 gibi işlenir, süzgeçte sayıya dönmez
-        run: /usr/bin/python3 excel/test/ar/uslu_kod.py
       - name: Formül paketi tanımları
         run: /usr/bin/python3 excel/test/ar/runlam.py
       - name: Şerit

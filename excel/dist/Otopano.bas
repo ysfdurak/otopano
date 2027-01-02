@@ -156,6 +156,9 @@ Private mStepExtra As String
 Private mInMismatch As Boolean
 Private mStepFix As Boolean
 Private mReplay As Boolean
+Private mDene As Boolean ' Otopano_Deneme: sorular siradaki yanitla gecer, iletiler Immediate penceresine yazilir
+Private mDeneQ As Variant
+Private mDeneI As Long
 Private mQ() As String
 Private mQN As Long
 Private mQI As Long
@@ -203,6 +206,39 @@ Private mPNames() As String
 Private mPKind() As Long
 Private mPExp() As Boolean ' sutun 10E4 gibi kodlardan olusuyor
 Private mAnyExp As Boolean
+' Karisan etiketler (TamFix): sutun basina etiket sozlugu, sayilari, hata hucresi var mi; sayim bellegi; ozet suzgecinde karisma var mi
+Private mTamM() As Object
+Private mTamA() As Variant
+Private mTamE() As Boolean
+Private mTamC As Object
+Private mTamF(1 To 3) As Boolean
+Private mTamN As Long
+Private mTamCan As Long ' her hesapta calisan (suzgece bagli olmayan) SUMPRODUCT sayisi
+Private mTamKal As Long ' ayrilamama nedeni: 1 hata hucresi, 2 cok satir, 4 sonuc denetim toplamini tutmadi, 8 formul uzun, 16 denetlenemedi
+Private mTamR() As Variant ' satir -> etiket sirasi
+Private mTamX() As Variant ' ayni etiketin sonraki satiri
+Private mTamV() As Variant ' sutunun degerleri
+Private mTamK(1 To 4, 1 To 40) As Double ' son cagrinin kosullari: tur, sutun, deger, deger
+Private mTamKS As Long
+Private mTamSus As Boolean ' etiket sayimi yapilamadi
+Private mTamBoz As Boolean ' formul adimi hatayla bitti, sayfa eski hline dondu
+Private mTamErr As String ' ilk hatanin adimi, numarasi ve aciklamasi (nota yazilir)
+Private mTamAdim As String
+Private mTamTop As Boolean ' sayilacak etiketler toplaniyor; hepsi tek seferde hucre formuluyle sayilir (TamSayTop)
+Private mTamQN As Long
+Private mTamQF() As String ' formul
+Private mTamQK() As String ' bellek anahtari
+Private mTamQ1() As String ' olcut yazisi
+Private mTamQ2() As String
+Private mTamQC() As Long ' sutun (0: kosul degeri)
+Private mTamQB() As Long ' olmasi gereken sayi
+Private mTamEM As Object ' kosul degerleri
+Private mTamEV() As Double
+Private mTamEN As Long
+Private mTamTur As Long
+Private mTamHuc As Object ' denetlenen hucre (bossa denetim yok)
+Private mTamYaz As String
+Private mTamSoz As String
 Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
@@ -2516,9 +2552,9 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
         Set wb = OpenSource(CStr(files(i)), wasOpen, errMsg)
         If wb Is Nothing Then
             wsC.Cells(row, 1).Value = LX(TX("Hay\u0131r"))
-            wsC.Cells(row, 3).Value = FileNameOf(CStr(files(i)))
-            wsC.Cells(row, 8).Value = errMsg
-            wsC.Cells(row, 9).Value = files(i)
+            wsC.Cells(row, 3).Value = "'" & FileNameOf(CStr(files(i)))
+            wsC.Cells(row, 8).Value = "'" & errMsg
+            wsC.Cells(row, 9).Value = "'" & files(i)
             row = row + 1
         Else
             firstInFile = True
@@ -2558,7 +2594,7 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
                                 If MapGet(allNames, k) = 0 Then
                                     nAll = nAll + 1
                                     MapSet allNames, k, nAll
-                                    wsL.Cells(nAll, 3).Value = nm
+                                    wsL.Cells(nAll, 3).Value = "'" & nm
                                 End If
                             End If
                         Next c
@@ -2572,14 +2608,14 @@ Private Sub ScanFiles(ByVal files As Variant, ByVal wbOut As Object)
                         wsC.Cells(row, 1).Value = IIf(firstInFile, "Evet", LX(TX("Hay\u0131r")))
                         If Not firstInFile Then mScanSkipped = mScanSkipped + 1
                         firstInFile = False
-                        wsC.Cells(row, 2).Value = grp
-                        wsC.Cells(row, 3).Value = FileNameOf(CStr(files(i)))
-                        wsC.Cells(row, 4).Value = ws.Name
+                        wsC.Cells(row, 2).Value = "'" & grp
+                        wsC.Cells(row, 3).Value = "'" & FileNameOf(CStr(files(i)))
+                        wsC.Cells(row, 4).Value = "'" & ws.Name
                         wsC.Cells(row, 5).Value = IIf(hdr > 0, top + hdr - 1, 0)
                         wsC.Cells(row, 6).Value = dataRows
                         wsC.Cells(row, 7).Value = n
                         wsC.Cells(row, 8).Value = "'" & nameList
-                        wsC.Cells(row, 9).Value = files(i)
+                        wsC.Cells(row, 9).Value = "'" & files(i)
                         row = row + 1
                     End If
                 End If
@@ -3159,7 +3195,7 @@ Private Sub MergeGroup(ByVal wb As Object, ByVal g As String, ByRef reportRow As
         End If
     Next c
     Set rng = wsD.Range(wsD.Cells(1, 1), wsD.Cells(nKeep + 1, tc))
-    rng.Value = out2
+    rng.Value = KeepText(out2)
     If nKeep > 0 Then
         Set lo = wsD.ListObjects.Add(1, rng, , 1)
         lo.Name = "tbl" & sg
@@ -3534,7 +3570,7 @@ Private Sub BuildDashboard(ByVal wb As Object, ByVal g As String, ByVal wsS As O
     If h1 > 0 And h2 > 0 Then
         Dim heatRow As Long
         heatRow = RowAtTop(wsP, chartTop) + 1
-        wsP.Cells(heatRow, 4).Value = m1Cap & ", " & dNames(h1) & " ve " & dNames(h2)
+        wsP.Cells(heatRow, 4).Value = "'" & m1Cap & ", " & dNames(h1) & " ve " & dNames(h2)
         wsP.Cells(heatRow, 4).Font.Bold = True
         Set pt = pc.CreatePivotTable(TableDestination:=wsP.Cells(heatRow + 1, 4), TableName:="ptH" & sg)
         nPt = nPt + 1
@@ -3839,9 +3875,55 @@ End Sub
 
 ' ---------- Soru pencereleri ----------
 
+' Gercek Excel denemesi icin: komutu iletisim kutusu acmadan calistirir. yanit: sorularin yanitlari, ~ ile ayrilir (evet E, hayir H, hucre Sayfa1!A2)
+' Immediate penceresinden: Application.Run "'Otopano.xlam'!Otopano_Deneme", "X_BenzersizListe", ""
+' "BIRLESTIR": yanit dosya yollari, ~ ile ayrilir; tarar ve ilk sayfalari yeni kitapta birlestirir
+Public Sub Otopano_Deneme(ByVal cmd As String, ByVal yanit As String)
+    Dim wb As Object, ws As Object, s As String
+    On Error GoTo Son
+    mDene = True
+    mDeneQ = Split(yanit, "~")
+    mDeneI = 0
+    If cmd = "BIRLESTIR" Then
+        BeginWork
+        Set wb = Application.Workbooks.Add
+        ScanFiles mDeneQ, wb
+        MergeAll wb
+        EndWork
+        For Each ws In wb.Worksheets
+            Debug.Print ws.Name
+        Next ws
+    Else
+        RunCommand cmd
+    End If
+    mDene = False
+    Debug.Print cmd & ": bitti"
+    Exit Sub
+Son:
+    ' EndWork hatayi siler
+    s = Err.Number & " " & Err.Description
+    If cmd = "BIRLESTIR" Then
+        EndWork
+    End If
+    mDene = False
+    Debug.Print cmd & ": hata " & s
+End Sub
+
+Private Function DeneSira(ByVal prompt As String) As String
+    If mDeneI <= UBound(mDeneQ) Then DeneSira = mDeneQ(mDeneI)
+    mDeneI = mDeneI + 1
+    Debug.Print prompt & " -> " & DeneSira
+End Function
+
+
 Private Function AskCellUI(ByVal prompt As String) As Object
     ' Vazgecilirse Nothing doner
-    Dim r As Object
+    Dim r As Object, s As String
+    If mDene Then
+        s = DeneSira(prompt)
+        If Len(s) > 0 Then Set AskCellUI = Application.Range(s).Cells(1, 1)
+        Exit Function
+    End If
     On Error Resume Next
     Set r = Application.InputBox(prompt:=prompt, Title:="Otopano", Type:=8)
     On Error GoTo 0
@@ -3852,6 +3934,11 @@ End Function
 
 Private Function AskTextUI(ByVal prompt As String, ByVal defaultText As String, ByRef answer As String) As Boolean
     Dim v As Variant
+    If mDene Then
+        answer = DeneSira(prompt)
+        AskTextUI = True
+        Exit Function
+    End If
     ' Uzun listeler icin VBA kutusu: 1024 karaktere kadar gosterir
     If Len(prompt) > 240 Then
         v = VBA.InputBox(Left$(prompt, 1020), "Otopano", defaultText)
@@ -3866,6 +3953,10 @@ End Function
 
 
 Private Function AskYesUI(ByVal prompt As String) As Boolean
+    If mDene Then
+        AskYesUI = (UCase$(DeneSira(prompt)) = "E")
+        Exit Function
+    End If
     AskYesUI = (MsgBox(prompt, vbYesNo + vbQuestion, "Otopano") = vbYes)
 End Function
 
@@ -3957,6 +4048,8 @@ End Function
 Private Sub Say(ByVal prompt As String)
     If mReplay Then
         mRepNotes = mRepNotes & prompt & vbCrLf
+    ElseIf mDene Then
+        Debug.Print prompt
     Else
         MsgBox prompt, vbInformation, "Otopano"
     End If
@@ -4214,7 +4307,7 @@ Private Sub PrepareOutSheet(ByRef t As TableCtx, ByVal region As Object)
     If c = 1 Then
         t.identFirst = True
         t.destCol = 2
-        If t.hdrRow > 0 Then sh.Cells(t.hdrRow, 1).Value = CStr(t.ws.Cells(t.hdrRow, t.firstCol).Text)
+        If t.hdrRow > 0 Then sh.Cells(t.hdrRow, 1).Value = "'" & CStr(t.ws.Cells(t.hdrRow, t.firstCol).Text)
         With sh.Range(sh.Cells(t.firstRow, 1), sh.Cells(t.lastRow, 1))
             .Cells(1, 1).Formula = "=" & t.prefix & "$" & ColLetters(t.firstCol) & t.firstRow
             If .Cells.Count > 1 Then .FillDown
@@ -4315,20 +4408,26 @@ End Function
 
 
 ' Metni metin olarak yazdirir: basinda kesme isareti olmayan "0123" Genel bicimli hucrede 123 sayisina doner
-Public Function KeepText(ByVal v As Variant) As Variant
-    Dim r As Long, c As Long
+Public Function KeepText(ByRef v As Variant) As Variant
+    Dim r As Long, c As Long, w() As Variant
+    ' Cagiranin dizisine dokunulmaz: basliklar yazimdan sonra da okunur
     If IsArray(v) Then
+        ReDim w(LBound(v, 1) To UBound(v, 1), LBound(v, 2) To UBound(v, 2))
         For r = LBound(v, 1) To UBound(v, 1)
             For c = LBound(v, 2) To UBound(v, 2)
+                w(r, c) = v(r, c)
                 If VarType(v(r, c)) = vbString Then
-                    If Len(v(r, c)) > 0 Then v(r, c) = "'" & v(r, c)
+                    ' Hucre en cok 32.767 karakter alir: onekle bir fazla olur, Excel butun diziyi geri cevirir. Bu boyda yazi sayiya da donmez
+                    If Len(v(r, c)) > 0 And (Len(v(r, c)) < 32767 Or Left$(v(r, c), 1) = "=") Then w(r, c) = "'" & Left$(v(r, c), 32766)
                 End If
             Next c
         Next r
+        KeepText = w
     ElseIf VarType(v) = vbString Then
-        If Len(v) > 0 Then v = "'" & v
+        If Len(v) = 0 Or (Len(v) >= 32767 And Left$(v, 1) <> "=") Then KeepText = v Else KeepText = "'" & Left$(v, 32766)
+    Else
+        KeepText = v
     End If
-    KeepText = v
 End Function
 
 
@@ -4545,7 +4644,7 @@ Private Function NewColumn(ByRef t As TableCtx, ByVal header As String, ByVal fo
     SaveUndo whole
     If t.hdrRow > 0 Then
         Set cellH = t.outWs.Cells(t.hdrRow, t.destCol)
-        cellH.Value = UniqueHeader(t, header)
+        cellH.Value = "'" & UniqueHeader(t, header)
         On Error Resume Next
         cellH.Font.Bold = t.ws.Cells(t.hdrRow, t.lastCol).Font.Bold
         cellH.Interior.Color = t.ws.Cells(t.hdrRow, t.lastCol).Interior.Color
@@ -4592,7 +4691,7 @@ Private Sub Oops()
     Dim m As String
     m = OopsText(Err.Number, Err.Description)
     Err.Clear
-    MsgBox m, vbExclamation, "Otopano"
+    If mDene Then Debug.Print m Else MsgBox m, vbExclamation, "Otopano"
 End Sub
 
 
@@ -7219,7 +7318,7 @@ Private Function WriteGroups(ByVal ws As Object, ByRef items() As MisItem, ByVal
                 ws.Cells(6 + g, 2).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate) & TX(" \u2192 ") & ShowRaw(items(i).ListRaw, items(i).ListIsDate)
                 ws.Cells(6 + g, 3).Value = 0
                 ws.Cells(6 + g, 4).Value = 0
-                ws.Cells(6 + g, 5).Value = items(i).Detail
+                ws.Cells(6 + g, 5).Value = "'" & items(i).Detail
                 ws.Cells(6 + g, 6).Value = LX(TX("Hay\u0131r"))
             End If
             yer(i) = 6 + k
@@ -7275,6 +7374,7 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
     If m > 0 Then
         ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 2)).NumberFormat = "@"
         ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 4), ws.Cells(b - 1 + m, 5)).NumberFormat = "@"
     End If
     If m > 0 Then
         ReDim a(1 To m, 1 To 11)
@@ -8669,6 +8769,17 @@ Private Function ProfileActive() As Boolean
     ReDim mPKind(1 To nC)
     ReDim mPExp(1 To nC)
     mAnyExp = False
+    ReDim mTamM(1 To nC)
+    ReDim mTamA(1 To nC)
+    ReDim mTamE(1 To nC)
+    ReDim mTamR(1 To nC)
+    ReDim mTamX(1 To nC)
+    ReDim mTamV(1 To nC)
+    mTamSus = False
+    mTamErr = ""
+    mTamTop = False
+    mTamQN = 0
+    Set mTamC = NewSet()
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
@@ -9699,7 +9810,7 @@ Public Sub BuildListSheet(ByVal wb As Object)
         If mPKind(c) = K_CAT And mPUniq(c) >= 2 Then dims = UniqueJoined(dims, mPNames(c))
     Next c
     m = 9 + n
-    ws.Range(ws.Cells(10, 26), ws.Cells(m, 35)).Value = arr
+    ws.Range(ws.Cells(10, 26), ws.Cells(m, 35)).Value = KeepText(arr)
     ws.Cells(9, 34).Value = 0
     all0 = TX("T\u00FCm\u00FC")
     ws.Cells(6, 37).Value = "'" & all0
@@ -10290,7 +10401,7 @@ Private Sub BuildRawChart(ByVal wsP As Object, ByVal wsH As Object, ByRef sp As 
         b0 = NextPivotCol(wsH)
         mn = Int(mn / stepV) * stepV
         cc = "'" & Replace(mPWs.Name, "'", "''") & "'!$" & ColLetters(mPCol1 + L - 1) & "$" & mPFirst & ":$" & ColLetters(mPCol1 + L - 1) & "$" & mPLast
-        wsH.Cells(3, b0).Value = sp.X
+        wsH.Cells(3, b0).Value = "'" & sp.X
         wsH.Cells(3, b0 + 1).Value = TX("Kay\u0131t")
         i = 0
         Do While mn + i * stepV <= mx And i < 60
@@ -12081,7 +12192,7 @@ Private Sub ValueTool(ByVal fn As String, ByVal headerFmt As String, ByVal a1 As
     h = Replace(headerFmt, "{h}", HeaderOf(t, col))
     If t.hdrRow > 0 Then
         Set cellH = t.outWs.Cells(t.hdrRow, t.destCol)
-        cellH.Value = UniqueHeader(t, h)
+        cellH.Value = "'" & UniqueHeader(t, h)
         On Error Resume Next
         cellH.Font.Bold = t.ws.Cells(t.hdrRow, t.lastCol).Font.Bold
         On Error GoTo Fail
@@ -12089,7 +12200,8 @@ Private Sub ValueTool(ByVal fn As String, ByVal headerFmt As String, ByVal a1 As
     Set target = t.outWs.Range(t.outWs.Cells(t.firstRow, t.destCol), t.outWs.Cells(t.lastRow, t.destCol))
     If fn = "pad" Then target.NumberFormat = "@"
     If fn = "dateFix" Then target.NumberFormat = OtoDF()
-    target.Value = v
+    ' Telefon 0532..., 012 gibi metin sonuc metin kalir; sayi ve tarih sonuc kendi turunde yazilir
+    target.Value = KeepText(v)
     On Error Resume Next
     t.outWs.Columns(t.destCol).AutoFit
     On Error GoTo 0
@@ -12102,6 +12214,11 @@ End Sub
 Private Function ApplyValueFn(ByVal fn As String, ByVal v As Variant, ByVal a1 As String, ByVal a2 As String) As Variant
     Dim s As String, p As Variant
     s = CStr(v)
+    ' Yaziyla ilgili islemler sayi ve tarih hucresine dokunmaz
+    If VarType(v) <> vbString And (fn = "upperTr" Or fn = "lowerTr" Or fn = "properTr" Or fn = "mojibake") Then
+        ApplyValueFn = v
+        Exit Function
+    End If
     Select Case fn
         Case "email": ApplyValueFn = ExtractEmail(s)
         Case "phone": ApplyValueFn = ExtractPhone(s)
@@ -12882,7 +12999,7 @@ Public Sub X_BenzersizListe()
     Set ws = NewReport(LX("Benzersiz"))
     HeaderRow ws, 1, Array(HeaderOf(t, col), LX(TX("Ka\u00E7 kez")))
     For r = 1 To n
-        ws.Cells(r + 1, 1).Value = vals(r)
+        ws.Cells(r + 1, 1).Value = KeepText(vals(r))
         ws.Cells(r + 1, 2).Value = cnt(r)
     Next r
     ws.Columns(1).AutoFit
@@ -12922,10 +13039,10 @@ Public Sub X_ListeKarsilastir()
             IndexPut a, k, 1
             If IndexGet(b, k) > 0 Then
                 both = both + 1
-                ws.Cells(both + 1, 3).Value = v(r, 1)
+                ws.Cells(both + 1, 3).Value = KeepText(v(r, 1))
             Else
                 onlyA = onlyA + 1
-                ws.Cells(onlyA + 1, 1).Value = v(r, 1)
+                ws.Cells(onlyA + 1, 1).Value = KeepText(v(r, 1))
             End If
         End If
     Next r
@@ -12936,7 +13053,7 @@ Public Sub X_ListeKarsilastir()
         If Len(k) > 0 And IndexGet(a, k) = 0 And IndexGet(seenB, k) = 0 Then
             IndexPut seenB, k, 1
             onlyB = onlyB + 1
-            ws.Cells(onlyB + 1, 2).Value = o(r, 1)
+            ws.Cells(onlyB + 1, 2).Value = KeepText(o(r, 1))
         End If
     Next r
     ws.Columns("A:C").AutoFit
@@ -13005,7 +13122,7 @@ Public Sub X_SayfalaraBol()
         safe = Left$(CleanSheetName(keys(i)), 28)
         Set ws = NewReport(safe)
         t.ws.Range(t.ws.Cells(t.hdrRow, t.firstCol), t.ws.Cells(t.hdrRow, t.lastCol)).Copy ws.Cells(1, 1)
-        ws.Range(ws.Cells(2, 1), ws.Cells(tgt + 1, nC)).Value = out0
+        ws.Range(ws.Cells(2, 1), ws.Cells(tgt + 1, nC)).Value = KeepText(out0)
         For c = 1 To nC
             ws.Range(ws.Cells(2, c), ws.Cells(tgt + 1, c)).NumberFormat = t.ws.Cells(t.firstRow, t.firstCol + c - 1).NumberFormat
         Next c
@@ -13054,7 +13171,7 @@ Public Sub X_PivotAc()
     v = t.ws.Range(t.ws.Cells(t.hdrRow, t.firstCol), t.ws.Cells(t.lastRow, t.lastCol)).Value
     Set ws = NewReport(LX("Uzun"))
     For i = 1 To keepN
-        ws.Cells(1, i).Value = v(1, i)
+        ws.Cells(1, i).Value = KeepText(v(1, i))
     Next i
     ws.Cells(1, keepN + 1).Value = LX(TX("Ba\u015Fl\u0131k"))
     ws.Cells(1, keepN + 2).Value = LX(TX("De\u011Fer"))
@@ -13083,7 +13200,7 @@ Public Sub X_PivotAc()
             End If
         Next c
     Next r
-    ws.Range(ws.Cells(2, 1), ws.Cells(nOut + 1, keepN + 2)).Value = out0
+    ws.Range(ws.Cells(2, 1), ws.Cells(nOut + 1, keepN + 2)).Value = KeepText(out0)
     o = nOut + 1
     ws.Columns.AutoFit
     Application.ScreenUpdating = True
@@ -15259,13 +15376,879 @@ Private Function ExpRef(ByVal xRef As String) As Boolean
     For c = 1 To mPN
         If mPExp(c) Then
             If xRef = SrcRef(c) Then ExpRef = True
-            If mOzNmN > 0 Then
+            If mOzNmN >= c Then
                 If xRef = mOzNames(c) Then ExpRef = True
             End If
             If ExpRef Then Exit Function
         End If
     Next c
 End Function
+
+
+' ---------- Karisan etiketler ----------
+' SUMIFS ve COUNTIFS olcutu metin hucreyi de sayiya ya da tarihe cevirir, 15 haneden sonrasini atar, bastaki < > isaretini islec, * ? ~ isaretini joker sayar:
+' 012 ile 12, 1E5 ile 10E4, son hanesi farkli iki SSCC birbirinin toplamini alir. Formuller bilinen yoldan yazilir; sayfa bitince her etiketin olcutu
+' Excel'e saydirilir ve sutundaki gercek sayisiyla karsilastirilir. Tutan etiketin formulune dokunulmaz. Tutmayanin cagrisi, kaynaga ayni araliklarla bakan
+' ve tam esitlik arayan SUMPRODUCT'a cevrilir; sonucu VBA'nin kendi toplamini tutmazsa 1.3.6 formulu kalir ve not dusulur. Yardimci sayfa ya da kopya yoktur: satir ekleme, silme ve siralamayi Excel kendisi izler.
+
+' Ilk hatanin adimi, numarasi ve aciklamasi: "denetlenemedi" notunda yazar, gercek Excel'deki neden buradan okunur
+Private Sub TamIz(ByVal ad As String, ByVal no As Long, ByVal ac As String)
+    If Len(mTamErr) > 0 Then Exit Sub
+    ac = Trim$(Replace(Replace(ac, vbCr, " "), vbLf, " "))
+    mTamErr = mTamAdim & ", " & ad & IIf(no <> 0, " " & no, "") & ": " & Left$(ac, 120)
+End Sub
+
+
+' Sayilacak olcut ya da okunacak kosul degeri siraya girer
+Private Sub TamEkle(ByVal c As Long, ByVal key As String, ByVal k1 As String, ByVal k2 As String, ByVal f As String, ByVal bek As Long)
+    mTamQN = mTamQN + 1
+    If mTamQN = 1 Then
+        ReDim mTamQF(1 To 64)
+        ReDim mTamQK(1 To 64)
+        ReDim mTamQ1(1 To 64)
+        ReDim mTamQ2(1 To 64)
+        ReDim mTamQC(1 To 64)
+        ReDim mTamQB(1 To 64)
+    ElseIf mTamQN > UBound(mTamQF) Then
+        ReDim Preserve mTamQF(1 To 2 * mTamQN)
+        ReDim Preserve mTamQK(1 To 2 * mTamQN)
+        ReDim Preserve mTamQ1(1 To 2 * mTamQN)
+        ReDim Preserve mTamQ2(1 To 2 * mTamQN)
+        ReDim Preserve mTamQC(1 To 2 * mTamQN)
+        ReDim Preserve mTamQB(1 To 2 * mTamQN)
+    End If
+    mTamQF(mTamQN) = f
+    mTamQK(mTamQN) = key
+    mTamQ1(mTamQN) = k1
+    mTamQ2(mTamQN) = k2
+    mTamQC(mTamQN) = c
+    mTamQB(mTamQN) = bek
+End Sub
+
+
+' Siradakilerin hepsi gecici hucrelere formul olarak yazilir, hesaplanir, okunur, silinir. Application.CountIfs ve Worksheet.Evaluate kullanilmaz:
+' ikisi de "0,5" ve "1.10" olcutunu ABD ayraciyla okur, Turkce Excel'de hucreyle ayni sonucu vermez (gercek Excel, 2 Ocak 2027)
+Private Sub TamSayTop(ByVal ws As Object)
+    Dim rg As Object, f() As Variant, v As Variant, n As Long, i As Long, c As Long, w As Variant
+    n = mTamQN
+    mTamQN = 0
+    If n = 0 Then Exit Sub
+    On Error GoTo Son
+    c = ws.UsedRange.Column + ws.UsedRange.Columns.Count + 1
+    Set rg = ws.Range(ws.Cells(1, c), ws.Cells(n, c))
+    ReDim f(1 To n, 1 To 1)
+    For i = 1 To n
+        f(i, 1) = "=" & mTamQF(i)
+    Next i
+    rg.NumberFormat = "General"
+    rg.Formula = f
+    rg.Calculate
+    v = rg.Value
+    rg.Clear
+    For i = 1 To n
+        If n = 1 Then w = v Else w = v(i, 1)
+        If mTamQC(i) = 0 Then
+            If Not IsError(w) Then
+                If Not IsEmpty(w) Then
+                    mTamEN = mTamEN + 1
+                    ReDim Preserve mTamEV(1 To mTamEN)
+                    mTamEV(mTamEN) = CDbl(w)
+                    IndexPut mTamEM, mTamQK(i), mTamEN
+                End If
+            End If
+        Else
+            c = TamOku(mTamQC(i), mTamQ1(i), mTamQ2(i), w)
+            IndexPut mTamC, mTamQK(i), IIf(c >= 0 And c <> mTamQB(i), 2, 1)
+            If c < 0 And Len(mTamQ1(i)) < 250 Then
+                mTamSus = True
+                TamIz T2(TX("etiket say\u0131m\u0131"), "counting labels"), 0, mTamQ1(i)
+            End If
+        End If
+    Next i
+    Exit Sub
+Son:
+    mTamSus = True
+    TamIz T2(TX("etiket say\u0131m\u0131, hata"), "counting labels, error"), Err.Number, Err.Description
+    Resume Geri
+Geri:
+    On Error Resume Next
+    If Not rg Is Nothing Then rg.Clear
+End Sub
+
+
+' Bir etiketin 1.3.6 olcutuyle tutan hucre sayisi: hesaplanan hucre (v); hataliysa -1. c, k1, k2 denemeler icin
+Private Function TamOku(ByVal c As Long, ByVal k1 As String, ByVal k2 As String, ByVal v As Variant) As Long
+    TamOku = -1
+    If IsError(v) Then Exit Function
+    If IsNumeric(v) Then TamOku = CLng(v)
+End Function
+
+
+' Sutundaki etiketler: yazi, sayi ve mantiksal hucre sayilari, sayi degeri. Etiket kirilim listelerindeki gibi CStr'dir, buyuk kucuk harf ayrilmaz
+Private Sub TamScan(ByVal c As Long)
+    Dim xv As Variant, r As Long, k As Long, n As Long, s As String, m As Object, lb() As String, a() As Double, d As Double, lr() As Long, nx() As Long
+    If Not mTamM(c) Is Nothing Then Exit Sub
+    xv = SourceColumn(c)
+    Set m = NewSet()
+    ReDim lb(1 To 64)
+    ReDim a(1 To 8, 1 To 64)
+    ReDim lr(1 To UBound(xv, 1))
+    ReDim nx(1 To UBound(xv, 1))
+    For r = 1 To UBound(xv, 1)
+        If IsError(xv(r, 1)) Then
+            mTamE(c) = True
+        ElseIf Not IsEmpty(xv(r, 1)) Then
+            s = CStr(xv(r, 1))
+            If Len(s) > 0 Then
+                k = IndexGet(m, LCase$(s))
+                If k = 0 Then
+                    n = n + 1
+                    If n > UBound(lb) Then
+                        ReDim Preserve lb(1 To 2 * n)
+                        ReDim Preserve a(1 To 8, 1 To 2 * n)
+                    End If
+                    k = n
+                    lb(k) = s
+                    IndexPut m, LCase$(s), k
+                End If
+                lr(r) = k
+                nx(r) = a(8, k)
+                a(8, k) = r
+                Select Case VarType(xv(r, 1))
+                    Case vbString: a(1, k) = a(1, k) + 1
+                    Case vbBoolean
+                        a(3, k) = a(3, k) + 1
+                        a(4, k) = IIf(xv(r, 1), 1, 0)
+                    Case Else
+                        d = CDbl(xv(r, 1))
+                        a(2, k) = a(2, k) + 1
+                        If VarType(xv(r, 1)) = vbDate Then a(7, k) = 1
+                        If a(2, k) = 1 Then
+                            a(4, k) = d
+                            a(6, k) = d
+                        End If
+                        If d < a(4, k) Then a(4, k) = d
+                        If d > a(6, k) Then a(6, k) = d
+                        ' Formule yazilan sayi hucredekiyle birebir ayni degilse (1/3, saatli tarih) yakinlikla aranir
+                        If a(4, k) <> a(6, k) Or Val(Str$(d)) <> d Then a(5, k) = 1
+                End Select
+            End If
+        End If
+    Next r
+    mTamA(c) = a
+    mTamR(c) = lr
+    mTamX(c) = nx
+    mTamV(c) = xv
+    Set mTamM(c) = m
+End Sub
+
+
+' Etiketin olcutu baska hucreleri de tutuyor ya da kendi hucrelerini kaciriyor mu. kip: 0 "="&etiket, 1 10E4 yolu (ExpCrit), 2 suzgec hucresi (onek yok), 3 yaziya cevrilmis suzgec
+Private Function TamBad(ByVal c As Long, ByVal cel As Object, ByVal kip As Long) As Boolean
+    Dim k As Long, n As Long, t As Long, key As String, s As String, h As String, x As String
+    TamScan c
+    s = CStr(cel.Value)
+    k = IndexGet(mTamM(c), LCase$(s))
+    If k = 0 Then Exit Function
+    key = kip & "|" & c & "|" & LCase$(s)
+    t = IndexGet(mTamC, key)
+    ' "q" & anahtar: sayilmak uzere siraya girdi (IndexPut var olan anahtari degistirmez)
+    If t = 0 And IndexGet(mTamC, "q" & key) = 0 Then
+        IndexPut mTamC, "q" & key, 1
+        x = SrcRef(c)
+        h = "'" & Replace(cel.Worksheet.Name, "'", "''") & "'!" & cel.Address
+        n = mTamA(c)(1, k) + mTamA(c)(2, k) + mTamA(c)(3, k)
+        If kip = 1 Then
+            If InStr(1, s, "e", vbTextCompare) > 0 Then
+                TamEkle c, key, s & "*", String$(Len(s), "?"), "COUNTIFS(" & x & "," & h & "&""*""," & x & ",REPT(""?"",LEN(" & h & ")))", n
+            Else
+                TamEkle c, key, "=" & s, "<>*e*", "COUNTIFS(" & x & ",""=""&" & h & "," & x & ",""<>*e*"")", n
+            End If
+        ElseIf kip = 0 Then
+            TamEkle c, key, "=" & s, "", "COUNTIFS(" & x & ",""=""&" & h & ")", n
+        Else
+            TamEkle c, key, s, "", "COUNTIFS(" & x & "," & h & ")", n
+        End If
+        If Not mTamTop Then
+            TamSayTop cel.Worksheet
+            t = IndexGet(mTamC, key)
+        End If
+    End If
+    TamBad = (t = 2)
+End Function
+
+
+' Tam esitlik carpani. Hata hucresi 1/(...) ile ISNUMBER icinde, MATCH icinde kalir, carpimi bozmaz; yazi hucresi sayiya esit cikmaz, ikisi ayri aranir
+Private Function TamText(ByVal x As String, ByVal cel As String) As String
+    TamText = "ISNUMBER(1/(" & x & "=" & cel & "&""""))"
+End Function
+
+Private Function TamNum(ByVal x As String, ByVal v As String) As String
+    TamNum = "ISNUMBER(" & x & ")*ISNUMBER(MATCH(" & x & "," & v & ",0))"
+End Function
+
+' Suzgec hucresinin sayi ya da mantiksal karsiligi (h); mantiksal hucre 1 sayilmasin diye iki tur ayri
+Private Function TamSuz(ByVal x As String, ByVal h As String) As String
+    TamSuz = "(ISNUMBER(" & x & ")+ISLOGICAL(" & x & "))*ISNUMBER(MATCH(" & x & "," & h & ",0))+ISNUMBER(" & h & ")*ISNUMBER(" & x & ")*ISNUMBER(1/(ABS(" & x & "-" & h & ")<=ABS(" & h & ")*1E-15))"
+End Function
+
+' Sayi ya da tarih gibi duz yazilan etiketin degeri ("12", "0,5"); "012" ve "1E5" duz degildir
+Private Function TamDuz(ByVal c As Long, ByVal s As String, ByRef d As Double) As Boolean
+    Dim k As Long
+    On Error GoTo Son
+    If IsNumeric(s) Then
+        d = CDbl(s)
+        TamDuz = (CStr(d) = s)
+    ElseIf IsDate(s) Then
+        d = CDbl(CDate(s))
+        TamDuz = (CStr(CDate(s)) = s)
+    End If
+    If TamDuz Then
+        ' Ayni deger baska etiketin hucresiyse (45000 ile 15.03.2023) eklenmez
+        For k = 1 To UBound(mTamA(c), 2)
+            If mTamA(c)(2, k) > 0 Then
+                If mTamA(c)(4, k) <= d And mTamA(c)(6, k) >= d Then TamDuz = False
+            End If
+        Next k
+    End If
+    Exit Function
+Son:
+    TamDuz = False
+    Err.Clear
+End Function
+
+' Etiketin carpani, 1.3.6 olcutunun anlamiyla: yazi hucresi ile ayni yazilan sayi hucresi birlikte. Kurulumda olmayan tur de aranir, kod sonradan o turle yazilabilir
+Private Function TamEq(ByVal c As Long, ByVal x As String, ByVal cel As String, ByVal s As String) As String
+    Dim k As Long, t As String, v As Double, d As Double
+    k = IndexGet(mTamM(c), LCase$(s))
+    If k = 0 Then
+        TamEq = "(" & TamText(x, cel) & ")"
+        Exit Function
+    End If
+    ' Tarih etiketinin hucresi sayidir, yaziya cevrilince 46154 olur
+    If mTamA(c)(1, k) > 0 Or mTamA(c)(7, k) = 0 Then t = TamText(x, cel)
+    If mTamA(c)(5, k) = 1 Then
+        v = Val(Str$((mTamA(c)(4, k) + mTamA(c)(6, k)) / 2))
+        ' Yazilan sabit 15 haneye yuvarlanir: yakinlik, hucredeki degerlerin sabite uzakligidir; bir sonraki etikete degmez
+        d = Abs(mTamA(c)(6, k) - v)
+        If Abs(mTamA(c)(4, k) - v) > d Then d = Abs(mTamA(c)(4, k) - v)
+        If v <> 0 Then d = d + 0.05 * 10 ^ (Int(Log(Abs(v)) / Log(10)) - 14)
+        t = t & IIf(Len(t) > 0, "+", "") & "ISNUMBER(" & x & ")*ISNUMBER(1/(ABS(" & x & "-(" & Trim$(Str$(v)) & "))<=" & Trim$(Str$(d)) & "))"
+    ElseIf mTamA(c)(2, k) > 0 Then
+        t = t & IIf(Len(t) > 0, "+", "") & TamNum(x, "{" & Trim$(Str$(mTamA(c)(4, k))) & "}")
+    ElseIf mTamA(c)(3, k) = 0 Then
+        If TamDuz(c, s, v) Then t = t & "+" & TamNum(x, "{" & Trim$(Str$(v)) & "}")
+    End If
+    If mTamA(c)(3, k) > 0 Then t = t & IIf(Len(t) > 0, "+", "") & "ISLOGICAL(" & x & ")*ISNUMBER(MATCH(" & x & ",{" & IIf(mTamA(c)(4, k) = 1, "TRUE", "FALSE") & "},0))"
+    TamEq = "(" & t & ")"
+End Function
+
+
+' Son cagrinin kosullari (TamTop okur): tur 1 etiket (a: sirasi), 2 alt ve 3 ust sinir, 4 son harfleri yazan etiket disarida, 5 bu sayi disarida
+Private Sub TamKos(ByVal tur As Long, ByVal c As Long, ByVal a As Double)
+    mTamKS = mTamKS + 1
+    mTamK(1, mTamKS) = tur
+    mTamK(2, mTamKS) = c
+    mTamK(3, mTamKS) = a
+End Sub
+
+
+' Kosullari tutan satirlarin toplami ve sayisi, hucre formulune hic bakmadan. bas: satirlari gezilecek etiket kosulu; yc: toplanan sutun (0: yalniz sayi)
+Private Sub TamTop(ByVal bas As Long, ByVal yc As Long, ByRef top As Double, ByRef n As Double, ByRef buy As Double)
+    Dim r As Long, i As Long, c As Long, uy As Boolean, v As Variant, s As String
+    top = 0
+    n = 0
+    buy = 0
+    If mTamK(3, bas) = 0 Then Exit Sub
+    r = mTamA(mTamK(2, bas))(8, mTamK(3, bas))
+    Do While r > 0
+        uy = True
+        For i = 1 To mTamKS
+            c = mTamK(2, i)
+            Select Case mTamK(1, i)
+                Case 1: uy = (mTamR(c)(r) = mTamK(3, i))
+                Case 2, 3, 5
+                    v = mTamV(c)(r, 1)
+                    If VarType(v) = vbDate Then v = CDbl(v)
+                    If Not IsNumV(v) Then
+                        uy = (mTamK(1, i) = 5)
+                    ElseIf mTamK(1, i) = 2 Then
+                        uy = (v >= mTamK(3, i))
+                    ElseIf mTamK(1, i) = 3 Then
+                        uy = (v < mTamK(3, i))
+                    Else
+                        uy = (v <> mTamK(3, i))
+                    End If
+                Case 4
+                    s = ""
+                    If Not IsError(mTamV(c)(r, 1)) Then s = LCase$(CStr(mTamV(c)(r, 1)))
+                    uy = (Right$(s, mTamK(3, i)) <> IIf(mTamK(3, i) = 6, "toplam", "total"))
+            End Select
+            If Not uy Then Exit For
+        Next i
+        If uy Then
+            If yc = 0 Then
+                n = n + 1
+            Else
+                v = mTamV(yc)(r, 1)
+                If VarType(v) = vbDate Then v = CDbl(v)
+                If IsNumV(v) Then
+                    n = n + 1
+                    top = top + v
+                    buy = buy + Abs(v)
+                End If
+            End If
+        End If
+        r = mTamX(mTamK(2, bas))(r)
+    Loop
+End Sub
+
+
+' Yeni cagri hedef hucrede hesaplanir, VBA'nin toplamiyla karsilastirilir
+Private Function TamDogru(ByVal fn As String, ByVal s As String, ByVal bas As Long, ByVal yc As Long) As Boolean
+    Dim v As Variant, top As Double, n As Double, buy As Double, i As Long
+    For i = 1 To mTamKS
+        If mTamK(1, i) = 9 Then Exit Function
+    Next i
+    On Error GoTo Son
+    mTamYaz = "=" & s
+    mTamHuc.Formula = mTamYaz
+    v = mTamHuc.Value
+    TamTop bas, yc, top, n, buy
+    If fn = "COUNTIFS" Then
+        top = n
+    ElseIf fn = "AVERAGEIFS" Then
+        If n = 0 Then
+            TamDogru = IsError(v)
+            Exit Function
+        End If
+        top = top / n
+    End If
+    If IsError(v) Then Exit Function
+    If Not IsNumeric(v) Then Exit Function
+    TamDogru = (Abs(v - top) <= 0.000000001 * (buy + 1))
+    Exit Function
+Son:
+    ' Yazilamayan formul: hucrede ne kaldigi bilinmiyor, bastan yazilsin
+    mTamYaz = ""
+    TamIz T2(TX("deneme hesab\u0131, hata"), "trial, error"), Err.Number, Err.Description
+    Err.Clear
+End Function
+
+
+' Biten formulu hucreye yazar; yazilamazsa eskisi kalir
+Private Sub TamYazF(ByVal cel As Object, ByVal yeni As String, ByVal eski As String)
+    On Error GoTo Son
+    If yeni <> mTamYaz Then cel.Formula = yeni
+    Exit Sub
+Son:
+    TamIz T2("yazma, hata", "writing, error"), Err.Number, Err.Description
+    Resume Geri
+Geri:
+    ' Buradaki hata Son'a donmesin: eski formul de yazilamazsa sayfanin hepsi geri alinir (TamFix)
+    On Error Resume Next
+    Err.Clear
+    mTamKal = mTamKal Or 4
+    cel.Formula = eski
+    If cel.Formula <> eski Then mTamBoz = True
+    Err.Clear
+End Sub
+
+
+' Formuldeki aralik hangi sutun (0: degil)
+Private Function TamCol(ByVal x As String) As Long
+    Dim c As Long
+    x = Replace(x, "'", "")
+    For c = 1 To mPN
+        If x = Replace(SrcRef(c), "'", "") Then TamCol = c
+        ' Adlar ozetten kalir; ozetten sonra sutun eklenmis kitapta sutundan az ad vardir
+        If mOzNmN >= c Then
+            If Len(mOzNames(c)) > 0 And x = mOzNames(c) Then TamCol = c
+        End If
+        If TamCol > 0 Then Exit Function
+    Next c
+End Function
+
+
+' f icinde p'de (acilan ayractan sonra) baslayan bagimsiz degiskenler: 1. eleman ilk degisken; son: kapanan ayracin yeri, bulunamazsa 0
+Private Function TamArgs(ByVal f As String, ByVal p As Long, ByRef son As Long) As Variant
+    Dim w As String, i As Long, d As Long, q As Boolean, sq As Boolean, bas As Long, ch As String
+    son = 0
+    bas = p
+    For i = p To Len(f)
+        ch = Mid$(f, i, 1)
+        ' Sayfa adinda virgul ya da ayrac olabilir: 'A, B'!$A$2
+        If ch = "'" And Not q Then sq = Not sq
+        If sq Then
+        ElseIf ch = """" Then
+            q = Not q
+        ElseIf Not q Then
+            If ch = "(" Or ch = "{" Then d = d + 1
+            If (ch = ")" Or ch = "}") And d > 0 Then
+                d = d - 1
+            ElseIf (ch = "," Or ch = ")") And d = 0 Then
+                w = w & Chr$(30) & Mid$(f, bas, i - bas)
+                bas = i + 1
+                If ch = ")" Then
+                    son = i
+                    Exit For
+                End If
+            End If
+        End If
+    Next i
+    TamArgs = Split(w, Chr$(30))
+End Function
+
+
+' Denetim icin kosulun degeri: etiketlerle birlikte hucrede hesaplanir, denetlenirken okunur; yoksa cagri denetlenemez sayilir (bilinmeyen tur: 9)
+Private Function TamAl(ByVal ws As Object, ByVal e As String, ByVal c As Long, ByRef v As Double) As Boolean
+    Dim k As Long
+    If mTamTop Then
+        If IndexGet(mTamC, "#" & mTamTur & "|" & e) = 0 Then
+            IndexPut mTamC, "#" & mTamTur & "|" & e, 1
+            TamEkle 0, e, "", "", "0+(" & e & ")", 0
+        End If
+        Exit Function
+    End If
+    If mTamHuc Is Nothing Then Exit Function
+    TamScan c
+    k = IndexGet(mTamEM, e)
+    If k > 0 Then
+        v = mTamEV(k)
+        TamAl = True
+    Else
+        TamKos 9, c, 0
+    End If
+End Function
+
+
+' Tek bir SUMIFS, COUNTIFS ya da AVERAGEIFS cagrisinin tam esitlikli karsiligi; gerek yoksa ya da cevrilemiyorsa bos
+Private Function TamCall(ByVal ws As Object, ByVal fn As String, ByVal a As Variant, ByVal org As String) As String
+    Dim i As Long, k As Long, c As Long, x As String, q As String, cel As String, s As String, t As String, y As String, bad As Boolean, flag As String, kip As Long, p As Long, all As String, kal As Boolean, yc As Long, ilk As Long, v As Double
+    mTamKS = 0
+    i = IIf(fn = "COUNTIFS", 1, 2)
+    If i = 2 Then
+        y = a(1)
+        c = TamCol(y)
+        If c = 0 Then Exit Function
+        TamScan c
+        kal = mTamE(c)
+        yc = c
+    End If
+    all = "=""" & OzAll() & """"
+    For i = i To UBound(a) - 1 Step 2
+        x = a(i)
+        q = a(i + 1)
+        c = TamCol(x)
+        If c = 0 Then Exit Function
+        s = ""
+        If Left$(q, 4) = """=""&" Then
+            cel = Mid$(q, 5)
+            kip = 0
+            If i + 3 <= UBound(a) Then
+                If a(i + 2) = x And a(i + 3) = """<>*e*""" Then Exit Function
+            End If
+            s = CStr(ws.Range(cel).Value)
+            k = TamBad(c, ws.Range(cel), 0)
+            TamKos 1, c, IndexGet(mTamM(c), LCase$(s))
+            If k <> 0 Then
+                bad = True
+                ilk = mTamKS
+            End If
+            t = t & "*" & TamEq(c, x, cel, s)
+        ElseIf Left$(q, 23) = "IF(ISNUMBER(SEARCH(""e""," Then
+            cel = Mid$(q, 24, InStr(24, q, ")") - 24)
+            If InStr(q, "REPT(") = 0 Then
+                s = CStr(ws.Range(cel).Value)
+                k = TamBad(c, ws.Range(cel), 1)
+                TamKos 1, c, IndexGet(mTamM(c), LCase$(s))
+                If k <> 0 Then
+                    bad = True
+                    ilk = mTamKS
+                End If
+                t = t & "*" & TamEq(c, x, cel, s)
+            End If
+        ElseIf InStr(q, all & ",""<>""&CHAR(1),") > 0 And Left$(q, 3) = "IF(" Then
+            cel = Mid$(q, 4, InStr(q, "=") - 4)
+            k = 0
+            For p = 1 To oNF
+                If oFCell(p) = cel And oFDim(p) = c Then k = p
+            Next p
+            If k > 0 Then
+                If InStr(q, "REPT(") = 0 Then
+                    s = CStr(ws.Range(cel).Value)
+                    If s <> OzAll() Then
+                        TamScan c
+                        TamKos 1, c, IndexGet(mTamM(c), LCase$(s))
+                    End If
+                    If mTamF(k) Then
+                        If InStr(flag, "$" & ColLetters(43 + k) & "$3") = 0 Then flag = flag & IIf(Len(flag) > 0, "+", "") & "$" & ColLetters(43 + k) & "$3"
+                        t = t & "*((" & cel & all & ")+" & TamText(x, cel) & "+" & TamSuz(x, "$" & ColLetters(46 + k) & "$3") & ">0)"
+                    Else
+                        ' Suzgec sutununda karisma yok: secilen etiket yine de tam esitlikle aranir
+                        t = t & "*((" & cel & all & ")+ISNUMBER(1/(" & x & "&""""=" & cel & "&""""))>0)"
+                    End If
+                End If
+            Else
+                ' Aykiri deger: $B$4 Haric ise o sayi disarida
+                p = InStrRev(q, "&")
+                If TamAl(ws, cel & Mid$(q, InStr(q, "="), InStr(q, ",") - InStr(q, "=")), c, v) Then
+                    If v = 0 Then TamKos 5, c, Val(Mid$(q, p + 1, Len(q) - p - 1))
+                End If
+                t = t & "*((" & cel & Mid$(q, InStr(q, "="), InStr(q, ",") - InStr(q, "=")) & ")+ISERROR(MATCH(" & x & ",{" & Mid$(q, p + 1, Len(q) - p - 1) & "},0))>0)"
+            End If
+        ElseIf Left$(q, 5) = """>=""&" Or Left$(q, 4) = """<""&" Then
+            p = InStr(q, "&")
+            If TamAl(ws, Mid$(q, p + 1), c, v) Then TamKos IIf(Left$(q, 2) = """>", 2, 3), c, v
+            t = t & "*ISNUMBER(" & x & ")*ISNUMBER(1/(" & x & Mid$(q, 2, p - 3) & Mid$(q, p + 1) & "))"
+        ElseIf q = """<>*toplam""" Or q = """<>*total""" Then
+            TamScan c
+            TamKos 4, c, Len(q) - 5
+            t = t & "*ISERROR(SEARCH(""" & Mid$(q, 5, Len(q) - 5) & """&CHAR(1)," & x & "&CHAR(1)))"
+        ElseIf InStr(q, "$B$4=") > 0 And Left$(q, 3) = "IF(" Then
+            p = InStrRev(q, "&")
+            If TamAl(ws, "$B$4=" & Mid$(q, InStr(q, "$B$4=") + 5, InStr(q, ",") - InStr(q, "$B$4=") - 5), c, v) Then
+                If v = 0 Then TamKos 5, c, Val(Mid$(q, p + 1, Len(q) - p - 1))
+            End If
+            t = t & "*(($B$4=" & Mid$(q, InStr(q, "$B$4=") + 5, InStr(q, ",") - InStr(q, "$B$4=") - 5) & ")+ISERROR(MATCH(" & x & ",{" & Mid$(q, p + 1, Len(q) - p - 1) & "},0))>0)"
+        Else
+            kal = True
+        End If
+    Next i
+    If Not bad And Len(flag) = 0 Then Exit Function
+    If kal Then
+        mTamKal = mTamKal Or 1
+        Exit Function
+    End If
+    t = "1" & t
+    If fn = "COUNTIFS" Then
+        s = "SUMPRODUCT(" & t & ")"
+    ElseIf fn = "SUMIFS" Then
+        s = "SUMPRODUCT(" & t & "," & y & ")"
+    Else
+        s = "SUMPRODUCT(" & t & "," & y & ")/SUMPRODUCT(" & t & "*ISNUMBER(" & y & "))"
+    End If
+    If bad And Not mTamHuc Is Nothing Then
+        If Not TamDogru(fn, s, ilk, yc) Then
+            mTamKal = mTamKal Or 4
+            Exit Function
+        End If
+    End If
+    If bad Then mTamCan = mTamCan + 1 Else s = "IF(" & flag & "," & s & "," & org & ")"
+    If Not mTamHuc Is Nothing Then mTamN = mTamN + 1
+    TamCall = s
+End Function
+
+
+' Formulun icindeki cagrilar; degisen yoksa formul aynen doner
+Private Function TamFormula(ByVal ws As Object, ByVal f As String) As String
+    Dim i As Long, p As Long, son As Long, a As Variant, fn As Variant, org As String, y As String, ilk As Long, ad As String
+    p = 1
+    Do
+        ilk = 0
+        For Each fn In Array("SUMIFS", "COUNTIFS", "AVERAGEIFS")
+            i = InStr(p, f, fn & "(")
+            If i > 0 And (ilk = 0 Or i < ilk) Then
+                ilk = i
+                ad = fn
+            End If
+        Next fn
+        If ilk = 0 Then Exit Do
+        a = TamArgs(f, ilk + Len(ad) + 1, son)
+        If son = 0 Then Exit Do
+        org = Mid$(f, ilk, son - ilk + 1)
+        y = TamCall(ws, ad, a, org)
+        If Len(y) = 0 Then y = org
+        f = Left$(f, ilk - 1) & y & Mid$(f, son + 1)
+        p = ilk + Len(y)
+    Loop
+    TamFormula = f
+End Function
+
+
+' Yeni kurulmus formuller (rng) bitince bir kez: yalniz karisan etiketlerin cagrilari degisir.
+' Olcum (LibreOffice, 100.000 satir): SUMIFS 13 ms, SUMPRODUCT 20-100 ms. 200 cagriyi asan tabloda yavaslayacagi, 2.000 cagriyi asanda ayrilmadigi soylenir
+Private Sub TamFix(ByVal rng As Object)
+    Dim f As Variant, r As Long, c As Long, q As Double
+    On Error GoTo Son
+    f = rng.Formula
+    If Not IsArray(f) Then Exit Sub
+    mTamKal = 0
+    mTamBoz = False
+    If Not mTamSus Then mTamErr = ""
+    TamFixIc rng, f, q
+    If mTamBoz Then GoTo Geri
+    TamNot rng.Worksheet, q
+    Exit Sub
+Son:
+    TamIz T2("hata", "error"), Err.Number, Err.Description
+    Resume Geri
+Geri:
+    ' Ne olursa olsun sayfa 1.3.6'daki gibi kurulur: degisen formuller geri yazilir
+    On Error Resume Next
+    mTamBoz = True
+    TamGeri rng, f
+    mTamKal = 16
+    TamNot rng.Worksheet, 0
+End Sub
+
+Private Sub TamGeri(ByVal rng As Object, ByVal f As Variant)
+    Dim r As Long, c As Long, y As Variant
+    On Error Resume Next
+    Set mTamHuc = Nothing
+    If Not IsArray(f) Then Exit Sub
+    y = rng.Formula
+    For r = 1 To UBound(f, 1)
+        For c = 1 To UBound(f, 2)
+            If Left$(CStr(f(r, c)), 1) = "=" Then
+                If CStr(y(r, c)) <> CStr(f(r, c)) Then rng.Cells(r, c).Formula = CStr(f(r, c))
+            End If
+        Next c
+    Next r
+End Sub
+
+Private Sub TamFixIc(ByVal rng As Object, ByRef f As Variant, ByRef q As Double)
+    Dim r As Long, c As Long, n As Long, i As Long, s As String, y() As String, a() As Long
+    Set mTamHuc = Nothing
+    mTamCan = 0
+    mTamQN = 0
+    mTamAdim = T2(TX("form\u00FCl okuma"), "reading formulas")
+    ' Once butun etiketler ve kosullar toplanir, tek seferde sayilir
+    Set mTamEM = NewSet()
+    mTamEN = 0
+    mTamTur = mTamTur + 1
+    mTamTop = True
+    For r = 1 To UBound(f, 1)
+        For c = 1 To UBound(f, 2)
+            If InStr(CStr(f(r, c)), "IFS(") > 0 Then s = TamFormula(rng.Worksheet, CStr(f(r, c)))
+        Next c
+    Next r
+    mTamTop = False
+    TamSayTop rng.Worksheet
+    ' On gecis bellekteki karisan etiketleri de saymisti; esikler yalniz asil gecisi sayar
+    mTamCan = 0
+    ReDim y(1 To 64)
+    ReDim a(1 To 2, 1 To 64)
+    For r = 1 To UBound(f, 1)
+        For c = 1 To UBound(f, 2)
+            If InStr(CStr(f(r, c)), "IFS(") > 0 Then
+                s = TamFormula(rng.Worksheet, CStr(f(r, c)))
+                If s <> CStr(f(r, c)) Then
+                    ' Excel'in formul siniri 8192 karakter
+                    If Len(s) < 8000 Then
+                        n = n + 1
+                        If n > UBound(y) Then
+                            ReDim Preserve y(1 To 2 * n)
+                            ReDim Preserve a(1 To 2, 1 To 2 * n)
+                        End If
+                        y(n) = s
+                        a(1, n) = r
+                        a(2, n) = c
+                    Else
+                        mTamKal = mTamKal Or 8
+                    End If
+                End If
+            End If
+        Next c
+    Next r
+    q = CDbl(mTamCan) * (mPLast - mPFirst + 1)
+    If q > 200000000# Then
+        mTamKal = mTamKal Or 2
+    Else
+        For i = 1 To n
+            s = CStr(f(a(1, i), a(2, i)))
+            Set mTamHuc = rng.Cells(a(1, i), a(2, i))
+            mTamYaz = s
+            mTamAdim = T2(TX("form\u00FCl denetimi "), "checking formula ") & mTamHuc.Address(False, False)
+            s = TamFormula(rng.Worksheet, s)
+            TamYazF mTamHuc, s, CStr(f(a(1, i), a(2, i)))
+        Next i
+        Set mTamHuc = Nothing
+    End If
+End Sub
+
+
+' Ayrilamayan ya da yavas sayfanin notu: ozette B2'ye, otekilerde iletiyle
+Private Sub TamNot(ByVal ws As Object, ByVal q As Double)
+    Dim s As String
+    If mTamSus And mTamKal = 0 Then mTamKal = 16
+    If mTamKal = 16 Then
+        s = T2(TX("Birbirine benzeyen kodlar\u0131n (012 ile 12, 1E5 ile 10E4 gibi) kar\u0131\u015F\u0131p kar\u0131\u015Fmad\u0131\u011F\u0131 denetlenemedi; b\u00F6yle kodlar varsa toplamlar\u0131 birlikte g\u00F6r\u00FCnebilir."), "Whether codes that look alike (such as 012 and 12, 1E5 and 10E4) are mixed could not be checked; if there are any, their totals may appear together.")
+    ElseIf mTamKal <> 0 Then
+        s = T2(TX("Birbirine benzeyen kodlar (012 ile 12, 1E5 ile 10E4 gibi) bu sayfada tam ayr\u0131lamad\u0131, toplamlar\u0131 birlikte g\u00F6r\u00FCnebilir: "), "Codes that look alike (such as 012 and 12, 1E5 and 10E4) could not be fully separated on this sheet, their totals may appear together: ")
+        If (mTamKal And 2) > 0 Then
+            s = s & T2(TX("sat\u0131r ve kod say\u0131s\u0131 \u00E7ok fazla."), "there are too many rows and codes.")
+        ElseIf (mTamKal And 1) > 0 Then
+            s = s & T2(TX("toplanan s\u00FCtunda hata h\u00FCcresi var."), "the summed column contains error cells.")
+        Else
+            s = s & T2(TX("ayr\u0131 toplama denetimden ge\u00E7medi, \u00F6nceki form\u00FCl b\u0131rak\u0131ld\u0131."), "the separate total failed its check, so the earlier formula was kept.")
+        End If
+    ElseIf q > 20000000# Then
+        s = T2(TX("Birbirine benzeyen kodlar (012 ile 12 gibi) ayr\u0131 topland\u0131; sat\u0131r \u00E7ok oldu\u011Fu i\u00E7in bu sayfan\u0131n hesab\u0131 birka\u00E7 saniye s\u00FCrebilir."), "Codes that look alike (such as 012 and 12) were summed separately; with this many rows, this sheet may take a few seconds to calculate.")
+    Else
+        Exit Sub
+    End If
+    If mTamKal <> 0 And Len(mTamErr) > 0 Then s = s & " (" & mTamErr & ")"
+    If ws.Name = OzTamAd() Then
+        ' Not satiri (B2) bu adimdan once yazildi
+        mOS.Range("B2").Value = "'" & mOS.Range("B2").Value & IIf(Right$(mOS.Range("B2").Value, 1) = ".", " ", ". ") & s
+        mOS.Rows(2).RowHeight = 45
+    ElseIf mTamSoz <> s Then
+        mTamSoz = s
+        Say s
+    End If
+End Sub
+
+' Ozetin karisan kod adimi. Hata cikarsa suzgec hucreleri ve formuller bu adimdan onceki hline doner, ozet kurulur, not duser
+Private Sub TamOzet()
+    Dim rng As Object, f As Variant, k As Long, i As Long, n As Long, sf(1 To 3) As Variant, nf(1 To 3) As String, sl() As Variant, cel As Object
+    On Error GoTo Son
+    Erase mTamF
+    mTamTop = False
+    mTamQN = 0
+    mTamBoz = False
+    If Not mTamSus Then mTamErr = ""
+    mTamAdim = T2(TX("\u00F6zet s\u00FCzgeci"), "summary filter")
+    Set rng = mOS.UsedRange
+    f = rng.Formula
+    ReDim sl(1 To 3, 6 To 306)
+    For k = 1 To oNF
+        sf(k) = mOS.Range(oFCell(k)).Value
+        nf(k) = mOS.Range(oFCell(k)).NumberFormat
+        For i = 6 To 306
+            sl(k, i) = mOS.Cells(i, 29 + k).Value
+        Next i
+    Next k
+    TamFilters
+    TamFix mOS.UsedRange
+    If Not mTamBoz Then Exit Sub
+    GoTo Geri
+Son:
+    TamIz T2("hata", "error"), Err.Number, Err.Description
+    Resume Hata
+Hata:
+    On Error Resume Next
+    mTamKal = 16
+    TamNot mOS, 0
+Geri:
+    On Error Resume Next
+    TamGeri rng, f
+    For k = 1 To oNF
+        If mTamF(k) Then
+            mTamF(k) = False
+            mOS.Range(oFCell(k)).NumberFormat = nf(k)
+            For i = 5 To 306
+                If i = 5 Then Set cel = mOS.Range(oFCell(k)) Else Set cel = mOS.Cells(i, 29 + k)
+                If i = 5 Then
+                    If VarType(sf(k)) = vbString Then cel.Value = "'" & sf(k) Else cel.Value = sf(k)
+                ElseIf Not IsEmpty(sl(k, i)) Then
+                    If VarType(sl(k, i)) = vbString Then cel.Value = "'" & sl(k, i) Else cel.Value = sl(k, i)
+                End If
+            Next i
+            mOS.Range(mOS.Cells(3, 43 + k), mOS.Cells(306, 43 + k)).ClearContents
+            mOS.Range(mOS.Cells(3, 46 + k), mOS.Cells(306, 46 + k)).ClearContents
+        End If
+    Next k
+End Sub
+
+
+' Kurulmakta olan ozet sayfasinin adi (yoksa bos)
+Private Function OzTamAd() As String
+    On Error Resume Next
+    OzTamAd = mOS.Name
+End Function
+
+
+' Ozet suzgecleri: listesinde karisan etiket olan sutunun hucresi yazi olur; AR:AT karisan etiketin isareti, AU:AW sayi hucresinin degeri
+Private Sub TamFilters()
+    Dim k As Long, c As Long, i As Long, n As Long, lc As Long, j As Long, s As String, lst As String, e As String, rng As Object, f As Variant, r As Long, d As Double
+    For k = 1 To oNF
+        c = oFDim(k)
+        lc = 29 + k
+        mTamTop = True
+        If mPKind(c) <> K_NUM And mPKind(c) <> K_DATE Then
+            n = 6
+            Do While Len(CStr(mOS.Cells(n, lc).Value)) > 0
+                If TamBad(c, mOS.Cells(n, lc), IIf(mPExp(c), 1, 2)) Then n = n
+                n = n + 1
+            Loop
+        End If
+        mTamTop = False
+    Next k
+    TamSayTop mOS
+    For k = 1 To oNF
+        mTamF(k) = False
+        c = oFDim(k)
+        lc = 29 + k
+        If mPKind(c) <> K_NUM And mPKind(c) <> K_DATE Then
+            n = 5
+            Do While Len(CStr(mOS.Cells(n + 1, lc).Value)) > 0
+                n = n + 1
+                If TamBad(c, mOS.Cells(n, lc), IIf(mPExp(c), 1, 2)) Then mTamF(k) = True
+            Loop
+            If mTamF(k) Then
+                s = CStr(mOS.Range(oFCell(k)).Value)
+                mOS.Range(oFCell(k)).NumberFormat = "@"
+                mOS.Range(oFCell(k)).Value = "'" & s
+                mTamTop = True
+                For i = 6 To n
+                    mOS.Cells(i, lc).Value = "'" & CStr(mOS.Cells(i, lc).Value)
+                    If TamBad(c, mOS.Cells(i, lc), IIf(mPExp(c), 1, 3)) Then mTamF(k) = True
+                Next i
+                mTamTop = False
+                TamSayTop mOS
+                For i = 6 To n
+                    s = CStr(mOS.Cells(i, lc).Value)
+                    If TamBad(c, mOS.Cells(i, lc), IIf(mPExp(c), 1, 3)) Then mOS.Cells(i, 43 + k).Value = 1
+                    j = IndexGet(mTamM(c), LCase$(s))
+                    If j > 0 Then
+                        If mTamA(c)(2, j) > 0 Then
+                            mOS.Cells(i, 46 + k).Value = mTamA(c)(4, j)
+                        ElseIf mTamA(c)(3, j) > 0 Then
+                            ' Yaziya donen DOGRU/YANLIS eski olcutle aranamaz
+                            mOS.Cells(i, 43 + k).Value = 1
+                            mOS.Cells(i, 46 + k).Value = (mTamA(c)(4, j) = 1)
+                        ElseIf TamDuz(c, s, d) Then
+                            mOS.Cells(i, 46 + k).Value = d
+                        End If
+                    End If
+                Next i
+                lst = "1/(" & OA(6, lc) & ":" & OA(n, lc) & "=" & oFCell(k) & ")"
+                e = OA(6, 43 + k) & ":" & OA(n, 43 + k)
+                mOS.Cells(3, 43 + k).Formula = "=IFERROR(LOOKUP(2," & lst & "/(" & e & "=1)," & e & "),0)"
+                e = OA(6, 46 + k) & ":" & OA(n, 46 + k)
+                mOS.Cells(3, 46 + k).Formula = "=IFERROR(LOOKUP(2," & lst & "/(" & e & "<>"""")," & e & "),CHAR(1))"
+            End If
+        End If
+    Next k
+    ' Stok ozetinin SUMPRODUCT suzgeci: hucre artik yazi, sayi olarak duran kod degeriyle de aranir
+    Set rng = mOS.UsedRange
+    For k = 1 To oNF
+        If mTamF(k) Then
+            mOS.Range("AR:AW").EntireColumn.Hidden = True
+            f = rng.Formula
+            s = Replace(OzSrc(oFDim(k)), "'", "") & "=" & oFCell(k) & ")"
+            For r = 1 To UBound(f, 1)
+                For i = 1 To UBound(f, 2)
+                    If InStr(CStr(f(r, i)), "SUMPRODUCT(") > 0 And InStr(Replace(CStr(f(r, i)), "'", ""), s) > 0 Then
+                        rng.Cells(r, i).Formula = Replace(CStr(f(r, i)), "=" & oFCell(k) & ")", "=" & oFCell(k) & ")+(" & OzSrc(oFDim(k)) & "=" & OA(3, 46 + k) & ")")
+                    End If
+                Next i
+            Next r
+        End If
+    Next k
+End Sub
+
+
+' Pano yardimci tablosu: en son kurulan blok
+Private Sub K2Tam(ByVal wsH As Object)
+    Dim u As Object
+    If mKN < 1 Then Exit Sub
+    On Error Resume Next
+    Set u = wsH.UsedRange
+    TamFix wsH.Range(wsH.Cells(3, mKB), wsH.Cells(4 + mKN, u.Column + u.Columns.Count))
+End Sub
+
 
 Private Function PerCrit(ByVal dRef As String, ByVal a As String, ByVal b As String) As String
     PerCrit = dRef & ","">=""&" & a & "," & dRef & ",""<""&" & b
@@ -15830,6 +16813,7 @@ Public Sub K2Place(ByVal ws As Object, ByVal wsH As Object, ByRef sp As GSpec, B
     End If
     K2Helper wsH, sp
     If mKC = 0 And mKN = 0 Then K2Helper2 wsH, sp
+    K2Tam wsH
     If mKN = 0 Then
         If Len(mKNote) = 0 Then mKNote = LX(TX("Bu se\u00E7im i\u00E7in g\u00F6sterilecek veri yok."))
         Exit Sub
@@ -16131,6 +17115,7 @@ Public Sub K2SparkTable(ByRef sp As GSpec)
         Next j
         ws.Cells(3 + i, 4).Formula = "=" & ws.Cells(3 + i, c0 + UBound(p) - 1).Address(False, False)
     Next i
+    TamFix ws.UsedRange
     On Error Resume Next
     ws.Range(ws.Cells(4, 3), ws.Cells(3 + n, 3)).SparklineGroups.Add 1, ws.Range(ws.Cells(4, c0), ws.Cells(3 + n, c0 + UBound(p) - 1)).Address(True, True, 1, True)
     ws.Columns(3).ColumnWidth = 24
@@ -16571,6 +17556,7 @@ Public Sub K2Rapor(ByVal id As String, ByVal label As String)
             Next c
     End Select
     On Error Resume Next
+    TamFix ws.UsedRange
     ws.Columns(1).ColumnWidth = 30
     ws.Range("B:H").ColumnWidth = 15
     ws.Activate
@@ -17980,7 +18966,7 @@ End Function
 
 ' Numara ve tarih derlemede html/package.json'dan yazilir (build_vba.py)
 Public Function OtoSurumNo() As String
-    OtoSurumNo = "1.3.6 - 01.01.2027"
+    OtoSurumNo = "1.3.7 - 01.01.2027"
 End Function
 
 
@@ -21924,7 +22910,7 @@ Public Sub X_BosDoldur()
                 For Each c In col.Cells
                     If Len(CStr(c.Formula)) = 0 Then
                         If Not IsEmpty(prevV) Then
-                            c.Value = prevV
+                            c.Value = KeepText(prevV)
                             n = n + 1
                         End If
                     Else
@@ -22431,7 +23417,7 @@ Private Sub StackInto(ByVal rep As Object, ByVal src As Object, ByVal tag As Str
     For r = 2 To nR
         rep.Cells(nextR, 1).Value = "'" & tag
         For c = 1 To nC
-            If map(c) > 0 Then rep.Cells(nextR, map(c) + 1).Value = v(r, c)
+            If map(c) > 0 Then rep.Cells(nextR, map(c) + 1).Value = KeepText(v(r, c))
         Next c
         nextR = nextR + 1
     Next r
@@ -22602,6 +23588,7 @@ Public Sub X_GrupOzet()
             End If
         Next c
     Next i
+    TamFix ws.UsedRange
     ws.UsedRange.Columns.AutoFit
     Exit Sub
 Fail:
@@ -24924,7 +25911,7 @@ Public Sub X_FormulDosyasi()
             nm = d(i)(0)
             g.Cells(r, 1).Value = d(i)(6)
             g.Cells(r, 2).Value = "'=" & nm & "(" & d(i)(1) & ")"
-            g.Cells(r, 3).Value = d(i)(3)
+            g.Cells(r, 3).Value = "'" & d(i)(3)
             g.Cells(r, 4).Value = "'=" & d(i)(4)
             If InStr(" " & skL & badL, " " & nm & " ") > 0 Then
                 If InStr(" " & skL, " " & nm & " ") > 0 Then st = LX("Bu Excel'de yok (Excel 365 gerekir)") Else st = LX(TX("S\u0131namada \u00E7al\u0131\u015Fmad\u0131"))
@@ -28050,7 +29037,7 @@ Private Function OzMojScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
                     If f <> t Then
                         n = n + 1
                         If Len(ex) = 0 Then ex = t & TX(" \u2192 ") & f
-                        If fixIt Then rng.Cells(r, c).Value = f
+                        If fixIt Then rng.Cells(r, c).Value = "'" & f   ' tirnaksiz yazilan "1E5" 100000, "007" 7 olur
                     End If
                 End If
             End If
@@ -28139,7 +29126,7 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                                     n = n + 1
                                     ' Tek fark fazla bosluksa da ornek yazilir; bosluk gorunsun diye tirnakla
                                     If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & TX(""" \u2192 """) & t & """"
-                                    If fixIt Then rng.Cells(r, c).Value = t
+                                    If fixIt Then rng.Cells(r, c).Value = "'" & t   ' tirnaksiz yazilan "1E5" 100000, "007" 7 olur
                                 End If
                             End If
                         End If
@@ -28975,6 +29962,8 @@ Private Sub OzBuildSheet()
     OzTableLook
     OzInputNames
     OzLeadSplit
+    ' Karisan etiketlerin (012 ile 12) formulleri tam esitlige cevrilir; oteki formuller oldugu gibi kalir
+    TamOzet
     OzMeta
     OzPageSetup
     OzMemLine
@@ -32771,7 +33760,8 @@ Public Function OzDuz() As Boolean
     nm = DzSheetName(ws.Parent, ws.Name, T2(TX(" (d\u00FCz)"), " (tidy)"))
     Set cel = ws.Parent.Worksheets.Add(After:=ws)
     cel.Name = nm
-    cel.Range(cel.Cells(1, 1), cel.Cells(nOut, oC)).Value = outA
+    ' Metin metin kalir: duz yazilan "012" 12, "1E5" 100000, 18 haneli barkod 3,869E+17 olur, kodlar birlesirdi (gercek Excel, 2 Ocak 2027)
+    cel.Range(cel.Cells(1, 1), cel.Cells(nOut, oC)).Value = KeepText(outA)
     For c = 1 To oC
         If nOut > 1 Then
             If VarType(outA(2, c)) = vbDate Then cel.Range(cel.Cells(2, c), cel.Cells(nOut, c)).NumberFormat = OzDF()
@@ -34818,7 +35808,7 @@ Private Function DnSheets() As Boolean
     nm = DzSheetName(wb, T2(LX(TX("Birle\u015Fik")), "Combined"), T2(TX(" (d\u00FCz)"), " (tidy)"))
     Set cel = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
     cel.Name = nm
-    cel.Range(cel.Cells(1, 1), cel.Cells(tot + 1, nC + 1)).Value = outA
+    cel.Range(cel.Cells(1, 1), cel.Cells(tot + 1, nC + 1)).Value = KeepText(outA)
     For c = 1 To nC + 1
         If o > 1 Then
             If VarType(outA(2, c)) = vbDate Then cel.Range(cel.Cells(2, c), cel.Cells(o, c)).NumberFormat = OzDF()
@@ -39023,7 +40013,7 @@ Public Sub G_ArsAnaliz()
                             ws.Cells(r + 1 + j, i + 1).Value = "'" & data(i, j)
                         End If
                     Else
-                        ws.Cells(r + 1 + j, i + 1).Value = data(i, j)
+                        ws.Cells(r + 1 + j, i + 1).Value = KeepText(data(i, j))
                     End If
                 Next i
             Next j

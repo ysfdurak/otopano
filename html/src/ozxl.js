@@ -75,7 +75,9 @@ function ozxBuild(){
     if(g==='week') return LANG==='en'?`"week of "&DAY(${a})&" "&${m}&" "&YEAR(${a})`:`DAY(${a})&" "&${m}&" "&YEAR(${a})&" haftası"`;
     return `DAY(${a})&" "&${m}&" "&YEAR(${a})`};
   const ValF=(yRef,agg,crit)=>!yRef||agg==='count'?`COUNTIFS(${crit})`:agg==='mean'?`IFERROR(AVERAGEIFS(${yRef},${crit}),0)`:`SUMIFS(${yRef},${crit})`;
-  const CatCrit=(xRef,cell)=>`${xRef},"="&${cell}`;
+  /* SUMIFS'in karıştırabileceği kodlar (012 ile 12): data.js expCrit */
+  const expCol=new Map(),isExp=c=>{if(!expCol.has(c))expCol.set(c,c.type!=='date'&&c.type!=='number'&&(c.values.some(v=>typeof v==='string'&&expCode(v))||twinCodes(c.values)));return expCol.get(c)};
+  const CatCrit=(c,cell)=>{const x=SrcRef(c);return isExp(c)?expCrit(cell).map(k=>`${x},${k}`).join(','):`${x},"="&${cell}`};
   const PerCrit=(dRef,a,b)=>`${dRef},">="&${a},${dRef},"<"&${b}`;
   const Delta=(a,b,word)=>`=IF(N(${b})=0,"",IF(${a}>=${b},"▲ ","▼ ")&${FP(a+'/'+b+'-1',true)}&" ${word}")`;
 
@@ -108,7 +110,9 @@ function ozxBuild(){
     (curC0?[curC0,...oDims].slice(0,3):oDims.slice(0,3)).forEach((c,k)=>{
       const cc=11+k*3,lc=30+k;
       T(5,cc,nm(c),{b:1,wrap:1,v:'center',sz:9});fCell.push(OA(5,cc+1));fDim.push(c);
-      T(5,cc+1,ALL,INPUT);if(c===curC0&&curV!==null) T(5,cc+1,String(curV),INPUT);T(4,lc,nm(c));T(5,lc,ALL);
+      const IN=isExp(c)?{...INPUT,fmt:'@'}:INPUT;T(5,cc+1,ALL,IN);if(c===curC0&&curV!==null) T(5,cc+1,String(curV),IN);T(4,lc,nm(c));T(5,lc,ALL);
+      /* Süzgecin ölçütleri gizli hücrelerde (AN14:AP18) bir kez hesaplanır, toplam formülleri oraya bakar */
+      if(isExp(c)) expCrit(fCell[k]).forEach((q,i)=>F(14+i,40+k,`=IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${q})`));
       const seen=new Set();let n=0;
       for(let i=0;i<N&&n<300;i++){if(skip[i]&&c!==curC0)continue;const kk=key(c,i);if(!kk||seen.has(kk))continue;seen.add(kk);n++;
         const v=c.type==='date'?raw(c,i):c.values[i];V(5+n,lc,typeof v==='number'?v:String(v),c.type==='date'?{fmt:'dd.mm.yyyy'}:{})}
@@ -116,9 +120,9 @@ function ozxBuild(){
     });
     if(fDim.length) T(4,11,tt('Süzgeç','Filter'),MUTED);
   };
-  const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)s+=`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${fCell[k]})`});
+  const FS=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)s+=isExp(c)?[0,1,2,3,4].map(i=>`,${SrcRef(c)},${OA(14+i,40+k)}`).join(''):`,${SrcRef(c)},IF(${fCell[k]}="${ALL}","<>"&CHAR(1),${fCell[k]})`});
     if(totCol){const r=SrcRef(totCol);s+=`,${r},"<>*toplam",${r},"<>*total"`}return s};
-  const FM=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except)s+=`*((${fCell[k]}="${ALL}")+(${SrcRef(c)}=${fCell[k]})>0)`});
+  const FM=except=>{let s='';fDim.forEach((c,k)=>{if(c!==except){const t=isExp(c)?'&""':'';s+=`*((${fCell[k]}="${ALL}")+(${SrcRef(c)}${t}=${fCell[k]}${t})>0)`}});
     if(totCol){const r=SrcRef(totCol);s+=`*(RIGHT(LOWER(${r}),6)<>"toplam")*(RIGHT(LOWER(${r}),5)<>"total")`}return s};
 
   /* Bir kırılımın tablosu ve çubuk grafiği; anahtarlar büyüklüğe göre ilk 8 */
@@ -134,8 +138,8 @@ function ozxBuild(){
     if(prevC){TL(r0,tc+2,'Kıyas',{b:1});TL(r0,tc+3,'Değişim',{b:1})}
     const bv=(base,crit)=>{base=base.replace(/^,/,'');return ValF(mRef,agg,base?base+','+crit:crit)};
     rows.forEach((a,i)=>{const rr=r0+1+i;T(rr,tc,a.k);
-      F(rr,tc+1,'='+bv(curC,CatCrit(SrcRef(dc),OA(rr,tc))),{fmt:NF(oMain,agg)});
-      if(prevC){F(rr,tc+2,'='+bv(prevC,CatCrit(SrcRef(dc),OA(rr,tc))),{fmt:NF(oMain,agg)});
+      F(rr,tc+1,'='+bv(curC,CatCrit(dc,OA(rr,tc))),{fmt:NF(oMain,agg)});
+      if(prevC){F(rr,tc+2,'='+bv(prevC,CatCrit(dc,OA(rr,tc))),{fmt:NF(oMain,agg)});
         F(rr,tc+3,`=IF(N(${OA(rr,tc+2)})=0,"",${OA(rr,tc+1)}/${OA(rr,tc+2)}-1)`,{fmt:'+0.0%;-0.0%;0.0%'})}});
     const ttl=!oMain?tt(`${nm(dc)} bazında kayıt sayısı`,`Records by ${nm(dc)}`):agg==='mean'?tt(`${nm(dc)} bazında ortalama ${nm(oMain)}`,`Average ${nm(oMain)} by ${nm(dc)}`):tt(`${nm(dc)} bazında ${nm(oMain)}`,`${nm(oMain)} by ${nm(dc)}`);
     chart('bar',ch1,cc1,ch2,cc2,ttl,rng(r0+1,tc,r0+rows.length),rng(r0+1,tc+1,r0+rows.length),null,'');
@@ -250,8 +254,8 @@ function ozxBuild(){
     T(r0,2,nm(d1),{b:1});if(d2)T(r0,3,nm(d2),{b:1});TL(r0,4,'Bu dönem',{b:1});TL(r0,5,'Kıyas',{b:1});TL(r0,6,'Fark',{b:1});TL(r0,7,'Değişim',{b:1});
     if(oTgt){T(r0,8,nm(oTgt),{b:1});TL(r0,9,'Oran',{b:1})}
     TL(r0,11,'Etiket',{b:1,color:'969696'});TL(r0,12,'|Fark|',{b:1,color:'969696'});
-    rows.forEach((a,i)=>{const rr=r0+1+i;T(rr,2,a.k1);let crit=CatCrit(SrcRef(d1),OA(rr,2));
-      if(d2){T(rr,3,a.k2);crit+=','+CatCrit(SrcRef(d2),OA(rr,3))}
+    rows.forEach((a,i)=>{const rr=r0+1+i;T(rr,2,a.k1);let crit=CatCrit(d1,OA(rr,2));
+      if(d2){T(rr,3,a.k2);crit+=','+CatCrit(d2,OA(rr,3))}
       F(rr,4,'='+ValF(mRef,oAgg,curC+','+crit),{fmt:'#,##0'});F(rr,5,'='+ValF(mRef,oAgg,prevC+','+crit),{fmt:'#,##0'});
       F(rr,6,`=${OA(rr,4)}-${OA(rr,5)}`,{fmt:'#,##0'});F(rr,7,`=IF(N(${OA(rr,5)})=0,"",${OA(rr,4)}/${OA(rr,5)}-1)`,{fmt:'+0.0%;-0.0%;0.0%'});
       if(oTgt){F(rr,8,`=SUMIFS(${SrcRef(oTgt)},${curC},${crit})`,{fmt:'#,##0'});F(rr,9,`=IF(N(${OA(rr,8)})=0,"",${OA(rr,4)}/${OA(rr,8)})`,{fmt:'0.0%'})}
@@ -450,7 +454,7 @@ function ozxBuild(){
 function ozxStyles(){
   const fonts=['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],fmts=[],bords=['<border><left/><right/><top/><bottom/><diagonal/></border>','<border><left/><right/><top style="medium"><color rgb="FF2F5D7C"/></top><bottom/><diagonal/></border>','<border><left/><right/><top/><bottom style="thin"><color rgb="FF9FB0BC"/></bottom><diagonal/></border>'],xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
   const fK=new Map(),flK=new Map(),nK=new Map(),xK=new Map([['{}',0]]);
-  const BUILTIN={'0.0%':null,'0.00%':10,'#,##0':3,'0%':9};
+  const BUILTIN={'@':49,'0.0%':null,'0.00%':10,'#,##0':3,'0%':9};
   const font=s=>{const k=`${s.b?1:0}|${s.sz||11}|${s.color||''}`;if(k==='0|11|')return 0;if(!fK.has(k)){fK.set(k,fonts.length);fonts.push(`<font>${s.b?'<b/>':''}<sz val="${s.sz||11}"/>${s.color?`<color rgb="FF${s.color}"/>`:''}<name val="Calibri"/><family val="2"/></font>`)}return fK.get(k)};
   const fill=s=>{if(!s.fill)return 0;if(!flK.has(s.fill)){flK.set(s.fill,fills.length);fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${s.fill}"/><bgColor indexed="64"/></patternFill></fill>`)}return flK.get(s.fill)};
   const nf=s=>{if(!s.fmt)return 0;if(s.fmt==='dd.mm.yyyy')s={...s,fmt:xlDate()};if(BUILTIN[s.fmt])return BUILTIN[s.fmt];if(!nK.has(s.fmt)){nK.set(s.fmt,164+fmts.length);fmts.push(`<numFmt numFmtId="${164+fmts.length}" formatCode="${XML_ESC(s.fmt)}"/>`)}return nK.get(s.fmt)};
@@ -481,9 +485,10 @@ function ozxSheetXml(cells,S,opt){
 }
 function ozxDataCells(){
   const out=[],cols=STATE.columns,N=STATE.N;
-  cols.forEach((c,k)=>{out.push({r:1,c:k+1,t:'s',v:c.name,s:{b:1}});const nv=c.type==='category'?ozNumVals(c):null;
+  cols.forEach((c,k)=>{out.push({r:1,c:k+1,t:'s',v:c.name,s:{b:1}});const metin=c.type!=='number'&&c.type!=='date'&&twinCodes(c.values),nv=c.type==='category'?ozNumVals(c):null;
     for(let i=0;i<N;i++){const v=c.values[i];if(v===null||v===undefined||v==='')continue;
       if(c.type==='date') out.push({r:i+2,c:k+1,t:'n',v:ozxSer(v),s:{fmt:'dd.mm.yyyy'}});
+      else if(metin) out.push({r:i+2,c:k+1,t:'s',v:String(v)});
       else if(typeof v==='number'&&isFinite(v)) out.push({r:i+2,c:k+1,t:'n',v});
       else if(nv&&nv[i]!==null&&nv[i]!==undefined) out.push({r:i+2,c:k+1,t:'n',v:nv[i]});
       else out.push({r:i+2,c:k+1,t:'s',v:String(v)})}});

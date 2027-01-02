@@ -124,6 +124,26 @@ const HTML='file://'+path.join(__dirname,'..','dist','Otopano.html');
   ok(r.once[0][0]==='Ek veya kısaltma farkı'&&r.once[0][1]==='3 değer, 3 satır'&&r.once[0][2]&&!r.once.some(x=>x[3])&&r.once.at(-1)[0]==='Listede yok'&&!r.once.at(-1)[2],'onaylar türe göre tek satırda, ayrıntı kapalı',r);
   ok(JSON.stringify(r.toplu)===JSON.stringify(['2026.57512','202690161','Ak Gıda Ltd','Boz Yapı','Can Plastik']),'harf, eksi, ondalık, ayrılma yeri, şapka ve şirket türü farkı toplu düğmeye girmiyor',r.toplu);
   ok(JSON.stringify(r.v)===JSON.stringify(['Ak Gıda','Boz Yapı A.Ş.','Can Plastik San','28.2','10-5','ZZZ','-64','KIL','KIL Döküm','0,75 lt','7-51','Akarsu Cam A.Ş.','Kar payı','202690161','2026.57512'])&&r.sonra.length===r.once.length-1,'toplu onay yalnız kendi türünü eşleştiriyor',r);await q.close()}
+ /* İndirilen Excel özetinin formülleri (1 Ocak 2027): Excel "="&1E5 ölçütünü 100000 sayar, 10E4'ün tutarı da eklenirdi. Kod sütununda ölçüt metin aranır, süzgeç hücresi metindir.
+    Başında ya da sonunda boşluk olan kod ( 1E5 , 007 ) yazı kalır. Eklenti yarısı: excel/test/ar/uslu_kod.py */
+ {const sat=[['Ay','Raf','Kategori','Tutar']],K=['1E5','10E4','2E3','31E4','007','012'];let n=0;
+  for(const y of [2025,2026])for(let a=1;a<=12;a++)K.forEach((k,i)=>['Mobilya','Tekstil'].forEach((t,j)=>sat.push(['01.'+String(a).padStart(2,'0')+'.'+y,n++%2?k:' '+k+' ',t,String((i+1)*10000+a*100+j*3000+y-2025)])));
+  const q=await yukle(csv('bosluklu.csv',sat));
+  const bytes=await q.evaluate(()=>Array.from(ozXlsxBytes())),wb=XLSX.read(Buffer.from(bytes),{cellFormula:true,cellNF:true,sheetStubs:true}),oz=wb.Sheets[wb.SheetNames[0]],ve=wb.Sheets.Veri;
+  const f=Object.keys(oz).filter(k=>oz[k].f).map(k=>oz[k].f.replace(/&quot;/g,'"').replace(/&amp;/g,'&')).filter(x=>x.includes('v_Raf')&&/SUMIFS/.test(x)),say=re=>f.filter(x=>re.test(x)).length;
+  const r={raf:[...new Set(Object.keys(ve).filter(k=>/^B\d+$/.test(k)&&k!=='B1').map(k=>ve[k].t+':'+ve[k].v))].sort(),n:f.length,duz:say(/v_Raf,"="&/),metin:say(/v_Raf,IF\(IFERROR\(AND\(/),suz:say(/v_Raf,IF\([^,]*,"<>"&CHAR\(1\),\$/),diger:say(/v_Kategori,"="&/),bicim:Object.keys(oz).some(k=>oz[k].z==='@')};
+  ok(JSON.stringify(r.raf)===JSON.stringify(K.map(x=>'s:'+x).sort()),'boşluklu 1E5 ve 007 kodları indirilen Excel\'in Veri sayfasında yazı kalıyor',r);
+  ok(r.duz===0&&r.metin>0&&r.suz===0&&r.diger>0&&r.bicim,'indirilen Excel özetinde 1E5 ölçütü 10E4 ile toplanmıyor',r);
+  /* 012 ile 12, son hanesi farklı iki SSCC de Excel'de aynı sayıdır: indirilen özetin her formülü Excel kuralını taklit eden betikle denetlenir */
+  const py=(...x)=>require('child_process').spawnSync('python3',[path.join(__dirname,'../../excel/test/sumifs_benzet.py'),...x],{encoding:'utf8'}),ik=path.join(tmp,'ikiz.xlsx'),oz2=path.join(tmp,'ikiz_ozet.xlsx');py('--uret',ik);
+  const q2=await yukle(ik);fs.writeFileSync(oz2,Buffer.from(await q2.evaluate(()=>Array.from(ozXlsxBytes()))));await q2.close();
+  const d=py(oz2,'Raf');ok(d.status===0,'indirilen özette 012, 12, 1E5, 10E4 ve uzun barkodlar yalnız kendi satırını sayıyor, kırılım toplamı genel toplamı veriyor',(d.stdout+d.stderr).slice(0,450));await q.close()}
+ /* 6.000 rastgele sütun (işaretler, baştaki sıfır, E, tarih gibi yazılar, uzun barkod): her kod tam kendi satırlarını tutar, toplamları genel toplamdır.
+    Eklenti aynı üreteçten geçer: excel/test/ar/uslu_kod.py */
+ {const py=(...x)=>require('child_process').spawnSync('python3',[path.join(__dirname,'../../excel/test/sumifs_benzet.py'),...x],{encoding:'utf8'}),sf=path.join(tmp,'sut.json'),cf=path.join(tmp,'rast.json');py('--sutunlar','6000','20270101',sf);
+  const q=await b.newPage({locale:'tr-TR'});await q.goto(HTML);await q.waitForFunction(()=>typeof diagnose==='function');
+  const r=await q.evaluate(S=>({sutunlar:S,metin:true,bayrak:S.map(k=>twinCodes(k.filter(x=>x.t==='s').map(x=>x.v))?1:0),sablon:{0:expCrit('B1')}}),JSON.parse(fs.readFileSync(sf,'utf8'))).catch(e=>({hata:String(e)}));await q.close();fs.writeFileSync(cf,JSON.stringify(r));
+  const d=py('--rastgele',cf);ok(d.status===0&&parseInt(d.stdout)>5000,'6.000 rastgele sütunda her kod yalnız kendi satırını tutuyor',(r.hata||'')+(d.stdout+d.stderr).slice(0,500))}
  /* İngilizcede düzeltme iletisi baştan sona İngilizce; Türkçede yazılıp dil değişince de */
  {const q=await b.newPage({locale:'en-US'});q.on('pageerror',x=>e.push(x.message));await q.goto(HTML);
   await q.setInputFiles('#file',[yaz('tablo.xlsx','Anahtar',['TR31936L','TR31936L','N.36.7','28.2']),yaz('liste.xlsx','Kod',['TR-31936/L','N.36.07','282'])]);await q.waitForFunction(()=>STATE.columns&&!document.getElementById('app').hidden);await q.waitForTimeout(300);

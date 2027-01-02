@@ -31,15 +31,15 @@ for i,l in enumerate(lines):
     if inp and x and not m and not re.match(r"(Case|Else|ElseIf|End |Next|Loop|'|Dim )",x) and not prev.endswith('_') and not x.endswith(':'):
         res.append(f'mTrace = {i}')
     res.append(l)
-code='\n'.join(res).replace('Private mBusy As Boolean','Private mBusy As Boolean\nPublic mTrace As Long')
+code='\n'.join(res).replace('Private mBusy As Boolean','Private mBusy As Boolean\nPublic mTrace As Long\nPublic Debug As Object')   # LibreOffice'te Debug nesnesi yok
 code=code.replace('For i = wb.SlicerCaches.Count To 1 Step -1','For i = 0 To 1 Step -1')
 code=code.replace('Set lo = wsD.ListObjects.Add(1, rng, , 1)','').replace('lo.Name = "tbl" & sg','')
 open(os.path.join(scr,'traced.bas'),'w').write(code)
 # Non-ascii literals in test: LO okuyabilir
-code='Option VBASupport 1\n'+code+'\n'+src
+code='Option VBASupport 1\n'+__shake(code,src)+'\n'+src
 libs=doc.BasicLibraries
 if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-lib=libs.getByName('Standard');lib.insertByName('Otopano',__shk(code))
+lib=libs.getByName('Standard');lib.insertByName('Otopano',code)
 sp=doc.getScriptProvider()
 out=os.path.join(scr,'flow.txt')
 fx=root/'test/fx'

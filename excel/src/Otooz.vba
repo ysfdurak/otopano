@@ -2791,7 +2791,7 @@ Private Function OzMojScan(ByVal fixIt As Boolean, ByRef ex As String) As Long
                     If f <> t Then
                         n = n + 1
                         If Len(ex) = 0 Then ex = t & " → " & f
-                        If fixIt Then rng.Cells(r, c).Value = f
+                        If fixIt Then rng.Cells(r, c).Value = "'" & f   ' tırnaksız yazılan "1E5" 100000, "007" 7 olur
                     End If
                 End If
             End If
@@ -2879,7 +2879,7 @@ Private Function OzVarScan(ByVal fixIt As Boolean, ByRef ex As String, ByRef not
                                     n = n + 1
                                     ' Tek fark fazla boşluksa da örnek yazılır; boşluk görünsün diye tırnakla
                                     If Len(exSp) = 0 Then exSp = mPNames(c) & ": """ & CStr(v(r, c)) & """ → """ & t & """"
-                                    If fixIt Then rng.Cells(r, c).Value = t
+                                    If fixIt Then rng.Cells(r, c).Value = "'" & t   ' tırnaksız yazılan "1E5" 100000, "007" 7 olur
                                 End If
                             End If
                         End If
@@ -3685,6 +3685,8 @@ Private Sub OzBuildSheet()
     OzTableLook
     OzInputNames
     OzLeadSplit
+    ' Karışan etiketlerin (012 ile 12) formülleri tam eşitliğe çevrilir; öteki formüller olduğu gibi kalır
+    TamOzet
     OzMeta
     OzPageSetup
     OzMemLine
