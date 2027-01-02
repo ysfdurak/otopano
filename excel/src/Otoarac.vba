@@ -39,6 +39,9 @@ Private mTamV() As Variant ' sütunun değerleri
 Private mTamK(1 To 4, 1 To 40) As Double ' son çağrının koşulları: tür, sütun, değer, değer
 Private mTamKS As Long
 Private mTamSus As Boolean ' etiket sayımı yapılamadı
+Private mTamBoz As Boolean ' formül adımı hatayla bitti, sayfa eski hâline döndü
+Private mTamErr As String ' ilk hatanın adımı, numarası ve açıklaması (nota yazılır)
+Private mTamAdim As String
 Private mTamHuc As Object ' denetlenen hücre (boşsa denetim yok)
 Private mTamYaz As String
 Private mTamSoz As String
@@ -111,6 +114,7 @@ Private Function ProfileActive() As Boolean
     ReDim mTamX(1 To nC)
     ReDim mTamV(1 To nC)
     mTamSus = False
+    mTamErr = ""
     Set mTamC = NewSet()
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)

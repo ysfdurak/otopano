@@ -218,6 +218,9 @@ Private mTamV() As Variant ' sutunun degerleri
 Private mTamK(1 To 4, 1 To 40) As Double ' son cagrinin kosullari: tur, sutun, deger, deger
 Private mTamKS As Long
 Private mTamSus As Boolean ' etiket sayimi yapilamadi
+Private mTamBoz As Boolean ' formul adimi hatayla bitti, sayfa eski hline dondu
+Private mTamErr As String ' ilk hatanin adimi, numarasi ve aciklamasi (nota yazilir)
+Private mTamAdim As String
 Private mTamHuc As Object ' denetlenen hucre (bossa denetim yok)
 Private mTamYaz As String
 Private mTamSoz As String
@@ -8694,6 +8697,7 @@ Private Function ProfileActive() As Boolean
     ReDim mTamX(1 To nC)
     ReDim mTamV(1 To nC)
     mTamSus = False
+    mTamErr = ""
     Set mTamC = NewSet()
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
@@ -15305,13 +15309,25 @@ Private Function TamHes(ByVal ws As Object, ByVal f As String, ByRef d As Double
     Dim v As Variant
     On Error GoTo Son
     v = ws.Evaluate(f)
-    If IsError(v) Or IsEmpty(v) Or IsNull(v) Then Exit Function
+    If IsError(v) Or IsEmpty(v) Or IsNull(v) Then
+        TamIz "Evaluate", 0, T2(TX("sonu\u00E7 say\u0131 de\u011Fil"), "the result is not a number") & " (" & TypeName(v) & ")"
+        Exit Function
+    End If
     d = CDbl(v)
     TamHes = True
     Exit Function
 Son:
+    TamIz "Evaluate", Err.Number, Err.Description
     Err.Clear
 End Function
+
+
+' Ilk hatanin adimi, numarasi ve aciklamasi: "denetlenemedi" notunda yazar, gercek Excel'deki neden buradan okunur
+Private Sub TamIz(ByVal ad As String, ByVal no As Long, ByVal ac As String)
+    If Len(mTamErr) > 0 Then Exit Sub
+    ac = Trim$(Replace(Replace(ac, vbCr, " "), vbLf, " "))
+    mTamErr = mTamAdim & ", " & ad & IIf(no <> 0, " " & no, "") & ": " & Left$(ac, 120)
+End Sub
 
 
 ' Bir etiketin 1.3.6 olcutuyle tutan hucre sayisi; sayilamiyorsa -1. Application.CountIfs olcutu hucreden farkli okuyabilir (Turkce ayrac):
@@ -15571,6 +15587,7 @@ Private Function TamDogru(ByVal fn As String, ByVal s As String, ByVal bas As Lo
 Son:
     ' Yazilamayan formul: hucrede ne kaldigi bilinmiyor, bastan yazilsin
     mTamYaz = ""
+    TamIz T2(TX("deneme hesab\u0131, hata"), "trial, error"), Err.Number, Err.Description
     Err.Clear
 End Function
 
@@ -15581,10 +15598,16 @@ Private Sub TamYazF(ByVal cel As Object, ByVal yeni As String, ByVal eski As Str
     If yeni <> mTamYaz Then cel.Formula = yeni
     Exit Sub
 Son:
+    TamIz T2("yazma, hata", "writing, error"), Err.Number, Err.Description
     Resume Geri
 Geri:
+    ' Buradaki hata Son'a donmesin: eski formul de yazilamazsa sayfanin hepsi geri alinir (TamFix)
+    On Error Resume Next
+    Err.Clear
     mTamKal = mTamKal Or 4
     cel.Formula = eski
+    If cel.Formula <> eski Then mTamBoz = True
+    Err.Clear
 End Sub
 
 
@@ -15794,14 +15817,19 @@ Private Sub TamFix(ByVal rng As Object)
     f = rng.Formula
     If Not IsArray(f) Then Exit Sub
     mTamKal = 0
+    mTamBoz = False
+    If Not mTamSus Then mTamErr = ""
     TamFixIc rng, f, q
+    If mTamBoz Then GoTo Geri
     TamNot rng.Worksheet, q
     Exit Sub
 Son:
+    TamIz T2("hata", "error"), Err.Number, Err.Description
     Resume Geri
 Geri:
     ' Ne olursa olsun sayfa 1.3.6'daki gibi kurulur: degisen formuller geri yazilir
     On Error Resume Next
+    mTamBoz = True
     TamGeri rng, f
     mTamKal = 16
     TamNot rng.Worksheet, 0
@@ -15826,6 +15854,7 @@ Private Sub TamFixIc(ByVal rng As Object, ByRef f As Variant, ByRef q As Double)
     Dim r As Long, c As Long, n As Long, i As Long, s As String, y() As String, a() As Long
     Set mTamHuc = Nothing
     mTamCan = 0
+    mTamAdim = T2(TX("form\u00FCl okuma"), "reading formulas")
     ReDim y(1 To 64)
     ReDim a(1 To 2, 1 To 64)
     For r = 1 To UBound(f, 1)
@@ -15858,6 +15887,7 @@ Private Sub TamFixIc(ByVal rng As Object, ByRef f As Variant, ByRef q As Double)
             s = CStr(f(a(1, i), a(2, i)))
             Set mTamHuc = rng.Cells(a(1, i), a(2, i))
             mTamYaz = s
+            mTamAdim = T2(TX("form\u00FCl denetimi "), "checking formula ") & mTamHuc.Address(False, False)
             s = TamFormula(rng.Worksheet, s)
             TamYazF mTamHuc, s, CStr(f(a(1, i), a(2, i)))
         Next i
@@ -15886,6 +15916,7 @@ Private Sub TamNot(ByVal ws As Object, ByVal q As Double)
     Else
         Exit Sub
     End If
+    If mTamKal <> 0 And Len(mTamErr) > 0 Then s = s & " (" & mTamErr & ")"
     If ws.Name = OzTamAd() Then
         ' Not satiri (B2) bu adimdan once yazildi
         mOS.Range("B2").Value = "'" & mOS.Range("B2").Value & IIf(Right$(mOS.Range("B2").Value, 1) = ".", " ", ". ") & s
@@ -15900,6 +15931,10 @@ End Sub
 Private Sub TamOzet()
     Dim rng As Object, f As Variant, k As Long, i As Long, n As Long, sf(1 To 3) As Variant, nf(1 To 3) As String, sl() As Variant, cel As Object
     On Error GoTo Son
+    Erase mTamF
+    mTamBoz = False
+    If Not mTamSus Then mTamErr = ""
+    mTamAdim = T2(TX("\u00F6zet s\u00FCzgeci"), "summary filter")
     Set rng = mOS.UsedRange
     f = rng.Formula
     ReDim sl(1 To 3, 6 To 306)
@@ -15912,9 +15947,10 @@ Private Sub TamOzet()
     Next k
     TamFilters
     TamFix mOS.UsedRange
-    If mTamKal <> 16 Or mTamSus Then Exit Sub
+    If Not mTamBoz Then Exit Sub
     GoTo Geri
 Son:
+    TamIz T2("hata", "error"), Err.Number, Err.Description
     Resume Hata
 Hata:
     On Error Resume Next
