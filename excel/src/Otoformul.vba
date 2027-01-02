@@ -577,20 +577,25 @@ Private Function GridOf(ByVal v As Variant) As Variant
 End Function
 
 ' Metni metin olarak yazdırır: başında kesme işareti olmayan "0123" Genel biçimli hücrede 123 sayısına döner
-Public Function KeepText(ByVal v As Variant) As Variant
-    Dim r As Long, c As Long
+Public Function KeepText(ByRef v As Variant) As Variant
+    Dim r As Long, c As Long, w() As Variant
+    ' Çağıranın dizisine dokunulmaz: başlıklar yazımdan sonra da okunur
     If IsArray(v) Then
+        ReDim w(LBound(v, 1) To UBound(v, 1), LBound(v, 2) To UBound(v, 2))
         For r = LBound(v, 1) To UBound(v, 1)
             For c = LBound(v, 2) To UBound(v, 2)
+                w(r, c) = v(r, c)
                 If VarType(v(r, c)) = vbString Then
-                    If Len(v(r, c)) > 0 Then v(r, c) = "'" & v(r, c)
+                    If Len(v(r, c)) > 0 Then w(r, c) = "'" & v(r, c)
                 End If
             Next c
         Next r
+        KeepText = w
     ElseIf VarType(v) = vbString Then
-        If Len(v) > 0 Then v = "'" & v
+        KeepText = IIf(Len(v) > 0, "'" & v, v)
+    Else
+        KeepText = v
     End If
-    KeepText = v
 End Function
 
 ' Hücreye yazan tek yer (eşleşme düzeltmesi ve geri alma); sınama burada gerçek Excel'in davranışını taklit eder

@@ -68,7 +68,7 @@ def koy(lib,mod,giris):
 def yaz_izle(mod):
     """Hücreye yazılan her değer XYaz'dan geçer: gerçek Excel'in sayıya, tarihe ya da formüle çevireceği düz metin çıktıya DONER|adres|metin diye yazılır.
     LibreOffice çevirmediği için denemeler bunu görmezdi (2 Ocak 2027). Durağan denetimi metin_yazimi.py yapar."""
-    y=re.sub(r'(?m)^(\s*(?:(?!.* Else )If [^\n]*? Then )?)((?:\w+\.)*(?:Cells|Range|Offset|Resize)\([^\n]*?\)|cel|c|cl|cellH|cellX|target|rng|ar|spr)\.Value = ([^\n]+)$',r'\1XYaz \2, \3',mod)
+    y=re.sub(r'(?m)^(\s*(?:(?!.* Else )If [^\n]*? Then )?)((?:\w+\.)*(?:Cells|Range|Offset|Resize)\([^\n]*?\)|cel|c|cl|cellH|cellX|target|rng|ar|spr)\.Value = ((?!Array\()[^\n]+)$',r'\1XYaz \2, \3',mod)
     return y+'''
 Private Sub XYaz(ByVal h As Object, ByVal v As Variant)
     Dim r As Long, c As Long
