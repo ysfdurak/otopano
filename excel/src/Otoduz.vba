@@ -869,7 +869,8 @@ Public Function OzDuz() As Boolean
     nm = DzSheetName(ws.Parent, ws.Name, T2(" (düz)", " (tidy)"))
     Set cel = ws.Parent.Worksheets.Add(After:=ws)
     cel.Name = nm
-    cel.Range(cel.Cells(1, 1), cel.Cells(nOut, oC)).Value = outA
+    ' Metin metin kalır: düz yazılan "012" 12, "1E5" 100000, 18 haneli barkod 3,869E+17 olur, kodlar birleşirdi (gerçek Excel, 2 Ocak 2027)
+    cel.Range(cel.Cells(1, 1), cel.Cells(nOut, oC)).Value = KeepText(outA)
     For c = 1 To oC
         If nOut > 1 Then
             If VarType(outA(2, c)) = vbDate Then cel.Range(cel.Cells(2, c), cel.Cells(nOut, c)).NumberFormat = OzDF()

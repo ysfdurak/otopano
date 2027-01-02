@@ -61,6 +61,46 @@ def bol(code,sinir=45000):
     return mod+[bas+par]
 def koy(lib,mod,giris):
     """Kodu havuz sınırını aşmayacak modüllere bölüp kitaplığa koyar; giris yordamının bulunduğu modülün adını verir"""
-    p=bol(mod)
+    p=bol(yaz_izle(mod))
     for i,x in enumerate(p): lib.insertByName('Of%d'%i,x)
     return next('Of%d'%i for i,x in enumerate(p) if re.search(r'(?m)^(?:Public |Private )?Sub %s\b'%giris,x))
+
+def yaz_izle(mod):
+    """Hücreye yazılan her değer XYaz'dan geçer: gerçek Excel'in sayıya, tarihe ya da formüle çevireceği düz metin çıktıya DONER|adres|metin diye yazılır.
+    LibreOffice çevirmediği için denemeler bunu görmezdi (2 Ocak 2027). Durağan denetimi metin_yazimi.py yapar."""
+    y=re.sub(r'(?m)^(\s*(?:(?!.* Else )If [^\n]*? Then )?)((?:\w+\.)*(?:Cells|Range|Offset|Resize)\([^\n]*?\)|cel|c|cl|cellH|cellX|target|rng|ar|spr)\.Value = ([^\n]+)$',r'\1XYaz \2, \3',mod)
+    return y+'''
+Private Sub XYaz(ByVal h As Object, ByVal v As Variant)
+    Dim r As Long, c As Long
+    h.Value = v
+    On Error Resume Next
+    If IsArray(v) Then
+        For r = LBound(v, 1) To UBound(v, 1)
+            For c = LBound(v, 2) To UBound(v, 2)
+                If VarType(v(r, c)) = vbString Then
+                    If XDon(v(r, c)) Then If h.Cells(r, c).NumberFormat <> "@" Then Print #1, "DONER|" & h.Cells(r, c).Address & "|" & v(r, c)
+                End If
+            Next c
+        Next r
+    ElseIf VarType(v) = vbString Then
+        If XDon(v) Then If h.NumberFormat <> "@" Then Print #1, "DONER|" & h.Address & "|" & v
+    End If
+End Sub
+Private Function XDon(ByVal s As String) As Boolean
+    Dim i As Long, k As String
+    If Len(s) = 0 Or Left$(s, 1) = "'" Then Exit Function
+    If InStr("=#", Left$(s, 1)) > 0 Or InStr("|TRUE|FALSE|DOĞRU|YANLIŞ|", "|" & UCase$(s) & "|") > 0 Then
+        XDon = True
+        Exit Function
+    End If
+    For i = 1 To Len(s)
+        k = Mid$(s, i, 1)
+        If InStr("0123456789", k) > 0 Then
+            XDon = True
+        ElseIf InStr(" .,-/:%+()$€£₺Ee", k) = 0 Then
+            XDon = False
+            Exit Function
+        End If
+    Next i
+End Function
+'''

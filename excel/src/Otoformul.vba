@@ -486,7 +486,7 @@ Private Sub PrepareOutSheet(ByRef t As TableCtx, ByVal region As Object)
     If c = 1 Then
         t.identFirst = True
         t.destCol = 2
-        If t.hdrRow > 0 Then sh.Cells(t.hdrRow, 1).Value = CStr(t.ws.Cells(t.hdrRow, t.firstCol).Text)
+        If t.hdrRow > 0 Then sh.Cells(t.hdrRow, 1).Value = "'" & CStr(t.ws.Cells(t.hdrRow, t.firstCol).Text)
         With sh.Range(sh.Cells(t.firstRow, 1), sh.Cells(t.lastRow, 1))
             .Cells(1, 1).Formula = "=" & t.prefix & "$" & ColLetters(t.firstCol) & t.firstRow
             If .Cells.Count > 1 Then .FillDown
@@ -794,7 +794,7 @@ Private Function NewColumn(ByRef t As TableCtx, ByVal header As String, ByVal fo
     SaveUndo whole
     If t.hdrRow > 0 Then
         Set cellH = t.outWs.Cells(t.hdrRow, t.destCol)
-        cellH.Value = UniqueHeader(t, header)
+        cellH.Value = "'" & UniqueHeader(t, header)
         On Error Resume Next
         cellH.Font.Bold = t.ws.Cells(t.hdrRow, t.lastCol).Font.Bold
         cellH.Interior.Color = t.ws.Cells(t.hdrRow, t.lastCol).Interior.Color
@@ -3208,7 +3208,7 @@ Private Function WriteGroups(ByVal ws As Object, ByRef items() As MisItem, ByVal
                 ws.Cells(6 + g, 2).Value = ShowRaw(items(i).KeyRaw, items(i).KeyIsDate) & " → " & ShowRaw(items(i).ListRaw, items(i).ListIsDate)
                 ws.Cells(6 + g, 3).Value = 0
                 ws.Cells(6 + g, 4).Value = 0
-                ws.Cells(6 + g, 5).Value = items(i).Detail
+                ws.Cells(6 + g, 5).Value = "'" & items(i).Detail
                 ws.Cells(6 + g, 6).Value = "Hayır"
             End If
             yer(i) = 6 + k
@@ -3263,6 +3263,7 @@ Private Function WriteReport(ByRef items() As MisItem, ByVal m As Long, ByVal ke
     If m > 0 Then
         ws.Range(ws.Cells(b, 1), ws.Cells(b - 1 + m, 2)).NumberFormat = "@"
         ws.Range(ws.Cells(b, 8), ws.Cells(b - 1 + m, 8)).NumberFormat = "@"
+        ws.Range(ws.Cells(b, 4), ws.Cells(b - 1 + m, 5)).NumberFormat = "@"
     End If
     If m > 0 Then
         ReDim a(1 To m, 1 To 11)

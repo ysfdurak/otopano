@@ -1659,7 +1659,7 @@ Private Function DnSheets() As Boolean
     nm = DzSheetName(wb, T2("Birleşik", "Combined"), T2(" (düz)", " (tidy)"))
     Set cel = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
     cel.Name = nm
-    cel.Range(cel.Cells(1, 1), cel.Cells(tot + 1, nC + 1)).Value = outA
+    cel.Range(cel.Cells(1, 1), cel.Cells(tot + 1, nC + 1)).Value = KeepText(outA)
     For c = 1 To nC + 1
         If o > 1 Then
             If VarType(outA(2, c)) = vbDate Then cel.Range(cel.Cells(2, c), cel.Cells(o, c)).NumberFormat = OzDF()

@@ -75,6 +75,7 @@ jobs:
         working-directory: excel
         run: |
           python3 test/kisa_devre.py
+          python3 test/metin_yazimi.py
           python3 build_vba.py
           git diff --exit-code --stat -- dist ../dist
   eklenti:

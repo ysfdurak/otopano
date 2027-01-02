@@ -72,7 +72,7 @@ Public Sub X_BosDoldur()
                 For Each c In col.Cells
                     If Len(CStr(c.Formula)) = 0 Then
                         If Not IsEmpty(prevV) Then
-                            c.Value = prevV
+                            c.Value = KeepText(prevV)
                             n = n + 1
                         End If
                     Else
@@ -434,7 +434,7 @@ Private Sub StackInto(ByVal rep As Object, ByVal src As Object, ByVal tag As Str
     For r = 2 To nR
         rep.Cells(nextR, 1).Value = "'" & tag
         For c = 1 To nC
-            If map(c) > 0 Then rep.Cells(nextR, map(c) + 1).Value = v(r, c)
+            If map(c) > 0 Then rep.Cells(nextR, map(c) + 1).Value = KeepText(v(r, c))
         Next c
         nextR = nextR + 1
     Next r

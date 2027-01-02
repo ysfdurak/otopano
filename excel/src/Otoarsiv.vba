@@ -2386,7 +2386,7 @@ Public Sub G_ArsAnaliz()
                             ws.Cells(r + 1 + j, i + 1).Value = "'" & data(i, j)
                         End If
                     Else
-                        ws.Cells(r + 1 + j, i + 1).Value = data(i, j)
+                        ws.Cells(r + 1 + j, i + 1).Value = KeepText(data(i, j))
                     End If
                 Next i
             Next j

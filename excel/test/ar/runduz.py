@@ -73,6 +73,7 @@ for f,want in T:
     t=open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK'
     print('=====',f);print('\n'.join(l[:300] for l in t.split('\n') if l.strip()))
     ok('HATA' not in t and 'OOPS' not in t and 'BITTI' in t,f+' hatasız kuruldu')
+    ok('DONER|' not in t,f+': Excel\'in sayıya ya da tarihe çevireceği düz metin yazılmıyor',re.findall('DONER.*',t)[:5])
     k=[l.split('|') for l in t.split('\n') if l.startswith('KART|')]
     if want is not None: ok(bool(k) and abs(float(k[0][3].replace(',','.'))-want)<1e-6*abs(want)+1e-6,f+' ana sayı dosyayla aynı',(k[:1],want))
     if f=='proje.xlsx': ok(any('30 gün' in x[1] and float(x[3].replace(',','.'))==B['proje']['yakin'] for x in k),'biten projeler gecikmiş sayılmıyor',k)

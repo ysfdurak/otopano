@@ -21,22 +21,21 @@ code=code.replace('Private Sub Oops()','Private Sub Oops_P()').replace('Private 
 code=code.replace('MsgBox prompt, vbInformation, "Otopano"','Print #1, "SAY: " & Replace(prompt, vbCrLf, " / ")')
 # LibreOffice'te Worksheet.Parent boş döner (Excel'de çalışma kitabıdır); sayfanın temiz kopyasını kuran adım burada hiç sınanmıyordu (1 Ocak 2027)
 code=code.replace('ws.Parent.Worksheets','ActiveWorkbook.Worksheets').replace('mPWs.Parent.Worksheets','ActiveWorkbook.Worksheets').replace('In anySheet.Parent.Worksheets','In ActiveWorkbook.Worksheets').replace('DzSheetName(ws.Parent,','DzSheetName(ActiveWorkbook,')
+# LibreOffice hata hücresini dizide 0 okur
+assert code.count('If IsError(b(r, c)) Then')==1;code=code.replace('If IsError(b(r, c)) Then','If Left$(ws.Cells(rw(r), cw(c)).Text, 1) = "#" Then')
 code=code.replace('Application.OnUndo','Rem').replace('Application.StatusBar','Rem X').replace('Application.ScreenUpdating','Rem X')
 t=(root/'test/ar/t.bas').read_text().split('Private Sub Go(')[0]+(root/'test/ar'/os.environ.get('OZBAS','oz.bas')).read_text()
 if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error GoTo Bad\n    OtoSetLang "en"\n    Print #1, "LXT|" & LX(TX("Y\\u0131lba\\u015F\\u0131ndan beri")) & "|" & LX("Kaynak: ") & "|" & LX("Ocak")\n',1)
 if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Worksheets(LX("Yönetici özeti"))')
 if os.environ.get('OZEN'): t=t.replace('Public Sub RunOz(ByVal outPath As String)\n','Public Sub RunOz(ByVal outPath As String)\n    OtoSetLang "en"\n',1)
 mod='Option VBASupport 1\n'+shake(code,t)+t
-# Worksheet.Evaluate LibreOffice'te yok: aynı formül boş bir hücrede hesaplanır
-assert 'TamHes' not in mod or mod.count('    v = ws.Evaluate(f)\n')==1
-if not os.environ.get('OZEVAL'): mod=mod.replace('    v = ws.Evaluate(f)\n','    ws.Range("IV1").Formula = "=" & f\n    v = ws.Range("IV1").Value\n    ws.Range("IV1").Clear\n')
 # OZDEGIS: koşuya özel bozma ("eski=>yeni", birden çoksa || ile)
 for _n in [x for x in os.environ.get('OZDEGIS','').split('||') if x]:
     _a,_b=_n.split('=>');assert _a in mod,_a;mod=mod.replace(_a,_b)
 # OZSAY: Excel'in COUNTIFS'i. LibreOffice 012 ile 12'yi ayırdığı için karışan etiket denemede görünmez; sayıları sumifs_benzet.py (--say) Excel kuralıyla hazırlar
-if os.environ.get('OZSAY') and 'Private Function TamSay(' in mod:
-    mod=mod.replace('Private Function TamSay(','Private Function TamSay_P(')+'''
-Private Function TamSay(ByVal c As Long, ByVal k1 As String, ByVal k2 As String, ByVal f As String) As Long
+if os.environ.get('OZSAY') and 'Private Function TamOku(' in mod:
+    mod=mod.replace('Private Function TamOku(','Private Function TamOku_P(')+'''
+Private Function TamOku(ByVal c As Long, ByVal k1 As String, ByVal k2 As String, ByVal v As Variant) As Long
     Dim s As String, n As Long, k As Long, p As Variant
     If mSayM Is Nothing Then
         Set mSayM = NewSet()
@@ -54,9 +53,9 @@ Private Function TamSay(ByVal c As Long, ByVal k1 As String, ByVal k2 As String,
     k = IndexGet(mSayM, mPNames(c) & "|" & k1 & "|" & k2)
     If k = 0 Then
         Print #1, "SAYIYOK|" & mPNames(c) & "|" & k1 & "|" & k2
-        TamSay = -1
+        TamOku = -1
     Else
-        TamSay = mSayV(k)
+        TamOku = mSayV(k)
     End If
 End Function
 '''%os.environ['OZSAY']
