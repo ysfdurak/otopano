@@ -30,25 +30,37 @@ ok('BITTI' in b1 and 'BITTI' in b2 and 'Veri (temiz)' in b1,'boşluklu kodlu dos
 ok(t.startswith('TEMIZ_SAYI|0|'),'" 1E5 " ve " 007 " temizlenince yazı kalır, 100000 ve 7 olmaz',t)
 at=lambda q:[l.replace('Veri (temiz)','Veri') for l in sat(q) if not l.startswith('TEMIZ_SAYI')]
 x,y=at(b1),at(b2);fark=[(p,q) for p,q in zip(x,y) if p!=q];ok(len(y)>20 and len(x)==len(y) and not fark,'boşluklu dosya boşluksuz dosyayla aynı özeti verir',(len(x),len(y),fark[:4]))
-# 012 ile 12, 1E5 ile 10E4, son hanesi farklı iki SSCC; 12'lerin bir kısmı sayı hücresi. LibreOffice bunları zaten ayırır, formülü Excel'in kuralıyla benzetim denetler
+# 012 ile 12, 1E5 ile 10E4, son hanesi farklı iki SSCC; 12'lerin bir kısmı sayı hücresi. LibreOffice bunları zaten ayırır: karışma kararı Excel kuralıyla
+# hazırlanan sayım tablosundan (OZSAY) verilir, kalan SUMIFS'leri benzetim denetler, SUMPRODUCT'ların sonucu bağımsız toplamla karşılaştırılır
 import os,tempfile;sys.path.insert(0,str(AR.parent));import sumifs_benzet as sb
-sb.olcum();ik=D/'gecici_ikiz.xlsx';kay=tempfile.mkdtemp()+'/ozet.xlsx';T=sb.uret(ik)
-try: c=subprocess.run([sys.executable,str(AR/'runoz.py'),ik.name],capture_output=True,text=True,timeout=600,env={**os.environ,'OZKAYIT':kay})
+sb.olcum();ik=D/'gecici_ikiz.xlsx';kl=tempfile.mkdtemp();T=sb.uret(ik);sb.say_yaz(ik,kl+'/say.txt');open(kl+'/bos.txt','w').close()
+def kos(say,cikti,**e): return subprocess.run([sys.executable,str(AR/'runoz.py'),ik.name],capture_output=True,text=True,timeout=600,env={**os.environ,'OZSAY':kl+'/'+say,'OZKAYIT':kl+'/'+cikti,'OZBAS':'tam.bas',**e}).stdout
+try: eski=kos('bos.txt','eski.xlsx');yeni=kos('say.txt','yeni.xlsx');yapi=kos('say.txt','yapi.xlsx',OZYAPI='1')
 finally: ik.unlink(missing_ok=True)
-ok('BITTI' in c.stdout and 'kırılım: Raf' in c.stdout,'aynı sayıya düşen kodlu dosyanın özeti kuruldu',(c.stderr[-500:],c.stdout[:300]))
-g,h=sb.denetle(kay,'Raf');ok(g>=20 and not h,'özetin her formülü yalnız kendi kodunu sayar, kırılım toplamı genel toplamı verir (Excel kuralıyla, tr ve en)',(g,h[:4]))
-l=next((l for l in c.stdout.split('\n') if l.startswith('SUZ1|')),'|||').split('|');ok((l[1],2026,12) in T and float(l[2])==T[l[1],2026,12],'süzgeçten seçilen 12, sayı ve metin hücreleri birlikte sayar, 012 ayrı',l[:4])
-# Pano yardımcı tabloları aynı kodlarla; kaynakta değişen ve alta eklenen kodun anahtarı da değişir
-sb.uret(ik,[k for k in sb.KODLAR if k!=int(sb.BUYUK)]);kay=tempfile.mkdtemp()+'/pano.xlsx'   # sayı ve metin yazılışı aynı olan barkod anahtarı değere çevirir; burada formül denenir
-try: c=subprocess.run([sys.executable,str(AR/'runoz.py'),ik.name],capture_output=True,text=True,timeout=600,env={**os.environ,'OZKAYIT':kay,'OZBAS':'pano.bas'})
-finally: ik.unlink(missing_ok=True)
-g,h=sb.denetle(kay,'Raf');ok('BITTI' in c.stdout and g>=60 and not h,'pano tablolarının her formülü yalnız kendi kodunu sayar',(g,h[:3],c.stdout[-300:]))
-ok('CANLI|k|YENI1|k|YENI2' in c.stdout,'kaynakta değişen ve alta eklenen kodun anahtarı formülle değişir',[l for l in c.stdout.split('\n') if 'CANLI' in l])
-# 5.200 rastgele sütun: kararı (TwinCol) ve anahtar sütununu (KeyEnsure) eklentinin kendisi yazar, benzetim her kodun yalnız kendi satırını tuttuğunu denetler
-import json;ham=tempfile.mkdtemp()+'/ham.json';S=sb.sutunlar(5200,20270101);json.dump(S,open(ham,'w'));bos=D/'gecici_ham.csv';bos.write_text('A;B\n1;2\n')
-try: c=subprocess.run([sys.executable,str(AR/'runoz.py'),bos.name],capture_output=True,text=True,timeout=600,env={**os.environ,'OZHAM':ham,'OZBAS':'olcut.bas'})
-finally: bos.unlink(missing_ok=True)
-L=[l for l in c.stdout.split('\n') if l.startswith(('ANAHTAR|','DUZ|'))]
-n,h=sb.anahtar_denetle(L,S) if len(L)==len(S) else (0,[]);m,h2,z=sb.rastgele(S,[-1 if l[0]=='A' else 0 for l in L],{}) if len(L)==len(S) else (0,[c.stdout[-300:]+c.stderr[-300:]],{})
-ok(n>3800 and n+m>5000 and not h and not h2,f'{n} rastgele karışan sütunda anahtar, {m} düz sütunda ölçüt yalnız kendi satırını tutar, toplam tutar ({z})',(h[:3],h2[:3]))
+ok('BITTI' in yeni and 'kırılım: Raf' in yeni and 'SAYIYOK' not in yeni,'aynı sayıya düşen kodlu dosyanın özeti ve panoları kuruldu',yeni[-400:])
+n,d,w,h=sb.fark(kl+'/eski.xlsx',kl+'/yeni.xlsx');ok(n>500 and d>100 and w>50 and not h,f'{n} formülden yalnız karışan etiketlerin {d} formülü değişir; süzgeçli {w} formül eski çağrıyı aynen içerir',h[:3])
+g,h=sb.denetle(kl+'/yeni.xlsx','Raf',yerler=('tr',));ok(g>=40 and not h,'kalan SUMIFS formülleri yalnız kendi kodunu sayar (Excel kuralıyla)',(g,h[:3]))
+g,h=sb.denetle(kl+'/eski.xlsx','Raf',yerler=('tr',));ok(len(h)>50,'denetim kapalıyken benzetim hatayı görür',(g,len(h)))
+A={sb.lo(k):sb.etiket(k) for k in sb.KODLAR};top=lambda k,y=None:sum(v for (e,q,_),v in T.items() if e==A[k] and y in(None,q))
+def tablo(c,ad): return {l.split('|')[2]:l.split('|')[3:] for l in c.split('\n') if l.startswith(f'TAB|{ad}|')}
+bek={'lollipop':lambda k:[top(k)],'pareto':lambda k:[top(k)],'slope':lambda k:[top(k,2025),top(k,2026)],'bubble':lambda k:[top(k)/48,top(k),48],'tBar':lambda k:[48]}
+for a,f in bek.items():
+    t=tablo(yeni,a);y=[(k,v) for k,v in t.items() if k in A and [round(float(x),2) for x in v[:len(f(k))]]!=[round(x,2) for x in f(k)]]
+    ok(len([k for k in t if k in A])>=8 and not y,f'{a}: her kod kendi toplamını gösterir',(len(t),y[:3]))
+S={l.split('|')[1]:float(l.split('|')[2]) for l in yeni.split('\n') if l.startswith('SUZ|')};S={next(sb.lo(x) for x in sb.KODLAR if isinstance(x,sb.dt.date)) if k=='46154' else k:v for k,v in S.items()}
+y=[(k,v,T[A[k],2026,12]) for k,v in S.items() if v!=T[A[k],2026,12]];ok(len(S)==len(sb.KODLAR) and not y,'süzgeçten seçilen her kod yalnız kendi toplamını verir',(len(S),y[:4]))
+Y=[dict(x.split('=') if x.count('=')==1 else ('=5',x[3:]) for x in l.split('|')[3:])|{'hata':l.split('|')[2]} for l in yapi.split('\n') if l.startswith('DURUM|')]
+# Silinen 12. satır SSCC ...28'in 60.700'lük satırıdır; öteki işlemler hiçbir toplamı değiştirmez
+E={sb.lo(k):str(top(sb.lo(k))) for k in sb.KODLAR}|{'hata':'0'};Z=E|{'386900000000000028':str(top('386900000000000028')-60700)}
+ok(len(Y)==6 and Y[:2]==[E,E] and Y[2:]==[Z]*4,'satır ekleme, silme, sıralama, araya sütun ve ikinci pano: 20 kodun toplamı hep doğru',Y[:1] or yapi[-300:])
+ok(tablo(yapi,'ikinci') and {k:v[0] for k,v in tablo(yapi,'ikinci').items()}=={k:v[0] for k,v in tablo(yapi,'lollipop').items()},'sütun eklendikten sonra kurulan ikinci pano aynı toplamları verir',tablo(yapi,'ikinci'))
+# Tam eşitlik çarpanı rastgele sütunlarda (yüzde, para, negatif, tarih, 15+ hane, joker, işleç, hata hücresi). LibreOffice mantıksal hücreyi sayı sayar, hata hücresini 0 okur: o ikisi dışarıda
+ad=[f'gecici_esit{i}.xlsx' for i in range(3)]
+try:
+    for i,f in enumerate(ad): sb.sutun_yaz(sb.sutunlar(300,20270101+i),D/f)
+    c=subprocess.run([sys.executable,str(AR/'runoz.py'),*ad],capture_output=True,text=True,timeout=600,env={**os.environ,'OZBAS':'esit.bas'}).stdout
+finally:
+    for f in ad: (D/f).unlink(missing_ok=True)
+n=sum(map(int,re.findall(r'DENENEN\|(\d+)',c)));y=[l for l in c.split('\n') if l.startswith('YANLIS|') and l.split('|')[2] not in('0','True','False')]
+ok(c.count('BITTI')==3 and n>4000 and not y,f'900 rastgele sütunda {n} etiketin her biri yalnız kendi hücrelerini tutar',(y[:3],c[-300:]))
 print('TAMAM' if not bad else f'{bad} HATA');sys.exit(1 if bad else 0)

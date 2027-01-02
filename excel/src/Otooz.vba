@@ -2693,12 +2693,7 @@ Private Sub OzFilters()
             mOS.Cells(5, col).Value = "'" & mPNames(c)
             mOS.Cells(5, col).Font.Bold = True
             oFCell(oNF) = OA(5, col + 1)
-            If mPExp(c) Then
-                mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden seçilen 1E5 kodu sayıya dönmesin
-                ' Süzgecin ölçütü ve anahtarı gizli hücrelerde (AN14:AP15) bir kez bulunur, toplam formülleri oraya bakar
-                mOS.Cells(14, 39 + oNF).Formula = "=IF(" & oFCell(oNF) & "=""" & OzAll() & """,""<>""&CHAR(1),""=""&" & KeyCell(c, oFCell(oNF)) & ")"
-                mOS.Cells(15, 39 + oNF).Formula = "=" & KeyCell(c, oFCell(oNF))
-            End If
+            If mPExp(c) Then mOS.Cells(5, col + 1).NumberFormat = "@" ' listeden seçilen 1E5 kodu sayıya dönmesin
             If c = oCur Then mOS.Cells(5, col + 1).Value = "'" & oCurV Else mOS.Cells(5, col + 1).Value = OzAll()
             mOS.Cells(5, col + 1).Interior.Color = RGB(255, 247, 214)
             mOS.Cells(4, lc).Value = "'" & mPNames(c)
@@ -2713,7 +2708,7 @@ Private Sub OzFilters()
                         If IndexGet(keys, key) = 0 Then
                             n = n + 1
                             IndexPut keys, key, n
-                            If VarType(v(i)) = vbString Or mPExp(c) Then
+                            If VarType(v(i)) = vbString Then
                                 mOS.Cells(5 + n, lc).Value = "'" & key
                             Else
                                 mOS.Cells(5 + n, lc).Value = v(i)
@@ -2741,7 +2736,8 @@ Private Function OzFS(ByVal exceptCol As Long) As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
             If mPExp(oFDim(k)) Then
-                s = s & "," & KeyRef(oFDim(k), OzSrc(oFDim(k))) & "," & OA(14, 39 + k)
+                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 1) & ")"
+                s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & ExpCrit(oFCell(k), 2) & ")"
             Else
                 s = s & "," & OzSrc(oFDim(k)) & ",IF(" & oFCell(k) & "=""" & OzAll() & """,""<>""&CHAR(1)," & oFCell(k) & ")"
             End If
@@ -2763,11 +2759,7 @@ Private Function OzFM(ByVal exceptCol As Long) As String
     Dim k As Long, s As String, r As String
     For k = 1 To oNF
         If oFDim(k) <> exceptCol Then
-            If mPExp(oFDim(k)) Then
-                s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & KeyRef(oFDim(k), OzSrc(oFDim(k))) & "=" & OA(15, 39 + k) & ")>0)"
-            Else
-                s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
-            End If
+            s = s & "*((" & oFCell(k) & "=""" & OzAll() & """)+(" & OzSrc(oFDim(k)) & "=" & oFCell(k) & ")>0)"
         End If
     Next k
     If oTotCol > 0 Then
@@ -3693,6 +3685,9 @@ Private Sub OzBuildSheet()
     OzTableLook
     OzInputNames
     OzLeadSplit
+    ' Karışan etiketlerin (012 ile 12) formülleri tam eşitliğe çevrilir; öteki formüller olduğu gibi kalır
+    TamFilters
+    TamFix mOS.UsedRange
     OzMeta
     OzPageSetup
     OzMemLine

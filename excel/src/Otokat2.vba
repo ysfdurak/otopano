@@ -601,6 +601,7 @@ Public Sub X_GrupOzet()
             End If
         Next c
     Next i
+    TamFix ws.UsedRange
     ws.UsedRange.Columns.AutoFit
     Exit Sub
 Fail:

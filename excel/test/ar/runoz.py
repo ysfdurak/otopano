@@ -2,7 +2,7 @@ import uno,subprocess,time,os,pathlib,re,sys,tempfile,datetime as dt,pandas as p
 from com.sun.star.beans import PropertyValue
 root=pathlib.Path(__file__).resolve().parents[2];scr=os.environ.get('SCR') or tempfile.mkdtemp()
 sys.path.insert(0,str(root/'test'))
-from shake import shake
+from shake import shake,bol
 # Kendi profili ve boş bir port: açık bir LibreOffice ya da aynı anda koşan başka deneme karışmaz
 import socket as _so
 with _so.socket() as _s: _s.bind(('127.0.0.1',0));PORT=_s.getsockname()[1]
@@ -27,7 +27,34 @@ if os.environ.get('LXDBG'): t=t.replace('    On Error GoTo Bad\n','    On Error 
 if os.environ.get('OZEN'): t=t.replace('Worksheets("Yönetici özeti")','Worksheets(LX("Yönetici özeti"))')
 if os.environ.get('OZEN'): t=t.replace('Public Sub RunOz(ByVal outPath As String)\n','Public Sub RunOz(ByVal outPath As String)\n    OtoSetLang "en"\n',1)
 mod='Option VBASupport 1\n'+shake(code,t)+t
-if os.environ.get('OZHAM'): mod=mod.replace('IIf(nR \\ 4 > 2000, nR \\ 4, 2000)','0')   # 6.000 sütunun yedek satırları denemede gerekmez
+# OZSAY: Excel'in COUNTIFS'i. LibreOffice 012 ile 12'yi ayırdığı için karışan etiket denemede görünmez; sayıları sumifs_benzet.py (--say) Excel kuralıyla hazırlar
+if os.environ.get('OZSAY') and 'Private Function TamSay(' in mod:
+    mod=mod.replace('Private Function TamSay(','Private Function TamSay_P(')+'''
+Private Function TamSay(ByVal c As Long, ByVal k1 As String, ByVal k2 As String) As Long
+    Dim s As String, n As Long, k As Long, p As Variant
+    If mSayM Is Nothing Then
+        Set mSayM = NewSet()
+        ReDim mSayV(1 To 200000)
+        Open "%s" For Input As #9
+        Do While Not Eof(9)
+            Line Input #9, s
+            p = Split(s, Chr$(9))
+            n = n + 1
+            mSayV(n) = CLng(p(1))
+            IndexPut mSayM, p(0), n
+        Loop
+        Close #9
+    End If
+    k = IndexGet(mSayM, mPNames(c) & "|" & k1 & "|" & k2)
+    If k = 0 Then
+        Print #1, "SAYIYOK|" & mPNames(c) & "|" & k1 & "|" & k2
+        TamSay = -1
+    Else
+        TamSay = mSayV(k)
+    End If
+End Function
+'''%os.environ['OZSAY']
+    mod=mod.replace('Option VBASupport 1\n','Option VBASupport 1\nPrivate mSayM As Object\nPrivate mSayV() As Long\n',1)
 for _n in [x for x in os.environ.get('DROP','').split(',') if x]:
     mod=re.sub(r'(?ms)^(?:Public |Private )(?:Sub|Function) %s\b.*?^End (?:Sub|Function)\n'%_n,'',mod)
 for _d in [x for x in os.environ.get('DROPDECL','').split(',') if x]:
@@ -49,14 +76,14 @@ ser=lambda v:(v.date()-dt.date(1899,12,30)).days
 files=sys.argv[1:] or ['1_satis.csv','2_toplama.csv','3_stok.xlsx','4_stok_haftalik.csv','5_ik.csv','6_kisa_donem.csv']
 for f in files:
     p=str(root.parent/'html/test/oz')+'/'+f
-    d=pd.read_excel(p,dtype={'Raf':object}) if f.endswith('xlsx') else pd.read_csv(p,sep=';',dtype=str)
+    d=pd.read_excel(p,dtype={'Raf':object,**{f'Raf{i}':object for i in range(999)}}) if f.endswith('xlsx') else pd.read_csv(p,sep=';',dtype=str)
     datecols=[]
     for c in d.columns:
         isS=d[c].dtype==object or str(d[c].dtype) in ('str','string')
         if isS and d[c].dropna().astype(str).str.match(r'^\d\d\.\d\d\.\d{4}$').all() and d[c].notna().any():
             d[c]=pd.to_datetime(d[c],dayfirst=True);datecols.append(c)
         elif str(d[c].dtype).startswith('datetime'): datecols.append(c)
-        elif c=='Raf' and f.endswith('xlsx'): pass   # Excel dosyasında hücre türü bellidir: metin 012 metin, sayı 12 sayı kalır
+        elif c.startswith('Raf') and f.endswith('xlsx'): pass   # Excel dosyasında hücre türü bellidir: metin 012 metin, sayı 12 sayı kalır
         elif isS and d[c].dropna().astype(str).str.fullmatch(r' *\d+[eE]\d+ *').any(): pass   # 10E4 raf kodu Excel'de metin hücresidir
         elif isS:
             try: d[c]=pd.to_numeric(d[c])
@@ -66,6 +93,7 @@ for f in files:
                 if num.notna().sum()>=len(d)*.85: d[c]=[x if x==x else y for x,y in zip(num,d[c])]
     hid=PropertyValue();hid.Name='Hidden';hid.Value=False
     doc=desk.loadComponentFromURL('private:factory/scalc','_blank',0,(hid,))
+    doc.IgnoreCase=True   # Excel'de = büyük küçük harf ayırmaz
     sh=doc.Sheets.getByIndex(0);sh.Name='Veri'
     def cv(v):
         if v is None or (isinstance(v,float) and v!=v) or v is pd.NaT: return ''
@@ -75,6 +103,10 @@ for f in files:
     rows=[tuple(d.columns)]+[tuple(cv(v) for v in r) for r in d.itertuples(index=False)]
     sh.getCellRangeByPosition(0,0,len(d.columns)-1,len(d)).setDataArray(tuple(rows))
     sh.getCellRangeByPosition(0,0,len(d.columns)-1,len(d)).NumberFormat=0   # LibreOffice sayıya benzeyen yazıya kendi "@" biçimini verir; Excel'de başka programdan gelen hücre Genel'dir ve yazılan "1E5" 100000 olur
+    for j,c in enumerate(d.columns):   # mantıksal ve hata hücreleri ancak formülle yazılır
+        if d[c].dtype==object:
+            for k,v in enumerate(d[c]):
+                if isinstance(v,bool) or isinstance(v,str) and v=='#HATA': sh.getCellByPosition(j,k+1).setFormula('=NA()' if v=='#HATA' else '=TRUE()' if v else '=FALSE()')
     nf=doc.NumberFormats;loc=uno.createUnoStruct('com.sun.star.lang.Locale','tr','TR','');fk=nf.queryKey('DD.MM.YYYY',loc,False)
     if fk<0: fk=nf.addNew('DD.MM.YYYY',loc)
     for c in datecols:
@@ -83,28 +115,15 @@ for f in files:
         if c not in datecols:
             for k,v in enumerate(d[c]):
                 if isinstance(v,dt.datetime): sh.getCellByPosition(j,k+1).NumberFormat=fk
-    # OZHAM: rastgele sütunlar (sumifs_benzet.py --sutunlar): "Ham" sayfasında 1000 sütunluk bloklar, blok 30 satır; olcut.bas okur
-    if os.environ.get('OZHAM'):
-        import json
-        doc.Sheets.insertNewByName('Ham',1);hs=doc.Sheets.getByName('Ham');ham=json.load(open(os.environ['OZHAM']))
-        cv2=lambda x:x['v'] if x['t']=='s' else 0.0 if x['t'] in 'be' else float(x['v']) if x['t']=='n' else (lambda z:ser(z)+(z.hour*60+z.minute)/1440)(dt.datetime.fromisoformat(x['v']))
-        fs=nf.queryKey('DD.MM.YYYY HH:MM',loc,False)
-        if fs<0: fs=nf.addNew('DD.MM.YYYY HH:MM',loc)
-        for b in range(0,len(ham),1000):
-            par=ham[b:b+1000];y=b//1000*30
-            hs.getCellRangeByPosition(0,y,len(par)-1,y+29).setDataArray(tuple(tuple('K%d'%(b+i) if r==0 else cv2(k[r-1]) if r<=len(k) else '' for i,k in enumerate(par)) for r in range(30)))
-            for i,k in enumerate(par):
-                for r,x in enumerate(k,1):
-                    if x['t'] in 'bed':
-                        h=hs.getCellByPosition(i,y+r)
-                        if x['t']=='d': h.NumberFormat=fs if 'T' in x['v'] else fk
-                        else: h.Formula='=NA()' if x['t']=='e' else '=TRUE()' if x['v'] else '=FALSE()'
     libs=doc.BasicLibraries
     if not libs.hasByName('Standard'): libs.createLibrary('Standard')
-    libs.getByName('Standard').insertByName('Of',mod)
+    # Ad ve metin havuzu dolunca LibreOffice sessizce yanlış çalışır: büyük sınama modüllere bölünür
+    parca=bol(mod) if os.environ.get('OZBAS')in('tam.bas','esit.bas') else [mod]
+    for i,x in enumerate(parca): libs.getByName('Standard').insertByName('Of%d'%i if len(parca)>1 else 'Of',x)
+    ana='Of' if len(parca)==1 else next('Of%d'%i for i,x in enumerate(parca) if 'Public Sub RunOz(' in x)
     out=os.path.join(scr,'oz.txt')
     if os.path.exists(out): os.remove(out)
-    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.Of.RunOz?language=Basic&location=document').invoke((out,),(),())
+    doc.getScriptProvider().getScript('vnd.sun.star.script:Standard.%s.RunOz?language=Basic&location=document'%ana).invoke((out,),(),())
     print('=====',f)
     print(open(out,errors='replace').read() if os.path.exists(out) else 'CIKTI YOK')
     # Temiz kopyada sayıya dönmüş kod: kaynakta yazı olan sütunda sayı hücresi kaldıysa adresi yazılır

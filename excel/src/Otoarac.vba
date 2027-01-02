@@ -22,10 +22,18 @@ End Type
 Private mPN As Long
 Private mPNames() As String
 Private mPKind() As Long
-Private mPExp() As Boolean ' SUMIFS'in karıştırabileceği kodlar var: 10E4, 012 ile 12, 10-5 ile 10-05, son hanesi farklı uzun barkodlar
-Private mPKeyC() As Long ' o sütunun Panom_Anahtar'daki yeri (0: kurulmadı) ve etiket sayısı
-Private mPKeyN() As Long
+Private mPExp() As Boolean ' sütun 10E4 gibi kodlardan oluşuyor
 Private mAnyExp As Boolean
+' Karışan etiketler (TamFix): sütun başına etiket sözlüğü, sayıları, hata hücresi var mı; sayım belleği; özet süzgecinde karışma var mı
+Private mTamM() As Object
+Private mTamA() As Variant
+Private mTamE() As Boolean
+Private mTamC As Object
+Private mTamF(1 To 3) As Boolean
+Private mTamN As Long
+Private mTamCan As Long ' her hesapta çalışan (süzgece bağlı olmayan) SUMPRODUCT sayısı
+Private mTamKal As Boolean
+Private mTamSoz As String
 Private mPBad() As String
 Private mPSum() As Boolean
 Private mPUniq() As Long
@@ -87,9 +95,11 @@ Private Function ProfileActive() As Boolean
     ReDim mPNames(1 To nC)
     ReDim mPKind(1 To nC)
     ReDim mPExp(1 To nC)
-    ReDim mPKeyC(1 To nC)
-    ReDim mPKeyN(1 To nC)
     mAnyExp = False
+    ReDim mTamM(1 To nC)
+    ReDim mTamA(1 To nC)
+    ReDim mTamE(1 To nC)
+    Set mTamC = NewSet()
     ReDim mPBad(1 To nC)
     ReDim mPSum(1 To nC)
     ReDim mPUniq(1 To nC)
@@ -99,7 +109,6 @@ Private Function ProfileActive() As Boolean
     ReDim mPMax(1 To nC)
     GroupVotes data, nR, nC, voteC, voteD
     For c = 1 To nC
-        mPExp(c) = TwinCol(arr, c, nR) ' ham hücreler: boşluk ve tür burada belli
         ' Düz tablodaki değer sütunları az çeşitli olsa da (her ay aynı plan) ölçüdür
         ProfileOne t, data, c, nR, voteC, voteD, IIf(dzAt > 0, K_NUM, 0)
         If InStr(t.ws.Name, T2(" (düz)", " (tidy)")) > 0 And mPNames(c) = T2("Dönem", "Period") Then dzAt = c
@@ -130,16 +139,14 @@ Private Function ClockCol(ByRef t As TableCtx, ByVal c As Long, ByVal nR As Long
 End Function
 
 Private Sub ProfileOne(ByRef t As TableCtx, ByRef data As Variant, ByVal c As Long, ByVal nR As Long, ByVal voteC As Long, ByVal voteD As Long, ByVal fk As Long)
-    Dim info As ColInfo, p As Variant, i As Long, s As String, twin As Boolean
+    Dim info As ColInfo, p As Variant, i As Long, s As String
     info.Nm = CStr(t.ws.Cells(t.hdrRow, t.firstCol + c - 1).Text)
     If Len(info.Nm) = 0 Then info.Nm = T2("Sütun ", "Column ") & c
-    twin = mPExp(c)
     ConvertColumn data, c, nR, info, voteC, voteD, False, fk
     mPNames(c) = info.Nm
     mPKind(c) = info.Kind
     mPExp(c) = info.Exp
-    If Not info.Exp And info.Kind <> K_NUM And info.Kind <> K_DATE Then mPExp(c) = twin
-    If mPExp(c) Then mAnyExp = True
+    If info.Exp Then mAnyExp = True
     mPSum(c) = info.AggSum
     mPUniq(c) = info.Uniq
     mPOrd(c) = info.Ordered

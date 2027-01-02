@@ -41,3 +41,21 @@ def drop_ars(code):
     # Küp arşivi modülünün bildirimleri: sınamada arşiv yordamı yoksa çıkar (LibreOffice ad/metin havuzu sınırı)
     if re.search(r'(?m)^(?:Public |Private )(?:Sub|Function) (?:G_)?Ars',code): return code
     return re.sub(r'(?m)^Private ar[A-Za-z]+(?:\(\))? As \w+\n','',code)
+
+
+def bol(code,sinir=45000):
+    """Büyük sınama kodunu LibreOffice modüllerine böler: ad ve metin havuzu sınırı (~64 bin karakter) modül başınadır, aşılınca Basic sessizce çöker.
+    İlk modülde bildirimler (Public), ötekilerde yordamlar; adlar kitaplık içinde ortaktır."""
+    ms=list(re.finditer(r'(?m)^(?:Public |Private )?(?:Sub|Function) (\w+)',code));head=code[:ms[0].start()]
+    pub=lambda t:re.sub(r'(?m)^(?:Private|Dim) (?=\w)','Public ',t)
+    tipler=re.findall(r'(?ms)^(?:Public |Private )?Type \w+.*?^End Type\n',head);duz=head
+    for t in tipler: duz=duz.replace(t,'')
+    # Tür tanımı modüle özgüdür, her modüle konur; değişken ve sabitler bir kez
+    tip=''.join(re.sub(r'^(?:Public |Private )','',t) for t in tipler)
+    bas='Option VBASupport 1\n'+tip;mod=[bas+pub(re.sub(r'(?m)^Option .*\n','',duz))];par='';n=0;havuz=set()
+    for i,m in enumerate(ms):
+        seg=pub(code[m.start():(ms[i+1].start() if i+1<len(ms) else len(code))])
+        yeni={w for w in re.findall(r'"[^"\n]*"|[A-Za-z_]\w*',seg)}-havuz;k=sum(map(len,yeni))
+        if n+k>sinir and par: mod.append(bas+par);par='';n=0;havuz=set();yeni={w for w in re.findall(r'"[^"\n]*"|[A-Za-z_]\w*',seg)};k=sum(map(len,yeni))
+        par+=seg;n+=k;havuz|=yeni
+    return mod+[bas+par]

@@ -3,7 +3,7 @@ LibreOffice bu hatayı göstermez: 012 ile 12'yi, 1E5 ile 10E4'ü, son hanesi fa
 Kural: ölçüt de hücre de sayıya çevrilebiliyorsa 15 anlamlı haneyle sayı karşılaştırılır; joker varsa yalnız metin hücre tutar.
 Gerçek Excel ölçümü (1 Ocak 2027, yedi metin kod, düz SUMIFS): 31, 31, 31, 96, 96, 384, 384; her koşuda yeniden denetlenir.
 Kullanım: sumifs_benzet.py <özet.xlsx> <sütun adı>   |   --uret <veri.xlsx>   |   --sutunlar <n> <tohum> <çıktı.json>   |   --rastgele <sonuç.json>
-Web karışan kodu metin ölçütüyle (data.js expCrit; indirilen Veri sayfasında bütün kodlar yazıdır), eklenti gizli anahtar sütunuyla (KeyEnsure) ayırır."""
+Web karışan kodu metin ölçütüyle (data.js expCrit; indirilen Veri sayfasında bütün kodlar yazıdır), eklenti tam eşitlik arayan SUMPRODUCT ile (TamFix) ayırır."""
 import datetime as dt,functools,json,random,re,sys
 from decimal import Decimal
 from openpyxl import Workbook,load_workbook
@@ -181,22 +181,19 @@ def uret(yol,kodlar=KODLAR):
                     elif not isinstance(k,str) and k>1e14: w.cell(w.max_row,2).number_format='0'
                     T[etiket(k),y,a]=T.get((etiket(k),y,a),0)+t
     w.column_dimensions['A'].width=12;w.column_dimensions['B'].width=24;wb.save(yol);return T
-def denetle(yol,ad,olcu='Tutar'):
+def denetle(yol,ad,olcu='Tutar',yerler=('tr','en')):
     """Her ölçüt grubu yalnız kendi kodunun satırlarını tutar; gösterilen kodlar + gösterilmeyenler = genel toplam. tr ve en ayraçla"""
     global YER
     wb=load_workbook(yol);adlar={k:v.attr_text for y in(wb,*wb.worksheets) for k,v in y.defined_names.items()};ref=re.compile(r"^'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)")
     def sutun(x):
         m=ref.match(adlar.get(x.split('!')[-1],x))
         if not m or m[1] not in wb.sheetnames: return None
-        if m[1]=='Panom_Anahtar':   # eklentinin anahtar sütunu: başlığı kaynak sütunun adresidir
-            k=wb[m[1]][m[2]+'1'];h=sutun(k.value);anah[h[3]]=k.column;return h
         s=wb[m[1]];b=int(m[3])
         return s,m[2],b,s[f'{m[2]}{b-1}'].value if b>1 else None
     def ac(o,s):
         m=re.fullmatch(r'\$?[A-Z]{1,3}\$?\d+',o);f=s[o.replace('$','')].value if m else None
         return f[1:] if isinstance(f,str) and f.startswith('=') and 'CHAR(1)' in f else o
-    LK=re.compile(r'IFERROR\(LOOKUP\(2,1/\([^=()]+=(\$?[A-Z]+\$?\d+)&""\),[^()]+\),CHAR\(1\)\)')
-    bak={};veri=None;anah={}
+    bak={};veri=None;isaret={}
     for s in wb:
         for sat in s.iter_rows():
             for c in sat:
@@ -209,14 +206,16 @@ def denetle(yol,ad,olcu='Tutar'):
                         if veri is None:
                             oc=next(k.column_letter for k in h[0][h[2]-1] if k.value==olcu)
                             veri=[(h[0][f'{h[1]}{r}'].value,h[0][f'{oc}{r}'].value or 0) for r in range(h[2],h[0].max_row+1)];veri=[v for v in veri if v[0] is not None]
-                        o=LK.sub(r'ANAHTAR(\1)',ac(o,s))
+                        o=ac(o,s)
                         for z in set(re.findall(r'\$?[A-Z]{1,3}\$?\d+',re.sub(r'"[^"]*"','',o))): g.setdefault(z.replace('$',''),[]).append(o)
+                    # IF($AR$3,SUMPRODUCT(...),SUMIFS(...)): işaretli etiketler bu çağrıya düşmez (AD:AF liste, AR:AT işaret)
+                    if '$3),SUMPRODUCT(' in c.value or re.search(r'IF\((\$A[RST]\$3\+?)+,SUMPRODUCT\(',c.value):
+                        for z in g:
+                            k=next((k for k in range(3) if s.cell(5,12+3*k).coordinate==z),None)
+                            if k is not None: isaret[s.title,z]={etiket(s.cell(q,30+k).value) for q in range(6,s.max_row+1) if s.cell(q,44+k).value==1}
                     for z,ol in g.items(): bak.setdefault((s.title,z,*ol),c.coordinate)
     hata=[];veri=veri or[];top=sum(t for _,t in veri)
-    if ad in anah:   # LibreOffice'in hesapladığı anahtarlar ve etiket -> ölçüt listesi
-        ka=load_workbook(yol,data_only=True)['Panom_Anahtar'];g=anah[ad];AK=[ka.cell(r+2,g).value for r in range(len(veri))]
-        AL={kat(str(ka.cell(r,g+1).value)):ka.cell(r,g+2).value for r in range(2,ka.max_row+1) if ka.cell(r,g+1).value not in(None,'')}
-    for YER in('tr','en'):
+    for YER in yerler:
         # LibreOffice'in yazdığı etiket başka ayraçla olabilir; kod, bu ayraçtaki yazımına çevrilir
         ev={e:etiket(v) for v,_ in veri for e in(etiket(v,'tr'),etiket(v,'en'),lo(v))};kod=sorted(set(ev.values()));blok={}
         for (sh,z,*ol),yer in bak.items():
@@ -226,13 +225,10 @@ def denetle(yol,ad,olcu='Tutar'):
             else: hata.append(f'{sh}!{z}: {s[z].value!r} veride yok');continue
             for v in dene:
                 # Süzgeçten seçilen kod Genel hücrede sayıya döner; yalnız '@' biçimli hücrede yazı kalır
+                if suz and v in {ev.get(q,q) for q in isaret.get((sh,z),())}: continue   # SUZ satırları (tam.bas) denetler
                 hv=v if not suz or v=='(Tümü)' or s[z].number_format=='@' or sayi(v) is None else float(sayi(v))
-                if any('ANAHTAR(' in o for o in ol):
-                    lk=next(lo(k) for k,_ in veri if etiket(k)==v) if v!='(Tümü)' else v
-                    olc=['<>\x01' if v=='(Tümü)' else '='+AL.get(kat(lk),'\x01')];bakilan=AK
-                else:
-                    olc=[hesap(o.replace('"/",""','".",""') if YER=='tr' else o,lambda _:hv) for o in ol]   # LibreOffice'in tarih ayracı /
-                    bakilan=[k for k,_ in veri]
+                olc=[hesap(o.replace('"/",""','".",""') if YER=='tr' else o,lambda _:hv) for o in ol]   # LibreOffice'in tarih ayracı /
+                bakilan=[k for k,_ in veri]
                 tut=[i for i,k in enumerate(bakilan) if all(uyar(k,o) for o in olc)];bek=[i for i,(k,_) in enumerate(veri) if v=='(Tümü)' or kat(etiket(k))==kat(v)]
                 if tut!=bek or not bek: hata.append(f'{YER} {sh}!{yer} {"süzgeç " if suz else ""}{v}: {len(tut)} satır, doğrusu {len(bek)}; tutanlar {sorted({etiket(veri[i][0]) for i in tut})}')
                 if v!='(Tümü)': blok.setdefault((sh,z if suz else re.sub(r'\d+','',z),*(re.sub(r'\d+','#',o) for o in ol)),{})[v]=sum(veri[i][1] for i in tut)
@@ -266,13 +262,20 @@ def sutunlar(n,tohum):
         k=[x for x in k if x['t']!='s' or x['v'].strip()] or [{'t':'s','v':'A'}]
         S.append([dict(r.choice(k)) for _ in range(len(k))]+k)
     return S
+def sutun_yaz(S,yol):
+    wb=Workbook();w=wb.active;w.title='Veri';w.append(['No']+[f'Raf{i}' for i in range(len(S))])
+    for r in range(18): w.cell(r+2,1,r+1)
+    for j,k in enumerate(S):
+        for r,x in enumerate(k):
+            c=w.cell(r+2,j+2);v=(dt.datetime if 'T' in x['v'] else dt.date).fromisoformat(x['v']) if x['t']=='d' else '#HATA' if x['t']=='e' else x['v'];c.value=v
+            if x['t']=='s': c.data_type='s'
+    wb.save(yol)
 def rastgele(S,bayrak,sablon,metin=False,ayrac=None):
     """bayrak[i]: 0 düz ölçüt, 1+kind karışan kodlu sütun (kind: ExpCrit); sablon[kind]: B1 hücresine bakan beş ölçüt. metin: web, bütün hücreler yazı.
     ayrac: şablondaki tarih ayracı (LibreOffice'inki); yerine tr nokta, en eğik çizgi konur. Döner: (denenen sütun, hata listesi, bilinen sınır sayısı)"""
     global YER
     hata=[];sinir={};den=0
     for i,(k,b) in enumerate(zip(S,bayrak)):
-        if b<0: continue   # anahtar sütunuyla ayrılır: anahtar_denetle
         k=[x for x in k if x['t']!='e']
         for YER in('tr','en'):
             H=[(dt.datetime if 'T' in x['v'] else dt.date).fromisoformat(x['v']) if x['t']=='d' else x['v'] for x in k]
@@ -295,22 +298,51 @@ def rastgele(S,bayrak,sablon,metin=False,ayrac=None):
                     if top[j] is not None: top[j]+=1
             if not hata and any(t not in(1,None) for t in top): hata.append(f'{YER} sütun {i}: kırılım toplamı genel toplamı vermiyor {top} {H}')
     YER='tr';return den,hata,sinir
-def anahtar_denetle(satirlar,S):
-    """Eklentinin olcut.bas çıktısı: her satırın etiketi, anahtarı ve etiketlerin anahtarları. Hata hücreleri LibreOffice'te 0 okunur, sayılmaz.
-    Döner: (denenen sütun, hatalar)"""
-    global YER
-    hata=[];n=0
-    for no,l in enumerate(satirlar):
-        if not l.startswith('ANAHTAR|'): continue
-        n+=1;a,b=l[8:].split('\x1d');R=[x.split('\x1f') for x in a.split('\x1e')[1:]];R=[x[1:] for x in R if S[no][int(x[0])-1]['t']!='e'];D={kat(x[0]):x[1] for x in (y.split('\x1f') for y in b.split('\x1e')[1:])}
-        for YER in('tr','en'):
-            say=[0]*len(R)
-            for e in {kat(x[0]) for x in R}:
-                ham=olc=D.get(e,'\x01');tut=[i for i,x in enumerate(R) if uyar(x[1],'='+olc)];bek=[i for i,x in enumerate(R) if kat(x[0])==e]
-                for i in tut: say[i]+=1
-                if tut!=bek or [i for i,x in enumerate(R) if kat(x[1])==kat(ham)]!=bek: hata.append(f'sütun {no} {e!r}: {[R[i] for i in tut]}, doğrusu {[R[i] for i in bek]}')
-            if any(x!=1 for x in say): hata.append(f'sütun {no}: toplam tutmuyor {say}')
-    YER='tr';return n,hata
+def karisan(H):
+    """1.3.6 ölçütüyle ("="&etiket) başka hücreyi de tutan ya da kendi hücresini kaçıran etiketler"""
+    D={}
+    for h in H: D[type(h),h]=D.get((type(h),h),0)+1
+    return {etiket(x) for _,x in D if sum(n for (_,h),n in D.items() if uyar(h,'='+etiket(x)))!=sum(n for (_,h),n in D.items() if kat(etiket(h))==kat(etiket(x)))}
+def fark(yalin,yeni,ad='Raf'):
+    """Aynı kitap iki kez kurulur: yalin'de karışma denetimi kapalı (1.3.6 formülleri). Yalnız karışan etiketin formülü değişebilir; süzgeç sarması eski çağrıyı aynen içerir.
+    Döner: (formül, değişen, sarılan, hata listesi)"""
+    a,y=load_workbook(yalin),load_workbook(yeni);v=y['Veri'];j=next(c.column for c in v[1] if c.value==ad)
+    K=karisan([v.cell(r,j).value for r in range(2,v.max_row+1)]);K|={lo(x) for c in range(2,v.max_row+1) for x in [v.cell(c,j).value] if etiket(x) in K}
+    n=d=w=0;h=[]
+    for s in a.sheetnames:
+        for sat in a[s].iter_rows():
+            for c in sat:
+                p,q=c.value,y[s][c.coordinate].value
+                if not isinstance(p,str) or p[:1]!='=' or s=='Veri': continue
+                n+=1;q=str(q);et={yazi(a[s][z.replace('$','')].value) for z in re.findall(r'"="&(\$?[A-Z]+\$?\d+)',p)}|{yazi(a[s][z.replace('$','')].value) for z in re.findall(r'SEARCH\("e",(\$?[A-Z]+\$?\d+)\)',p)}
+                kar=bool(et&K) and 'IFS(' in p
+                if kar:
+                    d+=1
+                    if 'IFS(' in q and not re.search(r'IF\((\$A[RST]\$3\+?)+,SUMPRODUCT',q): h.append(f'{s}!{c.coordinate} {et&K} değişmedi: {q[:150]}')
+                elif p!=q:
+                    # IF(işaret,SUMPRODUCT(...),eski çağrı) -> eski çağrı
+                    t=q
+                    while m:=re.search(r'IF\((?:\$A[RST]\$3\+?)+,SUMPRODUCT\(',t):
+                        x=ayir(t[m.start()+3:]);t=t[:m.start()]+x[2]+t[m.start()+3+len(','.join(x))+1:]
+                    if t==p: w+=1
+                    else: h.append(f'{s}!{c.coordinate} {et}: {p[:120]} -> {q[:150]}')
+    return n,d,w,h
+def say_tablosu(H,ad):
+    """Eklentinin TamSay sorularının Excel kuralıyla cevabı: {sütun|ölçüt 1|ölçüt 2: hücre sayısı}. Etiketler LibreOffice yazımıyla sorulur"""
+    R={};D={}
+    for x in H:
+        if x is not None: D[type(x),x]=D.get((type(x),x),0)+1
+    for v in [x for _,x in D]:
+        l,e=lo(v) if not isinstance(v,bool) else str(v),etiket(v) if not isinstance(v,bool) else str(v)
+        for (a,b),(c,d) in {('='+l,''):('='+e,''),(l,''):(e,''),**({(l+'*','?'*len(l)):(e+'*','?'*len(e))} if 'e' in l.lower() else {('='+l,'<>*e*'):('='+e,'<>*e*')})}.items():
+            R[f'{ad}|{a}|{b}'.lower()]=sum(n for (_,h),n in D.items() if uyar(h,c) and (not d or uyar(h,d)))
+    return R
+def say_yaz(yol,cikti):
+    w=load_workbook(yol)['Veri'];T={}
+    for k in w.iter_cols():
+        H=[c.value for c in k[1:]]
+        if any(isinstance(x,str) for x in H): T.update(say_tablosu(H,str(k[0].value)))
+    open(cikti,'w',encoding='utf-8').write(''.join(f'{k}\t{n}\n' for k,n in T.items()))
 if __name__=='__main__':
     olcum()
     if sys.argv[1]=='--sutunlar': json.dump(sutunlar(int(sys.argv[2]),int(sys.argv[3])),open(sys.argv[4],'w'),ensure_ascii=False);sys.exit()
